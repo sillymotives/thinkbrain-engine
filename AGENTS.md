@@ -1,6 +1,6 @@
 # AGENTS.md — ThinkBrain Rust
 
-This file is the short continuation contract for human contributors and AI agents. Read [README](README.md) for the purpose and [roadmap](docs/ROADMAP.md) for the engineering gates before making changes.
+This file is the short continuation contract for human contributors and AI agents. Read [README](README.md) for the purpose and [roadmap](docs/ROADMAP.md) for the engineering gates, and [accepted founding decisions](docs/ADR-001-FOUNDING-DECISIONS.md) for the product and architecture boundaries before making changes.
 
 ## Current mission
 
@@ -13,7 +13,8 @@ Do not confuse the Author's Workshop (Python engine capability mission) with Stu
 - The portable runtime executes validated declarative data, not arbitrary adventure scripts, native plugins or network calls.
 - Deterministic, bounded, transactional commands; read-only, discovery-filtered observation; no hidden state changes from presentation.
 - Treat malformed content, imports and saves as untrusted. Fail closed. Separate package authenticity from content safety and installation permission.
-- Keep authors independent of our own AI accounts, servers and private source knowledge. No mandatory model or online service for play.
+- Keep authors independent of our own AI accounts, servers and private source knowledge. No mandatory model or online service for play. Creator tools and validation must be freely available; independent package distribution is a design requirement. The official store player's nominal paid price must not become a barrier to authoring.
+- Preserve portability of new progress exports. Typed commands and discoverable structured actions share one validated execution path; optional media and future realtime events do not justify uncontrolled execution.
 - Preserve the original Python engine and adventures; do not modify their deployments or destroy prototype saves. Clean future compatibility boundaries require explicit namespaces and documented changes.
 - Use reviewed dependencies and cryptography. Avoid needless layers, duplicated policy, unchecked coercion, unbounded collections and platform leakage into the core.
 - Maintain an accessible, offline-first player and measure resource budgets rather than guessing.
@@ -28,4 +29,4 @@ Do not confuse the Author's Workshop (Python engine capability mission) with Stu
 
 When authorized to begin R1, establish the Rust workspace/toolchain, formatting, lint and CI decisions in the prototype itself, with reproducible commands and reviewed dependency policy. There is no Cargo workspace or build workflow to run yet. The absence of implementation is intentional.
 
-Questions of crate layout, GUI technology, signing, licensing, public distribution and retirement of legacy hosts remain decisions, not implicit permissions.
+MPL-2.0 is the selected intended core licence. Actual licensing and publication remain gated on rights, notices and dependency review; do not retroactively license other projects. Crate layout, GUI technology, signing, specific content protection, non-core licence scope, distribution timing and retirement of legacy hosts remain decisions, not implicit permissions.
