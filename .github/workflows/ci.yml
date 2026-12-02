@@ -1,0 +1,32 @@
+name: Rust R1a CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, feat/rust-002-first-nail]
+
+jobs:
+  rust-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - name: Formatting check
+        run: cargo fmt --all -- --check
+      - name: Clippy check
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Workspace tests (including RNG reference vectors & R1a qualification)
+        run: cargo test --workspace --locked
+      - name: Run CLI validate & conformance report
+        run: |
+          cargo run --locked -p thinkbrain-cli -- validate fixtures/narrow_r1a/beacon_tower.json --json
+          cargo run --locked -p thinkbrain-cli -- conformance fixtures/reference_corpus_v1
+      - name: Build optimized release binary & record size
+        run: |
+          cargo build --release --locked -p thinkbrain-cli
+          ls -lh target/release/thinkbrain
+          wc -c target/release/thinkbrain

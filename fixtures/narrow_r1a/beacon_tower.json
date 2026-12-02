@@ -1,0 +1,234 @@
+{
+  "story_schema_version": 2,
+  "adventure_id": "beacon-tower-r1a",
+  "capabilities": [
+    "declarative_story_json",
+    "declarative_lexicon_v1",
+    "declarative_living_world_v1",
+    "declarative_quartermaster_v1",
+    "declarative_looking_glass_v1"
+  ],
+  "start_room": "jetty",
+  "opening_lines": [
+    "Salt spray sweeps across the stone jetty beneath the unlit Beacon Tower.",
+    "Restore the signal lamp before the night packet rounds the reef."
+  ],
+  "ended_lines": [
+    "The Beacon Tower already shines across the channel. Start a new run to play again."
+  ],
+  "flags": {
+    "coil_charged": { "type": "bool", "default": false },
+    "hatch_unlocked": { "type": "bool", "default": false },
+    "relay_attempts": { "type": "int", "default": 0 }
+  },
+  "resources": [
+    {
+      "id": "oil",
+      "display_name": "Lamp Oil",
+      "initial": 1,
+      "min": 0,
+      "max": 5,
+      "unit": "cans",
+      "overflow_policy": "clamp",
+      "underflow_policy": "reject"
+    }
+  ],
+  "items": [
+    {
+      "id": "brass_crank",
+      "name": "Brass Crank",
+      "description": "A salt-pitted winding crank for the lantern gearcase.",
+      "aliases": ["crank"],
+      "takeable": true
+    },
+    {
+      "id": "oil_can",
+      "name": "Reserve Oil Can",
+      "description": "A sealed tin holding two full measures of clear kerosene.",
+      "aliases": ["can", "tin", "kerosene"],
+      "takeable": true
+    },
+    {
+      "id": "iron_bollard",
+      "name": "Iron Mooring Bollard",
+      "description": "Bolted deep into the granite quay.",
+      "aliases": ["bollard"],
+      "takeable": false
+    }
+  ],
+  "rooms": [
+    {
+      "id": "jetty",
+      "name": "Storm Jetty",
+      "description": "Wet granite blocks jut into the dark swell. Steps climb north to the Beacon Base.",
+      "exits": {
+        "north": "base",
+        "east": {
+          "to": "storehouse",
+          "state": "open"
+        },
+        "down": {
+          "to": "smuggler_cove",
+          "state": "hidden"
+        }
+      },
+      "items": ["brass_crank", "iron_bollard"],
+      "targets": {
+        "sea": "White foam breaks loudly along the outer reef."
+      },
+      "target_aliases": {
+        "reef": "sea",
+        "waves": "sea"
+      }
+    },
+    {
+      "id": "storehouse",
+      "name": "Oil Storehouse",
+      "description": "Racks of tin funnels and spare wicks smell sharply of kerosene. A door leads west to the Storm Jetty.",
+      "exits": {
+        "west": "jetty"
+      },
+      "items": ["oil_can"],
+      "targets": {
+        "racks": "Neat timber shelves tagged for winter storms."
+      }
+    },
+    {
+      "id": "base",
+      "name": "Beacon Base",
+      "description": "A circular limestone hall humming with coastal draughts. Iron stairs spiral up toward the Lantern Room, and steps descend south to the Storm Jetty.",
+      "exits": {
+        "south": "jetty",
+        "up": {
+          "to": "lantern_room",
+          "state": "open",
+          "when": { "op": "flag_is", "flag": "hatch_unlocked", "value": true },
+          "blocked_text": "The upper lantern hatch is latched shut. Use the Brass Crank to wind the release ('wind hatch')."
+        }
+      },
+      "items": [],
+      "targets": {
+        "hatch": "A heavy brass trapdoor Overhead with a square crank socket."
+      }
+    },
+    {
+      "id": "lantern_room",
+      "name": "Lantern Room",
+      "description": "Curved Fresnel prisms ring the dry brass burner high above the sea. Stairs lead down to the Beacon Base.",
+      "exits": {
+        "down": "base"
+      },
+      "items": [],
+      "targets": {
+        "prism": "Polished crystal rings waiting for a steady flame."
+      }
+    },
+    {
+      "id": "smuggler_cove",
+      "name": "Smuggler Cove",
+      "description": "A hidden sea cave beneath the jetty.",
+      "exits": {
+        "up": "jetty"
+      },
+      "items": []
+    }
+  ],
+  "verbs": [
+    {
+      "id": "beacon:pour_oil",
+      "aliases": ["refill", "pour oil"],
+      "help": {
+        "syntax": "refill",
+        "summary": "Pour the Reserve Oil Can into the lamp reservoir (+2 oil)"
+      },
+      "patterns": [{ "arity": 0 }],
+      "rules": [
+        {
+          "when": { "op": "not", "condition": { "op": "has_item", "item": "oil_can" } },
+          "lines": ["You have no reserve oil can to pour."]
+        },
+        {
+          "effects": [
+            { "op": "remove_item", "item": "oil_can" },
+            { "op": "modify_resource", "resource": "oil", "delta": 2 }
+          ],
+          "lines": ["You pour the reserve kerosene into your lamp reservoir (+2 oil)."]
+        }
+      ]
+    },
+    {
+      "id": "beacon:wind_hatch",
+      "aliases": ["wind", "wind hatch"],
+      "help": {
+        "syntax": "wind hatch",
+        "summary": "Wind the Beacon Base hatch release using the Brass Crank"
+      },
+      "patterns": [
+        { "arity": 0 },
+        { "arity": 1, "direct_kinds": ["topic"], "direct_topics": ["hatch"] }
+      ],
+      "rules": [
+        {
+          "when": { "op": "not", "condition": { "op": "in_room", "room": "base" } },
+          "lines": ["There is no hatch winch in this room."]
+        },
+        {
+          "when": { "op": "flag_is", "flag": "hatch_unlocked", "value": true },
+          "lines": ["The lantern hatch already stands open."]
+        },
+        {
+          "when": { "op": "not", "condition": { "op": "has_item", "item": "brass_crank" } },
+          "lines": ["You need the Brass Crank from the Storm Jetty to wind the release."]
+        },
+        {
+          "effects": [
+            { "op": "set_flag", "flag": "hatch_unlocked", "value": true }
+          ],
+          "lines": ["The gears click and the brass lantern hatch swings open above you."]
+        }
+      ]
+    },
+    {
+      "id": "beacon:ignite",
+      "aliases": ["ignite", "light beacon"],
+      "help": {
+        "syntax": "ignite",
+        "summary": "Spend 2 cans of Lamp Oil in one atomic step to ignite the Beacon"
+      },
+      "patterns": [{ "arity": 0 }],
+      "rules": [
+        {
+          "when": { "op": "not", "condition": { "op": "in_room", "room": "lantern_room" } },
+          "lines": ["You must climb to the Lantern Room to ignite the Fresnel beacon."]
+        },
+        {
+          "effects": [
+            {
+              "op": "transaction",
+              "effects": [
+                { "op": "inc_flag", "flag": "relay_attempts", "delta": 1 },
+                { "op": "set_flag", "flag": "coil_charged", "value": true },
+                { "op": "modify_resource", "resource": "oil", "delta": -2, "underflow": "reject" },
+                { "op": "end_game", "ending": "beacon_lit" }
+              ],
+              "failure_lines": [
+                "Not enough Lamp Oil (need 2 cans); ignition aborted cleanly and the coil remains uncharged."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "beacon_lit",
+      "title": "The Channel Shines",
+      "category": "victory",
+      "lines": [
+        "Golden light blooms through the Fresnel prisms, sweeping cleanly across the reef.",
+        "Far offshore, the night packet answers with a steady brass horn."
+      ]
+    }
+  ]
+}
