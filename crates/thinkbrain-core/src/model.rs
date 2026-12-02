@@ -1,0 +1,587 @@
+//! Opaque compiled world model and typed declarative ASTs for ADR-002.
+
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+/// Experimental schema version for Stage 2.
+pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
+
+/// Bounds enforced during compilation, execution, and observation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Limits {
+    pub max_source_bytes: usize,
+    pub max_json_depth: usize,
+    pub max_json_nodes: usize,
+    pub max_kinds: usize,
+    pub max_entities: usize,
+    pub max_relations: usize,
+    pub max_actions: usize,
+    pub max_triggers: usize,
+    pub max_views: usize,
+    pub max_endings: usize,
+    pub max_predicate_evals_step: usize,
+    pub max_effect_steps: usize,
+    pub max_rng_draws_step: usize,
+    pub max_narrative_bytes: usize,
+    pub max_predicate_evals_observe: usize,
+    pub max_candidates_per_action: usize,
+    pub max_affordances_total: usize,
+    pub max_observe_bytes: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            max_source_bytes: 256 * 1024,
+            max_json_depth: 32,
+            max_json_nodes: 20_000,
+            max_kinds: 32,
+            max_entities: 256,
+            max_relations: 64,
+            max_actions: 64,
+            max_triggers: 64,
+            max_views: 32,
+            max_endings: 32,
+            max_predicate_evals_step: 2_000,
+            max_effect_steps: 256,
+            max_rng_draws_step: 32,
+            max_narrative_bytes: 16 * 1024,
+            max_predicate_evals_observe: 4_000,
+            max_candidates_per_action: 256,
+            max_affordances_total: 64,
+            max_observe_bytes: 32 * 1024,
+        }
+    }
+}
+
+/// Machine-readable diagnostic codes emitted during strict compilation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiagnosticCode {
+    InvalidJson,
+    UnsupportedSchemaVersion,
+    InvalidSchema,
+    InvalidIdentifier,
+    DuplicateIdentifier,
+    UnknownReference,
+    TypeMismatch,
+    InvalidBoundPolicy,
+    OutOfBounds,
+    CircularPredicate,
+    InvalidTemplate,
+    ImmutableMutation,
+    CardinalityViolation,
+    LimitExceeded,
+}
+
+/// Structured compilation diagnostic.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompileDiagnostic {
+    pub code: DiagnosticCode,
+    pub path: String,
+    pub message: String,
+}
+
+/// Error returned when a world fails compilation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompileError {
+    pub diagnostics: Vec<CompileDiagnostic>,
+}
+
+impl fmt::Display for CompileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "world compilation failed with {} diagnostic(s)",
+            self.diagnostics.len()
+        )
+    }
+}
+
+impl std::error::Error for CompileError {}
+
+/// Overflow/underflow handling for bounded `int` properties.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BoundPolicy {
+    Clamp,
+    Reject,
+}
+
+/// Relation cardinality constraint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Cardinality {
+    OneToOne,
+    ManyToOne,
+    ManyToMany,
+}
+
+/// Typed property value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Value {
+    Bool(bool),
+    Int(i64),
+    Text(String),
+}
+
+impl Value {
+    pub fn as_bool(&self) -> Option<bool> {
+        match self {
+            Self::Bool(b) => Some(*b),
+            _ => None,
+        }
+    }
+
+    pub fn as_i64(&self) -> Option<i64> {
+        match self {
+            Self::Int(i) => Some(*i),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(&self) -> Option<&str> {
+        match self {
+            Self::Text(s) => Some(s.as_str()),
+            _ => None,
+        }
+    }
+
+    pub fn display_text(&self) -> String {
+        match self {
+            Self::Bool(b) => b.to_string(),
+            Self::Int(i) => i.to_string(),
+            Self::Text(s) => s.clone(),
+        }
+    }
+}
+
+/// Declared property type & invariants.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum PropType {
+    Bool {
+        default: bool,
+    },
+    Int {
+        default: i64,
+        min: Option<i64>,
+        max: Option<i64>,
+        overflow_policy: BoundPolicy,
+        underflow_policy: BoundPolicy,
+    },
+    Enum {
+        values: Vec<String>,
+        default: String,
+    },
+    Text {
+        max_bytes: usize,
+        default: String,
+    },
+}
+
+impl PropType {
+    pub(crate) fn default_value(&self) -> Value {
+        match self {
+            Self::Bool { default } => Value::Bool(*default),
+            Self::Int { default, .. } => Value::Int(*default),
+            Self::Enum { default, .. } => Value::Text(default.clone()),
+            Self::Text { default, .. } => Value::Text(default.clone()),
+        }
+    }
+
+    pub(crate) fn type_tag(&self) -> &'static str {
+        match self {
+            Self::Bool { .. } => "bool",
+            Self::Int { .. } => "int",
+            Self::Enum { .. } => "enum",
+            Self::Text { .. } => "text",
+        }
+    }
+
+    pub(crate) fn compatible_for_copy(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Bool { .. }, Self::Bool { .. }) => true,
+            (Self::Int { .. }, Self::Int { .. }) => true,
+            (Self::Text { .. }, Self::Text { .. }) => true,
+            (Self::Enum { values: a, .. }, Self::Enum { values: b, .. }) => a == b,
+            _ => false,
+        }
+    }
+
+    pub(crate) fn validate_value(&self, val: &Value) -> Result<(), String> {
+        match (self, val) {
+            (Self::Bool { .. }, Value::Bool(_)) => Ok(()),
+            (Self::Int { min, max, .. }, Value::Int(i)) => {
+                if let Some(lo) = min
+                    && *i < *lo
+                {
+                    return Err(format!("int value {i} below min {lo}"));
+                }
+                if let Some(hi) = max
+                    && *i > *hi
+                {
+                    return Err(format!("int value {i} above max {hi}"));
+                }
+                Ok(())
+            }
+            (Self::Enum { values, .. }, Value::Text(s)) => {
+                if values.iter().any(|v| v == s) {
+                    Ok(())
+                } else {
+                    Err(format!("invalid enum variant {s:?}"))
+                }
+            }
+            (Self::Text { max_bytes, .. }, Value::Text(s)) => {
+                if s.len() <= *max_bytes {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "text byte length {} exceeds max_bytes {max_bytes}",
+                        s.len()
+                    ))
+                }
+            }
+            _ => Err(format!(
+                "value does not match declared type {}",
+                self.type_tag()
+            )),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct KindDef {
+    pub(crate) name: String,
+    pub(crate) properties: BTreeMap<String, PropType>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct RelDef {
+    pub(crate) name: String,
+    pub(crate) from_kinds: BTreeSet<String>,
+    pub(crate) to_kinds: BTreeSet<String>,
+    pub(crate) cardinality: Cardinality,
+    pub(crate) symmetric: bool,
+    pub(crate) mutable: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct EntityDef {
+    pub(crate) id: String,
+    pub(crate) kind: String,
+    pub(crate) initial_props: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct RelEdge {
+    pub(crate) rel: String,
+    pub(crate) from: String,
+    pub(crate) to: String,
+}
+
+/// Bounded entity reference (literal, `$param`, or strictly 1-hop `rel_target`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum EntityRefExpr {
+    Literal(String),
+    Param(String),
+    RelTarget {
+        rel: String,
+        of: Box<DirectEntityRef>,
+    },
+}
+
+/// Depth-0 entity reference (no chaining inside `rel_target`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum DirectEntityRef {
+    Literal(String),
+    Param(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CmpOp {
+    Lt,
+    Lte,
+    Gt,
+    Gte,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum PredExpr {
+    True,
+    False,
+    And(Vec<PredExpr>),
+    Or(Vec<PredExpr>),
+    Not(Box<PredExpr>),
+    EntityNeq {
+        a: EntityRefExpr,
+        b: EntityRefExpr,
+    },
+    EntityLt {
+        a: EntityRefExpr,
+        b: EntityRefExpr,
+    },
+    PropEq {
+        entity: EntityRefExpr,
+        prop: String,
+        value: Value,
+    },
+    PropCmp {
+        entity: EntityRefExpr,
+        prop: String,
+        op: CmpOp,
+        value: i64,
+    },
+    PropEqProp {
+        a_entity: EntityRefExpr,
+        a_prop: String,
+        b_entity: EntityRefExpr,
+        b_prop: String,
+    },
+    RelHas {
+        rel: String,
+        from: EntityRefExpr,
+        to: EntityRefExpr,
+    },
+    SameRelTarget {
+        rel_a: String,
+        a: EntityRefExpr,
+        rel_b: String,
+        b: EntityRefExpr,
+    },
+    CallPred {
+        name: String,
+        args: BTreeMap<String, EntityRefExpr>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct PredDef {
+    pub(crate) name: String,
+    pub(crate) params: BTreeMap<String, String>,
+    pub(crate) expr: PredExpr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum TemplatePart {
+    Literal(String),
+    Slot { entity: EntityRefExpr, prop: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct Template {
+    pub(crate) parts: Vec<TemplatePart>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct TextVariant {
+    pub(crate) when: PredExpr,
+    pub(crate) template: Template,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct TextSpec {
+    pub(crate) variants: Vec<TextVariant>,
+    pub(crate) fallback: Template,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct WeightedOption {
+    pub(crate) weight: u32,
+    pub(crate) effects: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum Effect {
+    SetProp {
+        entity: EntityRefExpr,
+        prop: String,
+        value: Value,
+    },
+    CopyProp {
+        from_entity: EntityRefExpr,
+        from_prop: String,
+        to_entity: EntityRefExpr,
+        to_prop: String,
+    },
+    AdjustInt {
+        entity: EntityRefExpr,
+        prop: String,
+        delta: i64,
+    },
+    SetRel {
+        rel: String,
+        from: EntityRefExpr,
+        to: EntityRefExpr,
+    },
+    ClearRel {
+        rel: String,
+        from: EntityRefExpr,
+        to: Option<EntityRefExpr>,
+    },
+    RollInt {
+        entity: EntityRefExpr,
+        prop: String,
+        min: i64,
+        max: i64,
+    },
+    ChooseWeighted {
+        options: Vec<WeightedOption>,
+    },
+    Emit {
+        text: TextSpec,
+    },
+    Reject {
+        code: String,
+        text: TextSpec,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ActionRule {
+    pub(crate) when: Option<PredExpr>,
+    pub(crate) effects: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ActionDef {
+    pub(crate) id: String,
+    pub(crate) category: String,
+    pub(crate) label: Template,
+    pub(crate) params: BTreeMap<String, String>,
+    pub(crate) allow_when: PredExpr,
+    pub(crate) discover_when: PredExpr,
+    pub(crate) rules: Vec<ActionRule>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct TriggerDef {
+    pub(crate) id: String,
+    pub(crate) when: PredExpr,
+    pub(crate) effects: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct PropertyEntryDef {
+    pub(crate) entity: EntityRefExpr,
+    pub(crate) prop: String,
+    pub(crate) label: String,
+    pub(crate) visible_when: Option<PredExpr>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum ViewSectionDef {
+    Text {
+        title: Option<String>,
+        text: TextSpec,
+    },
+    EntityList {
+        title: String,
+        entity_kind: String,
+        filter: PredExpr,
+        label: Template,
+    },
+    PropertyList {
+        title: String,
+        entries: Vec<PropertyEntryDef>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ViewDef {
+    pub(crate) id: String,
+    pub(crate) title: String,
+    pub(crate) sections: Vec<ViewSectionDef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct EndingDef {
+    pub(crate) id: String,
+    pub(crate) when: PredExpr,
+    pub(crate) text: TextSpec,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct WorldData {
+    pub(crate) schema_version: String,
+    pub(crate) world_id: String,
+    pub(crate) kinds: BTreeMap<String, KindDef>,
+    pub(crate) relations: BTreeMap<String, RelDef>,
+    pub(crate) entities: BTreeMap<String, EntityDef>,
+    pub(crate) initial_mutable_edges: Vec<RelEdge>,
+    pub(crate) immutable_edges: Vec<RelEdge>,
+    pub(crate) predicates: BTreeMap<String, PredDef>,
+    pub(crate) actions: Vec<ActionDef>,
+    pub(crate) triggers: Vec<TriggerDef>,
+    pub(crate) views: Vec<ViewDef>,
+    pub(crate) endings: Vec<EndingDef>,
+}
+
+/// Opaque, compiler-validated world definition.
+///
+/// Fields are private so callers cannot bypass validation or forge invalid schemas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompiledWorld {
+    pub(crate) digest: String,
+    pub(crate) data: WorldData,
+    pub(crate) limits: Limits,
+}
+
+impl CompiledWorld {
+    pub fn world_id(&self) -> &str {
+        &self.data.world_id
+    }
+
+    pub fn schema_version(&self) -> &str {
+        &self.data.schema_version
+    }
+
+    /// Canonical SHA-256 hex digest of the validated compiled representation.
+    pub fn world_digest(&self) -> &str {
+        &self.digest
+    }
+
+    pub fn limits(&self) -> &Limits {
+        &self.limits
+    }
+
+    pub fn entity_count(&self) -> usize {
+        self.data.entities.len()
+    }
+
+    pub fn kind_count(&self) -> usize {
+        self.data.kinds.len()
+    }
+
+    pub fn relation_count(&self) -> usize {
+        self.data.relations.len()
+    }
+
+    pub fn action_count(&self) -> usize {
+        self.data.actions.len()
+    }
+
+    pub fn trigger_count(&self) -> usize {
+        self.data.triggers.len()
+    }
+
+    pub fn view_count(&self) -> usize {
+        self.data.views.len()
+    }
+
+    pub fn ending_count(&self) -> usize {
+        self.data.endings.len()
+    }
+
+    pub(crate) fn action(&self, id: &str) -> Option<&ActionDef> {
+        self.data.actions.iter().find(|a| a.id == id)
+    }
+
+    pub(crate) fn prop_def(&self, entity_id: &str, prop: &str) -> Option<&PropType> {
+        let ent = self.data.entities.get(entity_id)?;
+        let kind = self.data.kinds.get(&ent.kind)?;
+        kind.properties.get(prop)
+    }
+}

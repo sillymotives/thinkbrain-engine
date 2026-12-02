@@ -1,0 +1,7 @@
+[
+  { "kind": "player_action", "action_id": "reckless_probe", "bindings": {} },
+  { "kind": "player_action", "action_id": "quiet_audit_check", "bindings": {} },
+  { "kind": "player_action", "action_id": "stage_crown_transfer", "bindings": { "record": "harbour_deed" } },
+  { "kind": "player_action", "action_id": "commit_record", "bindings": { "record": "harbour_deed" } },
+  { "kind": "player_action", "action_id": "seal_ledger", "bindings": {} }
+]

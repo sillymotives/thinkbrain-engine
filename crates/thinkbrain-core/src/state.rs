@@ -1,0 +1,435 @@
+//! Deterministic mutable session state, relation store, events, observations, and budgets.
+
+use crate::model::{Cardinality, CompiledWorld, RelDef, Value};
+use crate::rng::DecimalU64;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+/// Typed event accepted by ThinkBrain Core.
+/// Room is reserved for future explicit host events; Stage 2 implements `PlayerAction`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Event {
+    PlayerAction {
+        action_id: String,
+        #[serde(default)]
+        bindings: BTreeMap<String, String>,
+    },
+}
+
+/// Structured refusal returned when an action cannot commit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Refusal {
+    pub code: String,
+    pub message: String,
+}
+
+/// Outcome of a single `Session::step` call.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum StepOutcome {
+    Committed {
+        step: DecimalU64,
+        ended: Option<String>,
+        narrative: Vec<String>,
+    },
+    Refused(Refusal),
+    InvalidEvent {
+        message: String,
+    },
+    BudgetExceeded {
+        reason: String,
+    },
+}
+
+/// Errors that can occur during pure observation (e.g., budget exceeded or runtime target mismatch).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ObserveError {
+    BudgetExceeded(String),
+    AbsentRelationTarget {
+        rel: String,
+        entity: String,
+    },
+    IncompatiblePropertyReference {
+        entity: String,
+        kind: String,
+        prop: String,
+    },
+}
+
+impl fmt::Display for ObserveError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::BudgetExceeded(msg) => write!(f, "observation budget exceeded: {msg}"),
+            Self::AbsentRelationTarget { rel, entity } => {
+                write!(f, "absent relation target for {rel:?} from {entity:?}")
+            }
+            Self::IncompatiblePropertyReference { entity, kind, prop } => {
+                write!(
+                    f,
+                    "entity {entity:?} of kind {kind:?} has no property {prop:?}"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for ObserveError {}
+
+/// One rendered section inside an observed View.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ObservedSection {
+    Text {
+        title: Option<String>,
+        text: String,
+    },
+    EntityList {
+        title: String,
+        items: Vec<ObservedEntityItem>,
+    },
+    PropertyList {
+        title: String,
+        entries: Vec<ObservedPropertyEntry>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedEntityItem {
+    pub entity_id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedPropertyEntry {
+    pub label: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedView {
+    pub id: String,
+    pub title: String,
+    pub sections: Vec<ObservedSection>,
+}
+
+/// Discovery-filtered affordance carrying stable action ID and entity IDs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedAffordance {
+    pub action_id: String,
+    pub bindings: BTreeMap<String, String>,
+    pub category: String,
+    pub label: String,
+}
+
+/// Pure, discovery-filtered player observation at committed step T.
+/// Never contains RNG state, hidden entities, or raw internal tables.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Observation {
+    pub world_id: String,
+    pub step: DecimalU64,
+    pub ended: Option<String>,
+    pub views: Vec<ObservedView>,
+    pub affordances: Vec<ObservedAffordance>,
+}
+
+/// Separate author/debug inspection snapshot (explicitly distinct from `Observation`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DebugInspection {
+    pub world_id: String,
+    pub world_digest: String,
+    pub step: DecimalU64,
+    pub rng_seed: DecimalU64,
+    pub rng_state: DecimalU64,
+    pub ended: Option<String>,
+    pub props: BTreeMap<String, BTreeMap<String, Value>>,
+    pub mutable_rels: BTreeMap<String, Vec<(String, String)>>,
+    pub immutable_rels: BTreeMap<String, Vec<(String, String)>>,
+}
+
+/// Deterministic relation storage enforcing cardinality and optional symmetry.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct RelStore {
+    /// `rel_name -> set of (from, to)` (for symmetric `many_to_many`, stored as `(min, max)`).
+    pub(crate) edges: BTreeMap<String, BTreeSet<(String, String)>>,
+}
+
+impl RelStore {
+    pub(crate) fn canonical_pair(def: &RelDef, from: &str, to: &str) -> (String, String) {
+        if def.symmetric && from > to {
+            (to.to_owned(), from.to_owned())
+        } else {
+            (from.to_owned(), to.to_owned())
+        }
+    }
+
+    pub(crate) fn has(&self, def: &RelDef, from: &str, to: &str) -> bool {
+        let key = Self::canonical_pair(def, from, to);
+        self.edges
+            .get(&def.name)
+            .is_some_and(|set| set.contains(&key))
+    }
+
+    pub(crate) fn single_target(&self, def: &RelDef, from: &str) -> Option<&str> {
+        let set = self.edges.get(&def.name)?;
+        set.iter().find(|(f, _)| f == from).map(|(_, t)| t.as_str())
+    }
+
+    pub(crate) fn set_edge(&mut self, def: &RelDef, from: &str, to: &str) -> Result<(), String> {
+        let set = self.edges.entry(def.name.clone()).or_default();
+        match def.cardinality {
+            Cardinality::ManyToOne => {
+                // Authoritative replacement: remove any previous outgoing edge for `from`.
+                set.retain(|(f, _)| f != from);
+                set.insert((from.to_owned(), to.to_owned()));
+                Ok(())
+            }
+            Cardinality::OneToOne => {
+                // Reject if another `from` already occupies `to`.
+                if let Some((other_from, _)) = set.iter().find(|(f, t)| t == to && f != from) {
+                    return Err(format!(
+                        "one_to_one relation {:?} target {to:?} already bound by {other_from:?}",
+                        def.name
+                    ));
+                }
+                set.retain(|(f, _)| f != from);
+                set.insert((from.to_owned(), to.to_owned()));
+                Ok(())
+            }
+            Cardinality::ManyToMany => {
+                set.insert(Self::canonical_pair(def, from, to));
+                Ok(())
+            }
+        }
+    }
+
+    pub(crate) fn insert_strict_initial(
+        &mut self,
+        def: &RelDef,
+        from: &str,
+        to: &str,
+    ) -> Result<(), String> {
+        let set = self.edges.entry(def.name.clone()).or_default();
+        let pair = Self::canonical_pair(def, from, to);
+        match def.cardinality {
+            Cardinality::ManyToOne => {
+                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                    && existing_to != to
+                {
+                    return Err(format!(
+                        "many_to_one relation {:?} has multiple targets for {from:?} ({existing_to:?} and {to:?})",
+                        def.name
+                    ));
+                }
+                set.insert(pair);
+                Ok(())
+            }
+            Cardinality::OneToOne => {
+                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                    && existing_to != to
+                {
+                    return Err(format!(
+                        "one_to_one relation {:?} has multiple targets for {from:?}",
+                        def.name
+                    ));
+                }
+                if let Some((existing_from, _)) = set.iter().find(|(_, t)| t == to)
+                    && existing_from != from
+                {
+                    return Err(format!(
+                        "one_to_one relation {:?} has multiple sources for target {to:?}",
+                        def.name
+                    ));
+                }
+                set.insert(pair);
+                Ok(())
+            }
+            Cardinality::ManyToMany => {
+                set.insert(pair);
+                Ok(())
+            }
+        }
+    }
+
+    pub(crate) fn clear_edge(&mut self, def: &RelDef, from: &str, to: Option<&str>) {
+        if let Some(set) = self.edges.get_mut(&def.name) {
+            match to {
+                Some(t) => {
+                    let pair = Self::canonical_pair(def, from, t);
+                    set.remove(&pair);
+                }
+                None => {
+                    if def.symmetric {
+                        set.retain(|(a, b)| a != from && b != from);
+                    } else {
+                        set.retain(|(f, _)| f != from);
+                    }
+                }
+            }
+        }
+    }
+
+    pub(crate) fn export_sorted(&self) -> BTreeMap<String, Vec<(String, String)>> {
+        self.edges
+            .iter()
+            .map(|(k, set)| (k.clone(), set.iter().cloned().collect()))
+            .collect()
+    }
+}
+
+/// Complete mutable world state for a session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct WorldState {
+    pub(crate) step: u64,
+    pub(crate) rng_seed: u64,
+    pub(crate) rng_state: u64,
+    pub(crate) ended: Option<String>,
+    pub(crate) props: BTreeMap<String, BTreeMap<String, Value>>,
+    pub(crate) mutable_rels: RelStore,
+}
+
+impl WorldState {
+    pub(crate) fn from_compiled(world: &CompiledWorld, seed: u64) -> Self {
+        let mut props = BTreeMap::new();
+        for (eid, edef) in &world.data.entities {
+            props.insert(eid.clone(), edef.initial_props.clone());
+        }
+        let mut mutable_rels = RelStore::default();
+        for rel in world.data.relations.values() {
+            if rel.mutable {
+                mutable_rels.edges.entry(rel.name.clone()).or_default();
+            }
+        }
+        for edge in &world.data.initial_mutable_edges {
+            if let Some(def) = world.data.relations.get(&edge.rel) {
+                let _ = mutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+            }
+        }
+        Self {
+            step: 0,
+            rng_seed: seed,
+            rng_state: seed,
+            ended: None,
+            props,
+            mutable_rels,
+        }
+    }
+}
+
+/// Shared execution budget enforced across eligibility, rules, triggers, and endings.
+#[derive(Debug, Clone)]
+pub(crate) struct StepBudget {
+    pub(crate) predicate_evals: usize,
+    pub(crate) max_predicate_evals: usize,
+    pub(crate) effect_steps: usize,
+    pub(crate) max_effect_steps: usize,
+    pub(crate) rng_draws: usize,
+    pub(crate) max_rng_draws: usize,
+    pub(crate) narrative_bytes: usize,
+    pub(crate) max_narrative_bytes: usize,
+}
+
+impl StepBudget {
+    pub(crate) fn from_world(world: &CompiledWorld) -> Self {
+        let l = &world.limits;
+        Self {
+            predicate_evals: 0,
+            max_predicate_evals: l.max_predicate_evals_step,
+            effect_steps: 0,
+            max_effect_steps: l.max_effect_steps,
+            rng_draws: 0,
+            max_rng_draws: l.max_rng_draws_step,
+            narrative_bytes: 0,
+            max_narrative_bytes: l.max_narrative_bytes,
+        }
+    }
+
+    pub(crate) fn tick_pred(&mut self) -> Result<(), String> {
+        self.predicate_evals += 1;
+        if self.predicate_evals > self.max_predicate_evals {
+            return Err(format!(
+                "predicate evaluation budget ({}) exceeded",
+                self.max_predicate_evals
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn tick_effect(&mut self) -> Result<(), String> {
+        self.effect_steps += 1;
+        if self.effect_steps > self.max_effect_steps {
+            return Err(format!(
+                "effect step budget ({}) exceeded",
+                self.max_effect_steps
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn tick_rng(&mut self) -> Result<(), String> {
+        self.rng_draws += 1;
+        if self.rng_draws > self.max_rng_draws {
+            return Err(format!("RNG draw budget ({}) exceeded", self.max_rng_draws));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn charge_bytes(&mut self, bytes: usize) -> Result<(), String> {
+        self.narrative_bytes = self.narrative_bytes.saturating_add(bytes);
+        if self.narrative_bytes > self.max_narrative_bytes {
+            return Err(format!(
+                "narrative byte budget ({}) exceeded",
+                self.max_narrative_bytes
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Execution budget enforced across View projection and affordance enumeration.
+#[derive(Debug, Clone)]
+pub(crate) struct ObserveBudget {
+    pub(crate) predicate_evals: usize,
+    pub(crate) max_predicate_evals: usize,
+    pub(crate) output_bytes: usize,
+    pub(crate) max_output_bytes: usize,
+    pub(crate) max_candidates_per_action: usize,
+    pub(crate) max_affordances_total: usize,
+}
+
+impl ObserveBudget {
+    pub(crate) fn from_world(world: &CompiledWorld) -> Self {
+        let l = &world.limits;
+        Self {
+            predicate_evals: 0,
+            max_predicate_evals: l.max_predicate_evals_observe,
+            output_bytes: 0,
+            max_output_bytes: l.max_observe_bytes,
+            max_candidates_per_action: l.max_candidates_per_action,
+            max_affordances_total: l.max_affordances_total,
+        }
+    }
+
+    pub(crate) fn tick_pred(&mut self) -> Result<(), ObserveError> {
+        self.predicate_evals += 1;
+        if self.predicate_evals > self.max_predicate_evals {
+            return Err(ObserveError::BudgetExceeded(format!(
+                "observation predicate budget ({}) exceeded",
+                self.max_predicate_evals
+            )));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn charge_bytes(&mut self, bytes: usize) -> Result<(), ObserveError> {
+        self.output_bytes = self.output_bytes.saturating_add(bytes);
+        if self.output_bytes > self.max_output_bytes {
+            return Err(ObserveError::BudgetExceeded(format!(
+                "observation byte budget ({}) exceeded",
+                self.max_output_bytes
+            )));
+        }
+        Ok(())
+    }
+}

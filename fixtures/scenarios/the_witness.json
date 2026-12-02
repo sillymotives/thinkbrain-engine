@@ -1,0 +1,153 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "the_witness",
+  "kinds": {
+    "Witness": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "stance": { "type": "enum", "values": ["composed", "pressed", "confessed"], "default": "composed" }
+      }
+    },
+    "Claim": {
+      "properties": {
+        "label": { "type": "text", "max_bytes": 48, "default": "" },
+        "summary": { "type": "text", "max_bytes": 160, "default": "" },
+        "known": { "type": "bool", "default": false }
+      }
+    }
+  },
+  "relations": {
+    "made_by": {
+      "from_kinds": ["Claim"],
+      "to_kinds": ["Witness"],
+      "cardinality": "many_to_one",
+      "mutable": false
+    },
+    "contradicts": {
+      "from_kinds": ["Claim"],
+      "to_kinds": ["Claim"],
+      "cardinality": "many_to_many",
+      "symmetric": true,
+      "mutable": false
+    }
+  },
+  "entities": [
+    { "id": "elena", "kind": "Witness", "props": { "name": "Elena", "stance": "composed" } },
+    { "id": "claim_coat", "kind": "Claim", "props": { "label": "Woollen Coat", "summary": "I wore my woollen coat against the rain.", "known": true } },
+    { "id": "claim_curfew", "kind": "Claim", "props": { "label": "Curfew Alibi", "summary": "I stayed indoors after ten.", "known": true } },
+    { "id": "claim_ferry", "kind": "Claim", "props": { "label": "Midnight Ferry", "summary": "I boarded the midnight ferry.", "known": false } }
+  ],
+  "initial_relations": [
+    { "rel": "made_by", "from": "claim_coat", "to": "elena" },
+    { "rel": "made_by", "from": "claim_curfew", "to": "elena" },
+    { "rel": "made_by", "from": "claim_ferry", "to": "elena" },
+    { "rel": "contradicts", "from": "claim_curfew", "to": "claim_ferry" }
+  ],
+  "predicates": {
+    "known_contradiction": {
+      "params": { "a": "Claim", "b": "Claim" },
+      "expr": {
+        "op": "and",
+        "items": [
+          { "op": "prop_eq", "entity": "$a", "prop": "known", "value": true },
+          { "op": "prop_eq", "entity": "$b", "prop": "known", "value": true },
+          { "op": "rel_has", "rel": "contradicts", "from": "$a", "to": "$b" }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "press_alibi",
+      "category": "dialogue",
+      "label": "Press {$witness.name} on the curfew",
+      "params": { "witness": { "kind": "Witness" } },
+      "allow_when": { "op": "prop_eq", "entity": "$witness", "prop": "stance", "value": "composed" },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "$witness", "prop": "stance", "value": "pressed" },
+            { "op": "set_prop", "entity": "claim_ferry", "prop": "known", "value": true },
+            { "op": "emit", "text": "{$witness.name} hesitates and lets slip: \"{claim_ferry.summary}\"" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confront",
+      "category": "deduction",
+      "label": "Confront {$witness.name}: {$a.label} vs {$b.label}",
+      "params": {
+        "witness": { "kind": "Witness" },
+        "a": { "kind": "Claim" },
+        "b": { "kind": "Claim" }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "not", "item": { "op": "prop_eq", "entity": "$witness", "prop": "stance", "value": "confessed" } },
+          { "op": "entity_neq", "a": "$a", "b": "$b" },
+          { "op": "rel_has", "rel": "made_by", "from": "$a", "to": "$witness" },
+          { "op": "rel_has", "rel": "made_by", "from": "$b", "to": "$witness" },
+          { "op": "prop_eq", "entity": "$a", "prop": "known", "value": true },
+          { "op": "prop_eq", "entity": "$b", "prop": "known", "value": true }
+        ]
+      },
+      "discover_when": { "op": "entity_lt", "a": "$a", "b": "$b" },
+      "rules": [
+        {
+          "when": { "op": "call_pred", "name": "known_contradiction", "args": { "a": "$a", "b": "$b" } },
+          "effects": [
+            { "op": "set_prop", "entity": "$witness", "prop": "stance", "value": "confessed" },
+            {
+              "op": "emit",
+              "variants": [
+                {
+                  "when": { "op": "prop_eq", "entity": "$witness", "prop": "stance", "value": "confessed" },
+                  "text": "{$witness.name} falls silent. \"{$a.summary}\" cannot stand beside \"{$b.summary}\""
+                }
+              ],
+              "fallback": "{$witness.name} has no answer."
+            }
+          ]
+        },
+        {
+          "effects": [
+            { "op": "reject", "code": "no_contradiction", "text": "\"{$a.label}\" and \"{$b.label}\" do not contradict each other." }
+          ]
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "hearing",
+      "title": "Testimony",
+      "sections": [
+        {
+          "kind": "text",
+          "variants": [
+            { "when": { "op": "prop_eq", "entity": "elena", "prop": "stance", "value": "composed" }, "text": "{elena.name} sits composed across the table." },
+            { "when": { "op": "prop_eq", "entity": "elena", "prop": "stance", "value": "pressed" }, "text": "{elena.name} avoids your gaze, rattled." }
+          ],
+          "fallback": "{elena.name} has confessed."
+        },
+        {
+          "kind": "entity_list",
+          "title": "Recorded Statements",
+          "entity_kind": "Claim",
+          "filter": { "op": "prop_eq", "entity": "$self", "prop": "known", "value": true },
+          "label": "{$self.label}: {$self.summary}"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "truth_established",
+      "when": { "op": "prop_eq", "entity": "elena", "prop": "stance", "value": "confessed" },
+      "text": "The contradiction breaks the alibi."
+    }
+  ]
+}

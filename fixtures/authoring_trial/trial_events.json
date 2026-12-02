@@ -1,0 +1,12 @@
+[
+  { "kind": "player_action", "action_id": "open_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "board_lock", "bindings": { "vessel": "barge_kestrel" } },
+  { "kind": "player_action", "action_id": "close_lower_gate", "bindings": {} },
+  { "kind": "player_action", "action_id": "drain_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "open_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "open_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "open_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "open_sluice", "bindings": {} },
+  { "kind": "player_action", "action_id": "open_upper_gate", "bindings": {} },
+  { "kind": "player_action", "action_id": "release_to_upper", "bindings": { "vessel": "barge_kestrel" } }
+]

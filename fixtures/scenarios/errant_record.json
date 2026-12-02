@@ -1,0 +1,205 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "errant_record",
+  "kinds": {
+    "Bureau": {
+      "properties": {
+        "audit_heat": { "type": "int", "default": 1, "min": 0, "max": 3, "overflow_policy": "reject", "underflow_policy": "clamp" },
+        "last_probe": { "type": "int", "default": 0, "min": 0, "max": 6, "overflow_policy": "clamp", "underflow_policy": "clamp" },
+        "sealed": { "type": "bool", "default": false }
+      }
+    },
+    "CivicRecord": {
+      "properties": {
+        "title": { "type": "text", "max_bytes": 64, "default": "" },
+        "official_owner": { "type": "text", "max_bytes": 64, "default": "" },
+        "pending_owner": { "type": "text", "max_bytes": 64, "default": "" },
+        "recorded_heir": { "type": "text", "max_bytes": 64, "default": "" }
+      }
+    },
+    "Official": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "disposition": { "type": "enum", "values": ["calm", "suspicious", "alarmed"], "default": "calm" },
+        "notices": { "type": "int", "default": 0, "min": 0, "max": 10, "overflow_policy": "clamp", "underflow_policy": "clamp" }
+      }
+    }
+  },
+  "relations": {
+    "oversees": {
+      "from_kinds": ["Official"],
+      "to_kinds": ["CivicRecord"],
+      "cardinality": "many_to_many",
+      "mutable": false
+    }
+  },
+  "entities": [
+    { "id": "registry", "kind": "Bureau", "props": { "audit_heat": 1, "last_probe": 0, "sealed": false } },
+    {
+      "id": "harbour_deed",
+      "kind": "CivicRecord",
+      "props": {
+        "title": "Harbour Deed",
+        "official_owner": "House Mercer",
+        "pending_owner": "House Mercer",
+        "recorded_heir": "House Mercer"
+      }
+    },
+    { "id": "vane", "kind": "Official", "props": { "name": "Magistrate Vane", "disposition": "calm", "notices": 0 } }
+  ],
+  "initial_relations": [
+    { "rel": "oversees", "from": "vane", "to": "harbour_deed" }
+  ],
+  "predicates": {
+    "deed_disputed": {
+      "params": {},
+      "expr": {
+        "op": "not",
+        "item": {
+          "op": "prop_eq_prop",
+          "a_entity": "harbour_deed",
+          "a_prop": "official_owner",
+          "b_entity": "harbour_deed",
+          "b_prop": "recorded_heir"
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "quiet_audit_check",
+      "category": "record",
+      "label": "Run quiet audit check",
+      "params": {},
+      "allow_when": { "op": "prop_eq", "entity": "registry", "prop": "sealed", "value": false },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "roll_int", "entity": "registry", "prop": "last_probe", "min": 1, "max": 6 },
+            { "op": "emit", "text": "Quiet audit index reads {registry.last_probe}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reckless_probe",
+      "category": "record",
+      "label": "Force unlogged audit probe",
+      "params": {},
+      "allow_when": { "op": "prop_eq", "entity": "registry", "prop": "sealed", "value": false },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "roll_int", "entity": "registry", "prop": "last_probe", "min": 1, "max": 6 },
+            { "op": "emit", "text": "Provisional roll: {registry.last_probe}." },
+            { "op": "adjust_int", "entity": "registry", "prop": "audit_heat", "delta": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage_crown_transfer",
+      "category": "record",
+      "label": "Draft transfer on {$record.title}",
+      "params": { "record": { "kind": "CivicRecord" } },
+      "allow_when": { "op": "prop_eq", "entity": "registry", "prop": "sealed", "value": false },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "$record", "prop": "pending_owner", "value": "Crown Trust" },
+            { "op": "emit", "text": "Drafted pending owner: {$record.pending_owner}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commit_record",
+      "category": "record",
+      "label": "Commit pending entry on {$record.title}",
+      "params": { "record": { "kind": "CivicRecord" } },
+      "allow_when": {
+        "op": "not",
+        "item": {
+          "op": "prop_eq_prop",
+          "a_entity": "$record",
+          "a_prop": "official_owner",
+          "b_entity": "$record",
+          "b_prop": "pending_owner"
+        }
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "adjust_int", "entity": "registry", "prop": "audit_heat", "delta": 1 },
+            { "op": "copy_prop", "from_entity": "$record", "from_prop": "pending_owner", "to_entity": "$record", "to_prop": "official_owner" },
+            { "op": "emit", "text": "{$record.title} now officially lists {$record.official_owner}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seal_ledger",
+      "category": "record",
+      "label": "Seal the day's ledger",
+      "params": {},
+      "allow_when": { "op": "prop_eq", "entity": "registry", "prop": "sealed", "value": false },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "registry", "prop": "sealed", "value": true },
+            { "op": "emit", "text": "You stamp the ledger closed." }
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "vane_notices_dispute",
+      "activation": "becomes_true",
+      "when": { "op": "call_pred", "name": "deed_disputed" },
+      "effects": [
+        { "op": "set_prop", "entity": "vane", "prop": "disposition", "value": "suspicious" },
+        { "op": "adjust_int", "entity": "vane", "prop": "notices", "delta": 1 },
+        { "op": "emit", "text": "Across the courtyard, {vane.name} notices the altered deed and grows {vane.disposition}." }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "ledger",
+      "title": "Registry Ledger",
+      "sections": [
+        {
+          "kind": "property_list",
+          "title": "Harbour Deed",
+          "entries": [
+            { "entity": "harbour_deed", "prop": "official_owner", "label": "Official Owner" },
+            { "entity": "harbour_deed", "prop": "pending_owner", "label": "Pending Draft" },
+            { "entity": "registry", "prop": "audit_heat", "label": "Audit Heat" },
+            { "entity": "registry", "prop": "last_probe", "label": "Last Audit Index" },
+            { "entity": "vane", "prop": "disposition", "label": "Magistrate Vane" }
+          ]
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "disputed_seal",
+      "when": {
+        "op": "and",
+        "items": [
+          { "op": "prop_eq", "entity": "registry", "prop": "sealed", "value": true },
+          { "op": "call_pred", "name": "deed_disputed" }
+        ]
+      },
+      "text": "The ledger closes under Magistrate Vane's scrutiny."
+    }
+  ]
+}

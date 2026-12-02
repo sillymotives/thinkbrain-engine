@@ -1,0 +1,191 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "locked_door",
+  "kinds": {
+    "Actor": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" }
+      }
+    },
+    "Location": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "summary": { "type": "text", "max_bytes": 256, "default": "" }
+      }
+    },
+    "Item": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" }
+      }
+    },
+    "Door": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "locked": { "type": "bool", "default": true },
+        "hidden": { "type": "bool", "default": false }
+      }
+    }
+  },
+  "relations": {
+    "contained_in": {
+      "from_kinds": ["Actor", "Item"],
+      "to_kinds": ["Location", "Actor"],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "door_from": {
+      "from_kinds": ["Door"],
+      "to_kinds": ["Location"],
+      "cardinality": "many_to_one",
+      "mutable": false
+    },
+    "door_to": {
+      "from_kinds": ["Door"],
+      "to_kinds": ["Location"],
+      "cardinality": "many_to_one",
+      "mutable": false
+    },
+    "unlocks": {
+      "from_kinds": ["Item"],
+      "to_kinds": ["Door"],
+      "cardinality": "one_to_one",
+      "mutable": false
+    }
+  },
+  "entities": [
+    { "id": "player", "kind": "Actor", "props": { "name": "Clerk" } },
+    {
+      "id": "anteroom",
+      "kind": "Location",
+      "props": { "name": "Anteroom", "summary": "Cold stone floor and a bolted iron door." }
+    },
+    {
+      "id": "vault",
+      "kind": "Location",
+      "props": { "name": "Vault", "summary": "Lantern-lit shelves of sealed ledgers." }
+    },
+    { "id": "brass_key", "kind": "Item", "props": { "name": "brass key" } },
+    { "id": "iron_door", "kind": "Door", "props": { "name": "iron door", "locked": true, "hidden": false } },
+    { "id": "secret_hatch", "kind": "Door", "props": { "name": "service hatch", "locked": false, "hidden": true } }
+  ],
+  "initial_relations": [
+    { "rel": "contained_in", "from": "player", "to": "anteroom" },
+    { "rel": "contained_in", "from": "brass_key", "to": "anteroom" },
+    { "rel": "door_from", "from": "iron_door", "to": "anteroom" },
+    { "rel": "door_to", "from": "iron_door", "to": "vault" },
+    { "rel": "door_from", "from": "secret_hatch", "to": "anteroom" },
+    { "rel": "door_to", "from": "secret_hatch", "to": "vault" },
+    { "rel": "unlocks", "from": "brass_key", "to": "iron_door" }
+  ],
+  "actions": [
+    {
+      "id": "take_item",
+      "category": "item",
+      "label": "Take {$item.name}",
+      "params": { "item": { "kind": "Item" } },
+      "allow_when": { "op": "same_rel_target", "rel_a": "contained_in", "a": "$item", "rel_b": "contained_in", "b": "player" },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_rel", "rel": "contained_in", "from": "$item", "to": "player" },
+            { "op": "emit", "text": "You pick up the {$item.name}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unlock_door",
+      "category": "interact",
+      "label": "Unlock {$door.name} with {$key.name}",
+      "params": { "door": { "kind": "Door" }, "key": { "kind": "Item" } },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "same_rel_target", "rel_a": "door_from", "a": "$door", "rel_b": "contained_in", "b": "player" },
+          { "op": "rel_has", "rel": "contained_in", "from": "$key", "to": "player" },
+          { "op": "rel_has", "rel": "unlocks", "from": "$key", "to": "$door" },
+          { "op": "prop_eq", "entity": "$door", "prop": "locked", "value": true }
+        ]
+      },
+      "discover_when": { "op": "prop_eq", "entity": "$door", "prop": "hidden", "value": false },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "$door", "prop": "locked", "value": false },
+            { "op": "emit", "text": "The {$key.name} turns cleanly in the {$door.name}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pass_door",
+      "category": "move",
+      "label": "Go through {$door.name}",
+      "params": { "door": { "kind": "Door" } },
+      "allow_when": { "op": "same_rel_target", "rel_a": "door_from", "a": "$door", "rel_b": "contained_in", "b": "player" },
+      "discover_when": { "op": "prop_eq", "entity": "$door", "prop": "hidden", "value": false },
+      "rules": [
+        {
+          "when": { "op": "prop_eq", "entity": "$door", "prop": "locked", "value": true },
+          "effects": [{ "op": "reject", "code": "door_locked", "text": "The {$door.name} is bolted shut." }]
+        },
+        {
+          "effects": [
+            { "op": "set_rel", "rel": "contained_in", "from": "player", "to": { "rel_target": "door_to", "of": "$door" } },
+            { "op": "emit", "text": "You step through the {$door.name}." }
+          ]
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "scene",
+      "title": "Current Area",
+      "sections": [
+        { "kind": "text", "fallback": "{rel_target(contained_in, player).name}: {rel_target(contained_in, player).summary}" },
+        {
+          "kind": "entity_list",
+          "title": "Items Here",
+          "entity_kind": "Item",
+          "filter": { "op": "same_rel_target", "rel_a": "contained_in", "a": "$self", "rel_b": "contained_in", "b": "player" },
+          "label": "{$self.name}"
+        },
+        {
+          "kind": "entity_list",
+          "title": "Passages",
+          "entity_kind": "Door",
+          "filter": {
+            "op": "and",
+            "items": [
+              { "op": "same_rel_target", "rel_a": "door_from", "a": "$self", "rel_b": "contained_in", "b": "player" },
+              { "op": "prop_eq", "entity": "$self", "prop": "hidden", "value": false }
+            ]
+          },
+          "label": "{$self.name}"
+        }
+      ]
+    },
+    {
+      "id": "carried",
+      "title": "Carried",
+      "sections": [
+        {
+          "kind": "entity_list",
+          "title": "Holding",
+          "entity_kind": "Item",
+          "filter": { "op": "rel_has", "rel": "contained_in", "from": "$self", "to": "player" },
+          "label": "{$self.name}"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "entered_vault",
+      "when": { "op": "rel_has", "rel": "contained_in", "from": "player", "to": "vault" },
+      "text": "You reach the vault."
+    }
+  ]
+}

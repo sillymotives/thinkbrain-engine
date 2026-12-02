@@ -1,0 +1,6 @@
+[
+  { "kind": "player_action", "action_id": "confront", "bindings": { "witness": "elena", "a": "claim_coat", "b": "claim_curfew" } },
+  { "kind": "player_action", "action_id": "confront", "bindings": { "witness": "elena", "a": "claim_curfew", "b": "claim_ferry" } },
+  { "kind": "player_action", "action_id": "press_alibi", "bindings": { "witness": "elena" } },
+  { "kind": "player_action", "action_id": "confront", "bindings": { "witness": "elena", "a": "claim_ferry", "b": "claim_curfew" } }
+]
