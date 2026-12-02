@@ -1,0 +1,623 @@
+{
+  "corpus_schema_version": 1,
+  "story": {
+    "story_schema_version": 2,
+    "adventure_id": "corpus-minimal-v2",
+    "capabilities": [
+      "declarative_story_json",
+      "declarative_lexicon_v1",
+      "declarative_living_world_v1",
+      "declarative_quartermaster_v1",
+      "declarative_looking_glass_v1",
+      "declarative_living_records_v1",
+      "declarative_deductionist_v1",
+      "declarative_living_prose_v1"
+    ],
+    "start_room": "foyer",
+    "opening_lines": [
+      "A brass bell chimes softly in the foyer."
+    ],
+    "flags": {
+      "lamp_lit": {
+        "type": "bool",
+        "default": false
+      },
+      "note_read": {
+        "type": "bool",
+        "default": false
+      }
+    },
+    "resources": [
+      {
+        "id": "tokens",
+        "display_name": "Audit Tokens",
+        "initial": 1,
+        "min": 0,
+        "max": 5,
+        "underflow_policy": "reject"
+      }
+    ],
+    "items": [
+      {
+        "id": "brass_key",
+        "name": "Brass Key",
+        "description": "A small brass key.",
+        "aliases": [
+          "key",
+          "brass"
+        ],
+        "takeable": true
+      },
+      {
+        "id": "silver_key",
+        "name": "Silver Key",
+        "description": "A small silver key.",
+        "aliases": [
+          "key",
+          "silver"
+        ],
+        "takeable": true
+      },
+      {
+        "id": "seal_badge",
+        "name": "Seal Badge",
+        "description": "Official notary badge.",
+        "aliases": [
+          "badge"
+        ],
+        "takeable": true
+      },
+      {
+        "id": "ledger_slip",
+        "name": "Café Receipt",
+        "description": "Marked with accented ink.",
+        "aliases": [
+          "café",
+          "receipt"
+        ],
+        "takeable": true
+      }
+    ],
+    "rooms": [
+      {
+        "id": "foyer",
+        "name": "Archive Foyer",
+        "description": "Tall oak counters line the foyer.",
+        "description_blocks": [
+          {
+            "group": "light",
+            "when": {
+              "op": "flag_is",
+              "flag": "lamp_lit",
+              "value": true
+            },
+            "lines": [
+              "The overhead gasolier glows warmly."
+            ]
+          },
+          {
+            "group": "light",
+            "lines": [
+              "Shadows pool beneath the counters."
+            ]
+          }
+        ],
+        "exits": {
+          "north": {
+            "to": "vault",
+            "state": "open",
+            "blocked_rules": [
+              {
+                "when": {
+                  "op": "not",
+                  "condition": {
+                    "op": "record_is",
+                    "record": "REC-01",
+                    "value": "OPEN"
+                  }
+                },
+                "text": "The vault door is sealed under REC-01.",
+                "state": "blocked"
+              }
+            ]
+          },
+          "east": {
+            "to": "secret_nook",
+            "state": "hidden"
+          }
+        },
+        "items": [
+          "brass_key",
+          "silver_key",
+          "seal_badge",
+          "ledger_slip"
+        ]
+      },
+      {
+        "id": "vault",
+        "name": "Inner Vault",
+        "description": "Cool marble shelves.",
+        "exits": {
+          "south": "foyer"
+        },
+        "items": []
+      },
+      {
+        "id": "secret_nook",
+        "name": "Hidden Nook",
+        "description": "Dusty secret alcove.",
+        "exits": {
+          "west": "foyer"
+        },
+        "items": []
+      }
+    ],
+    "records": [
+      {
+        "id": "REC-01",
+        "title": "Vault Door Directive",
+        "description": "Controls the north vault door.",
+        "aliases": [
+          "01",
+          "vault",
+          "door"
+        ],
+        "initial_value": "SEALED",
+        "redacted_value": "REDACTED",
+        "values": [
+          {
+            "value": "SEALED",
+            "label": "SEALED"
+          },
+          {
+            "value": "OPEN",
+            "label": "OPEN"
+          },
+          {
+            "value": "COSTLY",
+            "label": "COSTLY — requires 2 tokens"
+          },
+          {
+            "value": "REDACTED",
+            "label": "REDACTED",
+            "is_redacted": true
+          }
+        ],
+        "commit_guards": [
+          {
+            "when": {
+              "op": "not",
+              "condition": {
+                "op": "has_item",
+                "item": "seal_badge"
+              }
+            },
+            "lines": [
+              "You must carry the Seal Badge to commit REC-01."
+            ]
+          }
+        ],
+        "on_commit": [
+          {
+            "value": "OPEN",
+            "lines": [
+              "The vault bolts retract with a heavy clack."
+            ]
+          },
+          {
+            "value": "COSTLY",
+            "effects": [
+              {
+                "op": "modify_resource",
+                "resource": "tokens",
+                "delta": -2
+              }
+            ],
+            "lines": [
+              "Expensive directive enacted."
+            ]
+          }
+        ]
+      }
+    ],
+    "record_actions": {
+      "draft_aliases": [
+        "amend"
+      ],
+      "redact_aliases": [
+        "redact"
+      ],
+      "restore_aliases": [
+        "restore"
+      ],
+      "discard_aliases": [
+        "discard"
+      ],
+      "commit_aliases": [
+        "stamp"
+      ]
+    },
+    "deductions": {
+      "command_aliases": [
+        "xref",
+        "compare"
+      ],
+      "connectors": [
+        "with",
+        "and",
+        "avec"
+      ],
+      "evidence": [
+        {
+          "id": "ev_receipt",
+          "label": "Café Receipt",
+          "kind": "item",
+          "item": "ledger_slip",
+          "aliases": [
+            "café",
+            "receipt"
+          ]
+        },
+        {
+          "id": "ev_rec01",
+          "label": "REC-01",
+          "kind": "record",
+          "record": "REC-01",
+          "aliases": [
+            "rec-01",
+            "vault"
+          ]
+        },
+        {
+          "id": "ev_brass",
+          "label": "Brass Key",
+          "kind": "item",
+          "item": "brass_key",
+          "aliases": [
+            "brass"
+          ]
+        }
+      ],
+      "pairs": [
+        {
+          "id": "cafe_link",
+          "title": "Café Seal Link",
+          "summary": "The café receipt matches REC-01's vault seal.",
+          "evidence": [
+            "ev_receipt",
+            "ev_rec01"
+          ],
+          "lines": [
+            "The café receipt watermark matches REC-01."
+          ],
+          "repeat_lines": [
+            "Already logged: café watermark matches REC-01."
+          ]
+        },
+        {
+          "id": "costly_deduction",
+          "title": "Costly Reagent Test",
+          "summary": "Costs 2 tokens and rolls back when tokens < 2.",
+          "evidence": [
+            "ev_brass",
+            "ev_rec01"
+          ],
+          "lines": [
+            "Running costly metallurgical test..."
+          ],
+          "effects": [
+            {
+              "op": "modify_resource",
+              "resource": "tokens",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    "views": [
+      {
+        "id": "ledger",
+        "title": "Ledger",
+        "kind": "records",
+        "command_aliases": [
+          "ledger"
+        ]
+      },
+      {
+        "id": "diff",
+        "title": "Diff",
+        "kind": "diff",
+        "command_aliases": [
+          "diff"
+        ]
+      },
+      {
+        "id": "notebook",
+        "title": "Notebook",
+        "kind": "discoveries",
+        "command_aliases": [
+          "notebook"
+        ]
+      }
+    ],
+    "verbs": [
+      {
+        "id": "corpus:spark",
+        "aliases": [
+          "éclairer",
+          "light lamp"
+        ],
+        "patterns": [
+          {
+            "arity": 0
+          }
+        ],
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_flag",
+                "flag": "lamp_lit",
+                "value": true
+              }
+            ],
+            "lines": [
+              "The gasolier flares to life."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 99,
+  "setup_commands": [
+    "take badge",
+    "take café",
+    "amend vault to open",
+    "compare café with vault"
+  ],
+  "expected_turn": 4,
+  "expected_observe": {
+    "room_id": "foyer",
+    "room_name": "Archive Foyer",
+    "turn": 4,
+    "ended": false,
+    "ending_id": null,
+    "description_lines": [
+      "Archive Foyer",
+      "Tall oak counters line the foyer.",
+      "Shadows pool beneath the counters."
+    ],
+    "exits": [
+      {
+        "id": "north",
+        "label": "north [blocked]",
+        "destination_id": null,
+        "destination_name": null,
+        "state": "blocked",
+        "traversable": false,
+        "blocked_reason": "The vault door is sealed under REC-01."
+      }
+    ],
+    "visible_items": [
+      "Brass Key",
+      "Silver Key"
+    ],
+    "inventory": [
+      "Seal Badge",
+      "Café Receipt"
+    ],
+    "present_characters": [],
+    "available_views": [
+      "status",
+      "help",
+      "inventory",
+      "ledger",
+      "diff",
+      "notebook"
+    ],
+    "available_commands": [
+      "look (l)",
+      "inspect <target> / look at <target>",
+      "take <item> / drop <item>",
+      "inventory (i)",
+      "go <exit>",
+      "help"
+    ]
+  },
+  "expected_list_views": [
+    "status",
+    "help",
+    "inventory",
+    "ledger",
+    "diff",
+    "notebook"
+  ],
+  "expected_views": {
+    "status": {
+      "view_id": "status",
+      "title": "Archive Foyer",
+      "kind": "status",
+      "lines": [
+        "Archive Foyer (Turn 4)",
+        "Exits: north [blocked]",
+        "Status: Audit Tokens: 1"
+      ],
+      "sections": [
+        {
+          "title": "Exits",
+          "entries": [
+            "north [blocked]"
+          ]
+        },
+        {
+          "title": "Visible Here",
+          "entries": [
+            "Brass Key",
+            "Silver Key"
+          ]
+        },
+        {
+          "title": "Present",
+          "entries": [
+            "(no one)"
+          ]
+        },
+        {
+          "title": "Status",
+          "entries": [
+            "Status: Audit Tokens: 1"
+          ]
+        }
+      ],
+      "metadata": {
+        "room_id": "foyer",
+        "turn": 4,
+        "ended": false,
+        "ending_id": null
+      }
+    },
+    "inventory": {
+      "view_id": "inventory",
+      "title": "Inventory",
+      "kind": "inventory",
+      "lines": [
+        "Seal Badge",
+        "Café Receipt"
+      ],
+      "sections": [
+        {
+          "title": "Carrying",
+          "entries": [
+            "Seal Badge",
+            "Café Receipt"
+          ]
+        }
+      ],
+      "metadata": {
+        "count": 2
+      }
+    },
+    "help": {
+      "view_id": "help",
+      "title": "Help — Archive Foyer",
+      "kind": "panel",
+      "lines": [
+        "Help — Archive Foyer",
+        "Exits: north [blocked]",
+        "Visible here: Brass Key, Silver Key",
+        "Carrying: Seal Badge, Café Receipt",
+        "Status: Audit Tokens: 1",
+        "Commands: look (l) | inspect <target> / look at <target> | take <item> / drop <item> | inventory (i) | go <exit> | help"
+      ],
+      "sections": [
+        {
+          "title": "Commands",
+          "entries": [
+            "look (l)",
+            "inspect <target> / look at <target>",
+            "take <item> / drop <item>",
+            "inventory (i)",
+            "go <exit>",
+            "help"
+          ]
+        }
+      ],
+      "metadata": {
+        "room_id": "foyer"
+      }
+    },
+    "ledger": {
+      "view_id": "ledger",
+      "title": "Ledger",
+      "kind": "records",
+      "lines": [
+        "REC-01 — Vault Door Directive: SEALED [DRAFT -> OPEN]"
+      ],
+      "sections": [
+        {
+          "title": "Records",
+          "entries": [
+            "REC-01 — Vault Door Directive: SEALED [DRAFT -> OPEN]"
+          ]
+        }
+      ],
+      "metadata": {
+        "ended": false,
+        "turn": 4,
+        "records": [
+          {
+            "id": "REC-01",
+            "title": "Vault Door Directive",
+            "official": "SEALED",
+            "draft": "OPEN",
+            "changed": false,
+            "revisions": 0
+          }
+        ],
+        "total_commits": 0,
+        "redaction_commits": 0,
+        "pending_draft_count": 1
+      }
+    },
+    "diff": {
+      "view_id": "diff",
+      "title": "Diff",
+      "kind": "diff",
+      "lines": [
+        "REC-01 (Vault Door Directive): SEALED -> OPEN"
+      ],
+      "sections": [
+        {
+          "title": "Pending Amendments",
+          "entries": [
+            "REC-01 (Vault Door Directive): SEALED -> OPEN"
+          ]
+        }
+      ],
+      "metadata": {
+        "ended": false,
+        "turn": 4,
+        "pending_diffs": [
+          {
+            "id": "REC-01",
+            "from": "SEALED",
+            "to": "OPEN",
+            "can_commit": true,
+            "blocked_reason": null
+          }
+        ],
+        "pending_count": 1
+      }
+    },
+    "notebook": {
+      "view_id": "notebook",
+      "title": "Notebook",
+      "kind": "discoveries",
+      "lines": [
+        "Café Seal Link: The café receipt matches REC-01's vault seal."
+      ],
+      "sections": [
+        {
+          "title": "Discoveries",
+          "entries": [
+            "Café Seal Link: The café receipt matches REC-01's vault seal."
+          ]
+        }
+      ],
+      "metadata": {
+        "ended": false,
+        "turn": 4,
+        "discoveries": [
+          {
+            "id": "cafe_link",
+            "title": "Café Seal Link",
+            "summary": "The café receipt matches REC-01's vault seal."
+          }
+        ],
+        "count": 1
+      }
+    }
+  }
+}
