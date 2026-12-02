@@ -2,7 +2,7 @@
 
 ## Status
 
-Founding and preparation only. This roadmap is the proposed engineering sequence, not a release schedule or authority to start implementation. The repository owner must explicitly authorize the prototype after the reference qualification gate.
+R1a experimental prototype authorized on 2 December 2026: [The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2). Normally the R0 gate precedes coding. For this isolated experiment only, use immutable CI-green Python qualification candidate `3e60ec31d340836195137a22f31b0a10ab59e741` while R0 final review/integration remains outstanding. This explicit sequencing exception does not approve R1b, R2, a full port or a production cutover. The roadmap is not a release schedule.
 
 The reason for Rust is portable, resource-frugal, independently distributable interactive storytelling. We have not established a CPU performance problem or measured Rust's eventual advantage. This is a clean next-generation runtime, not a line-by-line Python translation.
 
@@ -19,7 +19,7 @@ The accepted [founding decisions](ADR-001-FOUNDING-DECISIONS.md) define the prod
 - Establish the controlled Python feature freeze and retained-release policy. Keep maintenance/security work possible. Resolve whether any unresolved behaviour is a requirement, defect or implementation detail.
 - Obtain owner review and approve a scoped R1 mission.
 
-**Exit:** reviewed reference commit and Errata edition, independently runnable corpus, documented known limitations, explicit owner approval. A green set of specialist tests alone does not satisfy this gate.
+**Exit:** reviewed reference commit and Errata edition, independently runnable corpus, documented known limitations, explicit owner approval. A green set of specialist tests alone does not satisfy this gate. The provisional R1a exception above does not mark R0 complete; complete or explicitly resolve remaining review and integration requirements before R2.
 
 ## R1 — A bounded experimental core
 
