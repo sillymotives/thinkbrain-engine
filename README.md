@@ -60,7 +60,7 @@ The goal is not the largest engine, the cleverest architecture or the greatest n
 - **Distribution:** independently distributable data-only `.tbp` adventures, with explicitly defined versions, integrity checks and trust policy.
 - **Studio:** a future accessible authoring environment, not part of this first runtime mission.
 
-These are design intentions, not implemented features. The GUI technology, precise crate boundaries, package format revisions, platform bindings, dependencies and licensing remain subject to review.
+These are design intentions, not implemented features. The GUI technology, precise crate boundaries, package format revisions, platform bindings and dependencies remain subject to review. The intended licence for the new core is MPL-2.0.
 
 ## Inheritance, not erasure
 
@@ -78,9 +78,10 @@ Preserve intentional gameplay, not accidental implementation details. Record and
 
 Complete the Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41), full data-only Errata qualification and a portable conformance corpus first. Then obtain explicit approval for a bounded Rust prototype. Adopt the new runtime only after evidence supports the decision.
 
+- [Accepted founding decisions](docs/ADR-001-FOUNDING-DECISIONS.md)
 - [Roadmap and qualification gates](docs/ROADMAP.md)
 - [Contributor and agent handoff](AGENTS.md)
 
-The licence and public distribution terms have not yet been decided. No open-source licence or public release is implied by this repository.
+The new core is intended for release under MPL-2.0 after rights and dependency review. Authoring and validation tools will be free; the official store player is intended to start at a nominal £1 (or one local currency unit where permitted). Independent creators and alternative players are welcome. This private planning repository has not yet applied a software licence or authorized public distribution.
 
 > Build something that gives other people the joy of building.
