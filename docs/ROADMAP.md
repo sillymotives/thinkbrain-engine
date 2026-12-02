@@ -6,6 +6,8 @@ Founding and preparation only. This roadmap is the proposed engineering sequence
 
 The reason for Rust is portable, resource-frugal, independently distributable interactive storytelling. We have not established a CPU performance problem or measured Rust's eventual advantage. This is a clean next-generation runtime, not a line-by-line Python translation.
 
+The accepted [founding decisions](ADR-001-FOUNDING-DECISIONS.md) define the product direction, including MPL-2.0 for the intended core, free creator tools, the nominal paid official player and the clean compatibility boundary.
+
 ## R0 — Finish learning from Python
 
 **Current dependency:** [ENGINE-005 / The Author's Workshop](https://github.com/sillymotives/think-brain-engine/issues/41).
@@ -53,7 +55,7 @@ Do not introduce one crate per concept without a concrete need. Core should be h
 
 Use independent version concepts for engine, adventure schema, capabilities, package format, save format and host API. SemVer is the preferred candidate for the new engine, not an instruction to silently reinterpret historical Python versions. Published schemas and semantic rules must be normative; generated documentation alone is not a complete specification.
 
-The new generation may have a clean save and package compatibility boundary. Define and test it explicitly. Separate storage and installation identities from old prototypes. Never delete or overwrite older protected data. No requirement to reproduce historical HMAC bytes or Python-specific save codecs unless a later reviewed migration requires it.
+The new generation may have a clean save and package compatibility boundary. Define and test it explicitly. Separate storage and installation identities from old prototypes. Never delete or overwrite older protected data. No requirement to reproduce historical HMAC bytes or Python-specific save codecs unless a later reviewed migration requires it. Preserve cross-platform progress portability through a reviewed export/import contract, distinct from device-local authenticated storage.
 
 Implement new persistence guarantees deliberately: bounded parsing, strict type validation, authenticated integrity where appropriate, rollback/recovery, atomic durable writes at the host boundary, explicit incompatibility handling, stable adventure identity, no silent reset. Keys remain under appropriate host custody. Use synthetic test keys and reviewed crypto; no invented cryptography.
 
@@ -63,7 +65,7 @@ Implement new persistence guarantees deliberately: bounded parsing, strict type 
 
 Specify a small, inspectable data-only package contract. Decide the new format version rather than assuming old .tbp archives are compatible. Verify paths, duplicate keys/entries, resource limits, compression/expansion, canonical signed bytes, integrity, signature handling, compatibility and activation against hostile input. Review trust roots, author ownership, local workshop mode, independent creator signing and catalogue policy separately. A valid signature is never a substitute for safe parsing.
 
-Provide an accessible zero- or low-setup author workflow: document the schema, create examples, validate, run/headless playtest, inspect discovery-safe state, and package. CLI command names and machine-readable protocol are proposals until reviewed. The user should be able to use their own AI without our private knowledge or an AI service in the runtime.
+Provide a freely available, accessible zero- or low-setup author workflow: document the schema, create examples, validate, run/headless playtest, inspect discovery-safe state, and package. CLI command names and machine-readable protocol are proposals until reviewed. The user should be able to use their own AI without our private knowledge or an AI service in the runtime.
 
 **The Stranger's Quill:** an unfamiliar human/agent, provided only the intended public docs/schema/tools, authors and validates an original small game, plays it to completion, and packages it. Record friction rather than helping with undisclosed internals. Local creation and testing must not depend on catalogue approval.
 
@@ -81,7 +83,7 @@ Use a new save namespace and explicit cutover plan; retain old releases. Do not 
 
 ## R5 — Release readiness
 
-Resolve ownership/licensing, publication strategy, dependency licences/SBOM, reproducible build and signing policy, update/rollback process, store requirements and support boundaries. Do not imply that a private repository, working prototype or passing tests establish commercial release readiness.
+Confirm ownership and contribution rights, apply the selected MPL-2.0 licence to the covered core with appropriate notices and source availability, settle non-core and content terms, and review dependency licences/SBOM, reproducible build and signing policy, update/rollback process, store requirements and support boundaries. Qualify the initial product (player, Errata, independently installable packages and documented free creator tools), including nominal paid store pricing and proportionate content protection only if justified. Neither publication nor store configuration is authorized by the founding decision. Do not imply that a private repository, working prototype or passing tests establish commercial release readiness.
 
 Freeze the supported external contract at the reviewed release boundary. Maintain a contributor handbook and a concise continuation checkpoint. Keep the creator format and tools independent of any mandatory AI provider.
 
