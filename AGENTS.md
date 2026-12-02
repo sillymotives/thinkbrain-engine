@@ -4,7 +4,7 @@ This file is the short continuation contract for human contributors and AI agent
 
 ## Current mission
 
-Founding preparation. The Python Author's Workshop and Errata qualification are still the prerequisites. See [ENGINE-005](https://github.com/sillymotives/think-brain-engine/issues/41). Do not begin Rust implementation merely because this repository exists. R1 requires an explicit owner go-ahead.
+The owner authorized the bounded [RUST-002 / R1a: The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2) on 2 December 2026. Read the exact scope and acceptance criteria before coding. Use the immutable CI-green Python reference candidate `3e60ec31d340836195137a22f31b0a10ab59e741` for this isolated experiment. [ENGINE-005](https://github.com/sillymotives/think-brain-engine/issues/41) integration and final R0 qualification remain outstanding. Do not merge that stack, claim full reference qualification, advance to R1b/R2 or change production hosts on the basis of this authorization.
 
 Do not confuse the Author's Workshop (Python engine capability mission) with Studio (a future graphical authoring environment).
 
@@ -27,6 +27,6 @@ Do not confuse the Author's Workshop (Python engine capability mission) with Stu
 4. No speculative feature work, broad refactors, runtime dependency additions, production pin changes, releases, merges or deployments without relevant owner authorization. Do not claim commands passed unless actually run. Raise conflicts or blockers instead of bypassing checks.
 5. Keep the handoff small: issue, exact head, completed work, remaining work, commands/results, risks and next step. Commit reviewable checkpoints where authorized so a lost model session does not lose engineering knowledge.
 
-When authorized to begin R1, establish the Rust workspace/toolchain, formatting, lint and CI decisions in the prototype itself, with reproducible commands and reviewed dependency policy. There is no Cargo workspace or build workflow to run yet. The absence of implementation is intentional.
+For R1a, establish the minimal Rust workspace/toolchain, formatting, lint and CI in the isolated prototype, with reproducible commands and reviewed dependency policy. Start with actual reference RNG vectors and a deliberately small semantic slice. Do not claim coverage of unsupported corpus cases. No Cargo workspace or build workflow has been created on main. Bring the R1a draft and evidence back for review before extending scope.
 
 MPL-2.0 is the selected intended core licence. Actual licensing and publication remain gated on rights, notices and dependency review; do not retroactively license other projects. Crate layout, GUI technology, signing, specific content protection, non-core licence scope, distribution timing and retirement of legacy hosts remain decisions, not implicit permissions.
