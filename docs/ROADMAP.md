@@ -2,7 +2,7 @@
 
 ## Status
 
-R1a experimental prototype authorized on 2 December 2026: [The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2). Normally the R0 gate precedes coding. For this isolated experiment only, use immutable CI-green Python qualification candidate `3e60ec31d340836195137a22f31b0a10ab59e741` while R0 final review/integration remains outstanding. This explicit sequencing exception does not approve R1b, R2, a full port or a production cutover. The roadmap is not a release schedule.
+R1a experimental prototype authorized on 2 December 2026: [The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2). At the owner's request, all five ENGINE-005 PRs were merged first. Pin integrated Python reference `2a3581306b2c4bad1125395189d96da60248e233` (complete tree verified identical to CI-green candidate `3e60ec31d340836195137a22f31b0a10ab59e741`). Confirm [post-merge CI](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) before coding. Record remaining parity and downstream evidence limitations; do not equate source integration with full release qualification. No R1b, R2, full port or production cutover is approved. The roadmap is not a release schedule.
 
 The reason for Rust is portable, resource-frugal, independently distributable interactive storytelling. We have not established a CPU performance problem or measured Rust's eventual advantage. This is a clean next-generation runtime, not a line-by-line Python translation.
 
@@ -19,7 +19,7 @@ The accepted [founding decisions](ADR-001-FOUNDING-DECISIONS.md) define the prod
 - Establish the controlled Python feature freeze and retained-release policy. Keep maintenance/security work possible. Resolve whether any unresolved behaviour is a requirement, defect or implementation detail.
 - Obtain owner review and approve a scoped R1 mission.
 
-**Exit:** reviewed reference commit and Errata edition, independently runnable corpus, documented known limitations, explicit owner approval. A green set of specialist tests alone does not satisfy this gate. The provisional R1a exception above does not mark R0 complete; complete or explicitly resolve remaining review and integration requirements before R2.
+**Exit:** reviewed reference commit and Errata edition, independently runnable corpus, documented known limitations, explicit owner approval. A green set of specialist tests alone does not satisfy this gate. The stack is integrated; do not mark full R0 qualification complete until remaining reference evidence and downstream checks have been reviewed or explicitly dispositioned. Preserve the integrated baseline for R1a; do not delay the bounded experiment on unrelated legacy host work.
 
 ## R1 — A bounded experimental core
 
