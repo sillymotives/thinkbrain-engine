@@ -74,9 +74,9 @@ Preserve intentional gameplay, not accidental implementation details. Record and
 
 ## Status and next steps
 
-**Founding stage. No Rust runtime exists yet.** This private repository is a planning and preparation space, not a released SDK or player.
+**R1a prototype authorized. No Rust runtime is implemented yet.** This private repository is an experimental construction space, not a released SDK or player.
 
-Complete the Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41), full data-only Errata qualification and a portable conformance corpus first. Then obtain explicit approval for a bounded Rust prototype. Adopt the new runtime only after evidence supports the decision.
+The Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41) has a CI-green stacked qualification candidate, including the data-only Errata and portable corpus. The owner has authorized the bounded [First Nail prototype](https://github.com/sillymotives/thinkbrain-rust/issues/2) against exact candidate `3e60ec31d340836195137a22f31b0a10ab59e741`. The Python stack remains under review; final reference integration, full qualification and adoption are separate gates.
 
 - [Accepted founding decisions](docs/ADR-001-FOUNDING-DECISIONS.md)
 - [Roadmap and qualification gates](docs/ROADMAP.md)
