@@ -76,7 +76,7 @@ Preserve intentional gameplay, not accidental implementation details. Record and
 
 **R1a prototype authorized. No Rust runtime is implemented yet.** This private repository is an experimental construction space, not a released SDK or player.
 
-The Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41) has a CI-green stacked qualification candidate, including the data-only Errata and portable corpus. The owner has authorized the bounded [First Nail prototype](https://github.com/sillymotives/thinkbrain-rust/issues/2) against exact candidate `3e60ec31d340836195137a22f31b0a10ab59e741`. The Python stack remains under review; final reference integration, full qualification and adoption are separate gates.
+The Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41) is integrated on main, including data-only Errata and the portable corpus. The owner has authorized the bounded [First Nail prototype](https://github.com/sillymotives/thinkbrain-rust/issues/2) against integrated reference `2a3581306b2c4bad1125395189d96da60248e233`, whose complete tree is identical to CI-green candidate `3e60ec31d340836195137a22f31b0a10ab59e741`. Confirm [post-merge CI](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) before coding; archive remaining reference evidence and disposition downstream qualification separately. Adoption is a later gate.
 
 - [Accepted founding decisions](docs/ADR-001-FOUNDING-DECISIONS.md)
 - [Roadmap and qualification gates](docs/ROADMAP.md)
