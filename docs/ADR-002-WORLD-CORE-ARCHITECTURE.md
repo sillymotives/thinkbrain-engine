@@ -56,7 +56,7 @@ Each kind declares zero or more **typed properties**, all validated at compile t
 | `enum` | Closed non-empty list of allowed variant identifiers + declared default variant. |
 | `text` | Bounded UTF-8 string with declared `max_bytes` limit + default value. |
 
-> **Deliberate simplification (see §7.1):** We omit a separate `entity_ref` property type. Every link between entities is represented uniformly as a typed **Relation**, preventing dual representations and enabling bidirectional, cardinality-checked lookups.
+> **Deliberate simplification (see §7):** We omit a separate `entity_ref` property type. Every link between entities is represented uniformly as a typed **Relation**, preventing dual representations and enabling bidirectional, cardinality-checked lookups.
 
 ### 2.3 Typed Relations and Authoritative Containment
 A relation schema declares:
@@ -66,7 +66,8 @@ A relation schema declares:
   - `one_to_one`: at most one outgoing edge per `from` and at most one incoming edge per `to`.
   - `many_to_one`: at most one outgoing edge per `from` (authoritative parent/containment).
   - `many_to_many`: deterministic set of `(from, to)` pairs (no duplicates).
-- `mutable`: `bool` (allows static structural relations such as `door_from` / `door_to` to be protected against accidental runtime mutation).
+- `symmetric`: optional `bool` (default `false`; permitted **only** on `many_to_many` relations where `from_kinds == to_kinds`). Symmetric relations store and query canonical ordered pairs `(min(a, b), max(a, b))`, so `rel_has(r, a, b) == rel_has(r, b, a)` with zero author duplication.
+- `mutable`: `bool` (allows static structural relations such as `door_from`, `door_to`, `made_by`, and `contradicts` to live immutably in `CompiledWorld`, protected against both runtime mutation and snapshot tampering).
 
 **Authoritative containment rule:** Setting a `many_to_one` relation (`set_rel(rel, from, to)`) **atomically replaces** any existing outgoing target for `from`. Moving `brass_key` from `anteroom` to `player` in a single `contained_in` relation makes it structurally impossible for an entity to exist in two containers at once. Not every entity—or every world—needs a containment relation.
 
@@ -76,7 +77,7 @@ All mutable session state lives in one deterministic, cloneable structure:
 - `rng_seed: u64` and `rng_state: u64` — SplitMix64 state.
 - `ended: Option<EndingId>` — set once an ending triggers.
 - `props`: deterministic map `(EntityId, PropId) -> Value`.
-- `rels`: deterministic relation store enforcing declared cardinalities and endpoint kinds.
+- `rels`: deterministic store of **mutable relations only**, enforcing declared cardinalities and endpoint kinds. Immutable relations reside solely in `CompiledWorld`.
 
 No hidden caches, trigger latches, or presentation state exist in `WorldState`.
 
@@ -98,8 +99,13 @@ Event::PlayerAction {
 - **No raw command strings or noun resolution exist inside core execution.**
 - An optional text-input adapter lives *outside* the core, translating natural language into `Event::PlayerAction` using compiled aliases and discovery-filtered observations, and surfacing ambiguity for player clarification rather than guessing. (Implemented only after the three micro-scenarios prove the core via typed events.)
 
-### 3.2 Pure Named Predicates
-Worlds may declare reusable, parameterized **named predicates** (`predicates`) composed of bounded boolean combinators (`and`, `or`, `not`), property comparisons (`prop_eq`, `prop_cmp`, `prop_eq_prop`), and relation queries (`rel_has`, `rel_target_eq`, `same_rel_target`).
+### 3.2 Pure Named Predicates and Single-Hop Entity References
+Where predicates, effects, or templates reference an entity, they accept a bounded `EntityRefExpr`:
+- **Literal entity ID** (e.g., `"player"`),
+- **Bound parameter** (e.g., `"$door"`), or
+- **Single-hop relation target** (`{ "rel_target": "<many_to_one_or_one_to_one_rel>", "of": "<literal_or_param>" }`) — strictly depth 1 (never chained), validated at compile time against the relation's declared `cardinality` and `to_kinds`.
+
+Worlds may declare reusable, parameterized **named predicates** (`predicates`) composed of bounded boolean combinators (`and`, `or`, `not`), entity identity checks (`entity_neq`, `entity_lt` for canonical unordered pair deduplication), property comparisons (`prop_eq`, `prop_cmp`, `prop_eq_prop`), and relation queries (`rel_has`, `same_rel_target`).
 - Predicates are strictly pure (no mutations, no RNG, no step changes).
 - The compiler constructs a predicate dependency graph and **rejects cycles** at compile time.
 - The **exact same predicate evaluator** powers `observe()`, `allow_when`, rule `when`, `triggers`, `endings`, and narrative conditional variants.
@@ -109,20 +115,19 @@ Given `committed` state at step $T$ and an incoming `Event::PlayerAction`:
 
 1. **Ended check:** If `committed.ended.is_some()`, return `StepOutcome::Refused { code: AlreadyEnded, .. }` without mutating state.
 2. **Action & binding validation:** Verify `action_id` exists, all declared parameters are present with no extras, and every bound `EntityId` exists and matches the parameter's declared kind. Failure returns `StepOutcome::InvalidEvent` (no state change).
-3. **Structural eligibility (`allow_when`):** Evaluate `action.allow_when` against `committed` at step $T$ (identical to `observe()`). Previously observed affordances are never treated as authorization. If false, return `StepOutcome::Refused { code: NotEligible, .. }` (no state change).
+3. **Attempt eligibility (`allow_when`):** Evaluate `action.allow_when` against `committed` at step $T$ (identical to `observe()`). Previously observed affordances are never treated as authorization, and passing `allow_when` means the action may be **attempted**, not that its rules are guaranteed to commit. If false, return `StepOutcome::Refused { code: NotEligible, .. }` (no state change).
 4. **Provisional transaction:** Clone `provisional = committed.clone()`, initialize a shared `ExecutionBudget` (max effect steps, max predicate evaluations, max narrative bytes, max RNG draws), and create an empty `provisional_narrative: Vec<NarrativeBlock>`.
 5. **Action rule evaluation:** Evaluate `action.rules` in declared order against `provisional`. The first matching rule executes its bounded effect list:
-   - `set_prop(entity, prop, literal_or_prop)` — enforces type, bounds, and `max_bytes`.
-   - `adjust_int(entity, prop, delta)` — enforces `min`/`max`; `clamp` clamps cleanly, `reject` aborts transaction with `Refusal`.
-   - `set_rel(rel, from, to)` / `clear_rel(rel, from, to_opt)` — enforces `mutable`, endpoint kinds, and cardinality.
-   - `roll_int(entity, prop, min, max)` / `choose_weighted(options)` — explicit, bounded SplitMix64 operations (only place RNG advances).
+   - `set_prop(entity_ref, prop, value)` / `copy_prop(from_ref, from_prop, to_ref, to_prop)` — enforces type, bounds, and `max_bytes`.
+   - `adjust_int(entity_ref, prop, delta)` — enforces `min`/`max`; `clamp` clamps cleanly, `reject` aborts transaction with `Refusal`.
+   - `set_rel(rel, from_ref, to_ref)` / `clear_rel(rel, from_ref, to_ref_opt)` — enforces `mutable == true`, endpoint kinds, and cardinality (single-hop `rel_target` works uniformly here; no special-case move op is needed).
+   - `roll_int(entity_ref, prop, min, max)` / `choose_weighted(options)` — explicit, bounded SplitMix64 operations (only place RNG advances).
    - `emit(narrative_template)` — renders text immediately against current `provisional` state and appends to `provisional_narrative`.
-   - `reject(code, narrative_template)` — aborts the transaction with a structured refusal.
+   - `reject(code, narrative_template)` — aborts the transaction with a structured semantic refusal (e.g., locked door or non-contradictory claims).
    - *(Note: An intentional adverse gameplay consequence—such as alerting a guard or losing a resource—is an ordinary committed effect, not a `reject`.)*
-6. **Post-action triggers:** Evaluate `world.triggers` in **explicit declared order**, **at most once each per transition**, under the same shared budget:
-   - `activation: "becomes_true"` fires iff `eval(trigger.when, committed) == false && eval(trigger.when, provisional) == true`.
-   - `activation: "while_true"` fires iff `eval(trigger.when, provisional) == true`.
-   - Later triggers observe earlier provisional changes. No recursive event dispatch or fixpoint looping.
+6. **Post-action triggers (`becomes_true` only):** Evaluate `world.triggers` in **explicit declared order**, **at most once each per transition**, under the same shared budget:
+   - Every trigger uses edge-triggered `becomes_true` semantics: it fires iff `eval(trigger.when, committed) == false && eval(trigger.when, provisional) == true`.
+   - Later triggers observe earlier provisional changes. No `while_true` triggers, recursive event dispatch, or fixpoint looping exist in Stage 2.
 7. **Ending evaluation:** Evaluate `world.endings` in explicit priority order against `provisional`; first matching ending sets `provisional.ended = Some(ending_id)` and emits its ending narrative.
 8. **Atomic commit or full rollback:**
    - **Commit:** Set `provisional.step = committed.step + 1`, replace `self.state = provisional`, return `StepOutcome::Committed { step, ended, narrative }`.
@@ -137,20 +142,26 @@ Given `committed` state at step $T$ and an incoming `Event::PlayerAction`:
 ### 4.1 Explicit Three-Way Separation
 1. **Visibility** — what entities, properties, and text Views are allowed to project to the player. Never leaks raw internal state, hidden entities, secret properties, or RNG state.
 2. **Discoverability (`discover_when`)** — which concrete `(action_id, bindings)` affordances the engine advertises to the UI.
-3. **Eligibility (`allow_when`)** — which typed actions are legally executable at step $T$.
+3. **Attempt Eligibility (`allow_when`)** — which typed actions are structurally legal to attempt at step $T$.
 
-**Key rule:** Advertised affordances require **both** `allow_when` and `discover_when` at step $T$. An action whose `allow_when` is true and `discover_when` is false is **hidden from the UI** (protecting mysteries) yet **still executable** if the player submits it through legitimate experimentation.
+**Two core observation guarantees:**
+- **Invitation to attempt, not guarantee of success:** An advertised affordance means the player is invited to *try* that action against the current world state; its rules may still refuse cleanly (for example, trying a locked door, or confronting a witness with two non-contradictory claims). This ensures observation never spoils mysteries or solves deductions automatically.
+- **Discovery safety without blocking experimentation:** Advertised affordances require **both** `allow_when` and `discover_when` at step $T$. An action whose `allow_when` is true and `discover_when` is false is **hidden from the UI** yet **still attemptable** if the player submits it through legitimate experimentation.
 
 ### 4.2 Bounded Declarative Views
 Views describe structured information, not screen layouts. Each View contains an ordered list of bounded sections using a deliberately minimal projection set (no general query language):
-- `text`: conditional narrative block rendered with the shared predicate + slot renderer.
+- `text`: conditional narrative block rendered with the shared predicate + slot renderer (supports 1-hop `{rel_target(rel, entity).prop}` slots, e.g., rendering the player's current location description).
 - `entity_list`: deterministic sorted list of entities matching a declared `kind` + optional relation filter (e.g., `contained_in == target_of(contained_in, player)`) + visibility predicate, projecting a label template and optional status badge.
 - `property_list`: declared `(entity, prop, label)` entries gated by visibility predicates.
 
 ### 4.3 Bounded Affordance Enumeration & Narrative Rendering
 - Each action parameter narrows candidates by its declared `kind` plus an optional relation/predicate candidate scope; enumeration is capped by `max_candidates_per_action` and `max_affordances_total`, sorted deterministically by `(action_order, binding_entity_ids)`.
 - Each affordance emits `{ action_id, bindings, category, label }` where `bindings` carry stable `EntityId`s—never display names.
-- **Shared plain-text renderer:** Both narrative events and Views use compile-time validated `{entity_or_param.prop}` slot interpolation and ordered `when` conditional variants with mandatory fallback. Zero loops, zero recursion, zero executable markup, bounded output bytes.
+- **Shared plain-text renderer & strict slot syntax:** Both narrative events and Views use compile-time validated plain-text slots with one unambiguous syntax:
+  - `{entity_id.prop}` for static entity properties,
+  - `{$param.prop}` for bound action/view parameters,
+  - `{rel_target(rel, entity_or_param).prop}` for 1-hop relation target properties (strictly depth 1).
+  - Ambiguous references, unknown entities/properties, and multi-hop chains fail compilation. Zero loops, zero recursion, zero executable markup, bounded output bytes.
 - **Author/debug inspection** (inspecting raw properties, relations, hidden entities, or RNG state) is a separate explicit API (`Session::inspect_debug`), never mixed into player `observe()`.
 
 ---
@@ -159,16 +170,17 @@ Views describe structured information, not screen layouts. Each View contains an
 
 Snapshots support deterministic cross-platform reproducibility without yet introducing filesystem I/O, encryption, signing, save-slot management, or package contracts.
 
-- **Format:** Experimental strict JSON containing `snapshot_schema_version`, `world_id`, `world_digest`, `step` (`DecimalU64`), `rng_seed` (`DecimalU64`), `rng_state` (`DecimalU64`), `ended`, `props`, and `rels`.
+- **Format:** Experimental strict JSON containing `snapshot_schema_version`, `world_id`, `world_digest`, `step` (`DecimalU64`), `rng_seed` (`DecimalU64`), `rng_state` (`DecimalU64`), `ended`, `props`, and `rels` (**mutable relations only**—immutable relations live solely in `CompiledWorld` and are omitted from exported snapshots).
 - **Restore contract (`Session::restore_snapshot(&mut self, bytes)`):**
   1. Parse through the strict bounded JSON parser (duplicate-key rejection, depth/node/byte caps, lossless `DecimalU64`).
   2. Verify `world_id` and `world_digest` match the active `CompiledWorld`.
-  3. Reconstruct a candidate `WorldState` and validate **every invariant**: every entity/property exists with matching type, `int` bounds, `enum` variant, and `text` byte length; every relation edge respects declared `from_kinds`/`to_kinds` and `cardinality` (including `many_to_one` uniqueness); `ended` matches a declared ending ID.
-  4. Only if all checks pass, swap the candidate state into the session. Any failure returns a structured `RestoreError` and **leaves the existing session untouched**.
+  3. **Respect immutable relations:** Reject any snapshot that contains or attempts to alter an immutable relation (`RestoreError::ImmutableRelationModified`). Immutable relations always come strictly from `CompiledWorld`.
+  4. Reconstruct a candidate `WorldState` and validate **every invariant**: every entity/property exists with matching type, `int` bounds, `enum` variant, and `text` byte length; every mutable relation edge respects declared `from_kinds`/`to_kinds`, `symmetric` canonicalization, and `cardinality` (including `many_to_one` uniqueness); `ended` matches a declared ending ID.
+  5. Only if all checks pass, swap the candidate state into the session. Any failure returns a structured `RestoreError` and **leaves the existing session untouched**.
 - **Required Stage 2 proof properties:**
   1. `export -> restore` reproduces identical committed state.
   2. Restored sessions produce identical subsequent outcomes (including RNG draws and transitions).
-  3. Malformed snapshots, digest mismatches, invariant violations, and rejected transactions cannot corrupt an active session.
+  3. Malformed snapshots, digest mismatches, immutable-relation tampering, invariant violations, and rejected transactions cannot corrupt an active session.
 
 ---
 
@@ -277,7 +289,7 @@ All three scenarios compile onto the **exact same core primitives**—no spatial
         },
         {
           "effects": [
-            { "op": "set_rel_from_target", "rel": "contained_in", "from": "player", "source_rel": "door_to", "source_entity": "$door" },
+            { "op": "set_rel", "rel": "contained_in", "from": "player", "to": { "rel_target": "door_to", "of": "$door" } },
             { "op": "emit", "text": "You step through the {$door.name}." }
           ]
         }
@@ -289,6 +301,7 @@ All three scenarios compile onto the **exact same core primitives**—no spatial
       "id": "scene",
       "title": "Current Area",
       "sections": [
+        { "kind": "text", "fallback": "{rel_target(contained_in, player).name}: {rel_target(contained_in, player).summary}" },
         { "kind": "entity_list", "title": "Items Here", "entity_kind": "Item", "filter": { "op": "same_rel_target", "rel_a": "contained_in", "a": "$self", "rel_b": "contained_in", "b": "player" }, "label": "{$self.name}" },
         { "kind": "entity_list", "title": "Passages", "entity_kind": "Door", "filter": { "op": "and", "items": [{ "op": "same_rel_target", "rel_a": "door_from", "a": "$self", "rel_b": "contained_in", "b": "player" }, { "op": "prop_eq", "entity": "$self", "prop": "hidden", "value": false }] }, "label": "{$self.name}" }
       ]
@@ -508,14 +521,16 @@ Notice that **no `Location`, `Item`, `Door`, or containment relation exists anyw
   },
   "relations": {
     "made_by":     { "from_kinds": ["Claim"], "to_kinds": ["Witness"], "cardinality": "many_to_one", "mutable": false },
-    "contradicts": { "from_kinds": ["Claim"], "to_kinds": ["Claim"],   "cardinality": "many_to_many", "mutable": false }
+    "contradicts": { "from_kinds": ["Claim"], "to_kinds": ["Claim"],   "cardinality": "many_to_many", "symmetric": true, "mutable": false }
   },
   "entities": [
     { "id": "elena",        "kind": "Witness", "props": { "name": "Elena", "stance": "composed" } },
+    { "id": "claim_coat",   "kind": "Claim",   "props": { "label": "Woollen Coat",   "summary": "I wore my woollen coat against the rain.", "known": true } },
     { "id": "claim_curfew", "kind": "Claim",   "props": { "label": "Curfew Alibi",   "summary": "I stayed indoors after ten.", "known": true } },
     { "id": "claim_ferry",  "kind": "Claim",   "props": { "label": "Midnight Ferry", "summary": "I boarded the midnight ferry.", "known": false } }
   ],
   "initial_relations": [
+    { "rel": "made_by",     "from": "claim_coat",   "to": "elena" },
     { "rel": "made_by",     "from": "claim_curfew", "to": "elena" },
     { "rel": "made_by",     "from": "claim_ferry",  "to": "elena" },
     { "rel": "contradicts", "from": "claim_curfew", "to": "claim_ferry" }
@@ -564,14 +579,17 @@ Notice that **no `Location`, `Item`, `Door`, or containment relation exists anyw
         "op": "and",
         "items": [
           { "op": "not", "item": { "op": "prop_eq", "entity": "$witness", "prop": "stance", "value": "confessed" } },
+          { "op": "entity_neq", "a": "$a", "b": "$b" },
           { "op": "rel_has", "rel": "made_by", "from": "$a", "to": "$witness" },
           { "op": "rel_has", "rel": "made_by", "from": "$b", "to": "$witness" },
-          { "op": "call_pred", "name": "known_contradiction", "args": { "a": "$a", "b": "$b" } }
+          { "op": "prop_eq", "entity": "$a", "prop": "known", "value": true },
+          { "op": "prop_eq", "entity": "$b", "prop": "known", "value": true }
         ]
       },
-      "discover_when": { "op": "true" },
+      "discover_when": { "op": "entity_lt", "a": "$a", "b": "$b" },
       "rules": [
         {
+          "when": { "op": "call_pred", "name": "known_contradiction", "args": { "a": "$a", "b": "$b" } },
           "effects": [
             { "op": "set_prop", "entity": "$witness", "prop": "stance", "value": "confessed" },
             {
@@ -581,6 +599,11 @@ Notice that **no `Location`, `Item`, `Door`, or containment relation exists anyw
               ],
               "fallback": "{$witness.name} has no answer."
             }
+          ]
+        },
+        {
+          "effects": [
+            { "op": "reject", "code": "no_contradiction", "text": "\"{$a.label}\" and \"{$b.label}\" do not contradict each other." }
           ]
         }
       ]
@@ -619,55 +642,29 @@ Notice that **no `Location`, `Item`, `Door`, or containment relation exists anyw
 
 | # | Event Submitted | Outcome | `step` | Key State & Observation Notes |
 | --- | --- | --- | ---: | --- |
-| 0 | *(initial)* | — | 0 | `elena.stance = composed`, `claim_ferry.known = false`. `hearing` View shows **only** `Curfew Alibi` (zero leakage of hidden `Midnight Ferry`). Affordances: `[press_alibi(elena)]`. |
-| 1 | `confront(elena, claim_curfew, claim_ferry)` | `Refused(NotEligible)` | 0 | Attempting to confront with an unknown claim fails `allow_when` cleanly; `step` unchanged. |
-| 2 | `press_alibi(witness=elena)` | `Committed` | 1 | `elena.stance = pressed`, `claim_ferry.known = true`. `hearing` View now shows both statements; `observe()` now advertises `confront(elena, claim_curfew, claim_ferry)`. |
-| 3 | `confront(elena, claim_curfew, claim_ferry)` | `Committed` (`ended=truth_established`) | 2 | `elena.stance = confessed`; emission captures `elena.name` + both claim summaries; ending fires. |
+| 0 | *(initial)* | — | 0 | `claim_coat` & `claim_curfew` are `known = true`; `claim_ferry.known = false`. `hearing` View shows **only** `Woollen Coat` and `Curfew Alibi` (zero leakage of `Midnight Ferry`). Advertised affordances: `press_alibi(elena)` and `confront(elena, claim_coat, claim_curfew)`. |
+| 1 | `confront(elena, claim_coat, claim_curfew)` | `Refused(no_contradiction)` | 0 | Proves an advertised action is an **invitation to attempt**, not a guarantee of success; full rollback (`step` stays `0`). |
+| 2 | `confront(elena, claim_curfew, claim_ferry)` | `Refused(NotEligible)` | 0 | Unknown claim fails `allow_when` cleanly; `step` stays `0`. |
+| 3 | `press_alibi(witness=elena)` | `Committed` | 1 | `elena.stance = pressed`, `claim_ferry.known = true`. `hearing` View lists all 3 known claims. `observe()` advertises **all three** unordered known pairs (`coat vs curfew`, `coat vs ferry`, `curfew vs ferry`)—observation does **not** single out or solve the contradiction. |
+| 4 | `confront(elena, claim_ferry, claim_curfew)` | `Committed` (`ended=truth_established`) | 2 | Submitted in reversed argument order, proving `symmetric: true` on `contradicts` (and that `entity_lt` in `discover_when` only deduplicates UI buttons, without blocking reversed-order execution). Elena confesses and ending fires. |
 
 ---
 
-## 7. Critical Self-Review: Contradictions, Unnecessary Abstractions, and Friction
+## 7. Design Review Decisions and Remaining Trade-Offs
 
-Drafting the three micro-scenarios by hand immediately exposed seven concrete design pressures. We record them honestly here so Stage 2 resolves them before coding begins.
+Drafting and reviewing the three micro-scenarios resolved nine concrete architectural refinements before writing a single line of Stage 2 code:
 
-### 7.1 `entity_ref` Properties Eliminated (Unnecessary Duplication Caught)
-Our initial interview considered both `entity_ref` properties and typed Relations. Writing the three scenarios showed that **every single link** (`contained_in`, `door_from`, `door_to`, `unlocks`, `oversees`, `made_by`, `contradicts`) is cleaner as a typed Relation—especially because `entity_list` Views need reverse lookups (`all Items contained_in X`) and containment needs atomic `many_to_one` replacement. **Recommendation:** keep Relations as the sole entity-to-entity link primitive; do not add `entity_ref` properties unless a later scenario proves a real gap.
-
-### 7.2 Indirect Entity References in Templates & Effects (Gap Caught by Scenario A!)
-Look closely at Scenario A's `scene` View: it lists items and doors in the player's current location, **yet cannot currently render `{player->contained_in.summary}`** without either a 1-hop relation dereference (`rel_target("contained_in", "player")`) or an `entity_list` of `Location` filtered by `rel_has("contained_in", "player", "$self")`!
-- Using `entity_list` of `Location` works right now with zero new template syntax, **but** feels awkward when you just want the current location's description as a paragraph.
-- Similarly, `pass_door` needed `set_rel_from_target` (copying a relation target onto another entity) and `commit_record` needed `copy_prop` (copying a property value).
-- **Recommendation for Stage 2:** Support a **1-hop bounded value/entity reference** (`EntityRefExpr::Literal(id) | Param(name) | RelTarget { rel, of }`) uniformly across `set_rel`, `prop_eq`, and template slots (never chained multi-hop paths—strictly depth 1!). That eliminates ad-hoc `set_rel_from_target` effects and lets `scene` render the current location's `name` and `summary` cleanly!
-
-### 7.3 `confront` Affordance Spoiler Risk vs. Discovery Safety (Subtle Contradiction!)
-Look at Scenario C (`confront`):
-- Because `confront` has `allow_when: known_contradiction(a, b)` and `discover_when: true`, the instant the player learns `claim_ferry`, `observe()` **automatically advertises** `"Confront Elena: Curfew Alibi vs Midnight Ferry"`—solving the deduction for the player!
-- In a real detective game (*Errata* or *The Witness* with 6 claims), advertising every contradictory pair automatically spoils the puzzle!
-- **Challenge to our own design:** Either:
-  1. `confront`'s `allow_when` permits comparing *any* two known claims made by the witness (with a rule-level refusal `"Those two statements don't contradict each other"` when `contradicts` is false), **OR**
-  2. `discover_when` hides `confront` until an explicit deduction/combine step or lets the UI present a two-slot action builder (`confront(witness, <pick claim A>, <pick claim B>)`) rather than pre-enumerating winning pairs!
-- **Recommendation:** In Scenario C, test **both**! Allow `confront` on any two distinct known claims of `$witness` (`allow_when`), with a rule-level `reject("no_contradiction", ...)` when `known_contradiction` is false—AND keep `discover_when` from advertising secret pairs when an author wants deduction to be player-driven. This also stresses combinatorics: 6 claims $\times$ 5 claims = 30 pairs (easily bounded, whereas 30 claims $\times$ 29 = 870 pairs would hit `max_candidates_per_action`!).
-
-### 7.4 Symmetric Relations (`contradicts` and Bidirectional Doors)
-In Scenario C, `contradicts(claim_curfew, claim_ferry)` is directed unless declared symmetric or authored in both directions—so `confront(elena, claim_ferry, claim_curfew)` would fail unless `contradicts` is **symmetric** (or checked in both orders). Similarly, a bidirectional door in Scenario A currently requires two rules or two directed links.
-- **Challenge:** Should `many_to_many` relations support an optional `"symmetric": true` flag (automatically querying/storing canonical sorted pairs `(min(a,b), max(a,b))` with zero extra runtime cost)?
-- **Recommendation:** **Yes**—a single `symmetric: bool` flag on `many_to_many` relations (valid only when `from_kinds == to_kinds`) cleanly handles `contradicts`, `adjacent_to`, and mutual relationships without author duplication or accidental asymmetry bugs!
-
-### 7.5 Authoring Verbosity in Raw Core JSON (Validates Kai's Separation!)
-Writing even the tiny 2-room *Locked Door* in raw core primitives took ~95 lines of JSON—defining `Actor`, `Location`, `Item`, `Door`, `contained_in`, `door_from`, `door_to`, `unlocks`, `take_item`, `unlock_door`, `pass_door`, `scene`, and `carried`.
-- **Honest verdict:** This is **great** for a clean, genre-agnostic core runtime, and **too verbose** for human authors writing a 30-room spatial adventure by hand.
-- **Why we should NOT "fix" this inside the runtime:** Adding `rooms`/`exits` back into the core would recreate R1a's curses. Instead, once Stage 2 proves the core primitives, **authoring ergonomics belong above the core**—as optional compiler presets/lowering patterns (or Studio templates) that expand into these exact core primitives.
-
-### 7.6 Uniform Slot Syntax Hygiene
-While drafting §§6.1–6.2, notice how easy it is to accidentally mix `{item.name}` and `{$item.name}` in label/narrative templates.
-- **Rule for Stage 2 compiler:** Enforce one strict, unambiguous syntax everywhere: `{entity_id.prop}` for static entity references and `{$param.prop}` for action/view parameter references (rejecting ambiguous collisions between entity IDs and `$`-prefixed parameters at compile time).
-
-### 7.7 `while_true` Triggers — Do We Actually Need Them?
-Look across all three micro-scenarios:
-- Scenario A needs **0** triggers.
-- Scenario B needs **1** `becomes_true` trigger (`vane_notices_dispute`).
-- Scenario C needs **0** triggers.
-- **Challenge to our own spec:** None of the three micro-scenarios needed `while_true` triggers! Keeping `while_true` out of Stage 2 (implementing **only `becomes_true`** unless a scenario demonstrates a concrete need) keeps the core even smaller and avoids accidental every-turn nag loops.
+| Area | Resolution Adopted in This Revision |
+| --- | --- |
+| **No `entity_ref` properties** | Eliminated. Typed Relations serve all entity-to-entity links uniformly with bidirectional & cardinality validation (§2.3). |
+| **Single-hop relation references** | Accepted (`{ "rel_target": rel, "of": entity_or_param }`, strictly depth 1). Eliminates ad-hoc move ops and lets Views render current location prose cleanly (§3.2, §6.1). |
+| **Non-spoiler deductions** | Accepted. `confront` allows any two distinct known claims of a witness and rejects non-contradictions in rules; *The Witness* includes an innocent third claim (`claim_coat`) to prove observation does not solve the mystery (§4.1, §6.3). |
+| **Invitation vs. guarantee** | Made explicit throughout §§3–4: an advertised affordance is an invitation to attempt an action, never a guarantee that its rules will commit. |
+| **Symmetric relations** | Accepted (`symmetric: true` on `many_to_many` relations with `from_kinds == to_kinds`, canonical sorted pair storage; proven by reversed-order `confront` in §6.3). |
+| **Immutable relations on snapshot restore** | Clarified in §5: snapshots serialize mutable state only; immutable relations live exclusively in `CompiledWorld`, and any snapshot attempting to include/modify an immutable relation fails closed (`RestoreError::ImmutableRelationModified`). |
+| **Uniform interpolation syntax** | Accepted: `{entity_id.prop}`, `{$param.prop}`, and 1-hop `{rel_target(rel, of).prop}` validated strictly at compile time (§4.3). |
+| **Remove `while_true` triggers** | Accepted. Stage 2 implements `becomes_true` triggers only (§3.3). |
+| **Authoring ergonomics above core** | Raw core JSON for spatial worlds (~95 lines for *The Locked Door*) is deliberately verbose so the runtime remains genre-agnostic. Ergonomic authoring presets/lowering belong in a compiler layer *above* the core after Stage 2 proves the primitives. |
 
 ---
 
@@ -679,8 +676,8 @@ Stage 2 implementation requires explicit owner approval after reviewing ADR-002.
    - Authoritative containment replacement & discovery vs. experimentation (`secret_hatch`).
    - Bounded `int` `reject` overflow + explicit SplitMix64 `roll_int` full atomic rollback (state, `step`, `rng_state`, provisional narrative discarded).
    - Edge-triggered `becomes_true` consequence firing once and not re-firing.
-   - Room-less dialogue/deduction world with zero visibility leaks and non-spoiler `confront` validation.
-   - Snapshot `export -> restore` equivalence, deterministic continuation, and fail-closed rejection on tampered digest/schema/invariants leaving active session untouched.
+   - Room-less dialogue/deduction world with zero visibility leaks, symmetric `contradicts` lookup, and non-spoiler `confront` validation across three claims (`claim_coat`, `claim_curfew`, `claim_ferry`).
+   - Snapshot `export -> restore` equivalence, deterministic continuation, and fail-closed rejection on tampered digest, immutable-relation modification, or schema/invariant violations leaving active session untouched.
 3. Optional early **Mini Stranger's Quill** check (only after the three scenarios pass): an isolated author/agent given only the experimental schema doc + validator writes a tiny 4th scenario to measure authoring friction before freezing any public format.
 
 ### Explicit Non-Goals for Stage 2
