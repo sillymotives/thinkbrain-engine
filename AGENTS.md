@@ -4,7 +4,7 @@ This file is the short continuation contract for human contributors and AI agent
 
 ## Current mission
 
-The owner authorized the bounded [RUST-002 / R1a: The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2) on 2 December 2026. Read the exact scope and acceptance criteria before coding. Use the immutable CI-green Python reference candidate `3e60ec31d340836195137a22f31b0a10ab59e741` for this isolated experiment. [ENGINE-005](https://github.com/sillymotives/think-brain-engine/issues/41) integration and final R0 qualification remain outstanding. Do not merge that stack, claim full reference qualification, advance to R1b/R2 or change production hosts on the basis of this authorization.
+The owner authorized the bounded [RUST-002 / R1a: The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2) on 2 December 2026. Read the exact scope and acceptance criteria before coding. Use integrated Python reference `2a3581306b2c4bad1125395189d96da60248e233` for this isolated experiment. All five [ENGINE-005](https://github.com/sillymotives/think-brain-engine/issues/41) PRs were merged before starting Rust; the reference tree exactly matches CI-green candidate `3e60ec31d340836195137a22f31b0a10ab59e741`. Confirm [post-merge CI](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) before coding. Preserve the original parity report and disposition remaining downstream evidence. Do not claim full release qualification, advance to R1b/R2 or change production hosts on the basis of this authorization.
 
 Do not confuse the Author's Workshop (Python engine capability mission) with Studio (a future graphical authoring environment).
 
