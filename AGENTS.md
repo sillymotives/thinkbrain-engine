@@ -1,0 +1,31 @@
+# AGENTS.md — ThinkBrain Rust
+
+This file is the short continuation contract for human contributors and AI agents. Read [README](README.md) for the purpose and [roadmap](docs/ROADMAP.md) for the engineering gates before making changes.
+
+## Current mission
+
+Founding preparation. The Python Author's Workshop and Errata qualification are still the prerequisites. See [ENGINE-005](https://github.com/sillymotives/think-brain-engine/issues/41). Do not begin Rust implementation merely because this repository exists. R1 requires an explicit owner go-ahead.
+
+Do not confuse the Author's Workshop (Python engine capability mission) with Studio (a future graphical authoring environment).
+
+## Invariants
+
+- The portable runtime executes validated declarative data, not arbitrary adventure scripts, native plugins or network calls.
+- Deterministic, bounded, transactional commands; read-only, discovery-filtered observation; no hidden state changes from presentation.
+- Treat malformed content, imports and saves as untrusted. Fail closed. Separate package authenticity from content safety and installation permission.
+- Keep authors independent of our own AI accounts, servers and private source knowledge. No mandatory model or online service for play.
+- Preserve the original Python engine and adventures; do not modify their deployments or destroy prototype saves. Clean future compatibility boundaries require explicit namespaces and documented changes.
+- Use reviewed dependencies and cryptography. Avoid needless layers, duplicated policy, unchecked coercion, unbounded collections and platform leakage into the core.
+- Maintain an accessible, offline-first player and measure resource budgets rather than guessing.
+
+## Working practice
+
+1. Check the actual repository, current branch/head, outstanding PRs and gate before acting. The issue/roadmap and current source are authoritative; do not assume a prior agent's memory is current.
+2. Protect uncommitted work and use isolated branches/worktrees. If swarming, appoint one coordinator for shared schema, state and interfaces. Keep specialist tasks independent, narrow and recoverable.
+3. Propose tests and acceptance evidence before implementation. Use versioned portable fixtures with synthetic data. Record deliberate deviations from the Python reference instead of translating bugs.
+4. No speculative feature work, broad refactors, runtime dependency additions, production pin changes, releases, merges or deployments without relevant owner authorization. Do not claim commands passed unless actually run. Raise conflicts or blockers instead of bypassing checks.
+5. Keep the handoff small: issue, exact head, completed work, remaining work, commands/results, risks and next step. Commit reviewable checkpoints where authorized so a lost model session does not lose engineering knowledge.
+
+When authorized to begin R1, establish the Rust workspace/toolchain, formatting, lint and CI decisions in the prototype itself, with reproducible commands and reviewed dependency policy. There is no Cargo workspace or build workflow to run yet. The absence of implementation is intentional.
+
+Questions of crate layout, GUI technology, signing, licensing, public distribution and retirement of legacy hosts remain decisions, not implicit permissions.
