@@ -1,4 +1,4 @@
-name: Rust Stage 2 CI
+name: ThinkBrain Rust CI
 
 on:
   pull_request:
@@ -19,20 +19,25 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy check
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Workspace tests (3 micro-scenarios, RNG vectors, negative & invariant suite)
+      - name: Workspace tests (six micro-worlds, core invariants and CLI smoke tests)
         run: cargo test --workspace --locked
-      - name: Validate & run all 3 micro-scenarios + Old Mill Lock via CLI
+      - name: Validate and run all six micro-worlds via CLI
         run: |
           cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/locked_door.json --json
           cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/errant_record.json --json
           cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/the_witness.json --json
           cargo run --locked -p thinkbrain-cli -- validate fixtures/authoring_trial/trial_world.json --json
+          cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/merchants_stall.json --json
+          cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/the_relay_tape.json --json
           cargo run --locked -p thinkbrain-cli -- run fixtures/scenarios/locked_door.json --events fixtures/scenarios/locked_door_events.json --seed 42 --json
           cargo run --locked -p thinkbrain-cli -- run fixtures/scenarios/errant_record.json --events fixtures/scenarios/errant_record_events.json --seed 42 --json
           cargo run --locked -p thinkbrain-cli -- run fixtures/scenarios/the_witness.json --events fixtures/scenarios/the_witness_events.json --seed 42 --json
           cargo run --locked -p thinkbrain-cli -- run fixtures/authoring_trial/trial_world.json --events fixtures/authoring_trial/trial_events.json --seed 42 --json
+          cargo run --locked -p thinkbrain-cli -- run fixtures/scenarios/merchants_stall.json --events fixtures/scenarios/merchants_stall_events.json --seed 42 --json
+          cargo run --locked -p thinkbrain-cli -- run fixtures/scenarios/the_relay_tape.json --events fixtures/scenarios/the_relay_tape_events.json --seed 42 --json
       - name: Build optimized release binary & record size
         run: |
           cargo build --release --locked -p thinkbrain-cli
           ls -lh target/release/thinkbrain
           wc -c target/release/thinkbrain
+          gzip -9 -c target/release/thinkbrain | wc -c

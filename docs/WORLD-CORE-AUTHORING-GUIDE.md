@@ -12,7 +12,11 @@ This standalone guide documents everything needed to author, validate, observe, 
 thinkbrain validate <world.json> [--json]
 thinkbrain observe  <world.json> [--seed <u64>] [--json]
 thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
+thinkbrain play     <world.json> [--seed <u64>]
 ```
+
+- **Human-readable creator tools:** `observe` prints all view sections and numbered advertised affordances. `run` prints the initial observation, each attempted event, player-facing result and refreshed observation; committed cues appear as `[channel] alt_text` in exact narrative order. `play` accepts a current affordance number, `q` / `quit`, or EOF. Invalid input does not submit an event; the menu is refreshed after each attempt, and an ending or an empty affordance list stops play. Explicit unadvertised attempts remain available through `run --events` and the typed core API. No actual media playback or natural-language parser is provided. Authored terminal text neutralizes control characters other than tabs and line breaks.
+- **Creator versus player surfaces:** `validate` reports author diagnostics; `run --json` intentionally includes creator diagnostics when present. Human `run` and `play` use only the player-facing outcome, without debug details or media asset IDs. A failed observation stops the human session with a generic error. Quit/EOF are host exits, not world events. JSON output formats for existing commands are unchanged.
 
 - **Strict world/snapshot JSON:** Duplicate object keys, unsupported world-schema keys, and excessive depth/node/byte counts fail closed under their respective limits. The current experimental CLI event-file runner uses ordinary Serde deserialization; it is a local creator tool, not a bounded untrusted-event-file ingress. Its event-file parsing does not provide the same strictness or limits.
 - **Lossless 64-bit integer JSON contract (`DecimalU64` & `DecimalI64`):**

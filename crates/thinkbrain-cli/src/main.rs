@@ -1,11 +1,14 @@
-//! Minimal CLI for validating, observing, and executing ThinkBrain ADR-002 worlds.
+//! Creator CLI for validating, observing, executing, and playtesting ThinkBrain worlds.
 
 #![forbid(unsafe_code)]
 
 use serde::Serialize;
 use std::env;
 use std::fs;
+use std::io;
 use std::process::ExitCode;
+
+mod presentation;
 use thinkbrain_core::{
     DecimalU64, Event, Observation, Session, StepDiagnostic, StepOutcome, compile_world_bytes,
 };
@@ -45,7 +48,7 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]"
+        "Usage:\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]"
     );
 }
 
@@ -59,6 +62,7 @@ fn main() -> ExitCode {
         "validate" => cmd_validate(&args[1..]),
         "observe" => cmd_observe(&args[1..]),
         "run" => cmd_run(&args[1..]),
+        "play" => cmd_play(&args[1..]),
         _ => {
             usage();
             ExitCode::from(2)
@@ -185,21 +189,20 @@ fn cmd_observe(args: &[String]) -> ExitCode {
     let obs = match session.observe() {
         Ok(o) => o,
         Err(e) => {
-            eprintln!("observe failed: {e}");
+            if as_json {
+                eprintln!("observe failed: {e}");
+            } else {
+                eprintln!("Observation could not be displayed.");
+            }
             return ExitCode::from(1);
         }
     };
     if as_json {
         println!("{}", serde_json::to_string_pretty(&obs).unwrap_or_default());
     } else {
-        println!("{} (step {})", obs.world_id, obs.step.0);
-        for v in &obs.views {
-            println!("== {} ==", v.title);
-        }
-        println!("Affordances ({}):", obs.affordances.len());
-        for a in &obs.affordances {
-            println!("  - [{}] {} {:?}", a.action_id, a.label, a.bindings);
-        }
+        return output_status(
+            presentation::observation(&mut io::stdout().lock(), &obs).map(|()| ExitCode::SUCCESS),
+        );
     }
     ExitCode::SUCCESS
 }
@@ -261,10 +264,22 @@ fn cmd_run(args: &[String]) -> ExitCode {
     let initial_observation = match session.observe() {
         Ok(o) => o,
         Err(e) => {
-            eprintln!("initial observe failed: {e}");
+            if as_json {
+                eprintln!("initial observe failed: {e}");
+            } else {
+                eprintln!("Observation could not be displayed.");
+            }
             return ExitCode::from(1);
         }
     };
+    if !as_json {
+        return output_status(presentation::transcript(
+            &mut io::stdout().lock(),
+            &mut session,
+            initial_observation,
+            events,
+        ));
+    }
     let mut steps = Vec::with_capacity(events.len());
     for ev in events {
         let report = session.step_with_diagnostics(ev.clone());
@@ -290,16 +305,54 @@ fn cmd_run(args: &[String]) -> ExitCode {
         initial_observation,
         steps,
     };
-    if as_json {
-        println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
-    } else {
-        println!(
-            "RAN {} ({} event(s), final step={}, ended={:?})",
-            out.world_id,
-            out.steps.len(),
-            session.step_count(),
-            session.ended()
-        );
-    }
+    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
     ExitCode::SUCCESS
+}
+
+fn output_status(result: io::Result<ExitCode>) -> ExitCode {
+    match result {
+        Ok(code) => code,
+        Err(_) => {
+            eprintln!("Terminal input or output failed.");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn cmd_play(args: &[String]) -> ExitCode {
+    let Some(path) = args.first() else {
+        usage();
+        return ExitCode::from(2);
+    };
+    if path.starts_with("--") || !(args.len() == 1 || (args.len() == 3 && args[1] == "--seed")) {
+        usage();
+        return ExitCode::from(2);
+    }
+    let seed = match parse_seed(&args[1..]) {
+        Ok(seed) => seed,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let raw = match fs::read(path) {
+        Ok(raw) => raw,
+        Err(e) => {
+            eprintln!("error reading {path}: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let world = match compile_world_bytes(&raw) {
+        Ok(world) => world,
+        Err(_) => {
+            eprintln!("World could not be compiled. Use validate for author diagnostics.");
+            return ExitCode::FAILURE;
+        }
+    };
+    let mut session = Session::new(world, seed);
+    output_status(presentation::play(
+        &mut io::stdin().lock(),
+        &mut io::stdout().lock(),
+        &mut session,
+    ))
 }

@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "player_action",
+    "action_id": "ring_counter_bell",
+    "bindings": {
+      "seller": "merchant_ada"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "buy_item",
+    "bindings": {
+      "seller": "merchant_ada",
+      "item": "silver_compass"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "haggle_secret",
+    "bindings": {
+      "seller": "merchant_ada",
+      "item": "brass_lantern"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "buy_item",
+    "bindings": {
+      "seller": "merchant_ada",
+      "item": "brass_lantern"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "move",
+    "bindings": {
+      "dest": "back_alley"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "buy_item",
+    "bindings": {
+      "seller": "merchant_far",
+      "item": "alley_trinket"
+    }
+  },
+  {
+    "kind": "player_action",
+    "action_id": "tinker_combine",
+    "bindings": {
+      "first": "brass_lantern",
+      "second": "alley_trinket"
+    }
+  }
+]
