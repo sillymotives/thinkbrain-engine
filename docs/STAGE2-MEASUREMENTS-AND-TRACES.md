@@ -1,10 +1,10 @@
-# Stage 2 Measurements, Scenario Traces & Limitations (`Mission: The First World`)
+# Stage 2 Measurements, Scenario Traces, Confidentiality Boundary & Limitations (`Mission: The First World's Qualification`)
 
 > **Caveat:** All binary sizes and timings below are preliminary desktop Linux (`x86_64`) measurements for the Stage 2 experimental core. They are **not** Android APK or browser WASM measurements (R1b remains paused).
 
 ## 1. Environment, Baseline & Toolchain
 
-- **ADR-002 Baseline Commit:** `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2` (Draft PR #4)
+- **ADR-002 Baseline Commit:** `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2` (Draft PR #4, untouched)
 - **Frozen R1a Reference Branch:** `feat/rust-002-first-nail` (Draft PR #3, untouched)
 - **Pinned Rust Toolchain (`rust-toolchain.toml`):** `rustc 1.100.1` (`rustfmt`, `clippy`)
 - **Safety Policy:** `#![forbid(unsafe_code)]` in both `thinkbrain-core` and `thinkbrain-cli`
@@ -23,59 +23,73 @@ Transitive external crates (17): `block-buffer`, `cfg-if`, `cpufeatures`, `crypt
 
 | Measurement | Raw Value | Notes |
 | --- | ---: | --- |
-| Optimized CLI ELF (`target/release/thinkbrain`) | **596,752 bytes (582.8 KiB)** | Includes `validate`, `observe`, `run`, `sha2` canonical digest, full ADR-002 core |
-| Optimized CLI ELF (`gzip -9`) | **284,287 bytes (277.6 KiB)** | Compressed single-binary transfer size |
-| Unlinked core library (`libthinkbrain_core.rlib`) | **3,833,322 bytes (3.66 MiB)** | Includes LLVM LTO bitcode prior to linking |
-| CLI cold `run` — `locked_door.json` (4 events, n=25 median) | **1.60 ms** | Process spawn + strict JSON + compile + digest + 4 steps + 5 `observe()` + JSON output |
-| CLI cold `run` — `errant_record.json` (5 events, n=25 median) | **1.40 ms** | Includes RNG rollback, deterministic RNG draw, `becomes_true` trigger, ending |
-| CLI cold `run` — `the_witness.json` (4 events, n=25 median) | **1.45 ms** | Room-less world, 3 claims, symmetric `contradicts`, non-spoiler deduction |
+| Optimized CLI ELF (`target/release/thinkbrain`) | **614,408 bytes (600.0 KiB)** | Includes `validate`, `observe`, `run`, `sha2` digest, strict nested validation, full ADR-002 core |
+| Optimized CLI ELF (`gzip -9`) | **290,839 bytes (284.0 KiB)** | Compressed single-binary transfer size |
+| Unlinked core library (`libthinkbrain_core.rlib`) | **3,974,618 bytes (3.79 MiB)** | Includes LLVM LTO bitcode prior to linking |
+| CLI cold `run` — `locked_door.json` (4 events, n=25 median) | **1.66 ms** | Process spawn + strict JSON + compile + digest + 4 steps + 5 `observe()` + JSON |
+| CLI cold `run` — `errant_record.json` (5 events, n=25 median) | **1.53 ms** | Includes RNG rollback, deterministic RNG draw, `becomes_true` trigger, ending |
+| CLI cold `run` — `the_witness.json` (4 events, n=25 median) | **1.61 ms** | Room-less world, 3 claims, symmetric `contradicts`, non-spoiler deduction |
+| CLI cold `run` — `old_mill_lock` / `trial_world.json` (10 events, n=25 median) | **2.33 ms** | Canal lock keeper regression scenario (3 refusals + 7 committed steps + ending) |
 
-## 4. Verified Scenario Transition Traces (`--seed 42`)
+## 4. Verified Regression Scenario Traces (`--seed 42`)
 
 ### A. *The Locked Door* (`fixtures/scenarios/locked_door.json`)
 - **Canonical `world_digest`:** `6f4d0ab0a3931810343293061e685be4487570c34bb140376c9e69fa4f68c291`
-- **Initial `observe()`:** Area text `"Anteroom: Cold stone floor and a bolted iron door."`; affordances: `take_item(brass_key)`, `pass_door(iron_door)` (`secret_hatch` omitted).
-- **Trace:**
-  1. `pass_door(door=iron_door)` -> `refused (door_locked)`: `"The iron door is bolted shut."` (`step = 0`)
-  2. `take_item(item=brass_key)` -> `committed (step = 1)`: `"You pick up the brass key."` (`contained_in(brass_key)` atomically moved `anteroom -> player`)
-  3. `unlock_door(door=iron_door, key=brass_key)` -> `committed (step = 2)`: `"The brass key turns cleanly in the iron door."`
-  4. `pass_door(door=iron_door)` -> `committed (step = 3, ended = entered_vault)`: `"You step through the iron door."`, `"You reach the vault."` (`affordances = []`)
-- **Alternate branch (integration test):** From step `0`, submitting undiscovered `pass_door(door=secret_hatch)` commits cleanly (`step = 1, ended = entered_vault`).
+- **Trace:** `pass_door(iron_door)` -> `refused (door_locked)` (step 0) -> `take_item(brass_key)` (step 1, atomic `many_to_one` move) -> `unlock_door(iron_door, brass_key)` (step 2) -> `pass_door(iron_door)` (step 3, `ended = entered_vault`). Alternate branch proves hidden `secret_hatch` is omitted from `observe()` yet executable via experimentation.
 
 ### B. *The Errant Record* (`fixtures/scenarios/errant_record.json`)
 - **Canonical `world_digest`:** `d47c97b460de7f901c28a3b3a98f6579fe12e2775533f791ffc59a4a12ba0270`
-- **Trace (`seed = 42`):**
-  1. `reckless_probe()` -> `refused (int_overflow)`: `"Action refused: integer upper bound exceeded."` (provisional `roll_int`, `last_probe`, `rng_state`, `step`, and `"Provisional roll: ..."` all rolled back bit-for-bit)
-  2. `quiet_audit_check()` -> `committed (step = 1)`: `"Quiet audit index reads 2."` (deterministic SplitMix64 advancement; snapshot export -> restore produces identical subsequent RNG draws)
-  3. `stage_crown_transfer(record=harbour_deed)` -> `committed (step = 2)`: `"Drafted pending owner: Crown Trust."`
-  4. `commit_record(record=harbour_deed)` -> `committed (step = 3)`: `"Harbour Deed now officially lists Crown Trust."` + trigger `vane_notices_dispute` (`becomes_true`): `"Across the courtyard, Magistrate Vane notices the altered deed and grows suspicious."`
-  5. `seal_ledger()` -> `committed (step = 4, ended = disputed_seal)`: `"You stamp the ledger closed."`, `"The ledger closes under Magistrate Vane's scrutiny."` (`vane.notices` remains `1`; trigger does not re-fire)
+- **Trace (`seed = 42`):** `reckless_probe()` -> player-facing `refused (action_refused)` / debug diagnostic `int_overflow` (full state + RNG + narrative rollback) -> `quiet_audit_check()` (step 1, deterministic RNG index `2`, snapshot export/restore continuation verified) -> `stage_crown_transfer` (step 2) -> `commit_record` (step 3, fires `vane_notices_dispute` `becomes_true` trigger once) -> `seal_ledger` (step 4, `ended = disputed_seal`, trigger does not re-fire).
 
 ### C. *The Witness* (`fixtures/scenarios/the_witness.json`)
 - **Canonical `world_digest`:** `78af8529adc4c684a123e6b62d4aa4fd852409a17ff467fc940d0e33cf6381bd`
-- **Initial `observe()`:** Shows only `Woollen Coat` and `Curfew Alibi` (zero leakage of `Midnight Ferry`); affordances: `press_alibi(elena)`, `confront(elena, claim_coat, claim_curfew)`.
-- **Trace:**
-  1. `confront(elena, claim_coat, claim_curfew)` -> `refused (no_contradiction)`: `"\"Woollen Coat\" and \"Curfew Alibi\" do not contradict each other."` (`step = 0`)
-  2. `confront(elena, claim_curfew, claim_ferry)` -> `refused (not_eligible)` (`step = 0`)
-  3. `press_alibi(witness=elena)` -> `committed (step = 1)`: `"Elena hesitates and lets slip: \"I boarded the midnight ferry.\""`; `observe()` now advertises all three unordered pairs (`coat vs curfew`, `coat vs ferry`, `curfew vs ferry`) without solving the deduction.
-  4. `confront(elena, claim_ferry, claim_curfew)` (reversed order) -> `committed (step = 2, ended = truth_established)`: proves `symmetric: true` on `contradicts` and ends cleanly.
+- **Trace:** `confront(elena, claim_coat, claim_curfew)` -> `refused (no_contradiction)` (step 0) -> `confront(elena, claim_curfew, claim_ferry)` -> player-facing `refused (action_unavailable)` / debug `not_eligible` (step 0) -> `press_alibi(elena)` (step 1; `observe()` advertises all 3 unordered known pairs without solving the mystery) -> reversed-order `confront(elena, claim_ferry, claim_curfew)` (step 2, `ended = truth_established`, proving `symmetric: true`).
 
-## 5. Automated Test Coverage (`cargo test --workspace --locked`, 16 passed / 0 failed)
+### D. *Old Mill Lock* (`fixtures/authoring_trial/trial_world.json` — Automated Regression Qualification)
+- **Canonical `world_digest`:** `4d5ae8ede38da157a9f97933a05e1ee408f250467b12b7e0dc44c98aac8991e7`
+- **Trace (`seed = 42`, 10 events -> 7 committed steps):**
+  1. `open_sluice` while lower gate open -> `refused (lower_gate_open)` (step 0)
+  2. `board_lock(barge_kestrel)` -> committed (step 1, `moored_at -> lock_basin`)
+  3. `close_lower_gate` -> committed (step 2)
+  4. `drain_sluice` at mark 0 -> player `refused (action_refused)` / debug `int_underflow` (step 2)
+  5. `open_sluice` x3 (marks 0 -> 1 -> 2 -> 3) -> committed (steps 3, 4, 5); step 5 fires `chamber_equalized` (`becomes_true`) and updates `lockhouse_board` View
+  6. `open_sluice` at mark 3 -> player `refused (action_refused)` / debug `int_overflow` (step 5)
+  7. `open_upper_gate` -> committed (step 6)
+  8. `release_to_upper(barge_kestrel)` -> committed (step 7, `ended = kestrel_cleared`, `affordances = []`)
 
-- **Unit tests (6):** SplitMix64 reference corpus bit-exactness (`fixtures/reference_corpus_v1/rng_vectors.json`), `randbelow` $2^{64}$ boundary, `DecimalU64` round-trip above $2^{53}-1$, strict JSON duplicate keys & byte/depth/node caps.
-- **Scenario qualification tests (3):** Full walkthroughs, discovery vs. experimentation, atomic containment, deterministic RNG advancement & rollback, snapshot export/restore continuation, non-spoiler deduction, reversed symmetric confrontation.
-- **Negative & invariant tests (7):**
-  - Absent relation targets across predicates (`false`), effects (`absent_relation_target` rollback), and Views (`ObserveError::AbsentRelationTarget`).
-  - Incompatible property references at compile time (unknown property, mismatched copy types, rejected `entity_ref` property type) and runtime (multi-kind 1-hop `rel_target` lacking property).
-  - Arithmetic overflow/underflow at `i64::MAX`/`i64::MIN` under both `clamp` and `reject`, plus compile-time rejection of unknown bound policies.
-  - Execution budgets across eligibility (`allow_when`), effect execution (proving RNG/state rollback), View projection, and candidate enumeration.
-  - Refusal non-disclosure: `reject` renders strictly against committed state and never exposes provisional mutations or provisional `emit`s.
-  - Complete 17-case snapshot validation negative matrix (malformed JSON, duplicate keys, schema version, `world_id`, `world_digest`, `ImmutableRelationModified`, missing/unknown entities & properties, invalid types/bounds, unknown relation, kind mismatch, cardinality violation, invalid ending, overflowing `u64`), verifying active session stays bit-for-bit untouched after every failure.
-  - Compiler rejection of circular predicates, `while_true` triggers, and canonical `world_digest` whitespace invariance vs. semantic sensitivity.
+## 5. Automated Test Coverage (`cargo test --workspace --locked`: 22 passed, 0 failed)
 
-## 6. Honest Limitations (Intentionally Deferred Out of Stage 2)
+- **Unit tests (6):** SplitMix64 reference corpus bit-exactness, `randbelow` $2^{64}$ boundary, `DecimalU64` round-trip above $2^{53}-1$, strict JSON duplicate-key/byte/depth/node enforcement.
+- **Scenario qualification tests (4):** Full regression walkthroughs for *The Locked Door*, *The Errant Record*, *The Witness*, and *Old Mill Lock*.
+- **Negative, security & invariant suites (12):**
+  1. Strict nested-schema validation (misspelled rule guard `"whne"`, misspelled bound policy key `"overflw_policy"`, malformed optional `category`/`title`, conflicting `"text"` + `"fallback"`, unknown keys in predicates/effects).
+  2. Fully bounded observation (empty-kind short-circuit, intermediate candidate recursion step charging, `max_predicate_depth` on `CallPred` chains in both `step` and `observe`, metadata/output byte accounting).
+  3. Snapshot closure (repeated large 1 KiB defaults expanding beyond `max_source_bytes` round-tripping cleanly under `max_snapshot_bytes`, compile-time rejection of expansion bombs, growing `many_to_many` mutable relations round-tripping & failing closed at `max_mutable_edges` on both `step` and `restore_snapshot_bytes`).
+  4. Discovery & refusal safety (uniform player-facing refusal across nonexistent, wrong-kind, and hidden/ineligible bindings; separate author/debug `StepDiagnostic`; scrubbed player-facing refusal across RNG `choose_weighted` and provisional-mutation refusal branches).
+  5. Transactional boundaries (checked `step` overflow at `u64::MAX` failing closed with `step_counter_overflow` instead of saturating; metered SplitMix64 `randbelow_metered` charging every rejection-sampling retry to `StepBudget` with full rollback).
+  6. Absent relation targets across predicates, effects, and Views.
+  7. Compile-time & runtime incompatible property references.
+  8. `i64::MAX` / `i64::MIN` arithmetic overflow/underflow under both `clamp` and `reject`, plus typo bound policy rejection.
+  9. Execution budgets across eligibility, effect execution, View projection, and candidate enumeration.
+  10. Refusal non-disclosure (provisional `emit` discarded and `reject` templates rendered strictly against committed state).
+  11. 17-case snapshot validation negative matrix (including `RestoreError::ImmutableRelationModified`), leaving active sessions bit-for-bit untouched.
+  12. Circular predicate rejection, `while_true` rejection, and canonical `world_digest` whitespace invariance vs. semantic sensitivity.
 
-1. **No text-command parser adapter yet:** Stage 2 executes strictly typed `Event::PlayerAction` inputs per ADR-002; natural-language input resolution lives outside the core and comes only after this contract is accepted.
-2. **Experimental authoring JSON verbosity:** Raw core JSON is clean for the runtime and intentionally verbose for human authors (see `docs/STAGE2-AUTHORING-TRIAL.md`); authoring presets/lowering belong above the core, not inside it.
-3. **No mobile/WASM platform proof, persistence crypto, or `.tbp` package verifier:** R1b, packaging, and Errata conversion remain explicitly gated.
-4. **No runtime relation-filtered parameter scopes yet:** Affordance enumeration currently scans entities by declared parameter `kind` (bounded by `max_candidates_per_action`); for larger multi-parameter worlds in R2, optional parameter candidate filters will prevent unnecessary Cartesian checks.
+## 6. Confidentiality Boundary (Explicit Specification)
+
+ThinkBrain Core enforces a strict separation between **player-facing output** (`Session::step` -> `StepOutcome`, `Session::observe` -> `Observation`) and **author/debug output** (`Session::step_with_diagnostics` -> `StepReport.diagnostic`, `Session::inspect_debug` -> `DebugInspection`):
+
+- **Guaranteed by the core:**
+  1. Player `Observation` never includes hidden entities filtered out by Views, raw property/relation maps, or RNG state.
+  2. Unknown actions, nonexistent entity bindings, wrong-kind bindings, and failed `allow_when` checks all return the **identical** player-facing refusal (`action_unavailable`), preventing error-message existence oracles.
+  3. All provisional `emit` text is discarded on rollback, and authored `reject` templates render strictly against **committed** state.
+  4. Any refusal occurring **after** a provisional state mutation or RNG sample inside a transaction (including `choose_weighted` branches or `int_overflow`/`int_underflow`) is scrubbed to a uniform player-facing refusal (`action_refused`), preventing branch-specific refusal messages from leaking rolled-back RNG or provisional outcomes.
+- **Inherent author-level boundary (cannot be eliminated by the runtime alone):**
+  1. Because ADR-002 deliberately permits **experimentation** with undiscovered-but-eligible actions (e.g., submitting `pass_door(secret_hatch)`), an external caller that guesses an executable hidden ID directly can still observe commit vs. refusal.
+  2. If an author designs a transaction where an RNG draw conditionally commits on some outcomes and triggers a bound `reject` on others, *whether* the transaction commits vs. refuses necessarily reflects that outcome. Authors should model adverse random outcomes as committed transitions rather than rolled-back `reject`s.
+
+## 7. Required R2 Follow-Ups & Remaining Limitations
+
+1. **Candidate-scope requirements for R2 (do not solve scalability by raising limits):** Stage 2 enumerates candidate parameter bindings by entity `kind`, charging every intermediate recursion step to `max_candidates_per_action` and short-circuiting empty kinds. For multi-parameter actions in larger worlds (e.g., 30+ items or claims), R2 must introduce declarative **parameter candidate scopes** (e.g., restricting `$item` candidates to entities sharing a relation target or matching a cheap unary filter before Cartesian combination) rather than simply inflating `max_candidates_per_action`.
+2. **Lossless signed `i64` handling required before WASM/JavaScript integration:** Stage 2 already encodes unsigned `u64` fields (`step`, `rng_seed`, `rng_state`) as lossless decimal strings (`DecimalU64`), while signed `i64` property values (`Value::Int`) still serialize as raw JSON numbers. JavaScript `Number` loses integer precision outside $[-(2^{53}-1), +(2^{53}-1)]$. Before any WASM/JavaScript host integration (R1b/R4), signed `i64` values across external JSON/WASM boundaries (including snapshots and debug DTOs) must adopt a lossless encoding (such as signed decimal strings or BigInt bindings) or a normative safe-integer range contract enforced at compilation.
+3. **Intentionally deferred out of Stage 2:** No text-command parser adapter, no authoring presets/DSL above the core, no R1b Android/WASM builds, no persistence crypto or `.tbp` package verifier, and no Errata conversion yet.

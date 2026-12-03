@@ -80,12 +80,22 @@ fn absent_relation_target_semantics_in_predicates_effects_and_views() {
     let mut session = Session::new(world, 1);
 
     // Predicate over absent relation target evaluates deterministically to false (not_eligible).
-    let r_pred = session.step(act("check_absent_pred", &[]));
-    assert!(matches!(r_pred, StepOutcome::Refused(ref r) if r.code == "not_eligible"));
+    let r_pred = session.step_with_diagnostics(act("check_absent_pred", &[]));
+    assert!(
+        matches!(r_pred.outcome, StepOutcome::Refused(ref r) if r.code == "action_unavailable")
+    );
+    assert_eq!(
+        r_pred.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("not_eligible")
+    );
 
     // Effect over absent relation target fails closed and rolls back earlier provisional mutation!
-    let r_eff = session.step(act("touch_absent_effect", &[]));
-    assert!(matches!(r_eff, StepOutcome::Refused(ref r) if r.code == "absent_relation_target"));
+    let r_eff = session.step_with_diagnostics(act("touch_absent_effect", &[]));
+    assert!(matches!(r_eff.outcome, StepOutcome::Refused(ref r) if r.code == "action_refused"));
+    assert_eq!(
+        r_eff.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("absent_relation_target")
+    );
     assert_eq!(session.step_count(), 0);
     assert_eq!(
         session.inspect_debug().props["hero"]["flag"],
@@ -201,9 +211,11 @@ fn incompatible_property_references_compile_time_and_runtime() {
     let mut session = Session::new(world, 0);
 
     // Step fails closed with incompatible_property_reference and rolls back `touched`.
-    let r = session.step(act("read_container_summary", &[]));
-    assert!(
-        matches!(r, StepOutcome::Refused(ref rf) if rf.code == "incompatible_property_reference")
+    let r = session.step_with_diagnostics(act("read_container_summary", &[]));
+    assert!(matches!(r.outcome, StepOutcome::Refused(ref rf) if rf.code == "action_refused"));
+    assert_eq!(
+        r.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("incompatible_property_reference")
     );
     assert_eq!(
         session.inspect_debug().props["p1"]["touched"],
@@ -281,8 +293,11 @@ fn arithmetic_overflow_underflow_and_unknown_bound_policy() {
         Value::Int(i64::MAX)
     );
 
-    assert!(
-        matches!(session.step(act("inc_reject", &[])), StepOutcome::Refused(ref r) if r.code == "int_overflow")
+    let r_ov = session.step_with_diagnostics(act("inc_reject", &[]));
+    assert!(matches!(r_ov.outcome, StepOutcome::Refused(ref r) if r.code == "action_refused"));
+    assert_eq!(
+        r_ov.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("int_overflow")
     );
     assert_eq!(
         session.inspect_debug().props["c"]["reject_hi"],
@@ -298,8 +313,11 @@ fn arithmetic_overflow_underflow_and_unknown_bound_policy() {
         Value::Int(i64::MIN)
     );
 
-    assert!(
-        matches!(session.step(act("dec_reject", &[])), StepOutcome::Refused(ref r) if r.code == "int_underflow")
+    let r_un = session.step_with_diagnostics(act("dec_reject", &[]));
+    assert!(matches!(r_un.outcome, StepOutcome::Refused(ref r) if r.code == "action_refused"));
+    assert_eq!(
+        r_un.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("int_underflow")
     );
     assert_eq!(
         session.inspect_debug().props["c"]["reject_lo"],
@@ -402,17 +420,23 @@ fn refusal_outputs_never_disclose_rolled_back_or_provisional_state() {
     let mut session = Session::new(world, 12345);
     let before = session.inspect_debug();
 
-    let out = session.step(act("mutate_then_reject", &[]));
-    match out {
+    let rep = session.step_with_diagnostics(act("mutate_then_reject", &[]));
+    match &rep.outcome {
         StepOutcome::Refused(r) => {
-            assert_eq!(r.code, "denied");
-            // Refusal MUST render against COMMITTED state only (never PROVISIONAL_LEAK_TOKEN or rolled secret_roll)!
-            assert_eq!(r.message, "Refused at PUBLIC_SAFE_LABEL (0).");
+            // Player-facing refusal is scrubbed after provisional/RNG mutation (zero disclosure!).
+            assert_eq!(r.code, "action_refused");
+            assert_eq!(r.message, "That action could not be completed.");
             assert!(!r.message.contains("PROVISIONAL_LEAK_TOKEN"));
             assert!(!r.message.contains("PROVISIONAL_EMIT"));
         }
         other => panic!("expected Refused, got {other:?}"),
     }
+    let diag = rep.diagnostic.expect("debug diagnostic");
+    assert_eq!(diag.code, "denied");
+    // Even the debug detail renders against COMMITTED state only (never provisional/rolled values!).
+    assert!(diag.detail.contains("Refused at PUBLIC_SAFE_LABEL (0)."));
+    assert!(!diag.detail.contains("PROVISIONAL_LEAK_TOKEN"));
+    assert!(!diag.detail.contains("PROVISIONAL_EMIT"));
     // State, step, and RNG rolled back bit-for-bit.
     assert_eq!(session.inspect_debug(), before);
 }
@@ -632,4 +656,544 @@ fn compiler_rejects_cycles_while_true_immutable_mutation_and_digest_stability() 
     modified["entities"][0]["props"]["name"] = serde_json::json!("Helena");
     let w3 = compile_world_bytes(&serde_json::to_vec(&modified).unwrap()).expect("compile w3");
     assert_ne!(w1.world_digest(), w3.world_digest());
+}
+
+#[test]
+fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_conflicts() {
+    // 1. Misspelled rule guard "whne" must NEVER silently become an unconditional rule!
+    let typo_rule_guard = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "typo_guard",
+      "kinds": { "A": { "properties": { "x": { "type": "bool", "default": false } } } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": [{
+        "id": "go", "label": "Go", "params": {},
+        "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+        "rules": [{
+          "whne": { "op": "prop_eq", "entity": "a", "prop": "x", "value": true },
+          "effects": [{ "op": "set_prop", "entity": "a", "prop": "x", "value": true }]
+        }]
+      }]
+    }"#;
+    let err = compile_world_bytes(typo_rule_guard.as_bytes()).expect_err("must reject whne");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::InvalidSchema && d.path.contains("whne"))
+    );
+
+    // 2. Misspelled bound policy key ("overflw_policy") in int property rejected.
+    let typo_policy_key = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "typo_policy_key",
+      "kinds": { "A": { "properties": { "n": { "type": "int", "default": 0, "overflw_policy": "reject" } } } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": []
+    }"#;
+    let err = compile_world_bytes(typo_policy_key.as_bytes()).expect_err("must reject typo key");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::InvalidSchema && d.path.contains("overflw_policy"))
+    );
+
+    // 3. Malformed optional fields (non-string action.category, non-string view text section title).
+    let bad_category = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "bad_cat",
+      "kinds": { "A": { "properties": {} } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": [{
+        "id": "go", "category": 123, "label": "Go", "params": {},
+        "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+        "rules": [{ "effects": [] }]
+      }]
+    }"#;
+    let err = compile_world_bytes(bad_category.as_bytes()).expect_err("must reject int category");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::TypeMismatch)
+    );
+
+    let bad_view_title = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "bad_vtitle",
+      "kinds": { "A": { "properties": {} } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": [],
+      "views": [{
+        "id": "v", "title": "V",
+        "sections": [{ "kind": "text", "title": 999, "text": "hi" }]
+      }]
+    }"#;
+    let err =
+        compile_world_bytes(bad_view_title.as_bytes()).expect_err("must reject int section title");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::TypeMismatch)
+    );
+
+    // 4. Conflicting text representations ("text" combined with "fallback" or "variants").
+    let conflicting_text = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "conflict_text",
+      "kinds": { "A": { "properties": {} } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": [{
+        "id": "go", "label": "Go", "params": {},
+        "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+        "rules": [{ "effects": [{ "op": "emit", "text": "one", "fallback": "two" }] }]
+      }]
+    }"#;
+    let err = compile_world_bytes(conflicting_text.as_bytes())
+        .expect_err("must reject conflicting text/fallback");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::InvalidSchema)
+    );
+
+    // 5. Unknown nested key inside predicate op & effect op.
+    let bad_pred_key = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "bad_pred_key",
+      "kinds": { "A": { "properties": {} } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "actions": [{
+        "id": "go", "label": "Go", "params": {},
+        "allow_when": { "op": "true", "extra": 1 }, "discover_when": { "op": "true" },
+        "rules": [{ "effects": [] }]
+      }]
+    }"#;
+    assert!(compile_world_bytes(bad_pred_key.as_bytes()).is_err());
+}
+
+#[test]
+fn bounded_observation_empty_short_circuit_intermediate_steps_depth_and_metadata() {
+    // 1. Short-circuit empty candidate set: 20 x 20 x 0 must NOT exhaust max_candidates_per_action = 5!
+    let mut ents = Vec::new();
+    for i in 0..20 {
+        ents.push(format!(r#"{{ "id": "a_{i}", "kind": "A" }}"#));
+        ents.push(format!(r#"{{ "id": "b_{i}", "kind": "B" }}"#));
+    }
+    let empty_set_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "empty_short_circuit",
+          "kinds": {{ "A": {{ "properties": {{}} }}, "B": {{ "properties": {{}} }}, "C": {{ "properties": {{}} }} }},
+          "entities": [{}],
+          "actions": [{{
+            "id": "triple",
+            "label": "Triple",
+            "params": {{ "a": {{ "kind": "A" }}, "b": {{ "kind": "B" }}, "c": {{ "kind": "C" }} }},
+            "allow_when": {{ "op": "true" }},
+            "discover_when": {{ "op": "true" }},
+            "rules": [{{ "effects": [] }}]
+          }}]
+        }}"#,
+        ents.join(",")
+    );
+    let lim_short = Limits {
+        max_candidates_per_action: 5,
+        ..Default::default()
+    };
+    let w_short =
+        compile_world_bytes_with_limits(empty_set_world.as_bytes(), lim_short).expect("compile");
+    let s_short = Session::new(w_short, 0);
+    let obs = s_short
+        .observe()
+        .expect("empty candidate set must short-circuit");
+    assert!(obs.affordances.is_empty());
+
+    // 2. Intermediate candidate enumeration steps ARE charged (10 x 10 x 10 with cap=8 fails before leaf 10).
+    let mut ents2 = Vec::new();
+    for i in 0..10 {
+        ents2.push(format!(r#"{{ "id": "a_{i}", "kind": "A" }}"#));
+        ents2.push(format!(r#"{{ "id": "b_{i}", "kind": "B" }}"#));
+        ents2.push(format!(r#"{{ "id": "c_{i}", "kind": "C" }}"#));
+    }
+    let dense_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "intermediate_budget",
+          "kinds": {{ "A": {{ "properties": {{}} }}, "B": {{ "properties": {{}} }}, "C": {{ "properties": {{}} }} }},
+          "entities": [{}],
+          "actions": [{{
+            "id": "triple",
+            "label": "Triple",
+            "params": {{ "a": {{ "kind": "A" }}, "b": {{ "kind": "B" }}, "c": {{ "kind": "C" }} }},
+            "allow_when": {{ "op": "false" }},
+            "discover_when": {{ "op": "true" }},
+            "rules": [{{ "effects": [] }}]
+          }}]
+        }}"#,
+        ents2.join(",")
+    );
+    let lim_inter = Limits {
+        max_candidates_per_action: 8,
+        ..Default::default()
+    };
+    let w_inter =
+        compile_world_bytes_with_limits(dense_world.as_bytes(), lim_inter).expect("compile");
+    let s_inter = Session::new(w_inter, 0);
+    assert!(matches!(
+        s_inter.observe(),
+        Err(ObserveError::BudgetExceeded(ref m)) if m.contains("candidate enumeration budget")
+    ));
+
+    // 3. Predicate call depth bound enforced in BOTH step() and observe().
+    let deep_pred_world = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "deep_pred",
+      "kinds": { "A": { "properties": {} } },
+      "entities": [{ "id": "a", "kind": "A" }],
+      "predicates": {
+        "p1": { "params": {}, "expr": { "op": "call_pred", "name": "p2" } },
+        "p2": { "params": {}, "expr": { "op": "call_pred", "name": "p3" } },
+        "p3": { "params": {}, "expr": { "op": "call_pred", "name": "p4" } },
+        "p4": { "params": {}, "expr": { "op": "true" } }
+      },
+      "actions": [{
+        "id": "go", "label": "Go", "params": {},
+        "allow_when": { "op": "call_pred", "name": "p1" },
+        "discover_when": { "op": "true" },
+        "rules": [{ "effects": [] }]
+      }]
+    }"#;
+    let lim_depth = Limits {
+        max_predicate_depth: 3,
+        ..Default::default()
+    };
+    let w_depth =
+        compile_world_bytes_with_limits(deep_pred_world.as_bytes(), lim_depth).expect("compile");
+    let mut s_depth = Session::new(w_depth, 0);
+    assert!(matches!(
+        s_depth.step(act("go", &[])),
+        StepOutcome::BudgetExceeded { .. }
+    ));
+    assert!(matches!(
+        s_depth.observe(),
+        Err(ObserveError::BudgetExceeded(ref m)) if m.contains("depth")
+    ));
+
+    // 4. Observation metadata byte accounting catches tiny max_observe_bytes even with empty sections.
+    let lim_meta = Limits {
+        max_observe_bytes: 16,
+        ..Default::default()
+    };
+    let w_meta = compile_world_bytes_with_limits(&scenario_bytes("locked_door.json"), lim_meta)
+        .expect("compile");
+    let s_meta = Session::new(w_meta, 0);
+    assert!(matches!(
+        s_meta.observe(),
+        Err(ObserveError::BudgetExceeded(ref m)) if m.contains("byte budget")
+    ));
+}
+
+#[test]
+fn snapshot_closure_large_defaults_and_growing_mutable_relations() {
+    // 1. Repeated large default text: small source JSON (< 4 KiB) expands to ~70 KiB snapshot,
+    //    exceeding a tight max_source_bytes (16 KiB) yet round-tripping cleanly under max_snapshot_bytes!
+    let big_default = "A".repeat(1024);
+    let mut ents = Vec::new();
+    for i in 0..48 {
+        ents.push(format!(r#"{{ "id": "doc_{i}", "kind": "Doc" }}"#));
+    }
+    let large_defaults_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "large_defaults",
+          "kinds": {{
+            "Doc": {{ "properties": {{ "body": {{ "type": "text", "max_bytes": 1024, "default": "{big_default}" }} }} }}
+          }},
+          "entities": [{}],
+          "actions": []
+        }}"#,
+        ents.join(",")
+    );
+    assert!(large_defaults_world.len() < 16 * 1024);
+    let lim_tight_src = Limits {
+        max_source_bytes: 16 * 1024,
+        max_snapshot_bytes: 256 * 1024,
+        ..Default::default()
+    };
+    let w_big = compile_world_bytes_with_limits(large_defaults_world.as_bytes(), lim_tight_src)
+        .expect("compile under coherent snapshot closure");
+    let s_big = Session::new(w_big.clone(), 1);
+    let snap = s_big.export_snapshot_json().expect("export");
+    assert!(
+        snap.len() > 48 * 1024,
+        "expanded snapshot ({}) must exceed max_source_bytes (16 KiB)",
+        snap.len()
+    );
+    let mut s_restored = Session::new(w_big, 0);
+    s_restored
+        .restore_snapshot_bytes(snap.as_bytes())
+        .expect("valid expanded snapshot must restore cleanly");
+    assert_eq!(s_restored.inspect_debug(), s_big.inspect_debug());
+
+    // 2. Compile-time snapshot closure rejects an expansion bomb whose worst-case exceeds max_snapshot_bytes.
+    let lim_bomb = Limits {
+        max_snapshot_bytes: 8 * 1024,
+        ..Default::default()
+    };
+    let err = compile_world_bytes_with_limits(large_defaults_world.as_bytes(), lim_bomb)
+        .expect_err("must reject world exceeding snapshot closure bound");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::LimitExceeded)
+    );
+
+    // 3. Growing mutable many_to_many relation store round-trips cleanly and enforces max_mutable_edges.
+    let graph_world = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "growing_rels",
+      "kinds": { "Node": { "properties": {} } },
+      "relations": {
+        "linked": { "from_kinds": ["Node"], "to_kinds": ["Node"], "cardinality": "many_to_many", "mutable": true }
+      },
+      "entities": [
+        { "id": "n0", "kind": "Node" },
+        { "id": "n1", "kind": "Node" },
+        { "id": "n2", "kind": "Node" },
+        { "id": "n3", "kind": "Node" }
+      ],
+      "actions": [{
+        "id": "link", "label": "Link",
+        "params": { "a": { "kind": "Node" }, "b": { "kind": "Node" } },
+        "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+        "rules": [{ "effects": [{ "op": "set_rel", "rel": "linked", "from": "$a", "to": "$b" }] }]
+      }]
+    }"#;
+    let lim_edges = Limits {
+        max_mutable_edges: 3,
+        ..Default::default()
+    };
+    let w_graph =
+        compile_world_bytes_with_limits(graph_world.as_bytes(), lim_edges).expect("compile");
+    let mut s_graph = Session::new(w_graph.clone(), 0);
+    for (a, b) in [("n0", "n1"), ("n1", "n2"), ("n2", "n3")] {
+        assert!(matches!(
+            s_graph.step(act("link", &[("a", a), ("b", b)])),
+            StepOutcome::Committed { .. }
+        ));
+    }
+    // 4th edge exceeds max_mutable_edges (3) -> fails closed cleanly with full rollback!
+    let rep_over = s_graph.step_with_diagnostics(act("link", &[("a", "n3"), ("b", "n0")]));
+    assert!(matches!(rep_over.outcome, StepOutcome::Refused(ref r) if r.code == "action_refused"));
+    assert_eq!(
+        rep_over.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("mutable_edge_limit")
+    );
+    // Export & restore of the 3-edge session succeeds cleanly; tampered 4-edge snapshot fails closed!
+    let g_snap = s_graph.export_snapshot_json().expect("export");
+    let mut s_graph2 = Session::new(w_graph, 0);
+    s_graph2
+        .restore_snapshot_bytes(g_snap.as_bytes())
+        .expect("restore 3 edges");
+    assert_eq!(s_graph2.inspect_debug(), s_graph.inspect_debug());
+
+    let mut tampered: serde_json::Value = serde_json::from_str(&g_snap).unwrap();
+    tampered["rels"]["linked"] =
+        serde_json::json!([["n0", "n1"], ["n1", "n2"], ["n2", "n3"], ["n3", "n0"]]);
+    let err = s_graph2
+        .restore_snapshot_bytes(serde_json::to_string(&tampered).unwrap().as_bytes())
+        .expect_err("4 edges must fail restore");
+    assert!(matches!(
+        err,
+        RestoreError::MutableEdgeLimitExceeded { count: 4, max: 3 }
+    ));
+    assert_eq!(s_graph2.inspect_debug(), s_graph.inspect_debug());
+}
+
+#[test]
+fn discovery_and_refusal_safety_hidden_vs_nonexistent_and_rng_provisional_branches() {
+    // 1. Hidden vs nonexistent vs wrong-kind bindings produce IDENTICAL player-facing refusals,
+    //    while separate debug diagnostics distinguish them clearly for authors.
+    let witness_world = compile_world_bytes(&scenario_bytes("the_witness.json")).expect("compile");
+    let mut s_wit = Session::new(witness_world, 0);
+
+    let r_nonexistent = s_wit.step_with_diagnostics(act(
+        "confront",
+        &[
+            ("witness", "elena"),
+            ("a", "claim_curfew"),
+            ("b", "does_not_exist"),
+        ],
+    ));
+    let r_wrong_kind = s_wit.step_with_diagnostics(act(
+        "confront",
+        &[("witness", "elena"), ("a", "claim_curfew"), ("b", "elena")],
+    ));
+    let r_hidden_ineligible = s_wit.step_with_diagnostics(act(
+        "confront",
+        &[
+            ("witness", "elena"),
+            ("a", "claim_curfew"),
+            ("b", "claim_ferry"),
+        ],
+    ));
+
+    assert_eq!(r_nonexistent.outcome, r_wrong_kind.outcome);
+    assert_eq!(r_nonexistent.outcome, r_hidden_ineligible.outcome);
+    assert!(matches!(
+        r_nonexistent.outcome,
+        StepOutcome::Refused(ref r) if r.code == "action_unavailable"
+            && !r.message.contains("claim_ferry")
+            && !r.message.contains("does_not_exist")
+    ));
+    assert_eq!(
+        r_nonexistent.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("invalid_bindings")
+    );
+    assert_eq!(
+        r_wrong_kind.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("invalid_bindings")
+    );
+    assert_eq!(
+        r_hidden_ineligible
+            .diagnostic
+            .as_ref()
+            .map(|d| d.code.as_str()),
+        Some("not_eligible")
+    );
+
+    // 2. Refusal branches influenced by RNG (`choose_weighted`) or provisional mutation MUST NOT
+    //    disclose which rolled-back branch ran in player-facing output.
+    let rng_branch_world = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "rng_refusal_branch",
+      "kinds": { "Die": { "properties": { "flag": { "type": "bool", "default": false } } } },
+      "entities": [{ "id": "d", "kind": "Die" }],
+      "actions": [{
+        "id": "gamble_reject",
+        "label": "Gamble",
+        "params": {},
+        "allow_when": { "op": "true" },
+        "discover_when": { "op": "true" },
+        "rules": [{
+          "effects": [{
+            "op": "choose_weighted",
+            "options": [
+              { "weight": 1, "effects": [{ "op": "reject", "code": "branch_low", "text": "SECRET_BRANCH_LOW" }] },
+              { "weight": 1, "effects": [{ "op": "reject", "code": "branch_high", "text": "SECRET_BRANCH_HIGH" }] }
+            ]
+          }]
+        }]
+      }]
+    }"#;
+    let w_rng = compile_world_bytes(rng_branch_world.as_bytes()).expect("compile");
+    let mut saw_low = false;
+    let mut saw_high = false;
+    for seed in 0..32u64 {
+        let mut s = Session::new(w_rng.clone(), seed);
+        let before = s.inspect_debug();
+        let rep = s.step_with_diagnostics(act("gamble_reject", &[]));
+        // Player-facing outcome is identical & scrubbed across both RNG branches!
+        assert!(matches!(
+            rep.outcome,
+            StepOutcome::Refused(ref r) if r.code == "action_refused"
+                && r.message == "That action could not be completed."
+        ));
+        assert_eq!(s.inspect_debug(), before);
+        match rep.diagnostic.as_ref().map(|d| d.code.as_str()) {
+            Some("branch_low") => saw_low = true,
+            Some("branch_high") => saw_high = true,
+            other => panic!("unexpected debug code: {other:?}"),
+        }
+    }
+    assert!(
+        saw_low && saw_high,
+        "test must exercise both RNG refusal branches"
+    );
+}
+
+#[test]
+fn transactional_boundaries_checked_step_overflow_and_metered_rng_rejection_sampling() {
+    // 1. Checked step counter at u64::MAX fails closed instead of silently saturating.
+    let world = compile_world_bytes(&scenario_bytes("locked_door.json")).expect("compile");
+    let mut session = Session::new(world, 42);
+    let snap = session.export_snapshot_json().expect("export");
+    let mut at_max: serde_json::Value = serde_json::from_str(&snap).unwrap();
+    at_max["step"] = serde_json::json!(u64::MAX.to_string());
+    session
+        .restore_snapshot_bytes(serde_json::to_string(&at_max).unwrap().as_bytes())
+        .expect("restore u64::MAX step");
+    assert_eq!(session.step_count(), u64::MAX);
+    let before_max = session.inspect_debug();
+
+    let rep = session.step_with_diagnostics(act("take_item", &[("item", "brass_key")]));
+    assert!(matches!(rep.outcome, StepOutcome::Refused(ref r) if r.code == "action_refused"));
+    assert_eq!(
+        rep.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("step_counter_overflow")
+    );
+    assert_eq!(session.inspect_debug(), before_max);
+
+    // 2. Metered RNG charges EVERY SplitMix64 sample inside randbelow's rejection-sampling loop!
+    // span = (i64::MAX - (-1) + 1) = 2^63 + 1 has ~50% rejection rate on sample #1.
+    let stop: u128 = (1u128 << 63) + 1;
+    let limit: u128 =
+        thinkbrain_core::rng::U64_MODULUS - (thinkbrain_core::rng::U64_MODULUS % stop);
+    let rejecting_seed = (0u64..1024)
+        .find(|&s| (thinkbrain_core::rng::next_u64(s).1 as u128) >= limit)
+        .expect("must find seed that triggers rejection sampling on sample #1");
+
+    let mut samples = 0usize;
+    let _ = thinkbrain_core::rng::randbelow_metered(rejecting_seed, stop, &mut || {
+        samples += 1;
+        Ok::<(), ()>(())
+    })
+    .expect("unbounded metered draw");
+    assert!(
+        samples >= 2,
+        "selected seed must require >= 2 SplitMix64 samples, got {samples}"
+    );
+
+    let rng_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "metered_rejection",
+          "kinds": {{ "Die": {{ "properties": {{ "val": {{ "type": "int", "default": 0, "overflow_policy": "clamp", "underflow_policy": "clamp" }} }} }} }},
+          "entities": [{{ "id": "d", "kind": "Die" }}],
+          "actions": [{{
+            "id": "roll", "label": "Roll", "params": {{}},
+            "allow_when": {{ "op": "true" }}, "discover_when": {{ "op": "true" }},
+            "rules": [{{ "effects": [{{ "op": "roll_int", "entity": "d", "prop": "val", "min": -1, "max": {} }}] }}]
+          }}]
+        }}"#,
+        i64::MAX
+    );
+    // With max_rng_samples_step = 1, the rejection retry MUST exhaust the budget and roll back!
+    let lim_one = Limits {
+        max_rng_samples_step: 1,
+        ..Default::default()
+    };
+    let w_one = compile_world_bytes_with_limits(rng_world.as_bytes(), lim_one).expect("compile");
+    let mut s_one = Session::new(w_one, rejecting_seed);
+    let before_rng = s_one.inspect_debug();
+    let rep_budget = s_one.step_with_diagnostics(act("roll", &[]));
+    assert!(matches!(
+        rep_budget.outcome,
+        StepOutcome::BudgetExceeded { .. }
+    ));
+    assert_eq!(
+        rep_budget.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("budget_exceeded")
+    );
+    assert_eq!(s_one.inspect_debug(), before_rng);
+
+    // With sufficient sample budget, the exact same seed commits deterministically.
+    let w_ok = compile_world_bytes(rng_world.as_bytes()).expect("compile");
+    let mut s_ok = Session::new(w_ok, rejecting_seed);
+    assert!(matches!(
+        s_ok.step(act("roll", &[])),
+        StepOutcome::Committed {
+            step: DecimalU64(1),
+            ..
+        }
+    ));
 }

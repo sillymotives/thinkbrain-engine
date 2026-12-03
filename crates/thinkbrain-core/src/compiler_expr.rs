@@ -30,6 +30,45 @@ impl<'a> CompileCtx<'a> {
         });
     }
 
+    pub(crate) fn check_allowed_keys(
+        &mut self,
+        obj: &BTreeMap<String, JsonVal>,
+        allowed: &[&str],
+        path: &str,
+    ) -> bool {
+        let mut ok = true;
+        for key in obj.keys() {
+            if !allowed.contains(&key.as_str()) {
+                self.err(
+                    DiagnosticCode::InvalidSchema,
+                    format!("{path}.{key}"),
+                    format!("unknown key {key:?}"),
+                );
+                ok = false;
+            }
+        }
+        ok
+    }
+
+    pub(crate) fn req_field<'b>(
+        &mut self,
+        obj: &'b BTreeMap<String, JsonVal>,
+        key: &str,
+        path: &str,
+    ) -> Option<&'b JsonVal> {
+        match obj.get(key) {
+            Some(v) => Some(v),
+            None => {
+                self.err(
+                    DiagnosticCode::InvalidSchema,
+                    format!("{path}.{key}"),
+                    format!("missing required key {key:?}"),
+                );
+                None
+            }
+        }
+    }
+
     /// Possible entity kinds an `EntityRefExpr` may resolve to at runtime.
     pub(crate) fn possible_kinds(
         &self,
@@ -296,9 +335,22 @@ impl<'a> CompileCtx<'a> {
             return None;
         };
         match op {
-            "true" => Some(PredExpr::True),
-            "false" => Some(PredExpr::False),
+            "true" => {
+                if !self.check_allowed_keys(obj, &["op"], path) {
+                    return None;
+                }
+                Some(PredExpr::True)
+            }
+            "false" => {
+                if !self.check_allowed_keys(obj, &["op"], path) {
+                    return None;
+                }
+                Some(PredExpr::False)
+            }
             "and" | "or" => {
+                if !self.check_allowed_keys(obj, &["op", "items"], path) {
+                    return None;
+                }
                 let Some(arr) = obj.get("items").and_then(JsonVal::as_arr) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -328,6 +380,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "not" => {
+                if !self.check_allowed_keys(obj, &["op", "item"], path) {
+                    return None;
+                }
                 let Some(inner) = obj.get("item") else {
                     self.err(DiagnosticCode::InvalidSchema, path, "not requires 'item'");
                     return None;
@@ -336,8 +391,13 @@ impl<'a> CompileCtx<'a> {
                 Some(PredExpr::Not(Box::new(sub)))
             }
             "entity_neq" | "entity_lt" => {
-                let a = self.parse_entity_ref(obj.get("a")?, params, &format!("{path}.a"))?;
-                let b = self.parse_entity_ref(obj.get("b")?, params, &format!("{path}.b"))?;
+                if !self.check_allowed_keys(obj, &["op", "a", "b"], path) {
+                    return None;
+                }
+                let raw_a = self.req_field(obj, "a", path)?;
+                let raw_b = self.req_field(obj, "b", path)?;
+                let a = self.parse_entity_ref(raw_a, params, &format!("{path}.a"))?;
+                let b = self.parse_entity_ref(raw_b, params, &format!("{path}.b"))?;
                 Some(if op == "entity_neq" {
                     PredExpr::EntityNeq { a, b }
                 } else {
@@ -345,8 +405,11 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "prop_eq" => {
-                let entity =
-                    self.parse_entity_ref(obj.get("entity")?, params, &format!("{path}.entity"))?;
+                if !self.check_allowed_keys(obj, &["op", "entity", "prop", "value"], path) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
                 let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -372,8 +435,11 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "prop_cmp" => {
-                let entity =
-                    self.parse_entity_ref(obj.get("entity")?, params, &format!("{path}.entity"))?;
+                if !self.check_allowed_keys(obj, &["op", "entity", "prop", "cmp", "value"], path) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
                 let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -421,11 +487,16 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "prop_eq_prop" => {
-                let a_entity = self.parse_entity_ref(
-                    obj.get("a_entity")?,
-                    params,
-                    &format!("{path}.a_entity"),
-                )?;
+                if !self.check_allowed_keys(
+                    obj,
+                    &["op", "a_entity", "a_prop", "b_entity", "b_prop"],
+                    path,
+                ) {
+                    return None;
+                }
+                let raw_ae = self.req_field(obj, "a_entity", path)?;
+                let a_entity =
+                    self.parse_entity_ref(raw_ae, params, &format!("{path}.a_entity"))?;
                 let Some(a_prop) = obj.get("a_prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -434,11 +505,9 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 };
-                let b_entity = self.parse_entity_ref(
-                    obj.get("b_entity")?,
-                    params,
-                    &format!("{path}.b_entity"),
-                )?;
+                let raw_be = self.req_field(obj, "b_entity", path)?;
+                let b_entity =
+                    self.parse_entity_ref(raw_be, params, &format!("{path}.b_entity"))?;
                 let Some(b_prop) = obj.get("b_prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -471,6 +540,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "rel_has" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "from", "to"], path) {
+                    return None;
+                }
                 let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -487,9 +559,10 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 };
-                let from =
-                    self.parse_entity_ref(obj.get("from")?, params, &format!("{path}.from"))?;
-                let to = self.parse_entity_ref(obj.get("to")?, params, &format!("{path}.to"))?;
+                let raw_f = self.req_field(obj, "from", path)?;
+                let raw_t = self.req_field(obj, "to", path)?;
+                let from = self.parse_entity_ref(raw_f, params, &format!("{path}.from"))?;
+                let to = self.parse_entity_ref(raw_t, params, &format!("{path}.to"))?;
                 let fk = self.possible_kinds(&from, params);
                 let tk = self.possible_kinds(&to, params);
                 if fk.is_disjoint(&rdef.from_kinds) {
@@ -515,6 +588,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "same_rel_target" => {
+                if !self.check_allowed_keys(obj, &["op", "rel_a", "a", "rel_b", "b"], path) {
+                    return None;
+                }
                 let Some(rel_a) = obj.get("rel_a").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -554,8 +630,10 @@ impl<'a> CompileCtx<'a> {
                         return None;
                     }
                 }
-                let a = self.parse_entity_ref(obj.get("a")?, params, &format!("{path}.a"))?;
-                let b = self.parse_entity_ref(obj.get("b")?, params, &format!("{path}.b"))?;
+                let raw_a = self.req_field(obj, "a", path)?;
+                let raw_b = self.req_field(obj, "b", path)?;
+                let a = self.parse_entity_ref(raw_a, params, &format!("{path}.a"))?;
+                let b = self.parse_entity_ref(raw_b, params, &format!("{path}.b"))?;
                 let ka = self.possible_kinds(&a, params);
                 let kb = self.possible_kinds(&b, params);
                 if ka.is_disjoint(&self.relations[rel_a].from_kinds) {
@@ -582,6 +660,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "call_pred" => {
+                if !self.check_allowed_keys(obj, &["op", "name", "args"], path) {
+                    return None;
+                }
                 let Some(name) = obj.get("name").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -807,7 +888,26 @@ impl<'a> CompileCtx<'a> {
         path: &str,
         called_preds: &mut BTreeSet<String>,
     ) -> Option<TextSpec> {
-        if let Some(simple) = obj.get("text").and_then(JsonVal::as_str) {
+        let has_text = obj.contains_key("text");
+        let has_variants = obj.contains_key("variants");
+        let has_fallback = obj.contains_key("fallback");
+        if has_text && (has_variants || has_fallback) {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "conflicting text representation: cannot combine 'text' with 'variants' or 'fallback'",
+            );
+            return None;
+        }
+        if let Some(raw_text) = obj.get("text") {
+            let Some(simple) = raw_text.as_str() else {
+                self.err(
+                    DiagnosticCode::TypeMismatch,
+                    format!("{path}.text"),
+                    "'text' must be a string",
+                );
+                return None;
+            };
             let tmpl = self.parse_template(simple, params, &format!("{path}.text"))?;
             return Some(TextSpec {
                 variants: Vec::new(),
@@ -834,6 +934,9 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 };
+                if !self.check_allowed_keys(vobj, &["when", "text"], &vpath) {
+                    return None;
+                }
                 let Some(wraw) = vobj.get("when") else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -859,7 +962,7 @@ impl<'a> CompileCtx<'a> {
             self.err(
                 DiagnosticCode::InvalidSchema,
                 path,
-                "text spec requires 'text' or 'fallback'",
+                "text spec requires string 'text' or string 'fallback'",
             );
             return None;
         };
@@ -916,8 +1019,11 @@ impl<'a> CompileCtx<'a> {
         };
         match op {
             "set_prop" => {
-                let entity =
-                    self.parse_entity_ref(obj.get("entity")?, params, &format!("{path}.entity"))?;
+                if !self.check_allowed_keys(obj, &["op", "entity", "prop", "value"], path) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
                 let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -927,8 +1033,8 @@ impl<'a> CompileCtx<'a> {
                     return None;
                 };
                 let pt = self.check_prop_ref(&entity, prop, params, path)?;
-                let value =
-                    self.parse_value_for_prop(obj.get("value")?, &pt, &format!("{path}.value"))?;
+                let raw_v = self.req_field(obj, "value", path)?;
+                let value = self.parse_value_for_prop(raw_v, &pt, &format!("{path}.value"))?;
                 Some(Effect::SetProp {
                     entity,
                     prop: prop.to_owned(),
@@ -936,11 +1042,16 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "copy_prop" => {
-                let from_entity = self.parse_entity_ref(
-                    obj.get("from_entity")?,
-                    params,
-                    &format!("{path}.from_entity"),
-                )?;
+                if !self.check_allowed_keys(
+                    obj,
+                    &["op", "from_entity", "from_prop", "to_entity", "to_prop"],
+                    path,
+                ) {
+                    return None;
+                }
+                let raw_fe = self.req_field(obj, "from_entity", path)?;
+                let from_entity =
+                    self.parse_entity_ref(raw_fe, params, &format!("{path}.from_entity"))?;
                 let Some(from_prop) = obj.get("from_prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -949,11 +1060,9 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 };
-                let to_entity = self.parse_entity_ref(
-                    obj.get("to_entity")?,
-                    params,
-                    &format!("{path}.to_entity"),
-                )?;
+                let raw_te = self.req_field(obj, "to_entity", path)?;
+                let to_entity =
+                    self.parse_entity_ref(raw_te, params, &format!("{path}.to_entity"))?;
                 let Some(to_prop) = obj.get("to_prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -990,8 +1099,11 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "adjust_int" => {
-                let entity =
-                    self.parse_entity_ref(obj.get("entity")?, params, &format!("{path}.entity"))?;
+                if !self.check_allowed_keys(obj, &["op", "entity", "prop", "delta"], path) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
                 let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -1024,6 +1136,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "set_rel" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "from", "to"], path) {
+                    return None;
+                }
                 let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -1048,9 +1163,10 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 }
-                let from =
-                    self.parse_entity_ref(obj.get("from")?, params, &format!("{path}.from"))?;
-                let to = self.parse_entity_ref(obj.get("to")?, params, &format!("{path}.to"))?;
+                let raw_f = self.req_field(obj, "from", path)?;
+                let raw_t = self.req_field(obj, "to", path)?;
+                let from = self.parse_entity_ref(raw_f, params, &format!("{path}.from"))?;
+                let to = self.parse_entity_ref(raw_t, params, &format!("{path}.to"))?;
                 let fk = self.possible_kinds(&from, params);
                 let tk = self.possible_kinds(&to, params);
                 if fk.is_disjoint(&rdef.from_kinds) {
@@ -1076,6 +1192,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "clear_rel" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "from", "to"], path) {
+                    return None;
+                }
                 let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -1100,8 +1219,8 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 }
-                let from =
-                    self.parse_entity_ref(obj.get("from")?, params, &format!("{path}.from"))?;
+                let raw_f = self.req_field(obj, "from", path)?;
+                let from = self.parse_entity_ref(raw_f, params, &format!("{path}.from"))?;
                 let to = match obj.get("to") {
                     Some(v) => Some(self.parse_entity_ref(v, params, &format!("{path}.to"))?),
                     None => None,
@@ -1113,8 +1232,11 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "roll_int" => {
-                let entity =
-                    self.parse_entity_ref(obj.get("entity")?, params, &format!("{path}.entity"))?;
+                if !self.check_allowed_keys(obj, &["op", "entity", "prop", "min", "max"], path) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
                 let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -1159,6 +1281,9 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "choose_weighted" => {
+                if !self.check_allowed_keys(obj, &["op", "options"], path) {
+                    return None;
+                }
                 let Some(arr) = obj.get("options").and_then(JsonVal::as_arr) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,
@@ -1187,6 +1312,9 @@ impl<'a> CompileCtx<'a> {
                         );
                         return None;
                     };
+                    if !self.check_allowed_keys(oobj, &["weight", "effects"], &opath) {
+                        return None;
+                    }
                     let Some(w_i64) = oobj.get("weight").and_then(JsonVal::as_i64) else {
                         self.err(
                             DiagnosticCode::TypeMismatch,
@@ -1212,8 +1340,9 @@ impl<'a> CompileCtx<'a> {
                         return None;
                     }
                     total_w = total_w.saturating_add(u64::from(weight));
+                    let raw_effs = self.req_field(oobj, "effects", &opath)?;
                     let effects = self.parse_effects(
-                        oobj.get("effects")?,
+                        raw_effs,
                         params,
                         &format!("{opath}.effects"),
                         called_preds,
@@ -1231,10 +1360,20 @@ impl<'a> CompileCtx<'a> {
                 Some(Effect::ChooseWeighted { options })
             }
             "emit" => {
+                if !self.check_allowed_keys(obj, &["op", "text", "variants", "fallback"], path) {
+                    return None;
+                }
                 let text = self.parse_text_spec(obj, params, path, called_preds)?;
                 Some(Effect::Emit { text })
             }
             "reject" => {
+                if !self.check_allowed_keys(
+                    obj,
+                    &["op", "code", "text", "variants", "fallback"],
+                    path,
+                ) {
+                    return None;
+                }
                 let Some(code) = obj.get("code").and_then(JsonVal::as_str) else {
                     self.err(
                         DiagnosticCode::InvalidSchema,

@@ -1,14 +1,15 @@
-//! Deterministic, transactional session execution (`step`) and pure observation (`observe`).
+//! Deterministic, transactional session execution (`step` / `step_with_diagnostics`)
+//! and pure, fully bounded observation (`observe`).
 
 use crate::eval::{EvalError, WorldView, eval_pred, render_template, render_text_spec};
 use crate::model::{
     ActionDef, BoundPolicy, CompiledWorld, Effect, PropType, Value, ViewSectionDef,
 };
-use crate::rng::{self, DecimalU64};
+use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
     DebugInspection, Event, Observation, ObserveBudget, ObserveError, ObservedAffordance,
     ObservedEntityItem, ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, RelStore,
-    StepBudget, StepOutcome, WorldState,
+    StepBudget, StepDiagnostic, StepOutcome, StepReport, WorldState,
 };
 use std::collections::BTreeMap;
 
@@ -21,7 +22,15 @@ pub struct Session {
 }
 
 enum TxAbort {
-    Refused(Refusal),
+    AuthoredRefusal {
+        code: String,
+        message: String,
+        tainted: bool,
+    },
+    EngineRefusal {
+        debug_code: String,
+        debug_detail: String,
+    },
     BudgetExceeded(String),
 }
 
@@ -29,15 +38,33 @@ impl From<EvalError> for TxAbort {
     fn from(err: EvalError) -> Self {
         match err {
             EvalError::BudgetExceeded(reason) => Self::BudgetExceeded(reason),
-            EvalError::AbsentRelationTarget { .. } => Self::Refused(Refusal {
-                code: "absent_relation_target".to_owned(),
-                message: "Action refused: required target relationship is absent.".to_owned(),
-            }),
-            EvalError::IncompatiblePropertyReference { .. } => Self::Refused(Refusal {
-                code: "incompatible_property_reference".to_owned(),
-                message: "Action refused: target entity lacks required property.".to_owned(),
-            }),
+            EvalError::AbsentRelationTarget { rel, entity } => Self::EngineRefusal {
+                debug_code: "absent_relation_target".to_owned(),
+                debug_detail: format!("absent relation target for {rel:?} from {entity:?}"),
+            },
+            EvalError::IncompatiblePropertyReference { entity, kind, prop } => {
+                Self::EngineRefusal {
+                    debug_code: "incompatible_property_reference".to_owned(),
+                    debug_detail: format!(
+                        "entity {entity:?} of kind {kind:?} lacks property {prop:?}"
+                    ),
+                }
+            }
         }
+    }
+}
+
+fn unavailable_player_refusal() -> Refusal {
+    Refusal {
+        code: "action_unavailable".to_owned(),
+        message: "That action cannot be performed.".to_owned(),
+    }
+}
+
+fn scrubbed_player_refusal() -> Refusal {
+    Refusal {
+        code: "action_refused".to_owned(),
+        message: "That action could not be completed.".to_owned(),
     }
 }
 
@@ -75,13 +102,26 @@ impl Session {
         self.state.ended.as_deref()
     }
 
-    /// Execute one typed event inside a single atomic transaction.
+    /// Execute one typed event inside a single atomic transaction, returning only the
+    /// player-safe outcome (no internal IDs, kind mismatches, or rolled-back branch disclosures).
     pub fn step(&mut self, event: Event) -> StepOutcome {
+        self.step_with_diagnostics(event).outcome
+    }
+
+    /// Execute one typed event and return both the player-safe `StepOutcome` and a separate
+    /// author/debug `StepDiagnostic` for creator tooling and tests.
+    pub fn step_with_diagnostics(&mut self, event: Event) -> StepReport {
         if self.state.ended.is_some() {
-            return StepOutcome::Refused(Refusal {
-                code: "already_ended".to_owned(),
-                message: "The world has already ended.".to_owned(),
-            });
+            return StepReport {
+                outcome: StepOutcome::Refused(Refusal {
+                    code: "already_ended".to_owned(),
+                    message: "The world has already ended.".to_owned(),
+                }),
+                diagnostic: Some(StepDiagnostic {
+                    code: "already_ended".to_owned(),
+                    detail: "session has already reached an ending".to_owned(),
+                }),
+            };
         }
 
         let Event::PlayerAction {
@@ -90,18 +130,28 @@ impl Session {
         } = event;
 
         let Some(action) = self.world.action(&action_id).cloned() else {
-            return StepOutcome::InvalidEvent {
-                message: format!("unknown action_id {action_id:?}"),
+            return StepReport {
+                outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "unknown_action".to_owned(),
+                    detail: format!("unknown action_id {action_id:?}"),
+                }),
             };
         };
 
-        if let Err(msg) = self.validate_bindings(&action, &bindings) {
-            return StepOutcome::InvalidEvent { message: msg };
+        if let Err(detail) = self.validate_bindings(&action, &bindings) {
+            return StepReport {
+                outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "invalid_bindings".to_owned(),
+                    detail,
+                }),
+            };
         }
 
         let mut budget = StepBudget::from_world(&self.world);
 
-        // Step 3: Evaluate attempt eligibility against committed state at step T.
+        // Evaluate attempt eligibility against committed state at step T.
         let committed_view = WorldView {
             world: &self.world,
             state: &self.state,
@@ -110,49 +160,134 @@ impl Session {
         match eval_pred(&committed_view, &action.allow_when, &bindings, &mut budget) {
             Ok(true) => {}
             Ok(false) => {
-                return StepOutcome::Refused(Refusal {
-                    code: "not_eligible".to_owned(),
-                    message: "That action is not currently eligible.".to_owned(),
-                });
+                return StepReport {
+                    outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                    diagnostic: Some(StepDiagnostic {
+                        code: "not_eligible".to_owned(),
+                        detail: format!(
+                            "action {:?} failed allow_when at step {}",
+                            action.id, self.state.step
+                        ),
+                    }),
+                };
             }
             Err(EvalError::BudgetExceeded(reason)) => {
-                return StepOutcome::BudgetExceeded { reason };
+                return StepReport {
+                    outcome: StepOutcome::BudgetExceeded {
+                        message: "That action exceeded execution limits.".to_owned(),
+                    },
+                    diagnostic: Some(StepDiagnostic {
+                        code: "budget_exceeded".to_owned(),
+                        detail: reason,
+                    }),
+                };
             }
             Err(err) => {
-                return match TxAbort::from(err) {
-                    TxAbort::Refused(r) => StepOutcome::Refused(r),
-                    TxAbort::BudgetExceeded(reason) => StepOutcome::BudgetExceeded { reason },
+                let TxAbort::EngineRefusal {
+                    debug_code,
+                    debug_detail,
+                } = TxAbort::from(err)
+                else {
+                    unreachable!("non-budget EvalError maps to EngineRefusal");
+                };
+                return StepReport {
+                    outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                    diagnostic: Some(StepDiagnostic {
+                        code: debug_code,
+                        detail: debug_detail,
+                    }),
                 };
             }
         }
 
-        // Step 4: Fork provisional state.
+        // Checked step increment before committing (fail closed at u64::MAX).
+        let Some(next_step) = self.state.step.checked_add(1) else {
+            return StepReport {
+                outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "step_counter_overflow".to_owned(),
+                    detail: "committed step counter reached u64::MAX and cannot advance".to_owned(),
+                }),
+            };
+        };
+
         let mut provisional = self.state.clone();
         let mut narrative: Vec<String> = Vec::new();
+        let mut tainted = false;
 
-        // Step 5: Execute first matching action rule.
         let tx_res = self.run_transaction(
             &action,
             &bindings,
             &mut provisional,
             &mut narrative,
             &mut budget,
+            &mut tainted,
         );
 
         match tx_res {
             Ok(()) => {
-                provisional.step = self.state.step.saturating_add(1);
+                provisional.step = next_step;
                 let step = DecimalU64(provisional.step);
                 let ended = provisional.ended.clone();
                 self.state = provisional;
-                StepOutcome::Committed {
-                    step,
-                    ended,
-                    narrative,
+                StepReport {
+                    outcome: StepOutcome::Committed {
+                        step,
+                        ended,
+                        narrative,
+                    },
+                    diagnostic: None,
                 }
             }
-            Err(TxAbort::Refused(refusal)) => StepOutcome::Refused(refusal),
-            Err(TxAbort::BudgetExceeded(reason)) => StepOutcome::BudgetExceeded { reason },
+            Err(TxAbort::AuthoredRefusal {
+                code,
+                message,
+                tainted: was_tainted,
+            }) => {
+                if was_tainted {
+                    // Scrub player-facing refusal when provisional state or RNG was touched
+                    // so rolled-back branches cannot disclose provisional/RNG outcomes.
+                    StepReport {
+                        outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                        diagnostic: Some(StepDiagnostic {
+                            code,
+                            detail: format!(
+                                "refusal scrubbed after provisional/RNG mutation: {message}"
+                            ),
+                        }),
+                    }
+                } else {
+                    StepReport {
+                        outcome: StepOutcome::Refused(Refusal {
+                            code: code.clone(),
+                            message: message.clone(),
+                        }),
+                        diagnostic: Some(StepDiagnostic {
+                            code,
+                            detail: message,
+                        }),
+                    }
+                }
+            }
+            Err(TxAbort::EngineRefusal {
+                debug_code,
+                debug_detail,
+            }) => StepReport {
+                outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: debug_code,
+                    detail: debug_detail,
+                }),
+            },
+            Err(TxAbort::BudgetExceeded(reason)) => StepReport {
+                outcome: StepOutcome::BudgetExceeded {
+                    message: "That action exceeded execution limits.".to_owned(),
+                },
+                diagnostic: Some(StepDiagnostic {
+                    code: "budget_exceeded".to_owned(),
+                    detail: reason,
+                }),
+            },
         }
     }
 
@@ -185,7 +320,9 @@ impl Session {
         }
         Ok(())
     }
+}
 
+impl Session {
     fn run_transaction(
         &self,
         action: &ActionDef,
@@ -193,6 +330,7 @@ impl Session {
         provisional: &mut WorldState,
         narrative: &mut Vec<String>,
         budget: &mut StepBudget,
+        tainted: &mut bool,
     ) -> Result<(), TxAbort> {
         let mut matched_rule = None;
         for rule in &action.rules {
@@ -214,15 +352,22 @@ impl Session {
         }
 
         let Some(rule) = matched_rule else {
-            return Err(TxAbort::Refused(Refusal {
-                code: "no_matching_rule".to_owned(),
-                message: "No rule matched this action.".to_owned(),
-            }));
+            return Err(TxAbort::EngineRefusal {
+                debug_code: "no_matching_rule".to_owned(),
+                debug_detail: format!("no rule matched action {:?}", action.id),
+            });
         };
 
-        self.apply_effects(&rule.effects, bindings, provisional, narrative, budget)?;
+        self.apply_effects(
+            &rule.effects,
+            bindings,
+            provisional,
+            narrative,
+            budget,
+            tainted,
+        )?;
 
-        // Step 6: Evaluate becomes_true triggers in declared order, at most once each.
+        // Evaluate becomes_true triggers in declared order, at most once each.
         let empty_bindings = BTreeMap::new();
         for trigger in &self.world.data.triggers {
             let cview = WorldView {
@@ -245,12 +390,13 @@ impl Session {
                         provisional,
                         narrative,
                         budget,
+                        tainted,
                     )?;
                 }
             }
         }
 
-        // Step 7: Evaluate prioritized endings after triggers settle.
+        // Evaluate prioritized endings after triggers settle.
         for ending in &self.world.data.endings {
             let pview = WorldView {
                 world: &self.world,
@@ -275,6 +421,7 @@ impl Session {
         provisional: &mut WorldState,
         narrative: &mut Vec<String>,
         budget: &mut StepBudget,
+        tainted: &mut bool,
     ) -> Result<(), TxAbort> {
         for effect in effects {
             budget.tick_effect().map_err(TxAbort::BudgetExceeded)?;
@@ -299,12 +446,13 @@ impl Session {
                             prop: prop.clone(),
                         }));
                     };
-                    if pt.validate_value(value).is_err() {
-                        return Err(TxAbort::Refused(Refusal {
-                            code: "property_bound_violation".to_owned(),
-                            message: "Action refused: property value violates bounds.".to_owned(),
-                        }));
+                    if let Err(reason) = pt.validate_value(value) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "property_bound_violation".to_owned(),
+                            debug_detail: format!("{eid}.{prop}: {reason}"),
+                        });
                     }
+                    *tainted = true;
                     if let Some(m) = provisional.props.get_mut(&eid) {
                         m.insert(prop.clone(), value.clone());
                     }
@@ -351,17 +499,16 @@ impl Session {
                             *underflow_policy,
                         )?),
                         _ => {
-                            if pt.validate_value(&src_val).is_err() {
-                                return Err(TxAbort::Refused(Refusal {
-                                    code: "property_bound_violation".to_owned(),
-                                    message:
-                                        "Action refused: copied value violates destination bounds."
-                                            .to_owned(),
-                                }));
+                            if let Err(reason) = pt.validate_value(&src_val) {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "property_bound_violation".to_owned(),
+                                    debug_detail: format!("copy to {dst_id}.{to_prop}: {reason}"),
+                                });
                             }
                             src_val
                         }
                     };
+                    *tainted = true;
                     if let Some(m) = provisional.props.get_mut(&dst_id) {
                         m.insert(to_prop.clone(), final_val);
                     }
@@ -409,6 +556,7 @@ impl Session {
                         *overflow_policy,
                         *underflow_policy,
                     )?;
+                    *tainted = true;
                     if let Some(m) = provisional.props.get_mut(&eid) {
                         m.insert(prop.clone(), Value::Int(next));
                     }
@@ -429,18 +577,30 @@ impl Session {
                     let fkind = &self.world.data.entities[&fid].kind;
                     let tkind = &self.world.data.entities[&tid].kind;
                     if !rdef.from_kinds.contains(fkind) || !rdef.to_kinds.contains(tkind) {
-                        return Err(TxAbort::Refused(Refusal {
-                            code: "relation_kind_mismatch".to_owned(),
-                            message: "Action refused: relation endpoint kind mismatch.".to_owned(),
-                        }));
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "relation_kind_mismatch".to_owned(),
+                            debug_detail: format!(
+                                "relation {rel:?} rejects ({fid}:{fkind}, {tid}:{tkind})"
+                            ),
+                        });
                     }
-                    if provisional.mutable_rels.set_edge(rdef, &fid, &tid).is_err() {
-                        return Err(TxAbort::Refused(Refusal {
-                            code: "cardinality_violation".to_owned(),
-                            message: "Action refused: relation cardinality constraint violated."
-                                .to_owned(),
-                        }));
+                    if let Err(msg) = provisional.mutable_rels.set_edge(rdef, &fid, &tid) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "cardinality_violation".to_owned(),
+                            debug_detail: msg,
+                        });
                     }
+                    if provisional.mutable_rels.total_edges() > self.world.limits.max_mutable_edges
+                    {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "mutable_edge_limit".to_owned(),
+                            debug_detail: format!(
+                                "mutable relation edges exceed max_mutable_edges ({})",
+                                self.world.limits.max_mutable_edges
+                            ),
+                        });
+                    }
+                    *tainted = true;
                 }
                 Effect::ClearRel { rel, from, to } => {
                     let (fid, tid) = {
@@ -460,6 +620,7 @@ impl Session {
                     provisional
                         .mutable_rels
                         .clear_edge(rdef, &fid, tid.as_deref());
+                    *tainted = true;
                 }
                 Effect::RollInt {
                     entity,
@@ -467,7 +628,6 @@ impl Session {
                     min,
                     max,
                 } => {
-                    budget.tick_rng().map_err(TxAbort::BudgetExceeded)?;
                     let eid = {
                         let pview = WorldView {
                             world: &self.world,
@@ -491,8 +651,22 @@ impl Session {
                         }));
                     };
                     let span = (i128::from(*max) - i128::from(*min) + 1) as u128;
-                    let (next_rng, offset) = rng::randbelow(provisional.rng_state, span)
-                        .map_err(|_| TxAbort::BudgetExceeded("invalid RNG span".to_owned()))?;
+                    let (next_rng, offset) =
+                        match rng::randbelow_metered(provisional.rng_state, span, &mut || {
+                            budget.tick_rng_sample()
+                        }) {
+                            Ok(pair) => pair,
+                            Err(MeteredRngError::Budget(reason)) => {
+                                return Err(TxAbort::BudgetExceeded(reason));
+                            }
+                            Err(MeteredRngError::Rng(e)) => {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "invalid_rng_span".to_owned(),
+                                    debug_detail: e.to_string(),
+                                });
+                            }
+                        };
+                    *tainted = true;
                     provisional.rng_state = next_rng;
                     let raw_val = i128::from(*min) + i128::from(offset);
                     let bounded = apply_int_bounds(
@@ -507,12 +681,23 @@ impl Session {
                     }
                 }
                 Effect::ChooseWeighted { options } => {
-                    budget.tick_rng().map_err(TxAbort::BudgetExceeded)?;
                     let total: u128 = options.iter().map(|o| u128::from(o.weight)).sum();
-                    let (next_rng, mut pick) = rng::randbelow(provisional.rng_state, total)
-                        .map_err(|_| {
-                            TxAbort::BudgetExceeded("invalid RNG weight sum".to_owned())
-                        })?;
+                    let (next_rng, mut pick) =
+                        match rng::randbelow_metered(provisional.rng_state, total, &mut || {
+                            budget.tick_rng_sample()
+                        }) {
+                            Ok(pair) => pair,
+                            Err(MeteredRngError::Budget(reason)) => {
+                                return Err(TxAbort::BudgetExceeded(reason));
+                            }
+                            Err(MeteredRngError::Rng(e)) => {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "invalid_rng_weights".to_owned(),
+                                    debug_detail: e.to_string(),
+                                });
+                            }
+                        };
+                    *tainted = true;
                     provisional.rng_state = next_rng;
                     for opt in options {
                         let w = u64::from(opt.weight);
@@ -523,6 +708,7 @@ impl Session {
                                 provisional,
                                 narrative,
                                 budget,
+                                tainted,
                             )?;
                             break;
                         }
@@ -547,51 +733,24 @@ impl Session {
                         immutable_rels: &self.immutable_rels,
                     };
                     let message = render_text_spec(&cview, text, bindings, budget)?;
-                    return Err(TxAbort::Refused(Refusal {
+                    return Err(TxAbort::AuthoredRefusal {
                         code: code.clone(),
                         message,
-                    }));
+                        tainted: *tainted,
+                    });
                 }
             }
         }
         Ok(())
     }
-}
 
-fn apply_int_bounds(
-    candidate: i128,
-    min: Option<i64>,
-    max: Option<i64>,
-    overflow_policy: BoundPolicy,
-    underflow_policy: BoundPolicy,
-) -> Result<i64, TxAbort> {
-    let lo = i128::from(min.unwrap_or(i64::MIN));
-    let hi = i128::from(max.unwrap_or(i64::MAX));
-    if candidate > hi {
-        return match overflow_policy {
-            BoundPolicy::Clamp => Ok(hi as i64),
-            BoundPolicy::Reject => Err(TxAbort::Refused(Refusal {
-                code: "int_overflow".to_owned(),
-                message: "Action refused: integer upper bound exceeded.".to_owned(),
-            })),
-        };
-    }
-    if candidate < lo {
-        return match underflow_policy {
-            BoundPolicy::Clamp => Ok(lo as i64),
-            BoundPolicy::Reject => Err(TxAbort::Refused(Refusal {
-                code: "int_underflow".to_owned(),
-                message: "Action refused: integer lower bound exceeded.".to_owned(),
-            })),
-        };
-    }
-    Ok(candidate as i64)
-}
-
-impl Session {
     /// Pure, read-only, discovery-filtered player observation at committed step T.
     pub fn observe(&self) -> Result<Observation, ObserveError> {
         let mut budget = ObserveBudget::from_world(&self.world);
+        budget.charge_bytes(self.world.data.world_id.len())?;
+        if let Some(ref e) = self.state.ended {
+            budget.charge_bytes(e.len())?;
+        }
         let view = WorldView {
             world: &self.world,
             state: &self.state,
@@ -601,10 +760,14 @@ impl Session {
 
         let mut views = Vec::with_capacity(self.world.data.views.len());
         for vdef in &self.world.data.views {
+            budget.charge_bytes(vdef.id.len() + vdef.title.len())?;
             let mut sections = Vec::with_capacity(vdef.sections.len());
             for sec in &vdef.sections {
                 match sec {
                     ViewSectionDef::Text { title, text } => {
+                        if let Some(t) = title {
+                            budget.charge_bytes(t.len())?;
+                        }
                         let rendered = render_text_spec(&view, text, &empty, &mut budget)?;
                         sections.push(ObservedSection::Text {
                             title: title.clone(),
@@ -617,6 +780,7 @@ impl Session {
                         filter,
                         label,
                     } => {
+                        budget.charge_bytes(title.len())?;
                         let mut items = Vec::new();
                         for (eid, edef) in &self.world.data.entities {
                             if &edef.kind != entity_kind {
@@ -625,6 +789,7 @@ impl Session {
                             let mut b = BTreeMap::new();
                             b.insert("self".to_owned(), eid.clone());
                             if eval_pred(&view, filter, &b, &mut budget)? {
+                                budget.charge_bytes(eid.len())?;
                                 let lbl = render_template(&view, label, &b, &mut budget)?;
                                 items.push(ObservedEntityItem {
                                     entity_id: eid.clone(),
@@ -638,6 +803,7 @@ impl Session {
                         });
                     }
                     ViewSectionDef::PropertyList { title, entries } => {
+                        budget.charge_bytes(title.len())?;
                         let mut out_entries = Vec::new();
                         for entry in entries {
                             if let Some(vis) = &entry.visible_when
@@ -706,15 +872,20 @@ impl Session {
             })
             .collect();
 
+        // Short-circuit immediately if any parameter kind has zero entities in the world.
+        if param_list.iter().any(|(_, ids)| ids.is_empty()) {
+            return Ok(());
+        }
+
         let mut current = BTreeMap::new();
-        let mut tested: usize = 0;
+        let mut steps: usize = 0;
         self.enumerate_rec(
             view,
             action,
             &param_list,
             0,
             &mut current,
-            &mut tested,
+            &mut steps,
             budget,
             out,
         )
@@ -728,18 +899,20 @@ impl Session {
         params: &[(&String, Vec<&String>)],
         idx: usize,
         current: &mut BTreeMap<String, String>,
-        tested: &mut usize,
+        steps: &mut usize,
         budget: &mut ObserveBudget,
         out: &mut Vec<ObservedAffordance>,
     ) -> Result<(), ObserveError> {
+        // Charge every recursion node (both intermediate branching and leaf tuples).
+        *steps += 1;
+        if *steps > budget.max_candidates_per_action {
+            return Err(ObserveError::BudgetExceeded(format!(
+                "candidate enumeration budget ({}) exceeded for action {:?}",
+                budget.max_candidates_per_action, action.id
+            )));
+        }
+
         if idx == params.len() {
-            *tested += 1;
-            if *tested > budget.max_candidates_per_action {
-                return Err(ObserveError::BudgetExceeded(format!(
-                    "candidate enumeration budget ({}) exceeded for action {:?}",
-                    budget.max_candidates_per_action, action.id
-                )));
-            }
             if eval_pred(view, &action.allow_when, current, budget)?
                 && eval_pred(view, &action.discover_when, current, budget)?
             {
@@ -749,6 +922,8 @@ impl Session {
                         budget.max_affordances_total
                     )));
                 }
+                let binding_bytes: usize = current.iter().map(|(k, v)| k.len() + v.len()).sum();
+                budget.charge_bytes(action.id.len() + action.category.len() + binding_bytes)?;
                 let label = render_template(view, &action.label, current, budget)?;
                 out.push(ObservedAffordance {
                     action_id: action.id.clone(),
@@ -763,7 +938,7 @@ impl Session {
         let (pname, candidates) = &params[idx];
         for eid in candidates {
             current.insert((*pname).clone(), (*eid).clone());
-            self.enumerate_rec(view, action, params, idx + 1, current, tested, budget, out)?;
+            self.enumerate_rec(view, action, params, idx + 1, current, steps, budget, out)?;
         }
         current.remove(*pname);
         Ok(())
@@ -783,4 +958,34 @@ impl Session {
             immutable_rels: self.immutable_rels.export_sorted(),
         }
     }
+}
+
+fn apply_int_bounds(
+    candidate: i128,
+    min: Option<i64>,
+    max: Option<i64>,
+    overflow_policy: BoundPolicy,
+    underflow_policy: BoundPolicy,
+) -> Result<i64, TxAbort> {
+    let lo = i128::from(min.unwrap_or(i64::MIN));
+    let hi = i128::from(max.unwrap_or(i64::MAX));
+    if candidate > hi {
+        return match overflow_policy {
+            BoundPolicy::Clamp => Ok(hi as i64),
+            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
+                debug_code: "int_overflow".to_owned(),
+                debug_detail: format!("candidate {candidate} exceeds upper bound {hi}"),
+            }),
+        };
+    }
+    if candidate < lo {
+        return match underflow_policy {
+            BoundPolicy::Clamp => Ok(lo as i64),
+            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
+                debug_code: "int_underflow".to_owned(),
+                debug_detail: format!("candidate {candidate} below lower bound {lo}"),
+            }),
+        };
+    }
+    Ok(candidate as i64)
 }

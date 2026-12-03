@@ -109,12 +109,38 @@ pub fn random_float(state: u64) -> (u64, f64) {
 /// Draw an unbiased integer in `0..stop` using rejection sampling over `u64`.
 ///
 /// Supports the full Python contract `1 <= stop <= 2^64` without overflow or precision loss.
-pub fn randbelow(mut state: u64, stop: u128) -> Result<(u64, u64), RngError> {
+pub fn randbelow(state: u64, stop: u128) -> Result<(u64, u64), RngError> {
+    let mut no_limit = || Ok::<(), ()>(());
+    match randbelow_metered(state, stop, &mut no_limit) {
+        Ok(v) => Ok(v),
+        Err(MeteredRngError::Rng(e)) => Err(e),
+        Err(MeteredRngError::Budget(())) => unreachable!("unbounded callback cannot fail"),
+    }
+}
+
+/// Error returned by [`randbelow_metered`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MeteredRngError<B> {
+    Rng(RngError),
+    Budget(B),
+}
+
+/// Draw an unbiased integer in `0..stop`, invoking `on_sample` for **every** SplitMix64
+/// sample drawn—including every retry inside the rejection-sampling loop.
+pub fn randbelow_metered<B, F>(
+    mut state: u64,
+    stop: u128,
+    on_sample: &mut F,
+) -> Result<(u64, u64), MeteredRngError<B>>
+where
+    F: FnMut() -> Result<(), B>,
+{
     if stop == 0 || stop > U64_MODULUS {
-        return Err(RngError::InvalidStop(stop));
+        return Err(MeteredRngError::Rng(RngError::InvalidStop(stop)));
     }
     let limit = U64_MODULUS - (U64_MODULUS % stop);
     loop {
+        on_sample().map_err(MeteredRngError::Budget)?;
         let (next_state, value) = next_u64(state);
         state = next_state;
         if (value as u128) < limit {

@@ -37,12 +37,17 @@ impl From<EvalError> for ObserveError {
 
 pub(crate) trait EvalBudget {
     fn tick_pred(&mut self) -> Result<(), EvalError>;
+    fn max_pred_depth(&self) -> usize;
     fn charge_bytes(&mut self, bytes: usize) -> Result<(), EvalError>;
 }
 
 impl EvalBudget for StepBudget {
     fn tick_pred(&mut self) -> Result<(), EvalError> {
         StepBudget::tick_pred(self).map_err(EvalError::BudgetExceeded)
+    }
+
+    fn max_pred_depth(&self) -> usize {
+        self.max_predicate_depth
     }
 
     fn charge_bytes(&mut self, bytes: usize) -> Result<(), EvalError> {
@@ -56,6 +61,10 @@ impl EvalBudget for ObserveBudget {
             ObserveError::BudgetExceeded(m) => EvalError::BudgetExceeded(m),
             _ => EvalError::BudgetExceeded("observation budget exceeded".to_owned()),
         })
+    }
+
+    fn max_pred_depth(&self) -> usize {
+        self.max_predicate_depth
     }
 
     fn charge_bytes(&mut self, bytes: usize) -> Result<(), EvalError> {
@@ -175,20 +184,36 @@ impl<'a> WorldView<'a> {
     }
 }
 
-/// Evaluate a pure predicate expression under a shared budget.
+/// Evaluate a pure predicate expression under a shared evaluation and depth budget.
 pub(crate) fn eval_pred(
     view: &WorldView<'_>,
     pred: &PredExpr,
     bindings: &BTreeMap<String, String>,
     budget: &mut dyn EvalBudget,
 ) -> Result<bool, EvalError> {
+    eval_pred_depth(view, pred, bindings, budget, 1)
+}
+
+fn eval_pred_depth(
+    view: &WorldView<'_>,
+    pred: &PredExpr,
+    bindings: &BTreeMap<String, String>,
+    budget: &mut dyn EvalBudget,
+    depth: usize,
+) -> Result<bool, EvalError> {
+    if depth > budget.max_pred_depth() {
+        return Err(EvalError::BudgetExceeded(format!(
+            "predicate evaluation depth ({}) exceeded",
+            budget.max_pred_depth()
+        )));
+    }
     budget.tick_pred()?;
     match pred {
         PredExpr::True => Ok(true),
         PredExpr::False => Ok(false),
         PredExpr::And(items) => {
             for item in items {
-                if !eval_pred(view, item, bindings, budget)? {
+                if !eval_pred_depth(view, item, bindings, budget, depth + 1)? {
                     return Ok(false);
                 }
             }
@@ -196,13 +221,13 @@ pub(crate) fn eval_pred(
         }
         PredExpr::Or(items) => {
             for item in items {
-                if eval_pred(view, item, bindings, budget)? {
+                if eval_pred_depth(view, item, bindings, budget, depth + 1)? {
                     return Ok(true);
                 }
             }
             Ok(false)
         }
-        PredExpr::Not(inner) => Ok(!eval_pred(view, inner, bindings, budget)?),
+        PredExpr::Not(inner) => Ok(!eval_pred_depth(view, inner, bindings, budget, depth + 1)?),
         PredExpr::EntityNeq { a, b } => {
             let (Some(ea), Some(eb)) = (
                 view.resolve_entity_opt(a, bindings),
@@ -328,7 +353,7 @@ pub(crate) fn eval_pred(
                 }
                 callee_bindings.insert(k.clone(), eid);
             }
-            eval_pred(view, &def.expr, &callee_bindings, budget)
+            eval_pred_depth(view, &def.expr, &callee_bindings, budget, depth + 1)
         }
     }
 }

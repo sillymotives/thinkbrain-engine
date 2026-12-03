@@ -59,6 +59,10 @@ pub enum RestoreError {
         to: String,
     },
     CardinalityViolation(String),
+    MutableEdgeLimitExceeded {
+        count: usize,
+        max: usize,
+    },
     InvalidEnding(String),
     InvalidU64 {
         field: String,
@@ -110,6 +114,9 @@ impl fmt::Display for RestoreError {
                 )
             }
             Self::CardinalityViolation(m) => write!(f, "relation cardinality violation: {m}"),
+            Self::MutableEdgeLimitExceeded { count, max } => {
+                write!(f, "mutable edge count {count} exceeds limit {max}")
+            }
             Self::InvalidEnding(id) => write!(f, "unknown ending id {id:?} in snapshot"),
             Self::InvalidU64 { field, reason } => {
                 write!(f, "invalid u64 field {field:?}: {reason}")
@@ -158,9 +165,9 @@ impl Session {
         let lim = &self.world.limits;
         let parsed = parse_strict_json(
             raw,
-            lim.max_source_bytes,
+            lim.max_snapshot_bytes,
             lim.max_json_depth,
-            lim.max_json_nodes,
+            lim.max_snapshot_nodes,
         )
         .map_err(|e| RestoreError::InvalidJson(e.to_string()))?;
 
@@ -358,6 +365,14 @@ impl Session {
                     .insert_strict_initial(rdef, from, to)
                     .map_err(RestoreError::CardinalityViolation)?;
             }
+        }
+
+        let total_edges = new_mutable_rels.total_edges();
+        if total_edges > lim.max_mutable_edges {
+            return Err(RestoreError::MutableEdgeLimitExceeded {
+                count: total_edges,
+                max: lim.max_mutable_edges,
+            });
         }
 
         // All invariants passed: swap atomically into active session.

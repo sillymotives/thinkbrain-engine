@@ -6,7 +6,9 @@ use serde::Serialize;
 use std::env;
 use std::fs;
 use std::process::ExitCode;
-use thinkbrain_core::{DecimalU64, Event, Observation, Session, StepOutcome, compile_world_bytes};
+use thinkbrain_core::{
+    DecimalU64, Event, Observation, Session, StepDiagnostic, StepOutcome, compile_world_bytes,
+};
 
 #[derive(Serialize)]
 struct ValidateOutput {
@@ -27,6 +29,8 @@ struct ValidateOutput {
 struct StepRecord {
     event: Event,
     outcome: StepOutcome,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    diagnostic: Option<StepDiagnostic>,
     observation: Observation,
 }
 
@@ -263,7 +267,7 @@ fn cmd_run(args: &[String]) -> ExitCode {
     };
     let mut steps = Vec::with_capacity(events.len());
     for ev in events {
-        let outcome = session.step(ev.clone());
+        let report = session.step_with_diagnostics(ev.clone());
         let observation = match session.observe() {
             Ok(o) => o,
             Err(e) => {
@@ -273,7 +277,8 @@ fn cmd_run(args: &[String]) -> ExitCode {
         };
         steps.push(StepRecord {
             event: ev,
-            outcome,
+            outcome: report.outcome,
+            diagnostic: report.diagnostic,
             observation,
         });
     }

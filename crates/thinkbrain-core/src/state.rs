@@ -18,14 +18,33 @@ pub enum Event {
     },
 }
 
-/// Structured refusal returned when an action cannot commit.
+/// Player-facing refusal returned when an action cannot commit.
+///
+/// Never contains internal entity IDs, kind/property names, or rolled-back provisional state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Refusal {
     pub code: String,
     pub message: String,
 }
 
-/// Outcome of a single `Session::step` call.
+/// Separate author/debug diagnostic emitted alongside a step outcome.
+///
+/// Explicitly distinct from player-facing `StepOutcome` so player UIs cannot accidentally
+/// expose hidden entity existence, kind mismatches, or rolled-back RNG/provisional failure reasons.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepDiagnostic {
+    pub code: String,
+    pub detail: String,
+}
+
+/// Full report returned by `Session::step_with_diagnostics` for creator tooling and tests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepReport {
+    pub outcome: StepOutcome,
+    pub diagnostic: Option<StepDiagnostic>,
+}
+
+/// Player-facing outcome of a single `Session::step` call.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum StepOutcome {
@@ -35,11 +54,8 @@ pub enum StepOutcome {
         narrative: Vec<String>,
     },
     Refused(Refusal),
-    InvalidEvent {
-        message: String,
-    },
     BudgetExceeded {
-        reason: String,
+        message: String,
     },
 }
 
@@ -270,6 +286,10 @@ impl RelStore {
         }
     }
 
+    pub(crate) fn total_edges(&self) -> usize {
+        self.edges.values().map(BTreeSet::len).sum()
+    }
+
     pub(crate) fn export_sorted(&self) -> BTreeMap<String, Vec<(String, String)>> {
         self.edges
             .iter()
@@ -322,10 +342,11 @@ impl WorldState {
 pub(crate) struct StepBudget {
     pub(crate) predicate_evals: usize,
     pub(crate) max_predicate_evals: usize,
+    pub(crate) max_predicate_depth: usize,
     pub(crate) effect_steps: usize,
     pub(crate) max_effect_steps: usize,
-    pub(crate) rng_draws: usize,
-    pub(crate) max_rng_draws: usize,
+    pub(crate) rng_samples: usize,
+    pub(crate) max_rng_samples: usize,
     pub(crate) narrative_bytes: usize,
     pub(crate) max_narrative_bytes: usize,
 }
@@ -336,10 +357,11 @@ impl StepBudget {
         Self {
             predicate_evals: 0,
             max_predicate_evals: l.max_predicate_evals_step,
+            max_predicate_depth: l.max_predicate_depth,
             effect_steps: 0,
             max_effect_steps: l.max_effect_steps,
-            rng_draws: 0,
-            max_rng_draws: l.max_rng_draws_step,
+            rng_samples: 0,
+            max_rng_samples: l.max_rng_samples_step,
             narrative_bytes: 0,
             max_narrative_bytes: l.max_narrative_bytes,
         }
@@ -367,10 +389,13 @@ impl StepBudget {
         Ok(())
     }
 
-    pub(crate) fn tick_rng(&mut self) -> Result<(), String> {
-        self.rng_draws += 1;
-        if self.rng_draws > self.max_rng_draws {
-            return Err(format!("RNG draw budget ({}) exceeded", self.max_rng_draws));
+    pub(crate) fn tick_rng_sample(&mut self) -> Result<(), String> {
+        self.rng_samples += 1;
+        if self.rng_samples > self.max_rng_samples {
+            return Err(format!(
+                "RNG sample budget ({}) exceeded",
+                self.max_rng_samples
+            ));
         }
         Ok(())
     }
@@ -392,6 +417,7 @@ impl StepBudget {
 pub(crate) struct ObserveBudget {
     pub(crate) predicate_evals: usize,
     pub(crate) max_predicate_evals: usize,
+    pub(crate) max_predicate_depth: usize,
     pub(crate) output_bytes: usize,
     pub(crate) max_output_bytes: usize,
     pub(crate) max_candidates_per_action: usize,
@@ -404,6 +430,7 @@ impl ObserveBudget {
         Self {
             predicate_evals: 0,
             max_predicate_evals: l.max_predicate_evals_observe,
+            max_predicate_depth: l.max_predicate_depth,
             output_bytes: 0,
             max_output_bytes: l.max_observe_bytes,
             max_candidates_per_action: l.max_candidates_per_action,

@@ -142,17 +142,22 @@ fn scenario_b_errant_record_triggers_rng_advancement_and_rollback() {
     let initial_dbg = session.inspect_debug();
 
     // 1. Reckless probe rolls RNG + emits provisional text, then overflows audit_heat -> FULL ROLLBACK.
-    let r1 = session.step(act("reckless_probe", &[]));
-    match &r1 {
+    // Player-facing refusal is scrubbed (zero provisional/RNG disclosure); debug diagnostic records int_overflow.
+    let r1 = session.step_with_diagnostics(act("reckless_probe", &[]));
+    match &r1.outcome {
         StepOutcome::Refused(refusal) => {
-            assert_eq!(refusal.code, "int_overflow");
+            assert_eq!(refusal.code, "action_refused");
             assert!(
                 !refusal.message.contains("Provisional roll"),
                 "provisional narrative must be discarded on rollback"
             );
         }
-        other => panic!("expected int_overflow refusal, got {other:?}"),
+        other => panic!("expected scrubbed refusal, got {other:?}"),
     }
+    assert_eq!(
+        r1.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("int_overflow")
+    );
     // Bit-exact state, step, last_probe, and RNG rollback check!
     assert_eq!(session.inspect_debug(), initial_dbg);
 
@@ -295,8 +300,8 @@ fn scenario_c_the_witness_roomless_non_spoiler_and_symmetric() {
     assert!(matches!(r1, StepOutcome::Refused(ref r) if r.code == "no_contradiction"));
     assert_eq!(session.step_count(), 0);
 
-    // 2. Attempting unknown claim_ferry fails allow_when (not_eligible).
-    let r2 = session.step(act(
+    // 2. Attempting unknown claim_ferry fails allow_when (uniform player refusal; diagnostic = not_eligible).
+    let r2 = session.step_with_diagnostics(act(
         "confront",
         &[
             ("witness", "elena"),
@@ -304,7 +309,11 @@ fn scenario_c_the_witness_roomless_non_spoiler_and_symmetric() {
             ("b", "claim_ferry"),
         ],
     ));
-    assert!(matches!(r2, StepOutcome::Refused(ref r) if r.code == "not_eligible"));
+    assert!(matches!(r2.outcome, StepOutcome::Refused(ref r) if r.code == "action_unavailable"));
+    assert_eq!(
+        r2.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("not_eligible")
+    );
     assert_eq!(session.step_count(), 0);
 
     // 3. Press Elena -> reveals claim_ferry; observe now advertises ALL THREE unordered known pairs!
@@ -355,4 +364,144 @@ fn scenario_c_the_witness_roomless_non_spoiler_and_symmetric() {
         }
         other => panic!("expected truth_established ending, got {other:?}"),
     }
+}
+
+#[test]
+fn scenario_d_old_mill_lock_regression_qualification() {
+    let mut p = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    p.push("../../fixtures/authoring_trial/trial_world.json");
+    let raw = std::fs::read(&p).expect("read trial_world.json");
+    let world = compile_world_bytes(&raw).expect("compile old_mill_lock");
+    assert_eq!(world.world_id(), "old_mill_lock");
+
+    let mut session = Session::new(world.clone(), 42);
+
+    // 1. Open sluice while lower gate is still open -> upfront authored refusal (un-tainted!).
+    let r1 = session.step_with_diagnostics(act("open_sluice", &[]));
+    assert!(matches!(
+        r1.outcome,
+        StepOutcome::Refused(ref rf) if rf.code == "lower_gate_open"
+    ));
+    assert_eq!(session.step_count(), 0);
+
+    // 2. Board lock with barge_kestrel -> atomic many_to_one move to lock_basin.
+    let r2 = session.step(act("board_lock", &[("vessel", "barge_kestrel")]));
+    assert!(matches!(
+        r2,
+        StepOutcome::Committed {
+            step: DecimalU64(1),
+            ended: None,
+            ..
+        }
+    ));
+    assert!(
+        session.inspect_debug().mutable_rels["moored_at"]
+            .contains(&("barge_kestrel".to_owned(), "lock_basin".to_owned()))
+    );
+
+    // 3. Close lower gate.
+    let r3 = session.step(act("close_lower_gate", &[]));
+    assert!(matches!(
+        r3,
+        StepOutcome::Committed {
+            step: DecimalU64(2),
+            ended: None,
+            ..
+        }
+    ));
+
+    // 4. Drain sluice at water_level = 0 -> int_underflow refusal (scrubbed player refusal, exact debug code).
+    let before_underflow = session.inspect_debug();
+    let r4 = session.step_with_diagnostics(act("drain_sluice", &[]));
+    assert!(matches!(
+        r4.outcome,
+        StepOutcome::Refused(ref rf) if rf.code == "action_refused"
+    ));
+    assert_eq!(
+        r4.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("int_underflow")
+    );
+    assert_eq!(session.inspect_debug(), before_underflow);
+
+    // 5-7. Fill sluice 3 times (0 -> 1 -> 2 -> 3); step 5 fires becomes_true trigger `chamber_equalized`.
+    for expected_step in [3u64, 4, 5] {
+        let r = session.step(act("open_sluice", &[]));
+        match r {
+            StepOutcome::Committed {
+                step,
+                ended: None,
+                narrative,
+            } => {
+                assert_eq!(step, DecimalU64(expected_step));
+                if expected_step == 5 {
+                    assert!(
+                        narrative.len() >= 2,
+                        "step 5 must include chamber_equalized trigger narrative"
+                    );
+                }
+            }
+            other => {
+                panic!("expected committed open_sluice at step {expected_step}, got {other:?}")
+            }
+        }
+    }
+    assert_eq!(
+        session.inspect_debug().props["mill_lock"]["equalized"],
+        Value::Bool(true)
+    );
+
+    // Verify View updates reflect equalized chamber and 1-hop moored_at reach.
+    let obs_full = session.observe().expect("observe full");
+    let obs_json = serde_json::to_string(&obs_full).unwrap();
+    assert!(obs_json.contains("Lock Chamber"));
+
+    // Snapshot round-trip mid-scenario preserves state and identical subsequent ending.
+    let snap = session.export_snapshot_json().expect("export");
+    let mut restored = Session::new(world, 0);
+    restored
+        .restore_snapshot_bytes(snap.as_bytes())
+        .expect("restore");
+    assert_eq!(restored.inspect_debug(), session.inspect_debug());
+
+    // 8. Open sluice at max mark 3 -> int_overflow refusal with full rollback.
+    let before_overflow = session.inspect_debug();
+    let r8 = session.step_with_diagnostics(act("open_sluice", &[]));
+    assert!(matches!(
+        r8.outcome,
+        StepOutcome::Refused(ref rf) if rf.code == "action_refused"
+    ));
+    assert_eq!(
+        r8.diagnostic.as_ref().map(|d| d.code.as_str()),
+        Some("int_overflow")
+    );
+    assert_eq!(session.inspect_debug(), before_overflow);
+
+    // 9. Open upper gate.
+    let r9 = session.step(act("open_upper_gate", &[]));
+    assert!(matches!(
+        r9,
+        StepOutcome::Committed {
+            step: DecimalU64(6),
+            ended: None,
+            ..
+        }
+    ));
+
+    // 10. Release barge_kestrel to upper_basin -> ending `kestrel_cleared`.
+    let r10 = session.step(act("release_to_upper", &[("vessel", "barge_kestrel")]));
+    assert!(matches!(
+        r10,
+        StepOutcome::Committed {
+            step: DecimalU64(7),
+            ended: Some(ref e),
+            ..
+        } if e == "kestrel_cleared"
+    ));
+    assert!(
+        session
+            .observe()
+            .expect("observe end")
+            .affordances
+            .is_empty()
+    );
 }

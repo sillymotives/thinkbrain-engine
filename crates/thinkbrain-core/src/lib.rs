@@ -18,10 +18,11 @@ pub use model::{
     BoundPolicy, Cardinality, CompileDiagnostic, CompileError, CompiledWorld, DiagnosticCode,
     EXPERIMENTAL_SCHEMA_VERSION, Limits, Value,
 };
-pub use rng::{DecimalU64, RngError};
+pub use rng::{DecimalU64, MeteredRngError, RngError};
 pub use session::Session;
 pub use snapshot::{EXPERIMENTAL_SNAPSHOT_VERSION, RestoreError};
 pub use state::{
     DebugInspection, Event, Observation, ObserveError, ObservedAffordance, ObservedEntityItem,
-    ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, StepOutcome,
+    ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, StepDiagnostic, StepOutcome,
+    StepReport,
 };

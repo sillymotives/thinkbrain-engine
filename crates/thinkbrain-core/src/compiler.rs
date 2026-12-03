@@ -115,9 +115,18 @@ pub fn compile_world_bytes_with_limits(
         root.get("initial_relations"),
         &relations,
         &entities,
+        &limits,
         &mut diags,
     );
 
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
+
+    // Snapshot closure check: guarantee worst-case expanded valid state + max_mutable_edges
+    // fits within `max_snapshot_bytes` and `max_snapshot_nodes` so every reachable session
+    // can export and restore cleanly within limits.
+    check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
     if !diags.is_empty() {
         return Err(CompileError { diagnostics: diags });
     }
@@ -187,6 +196,85 @@ fn diag(
         code,
         path: path.into(),
         message: msg.into(),
+    }
+}
+
+fn check_keys(
+    obj: &BTreeMap<String, JsonVal>,
+    allowed: &[&str],
+    path: &str,
+    diags: &mut Vec<CompileDiagnostic>,
+) -> bool {
+    let mut ok = true;
+    for key in obj.keys() {
+        if !allowed.contains(&key.as_str()) {
+            diags.push(diag(
+                DiagnosticCode::InvalidSchema,
+                format!("{path}.{key}"),
+                format!("unknown key {key:?}"),
+            ));
+            ok = false;
+        }
+    }
+    ok
+}
+
+fn check_snapshot_closure(
+    kinds: &BTreeMap<String, KindDef>,
+    entities: &BTreeMap<String, EntityDef>,
+    relations: &BTreeMap<String, RelDef>,
+    limits: &Limits,
+    diags: &mut Vec<CompileDiagnostic>,
+) {
+    // Conservative upper bound on pretty-printed JSON bytes and JSON AST nodes for the
+    // largest reachable valid snapshot of this world.
+    let mut worst_bytes: usize = 2048;
+    let mut worst_nodes: usize = 32;
+    for (eid, edef) in entities {
+        worst_bytes = worst_bytes.saturating_add(eid.len() + 32);
+        worst_nodes = worst_nodes.saturating_add(1);
+        if let Some(kdef) = kinds.get(&edef.kind) {
+            for (pname, pt) in &kdef.properties {
+                worst_nodes = worst_nodes.saturating_add(1);
+                let val_bound = match pt {
+                    PropType::Bool { .. } => 8,
+                    PropType::Int { .. } => 24,
+                    PropType::Enum { values, .. } => {
+                        values.iter().map(String::len).max().unwrap_or(16) + 8
+                    }
+                    PropType::Text { max_bytes, .. } => max_bytes.saturating_add(16),
+                };
+                worst_bytes = worst_bytes.saturating_add(pname.len() + val_bound + 24);
+            }
+        }
+    }
+    let has_mutable_rel = relations.values().any(|r| r.mutable);
+    if has_mutable_rel {
+        // Each mutable edge serializes as ["from_id", "to_id"] (3 JSON nodes + up to ~176 bytes).
+        worst_bytes = worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(176));
+        worst_nodes = worst_nodes
+            .saturating_add(relations.len())
+            .saturating_add(limits.max_mutable_edges.saturating_mul(3));
+    }
+    if worst_bytes > limits.max_snapshot_bytes {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "worst-case expanded snapshot size ({worst_bytes} bytes) exceeds max_snapshot_bytes ({})",
+                limits.max_snapshot_bytes
+            ),
+        ));
+    }
+    if worst_nodes > limits.max_snapshot_nodes {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "worst-case expanded snapshot node count ({worst_nodes}) exceeds max_snapshot_nodes ({})",
+                limits.max_snapshot_nodes
+            ),
+        ));
     }
 }
 
@@ -301,6 +389,9 @@ fn parse_kinds(
             ));
             continue;
         };
+        if !check_keys(kobj, &["properties"], &kpath, diags) {
+            continue;
+        }
         let mut properties = BTreeMap::new();
         if let Some(praw) = kobj.get("properties") {
             let Some(pobj) = praw.as_obj() else {
@@ -311,6 +402,18 @@ fn parse_kinds(
                 ));
                 continue;
             };
+            if pobj.len() > limits.max_props_per_kind {
+                diags.push(diag(
+                    DiagnosticCode::LimitExceeded,
+                    format!("{kpath}.properties"),
+                    format!(
+                        "property count {} exceeds max_props_per_kind {}",
+                        pobj.len(),
+                        limits.max_props_per_kind
+                    ),
+                ));
+                continue;
+            }
             for (pname, pval) in pobj {
                 let ppath = format!("{kpath}.properties.{pname}");
                 if !is_lower_ident(pname) {
@@ -360,6 +463,9 @@ fn parse_prop_type(
     };
     match ty {
         "bool" => {
+            if !check_keys(obj, &["type", "default"], path, diags) {
+                return None;
+            }
             let Some(default) = obj.get("default").and_then(JsonVal::as_bool) else {
                 diags.push(diag(
                     DiagnosticCode::TypeMismatch,
@@ -371,6 +477,21 @@ fn parse_prop_type(
             Some(PropType::Bool { default })
         }
         "int" => {
+            if !check_keys(
+                obj,
+                &[
+                    "type",
+                    "default",
+                    "min",
+                    "max",
+                    "overflow_policy",
+                    "underflow_policy",
+                ],
+                path,
+                diags,
+            ) {
+                return None;
+            }
             let Some(default) = obj.get("default").and_then(JsonVal::as_i64) else {
                 diags.push(diag(
                     DiagnosticCode::TypeMismatch,
@@ -454,6 +575,9 @@ fn parse_prop_type(
             })
         }
         "enum" => {
+            if !check_keys(obj, &["type", "values", "default"], path, diags) {
+                return None;
+            }
             let Some(arr) = obj.get("values").and_then(JsonVal::as_arr) else {
                 diags.push(diag(
                     DiagnosticCode::InvalidSchema,
@@ -521,6 +645,9 @@ fn parse_prop_type(
             })
         }
         "text" => {
+            if !check_keys(obj, &["type", "max_bytes", "default"], path, diags) {
+                return None;
+            }
             let Some(mb) = obj.get("max_bytes").and_then(JsonVal::as_i64) else {
                 diags.push(diag(
                     DiagnosticCode::InvalidSchema,
@@ -659,6 +786,20 @@ fn parse_relations(
             ));
             continue;
         };
+        if !check_keys(
+            robj,
+            &[
+                "from_kinds",
+                "to_kinds",
+                "cardinality",
+                "symmetric",
+                "mutable",
+            ],
+            &rpath,
+            diags,
+        ) {
+            continue;
+        }
         let from_kinds = parse_kind_set(
             robj.get("from_kinds"),
             kinds,
@@ -762,6 +903,9 @@ fn parse_entities(
             ));
             continue;
         };
+        if !check_keys(obj, &["id", "kind", "props"], &epath, diags) {
+            continue;
+        }
         let Some(id) = obj.get("id").and_then(JsonVal::as_str) else {
             diags.push(diag(
                 DiagnosticCode::InvalidIdentifier,
@@ -867,6 +1011,7 @@ fn parse_initial_relations(
     raw: Option<&JsonVal>,
     relations: &BTreeMap<String, RelDef>,
     entities: &BTreeMap<String, EntityDef>,
+    limits: &Limits,
     diags: &mut Vec<CompileDiagnostic>,
 ) -> (Vec<RelEdge>, Vec<RelEdge>) {
     let mut mutable_store = RelStore::default();
@@ -892,6 +1037,9 @@ fn parse_initial_relations(
             ));
             continue;
         };
+        if !check_keys(obj, &["rel", "from", "to"], &ipath, diags) {
+            continue;
+        }
         let (Some(rel), Some(from), Some(to)) = (
             obj.get("rel").and_then(JsonVal::as_str),
             obj.get("from").and_then(JsonVal::as_str),
@@ -970,6 +1118,17 @@ fn parse_initial_relations(
             });
         }
     }
+    if mut_edges.len() > limits.max_mutable_edges {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$.initial_relations",
+            format!(
+                "initial mutable edge count {} exceeds max_mutable_edges {}",
+                mut_edges.len(),
+                limits.max_mutable_edges
+            ),
+        ));
+    }
     let mut imm_edges = Vec::new();
     for (rel, set) in immutable_store.edges {
         for (from, to) in set {
@@ -1022,6 +1181,9 @@ fn parse_pred_signatures(
             ));
             continue;
         };
+        if !check_keys(dobj, &["params", "expr"], &ppath, diags) {
+            continue;
+        }
         let mut params = BTreeMap::new();
         if let Some(praw) = dobj.get("params") {
             let Some(pobj) = praw.as_obj() else {
@@ -1168,6 +1330,21 @@ fn parse_actions(
             );
             continue;
         };
+        if !ctx.check_allowed_keys(
+            obj,
+            &[
+                "id",
+                "category",
+                "label",
+                "params",
+                "allow_when",
+                "discover_when",
+                "rules",
+            ],
+            &apath,
+        ) {
+            continue;
+        }
         let Some(id) = obj.get("id").and_then(JsonVal::as_str) else {
             ctx.err(
                 DiagnosticCode::InvalidIdentifier,
@@ -1192,11 +1369,20 @@ fn parse_actions(
             );
             continue;
         }
-        let category = obj
-            .get("category")
-            .and_then(JsonVal::as_str)
-            .unwrap_or("action")
-            .to_owned();
+        let category = match obj.get("category") {
+            None => "action".to_owned(),
+            Some(v) => match v.as_str() {
+                Some(s) if !s.is_empty() && s.len() <= 64 => s.to_owned(),
+                _ => {
+                    ctx.err(
+                        DiagnosticCode::TypeMismatch,
+                        format!("{apath}.category"),
+                        "category must be a non-empty string (<= 64 bytes)",
+                    );
+                    continue;
+                }
+            },
+        };
         let mut params = BTreeMap::new();
         if let Some(praw) = obj.get("params") {
             let Some(pobj) = praw.as_obj() else {
@@ -1208,31 +1394,35 @@ fn parse_actions(
                 continue;
             };
             for (pname, pdef) in pobj {
+                let ppath = format!("{apath}.params.{pname}");
                 if !is_lower_ident(pname) {
                     ctx.err(
                         DiagnosticCode::InvalidIdentifier,
-                        format!("{apath}.params.{pname}"),
+                        &ppath,
                         "invalid param name",
                     );
                     continue;
                 }
-                let kind_str = pdef
-                    .as_obj()
-                    .and_then(|m| m.get("kind"))
-                    .and_then(JsonVal::as_str)
-                    .or_else(|| pdef.as_str());
+                let kind_str = if let Some(m) = pdef.as_obj() {
+                    if !ctx.check_allowed_keys(m, &["kind"], &ppath) {
+                        continue;
+                    }
+                    m.get("kind").and_then(JsonVal::as_str)
+                } else {
+                    pdef.as_str()
+                };
                 let Some(kname) = kind_str else {
                     ctx.err(
                         DiagnosticCode::InvalidSchema,
-                        format!("{apath}.params.{pname}"),
-                        "param requires kind",
+                        &ppath,
+                        "param requires string 'kind' or kind object { \"kind\": \"...\" }",
                     );
                     continue;
                 };
                 if !ctx.kinds.contains_key(kname) {
                     ctx.err(
                         DiagnosticCode::UnknownReference,
-                        format!("{apath}.params.{pname}"),
+                        &ppath,
                         format!("unknown kind {kname:?}"),
                     );
                     continue;
@@ -1310,6 +1500,9 @@ fn parse_actions(
                 );
                 continue;
             };
+            if !ctx.check_allowed_keys(robj, &["when", "effects"], &rpath) {
+                continue;
+            }
             let when = match robj.get("when") {
                 Some(w) => {
                     match ctx.parse_pred(w, &params, &format!("{rpath}.when"), &mut dummy_calls) {
@@ -1387,6 +1580,9 @@ fn parse_triggers(
             );
             continue;
         };
+        if !ctx.check_allowed_keys(obj, &["id", "activation", "when", "effects"], &tpath) {
+            continue;
+        }
         let Some(id) = obj.get("id").and_then(JsonVal::as_str) else {
             ctx.err(
                 DiagnosticCode::InvalidIdentifier,
@@ -1489,6 +1685,9 @@ fn parse_views(raw: Option<&JsonVal>, limits: &Limits, ctx: &mut CompileCtx<'_>)
             );
             continue;
         };
+        if !ctx.check_allowed_keys(obj, &["id", "title", "sections"], &vpath) {
+            continue;
+        }
         let Some(id) = obj.get("id").and_then(JsonVal::as_str) else {
             ctx.err(
                 DiagnosticCode::InvalidIdentifier,
@@ -1534,10 +1733,27 @@ fn parse_views(raw: Option<&JsonVal>, limits: &Limits, ctx: &mut CompileCtx<'_>)
             };
             match sobj.get("kind").and_then(JsonVal::as_str) {
                 Some("text") => {
-                    let stitle = sobj
-                        .get("title")
-                        .and_then(JsonVal::as_str)
-                        .map(str::to_owned);
+                    if !ctx.check_allowed_keys(
+                        sobj,
+                        &["kind", "title", "text", "variants", "fallback"],
+                        &spath,
+                    ) {
+                        continue;
+                    }
+                    let stitle = match sobj.get("title") {
+                        None => None,
+                        Some(v) => match v.as_str() {
+                            Some(s) => Some(s.to_owned()),
+                            None => {
+                                ctx.err(
+                                    DiagnosticCode::TypeMismatch,
+                                    format!("{spath}.title"),
+                                    "text section title must be a string",
+                                );
+                                continue;
+                            }
+                        },
+                    };
                     if let Some(text) =
                         ctx.parse_text_spec(sobj, &empty_params, &spath, &mut dummy_calls)
                     {
@@ -1548,6 +1764,13 @@ fn parse_views(raw: Option<&JsonVal>, limits: &Limits, ctx: &mut CompileCtx<'_>)
                     }
                 }
                 Some("entity_list") => {
+                    if !ctx.check_allowed_keys(
+                        sobj,
+                        &["kind", "title", "entity_kind", "filter", "label"],
+                        &spath,
+                    ) {
+                        continue;
+                    }
                     let Some(stitle) = sobj.get("title").and_then(JsonVal::as_str) else {
                         ctx.err(
                             DiagnosticCode::InvalidSchema,
@@ -1611,6 +1834,9 @@ fn parse_views(raw: Option<&JsonVal>, limits: &Limits, ctx: &mut CompileCtx<'_>)
                     });
                 }
                 Some("property_list") => {
+                    if !ctx.check_allowed_keys(sobj, &["kind", "title", "entries"], &spath) {
+                        continue;
+                    }
                     let Some(stitle) = sobj.get("title").and_then(JsonVal::as_str) else {
                         ctx.err(
                             DiagnosticCode::InvalidSchema,
@@ -1638,6 +1864,13 @@ fn parse_views(raw: Option<&JsonVal>, limits: &Limits, ctx: &mut CompileCtx<'_>)
                             );
                             continue;
                         };
+                        if !ctx.check_allowed_keys(
+                            eobj,
+                            &["entity", "prop", "label", "visible_when"],
+                            &epath,
+                        ) {
+                            continue;
+                        }
                         let Some(ent_raw) = eobj.get("entity") else {
                             ctx.err(
                                 DiagnosticCode::InvalidSchema,
@@ -1755,6 +1988,9 @@ fn parse_endings(
             );
             continue;
         };
+        if !ctx.check_allowed_keys(obj, &["id", "when", "text", "variants", "fallback"], &epath) {
+            continue;
+        }
         let Some(id) = obj.get("id").and_then(JsonVal::as_str) else {
             ctx.err(
                 DiagnosticCode::InvalidIdentifier,

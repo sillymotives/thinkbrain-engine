@@ -7,27 +7,32 @@ use std::fmt;
 /// Experimental schema version for Stage 2.
 pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
 
-/// Bounds enforced during compilation, execution, and observation.
+/// Bounds enforced during compilation, execution, observation, and snapshot restoration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     pub max_source_bytes: usize,
     pub max_json_depth: usize,
     pub max_json_nodes: usize,
     pub max_kinds: usize,
+    pub max_props_per_kind: usize,
     pub max_entities: usize,
     pub max_relations: usize,
+    pub max_mutable_edges: usize,
     pub max_actions: usize,
     pub max_triggers: usize,
     pub max_views: usize,
     pub max_endings: usize,
+    pub max_predicate_depth: usize,
     pub max_predicate_evals_step: usize,
     pub max_effect_steps: usize,
-    pub max_rng_draws_step: usize,
+    pub max_rng_samples_step: usize,
     pub max_narrative_bytes: usize,
     pub max_predicate_evals_observe: usize,
     pub max_candidates_per_action: usize,
     pub max_affordances_total: usize,
     pub max_observe_bytes: usize,
+    pub max_snapshot_bytes: usize,
+    pub max_snapshot_nodes: usize,
 }
 
 impl Default for Limits {
@@ -37,20 +42,25 @@ impl Default for Limits {
             max_json_depth: 32,
             max_json_nodes: 20_000,
             max_kinds: 32,
+            max_props_per_kind: 32,
             max_entities: 256,
             max_relations: 64,
+            max_mutable_edges: 2_048,
             max_actions: 64,
             max_triggers: 64,
             max_views: 32,
             max_endings: 32,
+            max_predicate_depth: 32,
             max_predicate_evals_step: 2_000,
             max_effect_steps: 256,
-            max_rng_draws_step: 32,
+            max_rng_samples_step: 64,
             max_narrative_bytes: 16 * 1024,
             max_predicate_evals_observe: 4_000,
             max_candidates_per_action: 256,
             max_affordances_total: 64,
             max_observe_bytes: 32 * 1024,
+            max_snapshot_bytes: 2 * 1024 * 1024,
+            max_snapshot_nodes: 131_072,
         }
     }
 }
