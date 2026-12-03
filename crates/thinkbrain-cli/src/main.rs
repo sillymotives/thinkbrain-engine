@@ -309,7 +309,6 @@ fn cmd_run(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-
 fn output_status(result: io::Result<ExitCode>) -> ExitCode {
     match result {
         Ok(code) => code,
