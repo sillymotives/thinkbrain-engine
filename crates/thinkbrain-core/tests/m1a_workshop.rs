@@ -823,6 +823,114 @@ fn param_scope_compile_time_rejects_cycles_and_self_reference() {
     );
 }
 
+#[test]
+fn discover_when_false_bypasses_enumeration_budget_while_allowing_explicit_step() {
+    // 20 items x 20 characters = 400 unscoped pairs, exceeding default max_candidates_per_action (256).
+    let mut entities = Vec::new();
+    for i in 0..20 {
+        entities.push(json!({ "id": format!("item_{i:02}"), "kind": "Item" }));
+        entities.push(json!({
+            "id": format!("char_{i:02}"),
+            "kind": "Character",
+            "props": { "secret_unlocked": false }
+        }));
+    }
+
+    let make_world = |discover_false: bool| {
+        json!({
+            "schema_version": "thinkbrain-core-exp-0",
+            "world_id": "hidden_experimentation_bypass",
+            "kinds": {
+                "Item": { "properties": {} },
+                "Character": {
+                    "properties": {
+                        "secret_unlocked": { "type": "bool", "default": false }
+                    }
+                }
+            },
+            "entities": entities,
+            "actions": [
+                {
+                    "id": "ordinary_ping",
+                    "label": "Ping",
+                    "allow_when": { "op": "true" },
+                    "discover_when": { "op": "true" },
+                    "rules": [{ "effects": [{ "op": "emit", "text": "Ping." }] }]
+                },
+                {
+                    "id": "hidden_offer",
+                    "label": "Offer secretly",
+                    "params": {
+                        "item": "Item",
+                        "target": "Character"
+                    },
+                    "allow_when": {
+                        "op": "prop_eq",
+                        "entity": "$target",
+                        "prop": "secret_unlocked",
+                        "value": false
+                    },
+                    "discover_when": { "op": if discover_false { "false" } else { "true" } },
+                    "rules": [
+                        {
+                            "effects": [
+                                { "op": "set_prop", "entity": "$target", "prop": "secret_unlocked", "value": true },
+                                { "op": "emit", "text": "A hidden exchange succeeds." }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        })
+    };
+
+    // Control proof: with discover_when: true, 20 x 20 = 400 combinations exceeds default
+    // max_candidates_per_action (256) and fails observation with BudgetExceeded.
+    let control = Session::new(compile_json(&make_world(false)), 0);
+    assert!(matches!(
+        control.observe(),
+        Err(ObserveError::BudgetExceeded(_))
+    ));
+
+    // With discover_when: false, observation bypasses enumeration entirely and succeeds!
+    let mut hidden = Session::new(compile_json(&make_world(true)), 0);
+    let obs = hidden
+        .observe()
+        .expect("observe must bypass discover_when: false enumeration");
+    assert_eq!(obs.affordances.len(), 1);
+    assert_eq!(obs.affordances[0].action_id, "ordinary_ping");
+    assert!(
+        obs.affordances
+            .iter()
+            .all(|a| a.action_id != "hidden_offer"),
+        "hidden_offer must never appear in observed affordances"
+    );
+
+    // Explicit experimentation via Session::step() still succeeds on a valid binding!
+    let res = hidden.step(act(
+        "hidden_offer",
+        &[("item", "item_17"), ("target", "char_12")],
+    ));
+    assert!(matches!(res, StepOutcome::Committed { .. }));
+    assert_eq!(
+        hidden.inspect_debug().props["char_12"]["secret_unlocked"],
+        Value::Bool(true)
+    );
+
+    // Re-attempting now that allow_when is false refuses cleanly with action_unavailable.
+    let retry = hidden.step(act(
+        "hidden_offer",
+        &[("item", "item_17"), ("target", "char_12")],
+    ));
+    assert_eq!(
+        retry,
+        StepOutcome::Refused(Refusal {
+            code: "action_unavailable".to_owned(),
+            message: "That action cannot be performed.".to_owned(),
+        })
+    );
+}
+
 // ---------------------------------------------------------------------------
 // 5. Optional Diegetic Bound-Refusal Text & Confidentiality Preservation
 // ---------------------------------------------------------------------------

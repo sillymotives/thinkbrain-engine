@@ -5,7 +5,8 @@ use crate::eval::{
     EvalError, WorldView, eval_param_scope, eval_pred, render_template, render_text_spec,
 };
 use crate::model::{
-    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, PropType, Value, ViewSectionDef,
+    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, PredExpr, PropType, Value,
+    ViewSectionDef,
 };
 use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
@@ -945,6 +946,13 @@ impl Session {
         budget: &mut ObserveBudget,
         out: &mut Vec<ObservedAffordance>,
     ) -> Result<(), ObserveError> {
+        // Actions explicitly declaring `discover_when: false` can never advertise any
+        // affordance; bypass candidate enumeration entirely while leaving explicit
+        // experimentation via `Session::step()` unaffected.
+        if matches!(action.discover_when, PredExpr::False) {
+            return Ok(());
+        }
+
         let param_list: Vec<(&String, Vec<&String>)> = action
             .param_eval_order
             .iter()
