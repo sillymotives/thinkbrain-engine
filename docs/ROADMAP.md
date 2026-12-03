@@ -55,6 +55,8 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
   - **Exit gate:** Automated CLI smoke tests green; an author can validate, observe, and playtest worlds comfortably from the terminal.
 
 ### M2 — Thin Android & Browser WASM Platform Qualification
+- **M2a — Sea Trials:** Internal cross-target replay probe, measured browser WASM transfer/startup/offline in-memory execution and Android shared-library builds/ELF alignment. See [M2a qualification](M2A-QUALIFICATION.md). Hold at its own review gate.
+- **M2b — Landfall:** Thin Android host binding, real APK measurements, actual host execution and device qualification; browser offline asset lifecycle. M2a evidence alone does not close M2.
 - Run immediately after M1—**before** substantial *Errata* conversion—to surface cross-platform ABI, packaging, and size constraints early.
 - Compile `thinkbrain-core` for Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`, verifying 16 KiB ELF page alignment and thin UniFFI/JNI bindings) and browser WASM (verifying lossless `DecimalU64` and `DecimalI64` across JavaScript).
 - Execute the M1 micro-scenarios offline in both host environments.

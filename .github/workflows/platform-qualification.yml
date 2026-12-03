@@ -1,0 +1,54 @@
+name: M2a Platform Qualification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  browser-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+      - name: Build native reference and browser module
+        run: |
+          mkdir -p evidence/browser
+          cargo run --locked --release -p thinkbrain-platform-probe > evidence/browser/native.json
+          cargo build --locked --release -p thinkbrain-platform-probe --lib --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/thinkbrain_platform_probe.wasm evidence/browser/probe.wasm
+      - name: Install test-only browser driver
+        run: |
+          node --version
+          google-chrome --version
+          npm install --prefix "$RUNNER_TEMP/m2a-browser" --no-package-lock --no-save playwright@1.51.1
+      - name: Measure actual browser transfer and run corpus offline
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/m2a-browser/node_modules"
+          node tools/m2a/browser-probe.cjs evidence/browser/probe.wasm evidence/browser/native.json evidence/browser/evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m2a-browser-evidence
+          path: evidence/browser/
+  android-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Install pinned Android NDK
+        run: sdkmanager --install "ndk;28.2.13676358"
+      - name: Cross-build and verify ELF segments
+        run: |
+          mkdir -p evidence/android
+          cargo run --locked --release -p thinkbrain-platform-probe > evidence/android/native.json
+          bash tools/m2a/android-build.sh "$ANDROID_HOME/ndk/28.2.13676358" evidence/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m2a-android-evidence
+          path: evidence/android/
