@@ -168,6 +168,7 @@ fn scenario_b_errant_record_triggers_rng_advancement_and_rollback() {
             step: DecimalU64(1),
             ended: None,
             narrative,
+            ..
         } => narrative,
         other => panic!("expected committed quiet_audit_check, got {other:?}"),
     };
@@ -226,6 +227,7 @@ fn scenario_b_errant_record_triggers_rng_advancement_and_rollback() {
             step: DecimalU64(3),
             ended: None,
             narrative,
+            ..
         } => {
             assert_eq!(narrative.len(), 2);
             assert_eq!(
@@ -251,6 +253,7 @@ fn scenario_b_errant_record_triggers_rng_advancement_and_rollback() {
             step: DecimalU64(4),
             ended: Some(ref ending),
             ref narrative,
+            ..
         } if ending == "disputed_seal" => {
             assert_eq!(narrative.len(), 2);
             assert_eq!(narrative[0], "You stamp the ledger closed.");
@@ -357,6 +360,7 @@ fn scenario_c_the_witness_roomless_non_spoiler_and_symmetric() {
             step: DecimalU64(2),
             ended: Some(ref e),
             ref narrative,
+            ..
         } if e == "truth_established" => {
             assert!(narrative[0].contains("Elena falls silent."));
             assert!(narrative[0].contains("midnight ferry"));
@@ -431,6 +435,7 @@ fn scenario_d_old_mill_lock_regression_qualification() {
                 step,
                 ended: None,
                 narrative,
+                ..
             } => {
                 assert_eq!(step, DecimalU64(expected_step));
                 if expected_step == 5 {

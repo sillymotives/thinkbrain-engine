@@ -176,10 +176,11 @@ Templates support compile-time validated plain-text slots:
 | --- | :---: | :---: |
 | `action.label` | Yes | No (string only) |
 | `effect.emit`, `effect.reject`, `ending`, View `"text"` section | Yes | Yes (`"text"` **or** `"variants"` + `"fallback"`; combining `"text"` with `"variants"`/`"fallback"` is rejected) |
+| `effect.emit_cue.alt_text` | Yes (non-empty plain text `<= 512` bytes, no ASCII control chars) | No (string only) |
 | View `entity_list.label` | Yes (`$self`) | No (string only) |
 | `view.title`, section `title`, `property_list` entry `label` | No (plain static strings) | No |
 
-**Render timing:** `emit` renders immediately against live **provisional** state (so it reflects preceding effects in the same rule) and is discarded on rollback. `reject` renders against **committed** state; post-mutation/RNG refusals are scrubbed as described below. Resource exhaustion remains distinguishable from ordinary refusal, and deliberately authored committed-state revelations or commit/refuse outcomes may convey information.
+**Render timing:** `emit` and `emit_cue` render immediately against live **provisional** state (so they reflect preceding effects in the same rule) and are discarded completely on rollback, refusal, or budget exhaustion. `reject` renders against **committed** state; post-mutation/RNG refusals are scrubbed as described below. Resource exhaustion remains distinguishable from ordinary refusal, and deliberately authored committed-state revelations or commit/refuse outcomes may convey information.
 
 ---
 
@@ -225,6 +226,11 @@ Named predicates live under `"predicates": { "<name>": { "params"?: { "<p>": "<K
   - `roll_int`: `{ "op": "roll_int", "entity": <ref>, "prop": "<p>", "min": <int>, "max": <int> }`
   - `choose_weighted`: `{ "op": "choose_weighted", "options": [ { "weight": <pos_u32>, "effects": [...] } ] }`
   - `emit`: `{ "op": "emit", "text": "..." }` (or `"variants"` + `"fallback"`)
+  - `emit_cue`: `{ "op": "emit_cue", "asset_id": "<lower_id>", "channel": "sfx"|"ambience"|"music"|"voice"|"image", "alt_text": "<non_empty_accessible_template>" }`
+    - `asset_id` must match `[a-z][a-z0-9_]{0,63}` (arbitrary URLs, filesystem paths, and host commands are strictly rejected).
+    - `channel` is restricted to the 5 declarative presentation channels (`sfx`, `ambience`, `music`, `voice`, `image`).
+    - `alt_text` is mandatory, non-empty after trimming, at most 512 UTF-8 bytes (both raw and rendered), and may not contain ASCII control characters.
+    - Cues are transactional: released only on `StepOutcome::Committed` (each carrying its 0-based `order` relative to all committed `narrative` lines and `media_cues`, reconstructable via `StepOutcome::ordered_outputs()`), and discarded completely on refusal, rollback, or budget exhaustion. Both cue count (`max_media_cues_step`, default `16`) and byte size (`asset_id` + `channel` + rendered `alt_text` under `max_narrative_bytes`) are strictly metered.
   - `reject`: `{ "op": "reject", "code": "<non_empty_str>", "text": "..." }` (or `"variants"` + `"fallback"`)
 - **Trigger:** `{ "id", "activation": "becomes_true", "when": <pred>, "effects": [...] }` (only `"becomes_true"` is supported; runs at most once per transition in array order when `when` flips `false -> true`).
 - **View:** `{ "id", "title", "sections": [ ... ] }` with section `"kind"`:

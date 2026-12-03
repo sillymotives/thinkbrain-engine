@@ -5,12 +5,12 @@ use crate::eval::{
     EvalError, WorldView, eval_param_scope, eval_pred, render_template, render_text_spec,
 };
 use crate::model::{
-    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, PredExpr, PropType, Value,
-    ViewSectionDef,
+    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, MAX_CUE_ALT_TEXT_BYTES, PredExpr,
+    PropType, Value, ViewSectionDef,
 };
 use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
-    DebugInspection, Event, Observation, ObserveBudget, ObserveError, ObservedAffordance,
+    DebugInspection, Event, MediaCue, Observation, ObserveBudget, ObserveError, ObservedAffordance,
     ObservedEntityItem, ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, RelStore,
     StepBudget, StepDiagnostic, StepOutcome, StepReport, WorldState,
 };
@@ -216,6 +216,7 @@ impl Session {
 
         let mut provisional = self.state.clone();
         let mut narrative: Vec<String> = Vec::new();
+        let mut media_cues: Vec<MediaCue> = Vec::new();
         let mut tainted = false;
 
         let tx_res = self.run_transaction(
@@ -223,6 +224,7 @@ impl Session {
             &bindings,
             &mut provisional,
             &mut narrative,
+            &mut media_cues,
             &mut budget,
             &mut tainted,
         );
@@ -238,6 +240,7 @@ impl Session {
                         step,
                         ended,
                         narrative,
+                        media_cues,
                     },
                     diagnostic: None,
                 }
@@ -326,12 +329,14 @@ impl Session {
 }
 
 impl Session {
+    #[allow(clippy::too_many_arguments)]
     fn run_transaction(
         &self,
         action: &ActionDef,
         bindings: &BTreeMap<String, String>,
         provisional: &mut WorldState,
         narrative: &mut Vec<String>,
+        media_cues: &mut Vec<MediaCue>,
         budget: &mut StepBudget,
         tainted: &mut bool,
     ) -> Result<(), TxAbort> {
@@ -366,6 +371,7 @@ impl Session {
             bindings,
             provisional,
             narrative,
+            media_cues,
             budget,
             tainted,
         )?;
@@ -392,6 +398,7 @@ impl Session {
                         &empty_bindings,
                         provisional,
                         narrative,
+                        media_cues,
                         budget,
                         tainted,
                     )?;
@@ -417,12 +424,14 @@ impl Session {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn apply_effects(
         &self,
         effects: &[Effect],
         bindings: &BTreeMap<String, String>,
         provisional: &mut WorldState,
         narrative: &mut Vec<String>,
+        media_cues: &mut Vec<MediaCue>,
         budget: &mut StepBudget,
         tainted: &mut bool,
     ) -> Result<(), TxAbort> {
@@ -797,6 +806,7 @@ impl Session {
                                 bindings,
                                 provisional,
                                 narrative,
+                                media_cues,
                                 budget,
                                 tainted,
                             )?;
@@ -813,6 +823,43 @@ impl Session {
                     };
                     let line = render_text_spec(&pview, text, bindings, budget)?;
                     narrative.push(line);
+                }
+                Effect::EmitCue {
+                    asset_id,
+                    channel,
+                    alt_text,
+                } => {
+                    budget.tick_media_cue().map_err(TxAbort::BudgetExceeded)?;
+                    budget
+                        .charge_bytes(asset_id.len() + channel.as_str().len())
+                        .map_err(TxAbort::BudgetExceeded)?;
+                    let pview = WorldView {
+                        world: &self.world,
+                        state: provisional,
+                        immutable_rels: &self.immutable_rels,
+                    };
+                    let rendered = render_template(&pview, alt_text, bindings, budget)?;
+                    if rendered.len() > MAX_CUE_ALT_TEXT_BYTES {
+                        return Err(TxAbort::BudgetExceeded(format!(
+                            "media cue alt_text byte limit ({MAX_CUE_ALT_TEXT_BYTES}) exceeded"
+                        )));
+                    }
+                    if rendered.trim().is_empty() || rendered.bytes().any(|b| b < 0x20 || b == 0x7f)
+                    {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "invalid_media_cue_alt_text".to_owned(),
+                            debug_detail: format!(
+                                "media cue {asset_id:?} rendered blank or control-character alt_text"
+                            ),
+                        });
+                    }
+                    let order = narrative.len() + media_cues.len();
+                    media_cues.push(MediaCue {
+                        order,
+                        asset_id: asset_id.clone(),
+                        channel: *channel,
+                        alt_text: rendered,
+                    });
                 }
                 Effect::Reject { code, text } => {
                     // Render refusal strictly against COMMITTED state so rolled-back provisional

@@ -20,7 +20,8 @@
           "overflow_policy": "reject",
           "overflow_text": "Their coffer cannot hold any more coins."
         },
-        "is_merchant": { "type": "bool", "default": false }
+        "is_merchant": { "type": "bool", "default": false },
+        "bell_rung": { "type": "bool", "default": false }
       }
     },
     "Item": {
@@ -34,7 +35,9 @@
           "underflow_policy": "reject",
           "overflow_policy": "reject"
         },
-        "for_sale": { "type": "bool", "default": false }
+        "for_sale": { "type": "bool", "default": false },
+        "discounted": { "type": "bool", "default": false },
+        "aligned": { "type": "bool", "default": false }
       }
     }
   },
@@ -182,6 +185,215 @@
             {
               "op": "emit",
               "text": "You buy {$item.name} from {$seller.name} for {$item.price} coins."
+            },
+            {
+              "op": "emit_cue",
+              "asset_id": "purse_clink",
+              "channel": "sfx",
+              "alt_text": "Coins clink onto {$seller.name}'s brass tray."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ring_counter_bell",
+      "category": "playful",
+      "label": "Tap {$seller.name}'s counter bell",
+      "params": {
+        "seller": {
+          "kind": "Actor",
+          "scope": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "prop": "is_merchant", "value": true },
+              {
+                "op": "rel_to",
+                "rel": "located_in",
+                "target": { "rel_target": "located_in", "of": "player" }
+              }
+            ]
+          }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "entity_neq", "a": "player", "b": "$seller" },
+          { "op": "prop_eq", "entity": "$seller", "prop": "is_merchant", "value": true },
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "$seller" }
+        ]
+      },
+      "discover_when": {
+        "op": "prop_eq",
+        "entity": "$seller",
+        "prop": "bell_rung",
+        "value": false
+      },
+      "rules": [
+        {
+          "when": { "op": "prop_eq", "entity": "$seller", "prop": "bell_rung", "value": true },
+          "effects": [
+            {
+              "op": "emit",
+              "text": "{$seller.name} places a calm palm over the bell before it can ring again."
+            }
+          ]
+        },
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "$seller", "prop": "bell_rung", "value": true },
+            {
+              "op": "emit_cue",
+              "asset_id": "brass_bell_ding",
+              "channel": "sfx",
+              "alt_text": "A bright single ding rings out from {$seller.name}'s counter bell."
+            },
+            {
+              "op": "emit",
+              "text": "{$seller.name} blinks at you from three feet away. \"Yes, I am right here.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "haggle_secret",
+      "category": "experiment",
+      "label": "Haggle with {$seller.name} over {$item.name}",
+      "params": {
+        "seller": "Actor",
+        "item": "Item"
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "entity_neq", "a": "player", "b": "$seller" },
+          { "op": "prop_eq", "entity": "$seller", "prop": "is_merchant", "value": true },
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "$seller" },
+          { "op": "rel_has", "rel": "contained_in", "from": "$item", "to": "$seller" }
+        ]
+      },
+      "discover_when": { "op": "false" },
+      "rules": [
+        {
+          "when": { "op": "prop_eq", "entity": "$item", "prop": "for_sale", "value": false },
+          "effects": [
+            {
+              "op": "emit_cue",
+              "asset_id": "counter_thump",
+              "channel": "sfx",
+              "alt_text": "A wooden counter thump."
+            },
+            {
+              "op": "reject",
+              "code": "not_for_sale",
+              "text": "{$seller.name} laughs and pulls {$item.name} back. \"Not for all the brass in the square.\""
+            }
+          ]
+        },
+        {
+          "when": { "op": "prop_eq", "entity": "$item", "prop": "discounted", "value": true },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "already_haggled",
+              "text": "{$seller.name} shakes their head. \"You already talked me down once.\""
+            }
+          ]
+        },
+        {
+          "when": { "op": "prop_cmp", "entity": "$item", "prop": "price", "cmp": "gte", "value": 10 },
+          "effects": [
+            { "op": "adjust_int", "entity": "$item", "prop": "price", "delta": -3 },
+            { "op": "set_prop", "entity": "$item", "prop": "discounted", "value": true },
+            {
+              "op": "emit_cue",
+              "asset_id": "coin_tap",
+              "channel": "sfx",
+              "alt_text": "{$seller.name} taps a coin against the counter with a wry grin."
+            },
+            {
+              "op": "emit",
+              "text": "{$seller.name} chuckles at your cheek and lowers {$item.name} to {$item.price} coins."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "reject",
+              "code": "price_firm",
+              "text": "{$seller.name} shrugs. \"Any cheaper and I'd be paying you to take it.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tinker_combine",
+      "category": "experiment",
+      "label": "Fit {$first.name} with {$second.name}",
+      "params": {
+        "first": "Item",
+        "second": "Item"
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "entity_neq", "a": "$first", "b": "$second" },
+          { "op": "rel_has", "rel": "contained_in", "from": "$first", "to": "player" },
+          { "op": "rel_has", "rel": "contained_in", "from": "$second", "to": "player" }
+        ]
+      },
+      "discover_when": { "op": "false" },
+      "rules": [
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "entity": "brass_lantern", "prop": "aligned", "value": false },
+              {
+                "op": "or",
+                "items": [
+                  {
+                    "op": "and",
+                    "items": [
+                      { "op": "prop_eq", "entity": "$first", "prop": "name", "value": "Brass Lantern" },
+                      { "op": "prop_eq", "entity": "$second", "prop": "name", "value": "Alley Trinket" }
+                    ]
+                  },
+                  {
+                    "op": "and",
+                    "items": [
+                      { "op": "prop_eq", "entity": "$first", "prop": "name", "value": "Alley Trinket" },
+                      { "op": "prop_eq", "entity": "$second", "prop": "name", "value": "Brass Lantern" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "effects": [
+            { "op": "set_prop", "entity": "brass_lantern", "prop": "aligned", "value": true },
+            {
+              "op": "emit_cue",
+              "asset_id": "lens_click",
+              "channel": "sfx",
+              "alt_text": "A crisp metallic snap as the trinket's glass lens locks onto the brass lantern."
+            },
+            {
+              "op": "emit",
+              "text": "The trinket's etched lens snaps right onto the Brass Lantern, casting a secret amber beam."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "reject",
+              "code": "no_fit",
+              "text": "You hold {$first.name} against {$second.name}, but nothing clicks."
             }
           ]
         }
@@ -226,6 +438,16 @@
         {
           "kind": "text",
           "variants": [
+            {
+              "when": {
+                "op": "and",
+                "items": [
+                  { "op": "rel_has_any", "rel": "contained_in", "to": "player" },
+                  { "op": "prop_eq", "entity": "brass_lantern", "prop": "aligned", "value": true }
+                ]
+              },
+              "text": "You are in {rel_target(located_in, player).name} with {player.coins} coins, goods in your pack, and an amber-lensed lantern."
+            },
             {
               "when": { "op": "rel_has_any", "rel": "contained_in", "to": "player" },
               "text": "You are in {rel_target(located_in, player).name} with {player.coins} coins and goods in your pack."

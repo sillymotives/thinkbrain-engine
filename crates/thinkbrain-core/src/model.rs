@@ -8,6 +8,9 @@ use std::fmt;
 /// Experimental schema version for Stage 2.
 pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
 
+/// Maximum UTF-8 byte length permitted for a declarative `MediaCue`'s accessible `alt_text`.
+pub const MAX_CUE_ALT_TEXT_BYTES: usize = 512;
+
 /// Bounds enforced during compilation, execution, observation, and snapshot restoration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
@@ -27,6 +30,7 @@ pub struct Limits {
     pub max_predicate_evals_step: usize,
     pub max_effect_steps: usize,
     pub max_rng_samples_step: usize,
+    pub max_media_cues_step: usize,
     pub max_narrative_bytes: usize,
     pub max_predicate_evals_observe: usize,
     pub max_candidates_per_action: usize,
@@ -55,6 +59,7 @@ impl Default for Limits {
             max_predicate_evals_step: 2_000,
             max_effect_steps: 256,
             max_rng_samples_step: 64,
+            max_media_cues_step: 16,
             max_narrative_bytes: 16 * 1024,
             max_predicate_evals_observe: 4_000,
             max_candidates_per_action: 256,
@@ -112,6 +117,31 @@ impl fmt::Display for CompileError {
 }
 
 impl std::error::Error for CompileError {}
+
+/// Closed set of declarative presentation channels permitted in `MediaCue`.
+///
+/// Explicitly excludes arbitrary URLs, scripts, HTML, or host commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MediaChannel {
+    Sfx,
+    Ambience,
+    Music,
+    Voice,
+    Image,
+}
+
+impl MediaChannel {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sfx => "sfx",
+            Self::Ambience => "ambience",
+            Self::Music => "music",
+            Self::Voice => "voice",
+            Self::Image => "image",
+        }
+    }
+}
 
 /// Overflow/underflow handling for bounded `int` properties.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -518,6 +548,11 @@ pub(crate) enum Effect {
     },
     Emit {
         text: TextSpec,
+    },
+    EmitCue {
+        asset_id: String,
+        channel: MediaChannel,
+        alt_text: Template,
     },
     Reject {
         code: String,

@@ -2,16 +2,20 @@
 
 This file is the short continuation contract for human contributors and AI agents. Read [`README.md`](README.md) for the repository overview, [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) for product boundaries, [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) for the core runtime architecture, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the three-phase roadmap and active gates before making changes.
 
-## Current Baseline (Post-Stage 2 / M0)
+## Current Baseline (Post-M1a / M1b Continuation)
 
-- **Merged core baseline on `main`:** PR #5 (`c4403ce`, merged at `e59c42aee0eaace1fca17f323f84ef5ce157f5f6a12e9980c1a123e39ad9e0ca`, post-merge CI [#47131120320](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47131120320)).
-- **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core` and `thinkbrain-cli`, passing 23 automated unit, scenario, negative, security, and snapshot-closure tests across four worlds (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*).
+- **Merged core baseline on `main`:** M1a PR #7 merged at `a1f5db4a54e4302a8106497075b07e6031aa0f5aa585f774a76e008df7ba6d51` (post-merge CI [#47145396711](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47145396711)), building on Stage 2 (`e59c42a`) and M0 (`5245d44`).
+- **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core` and `thinkbrain-cli` with M1a primitives (`prop_cmp_prop`, `adjust_int_by_prop`, `rel_has_any`, declarative `ParamScope` + `discover_when: false` bypass, diegetic bound-refusal text, lossless `DecimalI64`) and M1b transactional `MediaCue` outputs, passing **37 automated unit, scenario, negative, security, and snapshot-closure tests** across **six qualified micro-worlds** (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, and *The Relay Tape*).
 - **Experimental status:** `thinkbrain-core-exp-0` and `thinkbrain-snapshot-exp-0` are **not frozen**. Do not treat them as stable public compatibility commitments yet.
 - **Preserved historical baselines (do not delete or rewrite):**
   - Frozen Python reference oracle: `sillymotives/think-brain-engine@2a3581306b2c4bad1125395189d96da60248e233` (post-merge CI [#46963065645](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645)).
   - Superseded R1a prototype branch: `feat/rust-002-first-nail` (PR #3, `8f89539e1543b456c75623f8af6321ae58c32b598e03df1b80ceddf7ed6d2e74`, green CI [#46981583071](https://github.com/sillymotives/thinkbrain-rust/actions/runs/46981583071)).
   - Superseded ADR-002 draft branch: `docs/adr-002-world-core` (PR #4, `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2`, included in PR #5).
-- **Next gated milestone:** **M1a** (Core v0.3 primitives & lossless signed `i64`), which awaits explicit owner authorization after M0 review.
+- **Next gated milestone:** **M1c** (Creator CLI ergonomics & authoring feedback), awaiting explicit owner authorization after M1b review.
+- **Recorded M2/M3 follow-ups (do not implement speculatively early):**
+  - Canonical `DecimalU64` restore symmetry (rejecting leading zeros like `"007"`, matching `DecimalI64`) before v1.0 format freeze.
+  - Distinct Rust save storage namespaces on Android/web hosts so pre-release prototype saves remain untouched without migration code.
+  - Parameter-independent guard hoisting in `observe()` where justified by measured multi-chapter world sizes.
 
 Do not confuse the historical Python *Author's Workshop* (`ENGINE-005`) with **ThinkBrain Studio** (a future Phase III graphical authoring environment).
 

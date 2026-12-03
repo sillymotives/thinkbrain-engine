@@ -59,6 +59,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 - Compile `thinkbrain-core` for Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`, verifying 16 KiB ELF page alignment and thin UniFFI/JNI bindings) and browser WASM (verifying lossless `DecimalU64` and `DecimalI64` across JavaScript).
 - Execute the M1 micro-scenarios offline in both host environments.
 - **Exit gate:** Measured real Android native library / compressed APK sizes, 16 KiB alignment check, and real browser WASM transfer/startup/offline measurements recorded (no estimates).
+- **Recorded M2/M3 follow-ups (deferred from M1b):** Align `DecimalU64` snapshot restore parsing with `DecimalI64` canonical strictness (rejecting leading zeros) before v1.0 freeze; use separate Rust save storage namespaces on Android/web hosts so prototype saves remain untouched without migration code; evaluate parameter-independent guard hoisting in `observe()` where justified by larger worlds.
 
 ### M3 — Authoring Lowering Presets, External Text Adapter & Full *The Errata Clerk*
 - Build composable, optional **compile-time lowering presets above the core** (`spatial`, `records`, `dialogue`), inspectable via `thinkbrain compile --emit-core` so authors can mix, override, or bypass presets without adding runtime subsystems.

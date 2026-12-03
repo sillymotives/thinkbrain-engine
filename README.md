@@ -6,7 +6,7 @@
 
 ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-> **Current status (M0 consolidation):** The minimal **ADR-002 experimental world core** (`thinkbrain-core` + `thinkbrain-cli`) is merged on `main` (`e59c42a`, post-merge CI [#47131120320](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47131120320)). It compiles and executes four qualified worlds (*The Locked Door*, *The Errant Record*, *The Witness*, and *Old Mill Lock*) with **23 passing unit, scenario, security, and invariant tests** under `#![forbid(unsafe_code)]`.  
+> **Current status (M1b — The Relay):** Built on the merged **M1a** baseline on `main` (`a1f5db4a`, post-merge CI [#47145396711](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47145396711)), `thinkbrain-core` + `thinkbrain-cli` now include M1a core primitives (`prop_cmp_prop`, `adjust_int_by_prop`, `rel_has_any`, declarative `ParamScope`, diegetic bound-refusal text, lossless `DecimalI64`) and M1b transactional `MediaCue` outputs. All **six qualified micro-worlds** (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, and *The Relay Tape*) pass with **37 automated unit, scenario, security, and invariant tests** under `#![forbid(unsafe_code)]`.  
 > **Experimental notice:** The current JSON schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) are **experimental and not yet frozen**. This private repository has not yet applied a public software release or authorized app-store distribution.
 
 ---
@@ -16,7 +16,7 @@ ThinkBrain is an offline-first, deterministic interactive world runtime written 
 Requires Rust `1.100.1` (pinned in [`rust-toolchain.toml`](rust-toolchain.toml)):
 
 ```bash
-# Run formatting, lint, and full test suite (23 tests)
+# Run formatting, lint, and full test suite (37 tests)
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --locked
@@ -64,12 +64,14 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 | [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) | Accepted core runtime primitives, transactional semantics, observation safety, and 3 micro-scenario specifications |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Accepted three-phase roadmap (Phase I First Product, Phase II Full Stack Recovery, Phase III Storefront & Ecosystem), gates, and preserved R0/R1a history |
 | [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Standalone experimental authoring specification (`thinkbrain-core-exp-0`) with a minimal runnable example |
-| [`docs/STAGE2-MEASUREMENTS-AND-TRACES.md`](docs/STAGE2-MEASUREMENTS-AND-TRACES.md) | Desktop binary sizes (`600.0 KiB` raw / `284.0 KiB` gzip-9), scenario traces, confidentiality boundary, and R2 requirements |
+| [`docs/STAGE2-MEASUREMENTS-AND-TRACES.md`](docs/STAGE2-MEASUREMENTS-AND-TRACES.md) | Historical Stage 2 desktop binary sizes (`600.0 KiB` raw / `284.0 KiB` gzip-9), scenario traces, and confidentiality boundary |
+| [`docs/M1A-MEASUREMENTS.md`](docs/M1A-MEASUREMENTS.md) | Mission M1a desktop binary sizes, commerce proof, `DecimalI64` contract, and limitations |
+| [`docs/M1B-MEASUREMENTS.md`](docs/M1B-MEASUREMENTS.md) | Mission M1b desktop binary sizes, transactional `MediaCue` proof, 6-world qualification, and M2/M3 follow-ups |
 | [`docs/STAGE2-AUTHORING-TRIAL.md`](docs/STAGE2-AUTHORING-TRIAL.md) | Unfiltered findings from the independent *Mini Stranger's Quill* blind authoring trial (*Old Mill Lock*) |
 | [`AGENTS.md`](AGENTS.md) | Short continuation contract and engineering invariants for human contributors and AI agents |
 | [`crates/thinkbrain-core`](crates/thinkbrain-core) | Opaque compiler, evaluator, transactional session, SplitMix64 RNG, strict JSON parser, and snapshot engine (`#![forbid(unsafe_code)]`) |
 | [`crates/thinkbrain-cli`](crates/thinkbrain-cli) | Minimal `thinkbrain` CLI (`validate`, `observe`, `run`) |
-| [`fixtures/scenarios`](fixtures/scenarios) & [`fixtures/authoring_trial`](fixtures/authoring_trial) | Qualified worlds (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*) and event traces |
+| [`fixtures/scenarios`](fixtures/scenarios) & [`fixtures/authoring_trial`](fixtures/authoring_trial) | Six qualified micro-worlds (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, *The Relay Tape*) and event traces |
 | [`fixtures/reference_corpus_v1/rng_vectors.json`](fixtures/reference_corpus_v1/rng_vectors.json) | Frozen bit-exact SplitMix64 reference vectors from Python `2a358130` |
 
 > Build something that gives other people the joy of building.
