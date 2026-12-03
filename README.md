@@ -38,8 +38,12 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 | --- | --- | --- |
 | **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
 | **Free Creator Toolchain (`thinkbrain-cli`, public schemas, future lowering presets & text adapter)** | Offline validation, observation, playtesting, regression replay, and open `.tbp` package creation/verification | Always free and offline; no mandatory account, store approval, or AI service |
-| **Official Player (nominal £1 / "One Pound Feesh" store app)** | Accessible offline mobile/web UI, media playback, local library, independent `.tbp` sideloading, portable save export/import | Must dogfood the exact public core ABI—no private backdoors |
-| **Downloadable Catalogue & Optional Storefront (future)** | Minimal signed static catalogue of free worlds first; later optional commercial storefront & creator payouts | Never coupled into the core or `.tbp` format; creators retain ownership and external distribution rights |
+| **Official Reader (nominal £1 / "One Pound Feesh" store app)** | Accessible offline mobile/web UI, media playback, local library, embedded Bookshop, free independent `.tbp` imports, portable save export/import | Must dogfood the exact public core ABI—no private backdoors |
+| **Downloadable Catalogue & Optional Storefront (future)** | Minimal signed static free catalogue first; first-party purchases at Reader launch; later optional third-party commerce & payouts | Never coupled into the core or `.tbp` format; creators retain ownership and external distribution rights |
+
+---
+
+**Product direction:** Engine and free creator tools remain in this workspace; Reader and future Studio have separate product repositories when authorized. Bookshop is embedded in Reader. Errata is the first conversion/internal qualification title. The commercial £1 Reader includes complete *The Secret That Wasn't*, with *The Errata Clerk* and *Energy Never Dies… But You Can* intended as separate £1 purchases. Independent imports and basic creator tools remain free. See the [3 December product addendum](docs/ADR-001-FOUNDING-DECISIONS.md#3-december-2026--reader-bookshop-and-product-boundaries).
 
 ---
 
