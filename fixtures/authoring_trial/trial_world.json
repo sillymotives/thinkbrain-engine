@@ -1,0 +1,495 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "old_mill_lock",
+  "kinds": {
+    "LockChamber": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "water_level": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "overflow_policy": "reject",
+          "underflow_policy": "reject"
+        },
+        "lower_gate": {
+          "type": "enum",
+          "values": ["closed", "open"],
+          "default": "open"
+        },
+        "upper_gate": {
+          "type": "enum",
+          "values": ["closed", "open"],
+          "default": "closed"
+        },
+        "equalized": { "type": "bool", "default": false }
+      }
+    },
+    "Reach": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "target_level": { "type": "int", "default": 0, "min": 0, "max": 3 }
+      }
+    },
+    "Vessel": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "cargo": { "type": "text", "max_bytes": 64, "default": "" },
+        "cleared": { "type": "bool", "default": false }
+      }
+    }
+  },
+  "relations": {
+    "moored_at": {
+      "from_kinds": ["Vessel"],
+      "to_kinds": ["Reach"],
+      "cardinality": "many_to_one",
+      "symmetric": false,
+      "mutable": true
+    },
+    "next_reach": {
+      "from_kinds": ["Reach"],
+      "to_kinds": ["Reach"],
+      "cardinality": "one_to_one",
+      "symmetric": false,
+      "mutable": false
+    }
+  },
+  "entities": [
+    {
+      "id": "mill_lock",
+      "kind": "LockChamber",
+      "props": {
+        "name": "Old Mill Lock",
+        "water_level": 0,
+        "lower_gate": "open",
+        "upper_gate": "closed",
+        "equalized": false
+      }
+    },
+    {
+      "id": "lower_reach",
+      "kind": "Reach",
+      "props": {
+        "name": "Lower Reach",
+        "target_level": 0
+      }
+    },
+    {
+      "id": "lock_basin",
+      "kind": "Reach",
+      "props": {
+        "name": "Lock Chamber",
+        "target_level": 3
+      }
+    },
+    {
+      "id": "upper_basin",
+      "kind": "Reach",
+      "props": {
+        "name": "Upper Basin",
+        "target_level": 3
+      }
+    },
+    {
+      "id": "barge_kestrel",
+      "kind": "Vessel",
+      "props": {
+        "name": "Barge Kestrel",
+        "cargo": "milled flour",
+        "cleared": false
+      }
+    },
+    {
+      "id": "skiff_wren",
+      "kind": "Vessel",
+      "props": {
+        "name": "Skiff Wren",
+        "cargo": "post satchels",
+        "cleared": false
+      }
+    }
+  ],
+  "initial_relations": [
+    { "rel": "moored_at", "from": "barge_kestrel", "to": "lower_reach" },
+    { "rel": "moored_at", "from": "skiff_wren", "to": "lower_reach" },
+    { "rel": "next_reach", "from": "lower_reach", "to": "lock_basin" },
+    { "rel": "next_reach", "from": "lock_basin", "to": "upper_basin" }
+  ],
+  "predicates": {
+    "in_lower_reach": {
+      "params": { "v": "Vessel" },
+      "expr": {
+        "op": "rel_has",
+        "rel": "moored_at",
+        "from": "$v",
+        "to": "lower_reach"
+      }
+    },
+    "lock_is_full": {
+      "params": { "lock": "LockChamber" },
+      "expr": {
+        "op": "and",
+        "items": [
+          { "op": "prop_eq", "entity": "$lock", "prop": "water_level", "value": 3 },
+          { "op": "prop_eq", "entity": "$lock", "prop": "lower_gate", "value": "closed" }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "board_lock",
+      "category": "navigation",
+      "label": "Bring {$vessel.name} into {mill_lock.name}",
+      "params": {
+        "vessel": { "kind": "Vessel" }
+      },
+      "allow_when": {
+        "op": "call_pred",
+        "name": "in_lower_reach",
+        "args": { "v": "$vessel" }
+      },
+      "discover_when": {
+        "op": "call_pred",
+        "name": "in_lower_reach",
+        "args": { "v": "$vessel" }
+      },
+      "rules": [
+        {
+          "when": {
+            "op": "prop_eq",
+            "entity": "mill_lock",
+            "prop": "lower_gate",
+            "value": "closed"
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "lower_gate_closed",
+              "text": "Cannot bring {$vessel.name} into {mill_lock.name} while the lower gate is closed."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "set_rel",
+              "rel": "moored_at",
+              "from": "$vessel",
+              "to": "lock_basin"
+            },
+            {
+              "op": "emit",
+              "text": "{$vessel.name} glides into {rel_target(moored_at, $vessel).name}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "close_lower_gate",
+      "category": "gates",
+      "label": "Close the lower gate of {mill_lock.name}",
+      "params": {},
+      "allow_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "lower_gate",
+        "value": "open"
+      },
+      "discover_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "lower_gate",
+        "value": "open"
+      },
+      "rules": [
+        {
+          "effects": [
+            {
+              "op": "set_prop",
+              "entity": "mill_lock",
+              "prop": "lower_gate",
+              "value": "closed"
+            },
+            {
+              "op": "emit",
+              "text": "You wind the iron gears and seal the lower oak gate."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open_sluice",
+      "category": "water",
+      "label": "Raise the upper sluice paddle (+1 mark)",
+      "params": {},
+      "allow_when": { "op": "true" },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "when": {
+            "op": "prop_eq",
+            "entity": "mill_lock",
+            "prop": "lower_gate",
+            "value": "open"
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "lower_gate_open",
+              "text": "You must close the lower gate before filling {mill_lock.name}."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "adjust_int",
+              "entity": "mill_lock",
+              "prop": "water_level",
+              "delta": 1
+            },
+            {
+              "op": "emit",
+              "text": "Water pours through the paddle culvert. {mill_lock.name} rises to mark {mill_lock.water_level}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drain_sluice",
+      "category": "water",
+      "label": "Crack the lower drain paddle (-1 mark)",
+      "params": {},
+      "allow_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "upper_gate",
+        "value": "closed"
+      },
+      "discover_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "upper_gate",
+        "value": "closed"
+      },
+      "rules": [
+        {
+          "effects": [
+            {
+              "op": "adjust_int",
+              "entity": "mill_lock",
+              "prop": "water_level",
+              "delta": -1
+            },
+            {
+              "op": "emit",
+              "text": "Water drains away. {mill_lock.name} settles to mark {mill_lock.water_level}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open_upper_gate",
+      "category": "gates",
+      "label": "Open the upper gate of {mill_lock.name}",
+      "params": {},
+      "allow_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "upper_gate",
+        "value": "closed"
+      },
+      "discover_when": {
+        "op": "prop_eq",
+        "entity": "mill_lock",
+        "prop": "upper_gate",
+        "value": "closed"
+      },
+      "rules": [
+        {
+          "when": {
+            "op": "not",
+            "item": {
+              "op": "prop_eq",
+              "entity": "mill_lock",
+              "prop": "equalized",
+              "value": true
+            }
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "not_equalized",
+              "text": "Water pressure holds the upper gate shut — fill {mill_lock.name} to mark 3 first (now at mark {mill_lock.water_level})."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "set_prop",
+              "entity": "mill_lock",
+              "prop": "upper_gate",
+              "value": "open"
+            },
+            {
+              "op": "emit",
+              "text": "The upper gate swings wide toward {upper_basin.name}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "release_to_upper",
+      "category": "navigation",
+      "label": "Release {$vessel.name} into {upper_basin.name}",
+      "params": {
+        "vessel": { "kind": "Vessel" }
+      },
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "moored_at",
+        "from": "$vessel",
+        "to": "lock_basin"
+      },
+      "discover_when": {
+        "op": "rel_has",
+        "rel": "moored_at",
+        "from": "$vessel",
+        "to": "lock_basin"
+      },
+      "rules": [
+        {
+          "when": {
+            "op": "prop_eq",
+            "entity": "mill_lock",
+            "prop": "upper_gate",
+            "value": "closed"
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "upper_gate_closed",
+              "text": "Cannot release {$vessel.name} while the upper gate is closed."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "set_rel",
+              "rel": "moored_at",
+              "from": "$vessel",
+              "to": "upper_basin"
+            },
+            {
+              "op": "set_prop",
+              "entity": "$vessel",
+              "prop": "cleared",
+              "value": true
+            },
+            {
+              "op": "emit",
+              "text": "{$vessel.name} ({$vessel.cargo}) pulls into {rel_target(moored_at, $vessel).name} and rings its brass bell."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "chamber_equalized",
+      "activation": "becomes_true",
+      "when": {
+        "op": "call_pred",
+        "name": "lock_is_full",
+        "args": { "lock": "mill_lock" }
+      },
+      "effects": [
+        {
+          "op": "set_prop",
+          "entity": "mill_lock",
+          "prop": "equalized",
+          "value": true
+        },
+        {
+          "op": "emit",
+          "text": "Water crests the third stone mark of {mill_lock.name}. The beams sigh as the chamber equalizes."
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "lockhouse_board",
+      "title": "Old Mill Lock — Keeper's Slate",
+      "sections": [
+        {
+          "kind": "text",
+          "title": "Chamber Status",
+          "variants": [
+            {
+              "when": {
+                "op": "prop_eq",
+                "entity": "mill_lock",
+                "prop": "equalized",
+                "value": true
+              },
+              "text": "{mill_lock.name} is equalized at mark {mill_lock.water_level} and ready for the upper gate."
+            }
+          ],
+          "fallback": "{mill_lock.name} stands at mark {mill_lock.water_level} (lower gate: {mill_lock.lower_gate}, upper gate: {mill_lock.upper_gate})."
+        },
+        {
+          "kind": "property_list",
+          "title": "Gauge & Gates",
+          "entries": [
+            { "entity": "mill_lock", "prop": "water_level", "label": "Water Mark" },
+            { "entity": "mill_lock", "prop": "lower_gate", "label": "Lower Gate" },
+            { "entity": "mill_lock", "prop": "upper_gate", "label": "Upper Gate" },
+            {
+              "entity": "mill_lock",
+              "prop": "equalized",
+              "label": "Equalized",
+              "visible_when": { "op": "prop_cmp", "entity": "mill_lock", "prop": "water_level", "cmp": "gte", "value": 1 }
+            }
+          ]
+        },
+        {
+          "kind": "entity_list",
+          "title": "Vessels Awaiting Passage",
+          "entity_kind": "Vessel",
+          "filter": {
+            "op": "prop_eq",
+            "entity": "$self",
+            "prop": "cleared",
+            "value": false
+          },
+          "label": "{$self.name} — {$self.cargo} (at {rel_target(moored_at, $self).name})"
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "kestrel_cleared",
+      "when": {
+        "op": "and",
+        "items": [
+          { "op": "rel_has", "rel": "moored_at", "from": "barge_kestrel", "to": "upper_basin" },
+          { "op": "prop_eq", "entity": "barge_kestrel", "prop": "cleared", "value": true }
+        ]
+      },
+      "text": "{barge_kestrel.name} clears {mill_lock.name} with its {barge_kestrel.cargo} bound for the upland market. Your morning watch is complete."
+    }
+  ]
+}

@@ -1,0 +1,414 @@
+//! Experimental lossless JSON snapshot export and invariant-validated restoration.
+
+use crate::json_strict::{JsonVal, parse_strict_json};
+use crate::model::{PropType, Value};
+use crate::rng::DecimalU64;
+use crate::session::Session;
+use crate::state::{RelStore, WorldState};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::fmt;
+
+pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-0";
+
+const ALLOWED_SNAPSHOT_KEYS: &[&str] = &[
+    "snapshot_schema_version",
+    "world_id",
+    "world_digest",
+    "step",
+    "rng_seed",
+    "rng_state",
+    "ended",
+    "props",
+    "rels",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RestoreError {
+    InvalidJson(String),
+    UnsupportedSnapshotVersion(String),
+    InvalidSchema(String),
+    WorldIdMismatch {
+        expected: String,
+        found: String,
+    },
+    WorldDigestMismatch {
+        expected: String,
+        found: String,
+    },
+    ImmutableRelationModified(String),
+    UnknownEntity(String),
+    MissingEntity(String),
+    UnknownProperty {
+        entity: String,
+        prop: String,
+    },
+    MissingProperty {
+        entity: String,
+        prop: String,
+    },
+    InvalidPropertyValue {
+        entity: String,
+        prop: String,
+        reason: String,
+    },
+    UnknownRelation(String),
+    RelationKindMismatch {
+        rel: String,
+        from: String,
+        to: String,
+    },
+    CardinalityViolation(String),
+    MutableEdgeLimitExceeded {
+        count: usize,
+        max: usize,
+    },
+    InvalidEnding(String),
+    InvalidU64 {
+        field: String,
+        reason: String,
+    },
+}
+
+impl fmt::Display for RestoreError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidJson(m) => write!(f, "invalid snapshot JSON: {m}"),
+            Self::UnsupportedSnapshotVersion(v) => {
+                write!(f, "unsupported snapshot_schema_version {v:?}")
+            }
+            Self::InvalidSchema(m) => write!(f, "invalid snapshot schema: {m}"),
+            Self::WorldIdMismatch { expected, found } => {
+                write!(
+                    f,
+                    "world_id mismatch: expected {expected:?}, found {found:?}"
+                )
+            }
+            Self::WorldDigestMismatch { expected, found } => {
+                write!(
+                    f,
+                    "world_digest mismatch: expected {expected:?}, found {found:?}"
+                )
+            }
+            Self::ImmutableRelationModified(rel) => {
+                write!(f, "snapshot attempts to supply immutable relation {rel:?}")
+            }
+            Self::UnknownEntity(id) => write!(f, "unknown entity {id:?} in snapshot"),
+            Self::MissingEntity(id) => write!(f, "missing entity {id:?} in snapshot"),
+            Self::UnknownProperty { entity, prop } => {
+                write!(f, "unknown property {prop:?} on entity {entity:?}")
+            }
+            Self::MissingProperty { entity, prop } => {
+                write!(f, "missing property {prop:?} on entity {entity:?}")
+            }
+            Self::InvalidPropertyValue {
+                entity,
+                prop,
+                reason,
+            } => write!(f, "invalid value for {entity}.{prop}: {reason}"),
+            Self::UnknownRelation(rel) => write!(f, "unknown relation {rel:?} in snapshot"),
+            Self::RelationKindMismatch { rel, from, to } => {
+                write!(
+                    f,
+                    "relation {rel:?} endpoint kind mismatch for ({from:?}, {to:?})"
+                )
+            }
+            Self::CardinalityViolation(m) => write!(f, "relation cardinality violation: {m}"),
+            Self::MutableEdgeLimitExceeded { count, max } => {
+                write!(f, "mutable edge count {count} exceeds limit {max}")
+            }
+            Self::InvalidEnding(id) => write!(f, "unknown ending id {id:?} in snapshot"),
+            Self::InvalidU64 { field, reason } => {
+                write!(f, "invalid u64 field {field:?}: {reason}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for RestoreError {}
+
+#[derive(Serialize)]
+struct SnapshotDto<'a> {
+    snapshot_schema_version: &'static str,
+    world_id: &'a str,
+    world_digest: &'a str,
+    step: DecimalU64,
+    rng_seed: DecimalU64,
+    rng_state: DecimalU64,
+    ended: Option<&'a str>,
+    props: &'a BTreeMap<String, BTreeMap<String, Value>>,
+    rels: BTreeMap<String, Vec<(String, String)>>,
+}
+
+impl Session {
+    /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
+    pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
+        let dto = SnapshotDto {
+            snapshot_schema_version: EXPERIMENTAL_SNAPSHOT_VERSION,
+            world_id: &self.world.data.world_id,
+            world_digest: &self.world.digest,
+            step: DecimalU64(self.state.step),
+            rng_seed: DecimalU64(self.state.rng_seed),
+            rng_state: DecimalU64(self.state.rng_state),
+            ended: self.state.ended.as_deref(),
+            props: &self.state.props,
+            rels: self.state.mutable_rels.export_sorted(),
+        };
+        serde_json::to_string_pretty(&dto)
+    }
+
+    /// Restore mutable session state from untrusted snapshot JSON bytes.
+    ///
+    /// Fails closed on any schema, digest, immutable-relation, or invariant violation,
+    /// leaving the existing session bit-for-bit untouched.
+    pub fn restore_snapshot_bytes(&mut self, raw: &[u8]) -> Result<(), RestoreError> {
+        let lim = &self.world.limits;
+        let parsed = parse_strict_json(
+            raw,
+            lim.max_snapshot_bytes,
+            lim.max_json_depth,
+            lim.max_snapshot_nodes,
+        )
+        .map_err(|e| RestoreError::InvalidJson(e.to_string()))?;
+
+        let Some(root) = parsed.as_obj() else {
+            return Err(RestoreError::InvalidSchema(
+                "snapshot root must be a JSON object".to_owned(),
+            ));
+        };
+
+        for k in root.keys() {
+            if !ALLOWED_SNAPSHOT_KEYS.contains(&k.as_str()) {
+                return Err(RestoreError::InvalidSchema(format!(
+                    "unknown snapshot field {k:?}"
+                )));
+            }
+        }
+
+        match root
+            .get("snapshot_schema_version")
+            .and_then(JsonVal::as_str)
+        {
+            Some(v) if v == EXPERIMENTAL_SNAPSHOT_VERSION => {}
+            Some(v) => return Err(RestoreError::UnsupportedSnapshotVersion(v.to_owned())),
+            None => {
+                return Err(RestoreError::InvalidSchema(
+                    "missing snapshot_schema_version".to_owned(),
+                ));
+            }
+        }
+
+        let found_world_id = root
+            .get("world_id")
+            .and_then(JsonVal::as_str)
+            .ok_or_else(|| RestoreError::InvalidSchema("missing world_id".to_owned()))?;
+        if found_world_id != self.world.data.world_id {
+            return Err(RestoreError::WorldIdMismatch {
+                expected: self.world.data.world_id.clone(),
+                found: found_world_id.to_owned(),
+            });
+        }
+
+        let found_digest = root
+            .get("world_digest")
+            .and_then(JsonVal::as_str)
+            .ok_or_else(|| RestoreError::InvalidSchema("missing world_digest".to_owned()))?;
+        if found_digest != self.world.digest {
+            return Err(RestoreError::WorldDigestMismatch {
+                expected: self.world.digest.clone(),
+                found: found_digest.to_owned(),
+            });
+        }
+
+        let step = parse_decimal_u64(root.get("step"), "step")?;
+        let rng_seed = parse_decimal_u64(root.get("rng_seed"), "rng_seed")?;
+        let rng_state = parse_decimal_u64(root.get("rng_state"), "rng_state")?;
+
+        let ended = match root.get("ended") {
+            Some(JsonVal::Null) | None => None,
+            Some(JsonVal::Str(eid)) => {
+                if self.world.data.endings.iter().any(|e| &e.id == eid) {
+                    Some(eid.clone())
+                } else {
+                    return Err(RestoreError::InvalidEnding(eid.clone()));
+                }
+            }
+            Some(_) => {
+                return Err(RestoreError::InvalidSchema(
+                    "ended must be string or null".to_owned(),
+                ));
+            }
+        };
+
+        // Validate properties completely (every entity and every declared property).
+        let raw_props = root
+            .get("props")
+            .and_then(JsonVal::as_obj)
+            .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
+
+        for eid in raw_props.keys() {
+            if !self.world.data.entities.contains_key(eid) {
+                return Err(RestoreError::UnknownEntity(eid.clone()));
+            }
+        }
+
+        let mut new_props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
+        for (eid, edef) in &self.world.data.entities {
+            let Some(ent_raw) = raw_props.get(eid) else {
+                return Err(RestoreError::MissingEntity(eid.clone()));
+            };
+            let Some(ent_obj) = ent_raw.as_obj() else {
+                return Err(RestoreError::InvalidSchema(format!(
+                    "props.{eid} must be an object"
+                )));
+            };
+            let kdef = &self.world.data.kinds[&edef.kind];
+            for pname in ent_obj.keys() {
+                if !kdef.properties.contains_key(pname) {
+                    return Err(RestoreError::UnknownProperty {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                    });
+                }
+            }
+            let mut validated_map = BTreeMap::new();
+            for (pname, pt) in &kdef.properties {
+                let Some(raw_v) = ent_obj.get(pname) else {
+                    return Err(RestoreError::MissingProperty {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                    });
+                };
+                let val = match (pt, raw_v) {
+                    (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
+                    (PropType::Int { .. }, _) if raw_v.as_i64().is_some() => {
+                        Value::Int(raw_v.as_i64().unwrap_or(0))
+                    }
+                    (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
+                        Value::Text(s.clone())
+                    }
+                    _ => {
+                        return Err(RestoreError::InvalidPropertyValue {
+                            entity: eid.clone(),
+                            prop: pname.clone(),
+                            reason: format!("expected {}", pt.type_tag()),
+                        });
+                    }
+                };
+                if let Err(reason) = pt.validate_value(&val) {
+                    return Err(RestoreError::InvalidPropertyValue {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                        reason,
+                    });
+                }
+                validated_map.insert(pname.clone(), val);
+            }
+            new_props.insert(eid.clone(), validated_map);
+        }
+
+        // Validate relations: strictly reject any immutable relation; validate mutable edges.
+        let raw_rels = root
+            .get("rels")
+            .and_then(JsonVal::as_obj)
+            .ok_or_else(|| RestoreError::InvalidSchema("rels must be an object".to_owned()))?;
+
+        let mut new_mutable_rels = RelStore::default();
+        for rdef in self.world.data.relations.values() {
+            if rdef.mutable {
+                new_mutable_rels.edges.entry(rdef.name.clone()).or_default();
+            }
+        }
+
+        for (rname, edge_val) in raw_rels {
+            let Some(rdef) = self.world.data.relations.get(rname) else {
+                return Err(RestoreError::UnknownRelation(rname.clone()));
+            };
+            if !rdef.mutable {
+                return Err(RestoreError::ImmutableRelationModified(rname.clone()));
+            }
+            let Some(edges_arr) = edge_val.as_arr() else {
+                return Err(RestoreError::InvalidSchema(format!(
+                    "rels.{rname} must be an array of [from, to] pairs"
+                )));
+            };
+            for pair in edges_arr {
+                let Some(pair_arr) = pair.as_arr() else {
+                    return Err(RestoreError::InvalidSchema(format!(
+                        "rels.{rname} entries must be 2-element arrays"
+                    )));
+                };
+                if pair_arr.len() != 2 {
+                    return Err(RestoreError::InvalidSchema(format!(
+                        "rels.{rname} entries must have length 2"
+                    )));
+                }
+                let (Some(from), Some(to)) = (pair_arr[0].as_str(), pair_arr[1].as_str()) else {
+                    return Err(RestoreError::InvalidSchema(format!(
+                        "rels.{rname} endpoints must be strings"
+                    )));
+                };
+                let Some(fe) = self.world.data.entities.get(from) else {
+                    return Err(RestoreError::UnknownEntity(from.to_owned()));
+                };
+                let Some(te) = self.world.data.entities.get(to) else {
+                    return Err(RestoreError::UnknownEntity(to.to_owned()));
+                };
+                if !rdef.from_kinds.contains(&fe.kind) || !rdef.to_kinds.contains(&te.kind) {
+                    return Err(RestoreError::RelationKindMismatch {
+                        rel: rname.clone(),
+                        from: from.to_owned(),
+                        to: to.to_owned(),
+                    });
+                }
+                new_mutable_rels
+                    .insert_strict_initial(rdef, from, to)
+                    .map_err(RestoreError::CardinalityViolation)?;
+            }
+        }
+
+        let total_edges = new_mutable_rels.total_edges();
+        if total_edges > lim.max_mutable_edges {
+            return Err(RestoreError::MutableEdgeLimitExceeded {
+                count: total_edges,
+                max: lim.max_mutable_edges,
+            });
+        }
+
+        // All invariants passed: swap atomically into active session.
+        self.state = WorldState {
+            step,
+            rng_seed,
+            rng_state,
+            ended,
+            props: new_props,
+            mutable_rels: new_mutable_rels,
+        };
+        Ok(())
+    }
+}
+
+fn parse_decimal_u64(raw: Option<&JsonVal>, field: &str) -> Result<u64, RestoreError> {
+    let Some(v) = raw else {
+        return Err(RestoreError::InvalidU64 {
+            field: field.to_owned(),
+            reason: "missing field".to_owned(),
+        });
+    };
+    let Some(s) = v.as_str() else {
+        return Err(RestoreError::InvalidU64 {
+            field: field.to_owned(),
+            reason: "must be a lossless decimal string".to_owned(),
+        });
+    };
+    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(RestoreError::InvalidU64 {
+            field: field.to_owned(),
+            reason: format!("invalid unsigned decimal string {s:?}"),
+        });
+    }
+    s.parse::<u64>().map_err(|_| RestoreError::InvalidU64 {
+        field: field.to_owned(),
+        reason: format!("u64 overflow for {s:?}"),
+    })
+}

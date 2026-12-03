@@ -1,0 +1,991 @@
+//! Deterministic, transactional session execution (`step` / `step_with_diagnostics`)
+//! and pure, fully bounded observation (`observe`).
+
+use crate::eval::{EvalError, WorldView, eval_pred, render_template, render_text_spec};
+use crate::model::{
+    ActionDef, BoundPolicy, CompiledWorld, Effect, PropType, Value, ViewSectionDef,
+};
+use crate::rng::{self, DecimalU64, MeteredRngError};
+use crate::state::{
+    DebugInspection, Event, Observation, ObserveBudget, ObserveError, ObservedAffordance,
+    ObservedEntityItem, ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, RelStore,
+    StepBudget, StepDiagnostic, StepOutcome, StepReport, WorldState,
+};
+use std::collections::BTreeMap;
+
+/// Active deterministic play session bound to an opaque `CompiledWorld`.
+#[derive(Debug, Clone)]
+pub struct Session {
+    pub(crate) world: CompiledWorld,
+    pub(crate) immutable_rels: RelStore,
+    pub(crate) state: WorldState,
+}
+
+enum TxAbort {
+    AuthoredRefusal {
+        code: String,
+        message: String,
+        tainted: bool,
+    },
+    EngineRefusal {
+        debug_code: String,
+        debug_detail: String,
+    },
+    BudgetExceeded(String),
+}
+
+impl From<EvalError> for TxAbort {
+    fn from(err: EvalError) -> Self {
+        match err {
+            EvalError::BudgetExceeded(reason) => Self::BudgetExceeded(reason),
+            EvalError::AbsentRelationTarget { rel, entity } => Self::EngineRefusal {
+                debug_code: "absent_relation_target".to_owned(),
+                debug_detail: format!("absent relation target for {rel:?} from {entity:?}"),
+            },
+            EvalError::IncompatiblePropertyReference { entity, kind, prop } => {
+                Self::EngineRefusal {
+                    debug_code: "incompatible_property_reference".to_owned(),
+                    debug_detail: format!(
+                        "entity {entity:?} of kind {kind:?} lacks property {prop:?}"
+                    ),
+                }
+            }
+        }
+    }
+}
+
+fn unavailable_player_refusal() -> Refusal {
+    Refusal {
+        code: "action_unavailable".to_owned(),
+        message: "That action cannot be performed.".to_owned(),
+    }
+}
+
+fn scrubbed_player_refusal() -> Refusal {
+    Refusal {
+        code: "action_refused".to_owned(),
+        message: "That action could not be completed.".to_owned(),
+    }
+}
+
+impl Session {
+    /// Start a fresh deterministic session from a validated `CompiledWorld` and `seed`.
+    pub fn new(world: CompiledWorld, seed: u64) -> Self {
+        let mut immutable_rels = RelStore::default();
+        for rel in world.data.relations.values() {
+            if !rel.mutable {
+                immutable_rels.edges.entry(rel.name.clone()).or_default();
+            }
+        }
+        for edge in &world.data.immutable_edges {
+            if let Some(def) = world.data.relations.get(&edge.rel) {
+                let _ = immutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+            }
+        }
+        let state = WorldState::from_compiled(&world, seed);
+        Self {
+            world,
+            immutable_rels,
+            state,
+        }
+    }
+
+    pub fn world(&self) -> &CompiledWorld {
+        &self.world
+    }
+
+    pub fn step_count(&self) -> u64 {
+        self.state.step
+    }
+
+    pub fn ended(&self) -> Option<&str> {
+        self.state.ended.as_deref()
+    }
+
+    /// Execute one typed event inside a single atomic transaction, returning only the
+    /// player-safe outcome (no internal IDs, kind mismatches, or rolled-back branch disclosures).
+    pub fn step(&mut self, event: Event) -> StepOutcome {
+        self.step_with_diagnostics(event).outcome
+    }
+
+    /// Execute one typed event and return both the player-safe `StepOutcome` and a separate
+    /// author/debug `StepDiagnostic` for creator tooling and tests.
+    pub fn step_with_diagnostics(&mut self, event: Event) -> StepReport {
+        if self.state.ended.is_some() {
+            return StepReport {
+                outcome: StepOutcome::Refused(Refusal {
+                    code: "already_ended".to_owned(),
+                    message: "The world has already ended.".to_owned(),
+                }),
+                diagnostic: Some(StepDiagnostic {
+                    code: "already_ended".to_owned(),
+                    detail: "session has already reached an ending".to_owned(),
+                }),
+            };
+        }
+
+        let Event::PlayerAction {
+            action_id,
+            bindings,
+        } = event;
+
+        let Some(action) = self.world.action(&action_id).cloned() else {
+            return StepReport {
+                outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "unknown_action".to_owned(),
+                    detail: format!("unknown action_id {action_id:?}"),
+                }),
+            };
+        };
+
+        if let Err(detail) = self.validate_bindings(&action, &bindings) {
+            return StepReport {
+                outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "invalid_bindings".to_owned(),
+                    detail,
+                }),
+            };
+        }
+
+        let mut budget = StepBudget::from_world(&self.world);
+
+        // Evaluate attempt eligibility against committed state at step T.
+        let committed_view = WorldView {
+            world: &self.world,
+            state: &self.state,
+            immutable_rels: &self.immutable_rels,
+        };
+        match eval_pred(&committed_view, &action.allow_when, &bindings, &mut budget) {
+            Ok(true) => {}
+            Ok(false) => {
+                return StepReport {
+                    outcome: StepOutcome::Refused(unavailable_player_refusal()),
+                    diagnostic: Some(StepDiagnostic {
+                        code: "not_eligible".to_owned(),
+                        detail: format!(
+                            "action {:?} failed allow_when at step {}",
+                            action.id, self.state.step
+                        ),
+                    }),
+                };
+            }
+            Err(EvalError::BudgetExceeded(reason)) => {
+                return StepReport {
+                    outcome: StepOutcome::BudgetExceeded {
+                        message: "That action exceeded execution limits.".to_owned(),
+                    },
+                    diagnostic: Some(StepDiagnostic {
+                        code: "budget_exceeded".to_owned(),
+                        detail: reason,
+                    }),
+                };
+            }
+            Err(err) => {
+                let TxAbort::EngineRefusal {
+                    debug_code,
+                    debug_detail,
+                } = TxAbort::from(err)
+                else {
+                    unreachable!("non-budget EvalError maps to EngineRefusal");
+                };
+                return StepReport {
+                    outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                    diagnostic: Some(StepDiagnostic {
+                        code: debug_code,
+                        detail: debug_detail,
+                    }),
+                };
+            }
+        }
+
+        // Checked step increment before committing (fail closed at u64::MAX).
+        let Some(next_step) = self.state.step.checked_add(1) else {
+            return StepReport {
+                outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: "step_counter_overflow".to_owned(),
+                    detail: "committed step counter reached u64::MAX and cannot advance".to_owned(),
+                }),
+            };
+        };
+
+        let mut provisional = self.state.clone();
+        let mut narrative: Vec<String> = Vec::new();
+        let mut tainted = false;
+
+        let tx_res = self.run_transaction(
+            &action,
+            &bindings,
+            &mut provisional,
+            &mut narrative,
+            &mut budget,
+            &mut tainted,
+        );
+
+        match tx_res {
+            Ok(()) => {
+                provisional.step = next_step;
+                let step = DecimalU64(provisional.step);
+                let ended = provisional.ended.clone();
+                self.state = provisional;
+                StepReport {
+                    outcome: StepOutcome::Committed {
+                        step,
+                        ended,
+                        narrative,
+                    },
+                    diagnostic: None,
+                }
+            }
+            Err(TxAbort::AuthoredRefusal {
+                code,
+                message,
+                tainted: was_tainted,
+            }) => {
+                if was_tainted {
+                    // Scrub player-facing refusal when provisional state or RNG was touched
+                    // so rolled-back branches cannot disclose provisional/RNG outcomes.
+                    StepReport {
+                        outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                        diagnostic: Some(StepDiagnostic {
+                            code,
+                            detail: format!(
+                                "refusal scrubbed after provisional/RNG mutation: {message}"
+                            ),
+                        }),
+                    }
+                } else {
+                    StepReport {
+                        outcome: StepOutcome::Refused(Refusal {
+                            code: code.clone(),
+                            message: message.clone(),
+                        }),
+                        diagnostic: Some(StepDiagnostic {
+                            code,
+                            detail: message,
+                        }),
+                    }
+                }
+            }
+            Err(TxAbort::EngineRefusal {
+                debug_code,
+                debug_detail,
+            }) => StepReport {
+                outcome: StepOutcome::Refused(scrubbed_player_refusal()),
+                diagnostic: Some(StepDiagnostic {
+                    code: debug_code,
+                    detail: debug_detail,
+                }),
+            },
+            Err(TxAbort::BudgetExceeded(reason)) => StepReport {
+                outcome: StepOutcome::BudgetExceeded {
+                    message: "That action exceeded execution limits.".to_owned(),
+                },
+                diagnostic: Some(StepDiagnostic {
+                    code: "budget_exceeded".to_owned(),
+                    detail: reason,
+                }),
+            },
+        }
+    }
+
+    fn validate_bindings(
+        &self,
+        action: &ActionDef,
+        bindings: &BTreeMap<String, String>,
+    ) -> Result<(), String> {
+        if bindings.len() != action.params.len() {
+            return Err(format!(
+                "action {:?} expects {} binding(s), got {}",
+                action.id,
+                action.params.len(),
+                bindings.len()
+            ));
+        }
+        for (pname, expected_kind) in &action.params {
+            let Some(eid) = bindings.get(pname) else {
+                return Err(format!("missing binding for parameter {pname:?}"));
+            };
+            let Some(edef) = self.world.data.entities.get(eid) else {
+                return Err(format!("unknown entity {eid:?} for parameter {pname:?}"));
+            };
+            if &edef.kind != expected_kind {
+                return Err(format!(
+                    "entity {eid:?} has kind {:?}, expected {expected_kind:?} for parameter {pname:?}",
+                    edef.kind
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Session {
+    fn run_transaction(
+        &self,
+        action: &ActionDef,
+        bindings: &BTreeMap<String, String>,
+        provisional: &mut WorldState,
+        narrative: &mut Vec<String>,
+        budget: &mut StepBudget,
+        tainted: &mut bool,
+    ) -> Result<(), TxAbort> {
+        let mut matched_rule = None;
+        for rule in &action.rules {
+            let matches = match &rule.when {
+                Some(pred) => {
+                    let pview = WorldView {
+                        world: &self.world,
+                        state: provisional,
+                        immutable_rels: &self.immutable_rels,
+                    };
+                    eval_pred(&pview, pred, bindings, budget)?
+                }
+                None => true,
+            };
+            if matches {
+                matched_rule = Some(rule);
+                break;
+            }
+        }
+
+        let Some(rule) = matched_rule else {
+            return Err(TxAbort::EngineRefusal {
+                debug_code: "no_matching_rule".to_owned(),
+                debug_detail: format!("no rule matched action {:?}", action.id),
+            });
+        };
+
+        self.apply_effects(
+            &rule.effects,
+            bindings,
+            provisional,
+            narrative,
+            budget,
+            tainted,
+        )?;
+
+        // Evaluate becomes_true triggers in declared order, at most once each.
+        let empty_bindings = BTreeMap::new();
+        for trigger in &self.world.data.triggers {
+            let cview = WorldView {
+                world: &self.world,
+                state: &self.state,
+                immutable_rels: &self.immutable_rels,
+            };
+            let was_true = eval_pred(&cview, &trigger.when, &empty_bindings, budget)?;
+            if !was_true {
+                let pview = WorldView {
+                    world: &self.world,
+                    state: provisional,
+                    immutable_rels: &self.immutable_rels,
+                };
+                let now_true = eval_pred(&pview, &trigger.when, &empty_bindings, budget)?;
+                if now_true {
+                    self.apply_effects(
+                        &trigger.effects,
+                        &empty_bindings,
+                        provisional,
+                        narrative,
+                        budget,
+                        tainted,
+                    )?;
+                }
+            }
+        }
+
+        // Evaluate prioritized endings after triggers settle.
+        for ending in &self.world.data.endings {
+            let pview = WorldView {
+                world: &self.world,
+                state: provisional,
+                immutable_rels: &self.immutable_rels,
+            };
+            if eval_pred(&pview, &ending.when, &empty_bindings, budget)? {
+                let line = render_text_spec(&pview, &ending.text, &empty_bindings, budget)?;
+                narrative.push(line);
+                provisional.ended = Some(ending.id.clone());
+                break;
+            }
+        }
+
+        Ok(())
+    }
+
+    fn apply_effects(
+        &self,
+        effects: &[Effect],
+        bindings: &BTreeMap<String, String>,
+        provisional: &mut WorldState,
+        narrative: &mut Vec<String>,
+        budget: &mut StepBudget,
+        tainted: &mut bool,
+    ) -> Result<(), TxAbort> {
+        for effect in effects {
+            budget.tick_effect().map_err(TxAbort::BudgetExceeded)?;
+            match effect {
+                Effect::SetProp {
+                    entity,
+                    prop,
+                    value,
+                } => {
+                    let eid = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        pview.resolve_entity_required(entity, bindings)?
+                    };
+                    let Some(pt) = self.world.prop_def(&eid, prop) else {
+                        return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                            entity: eid.clone(),
+                            kind: self.world.data.entities[&eid].kind.clone(),
+                            prop: prop.clone(),
+                        }));
+                    };
+                    if let Err(reason) = pt.validate_value(value) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "property_bound_violation".to_owned(),
+                            debug_detail: format!("{eid}.{prop}: {reason}"),
+                        });
+                    }
+                    *tainted = true;
+                    if let Some(m) = provisional.props.get_mut(&eid) {
+                        m.insert(prop.clone(), value.clone());
+                    }
+                }
+                Effect::CopyProp {
+                    from_entity,
+                    from_prop,
+                    to_entity,
+                    to_prop,
+                } => {
+                    let (src_val, dst_id) = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        let sid = pview.resolve_entity_required(from_entity, bindings)?;
+                        let did = pview.resolve_entity_required(to_entity, bindings)?;
+                        let v = pview.read_prop(&sid, from_prop)?.clone();
+                        (v, did)
+                    };
+                    let Some(pt) = self.world.prop_def(&dst_id, to_prop) else {
+                        return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                            entity: dst_id.clone(),
+                            kind: self.world.data.entities[&dst_id].kind.clone(),
+                            prop: to_prop.clone(),
+                        }));
+                    };
+                    let final_val = match (pt, &src_val) {
+                        (
+                            PropType::Int {
+                                min,
+                                max,
+                                overflow_policy,
+                                underflow_policy,
+                                ..
+                            },
+                            Value::Int(i),
+                        ) => Value::Int(apply_int_bounds(
+                            i128::from(*i),
+                            *min,
+                            *max,
+                            *overflow_policy,
+                            *underflow_policy,
+                        )?),
+                        _ => {
+                            if let Err(reason) = pt.validate_value(&src_val) {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "property_bound_violation".to_owned(),
+                                    debug_detail: format!("copy to {dst_id}.{to_prop}: {reason}"),
+                                });
+                            }
+                            src_val
+                        }
+                    };
+                    *tainted = true;
+                    if let Some(m) = provisional.props.get_mut(&dst_id) {
+                        m.insert(to_prop.clone(), final_val);
+                    }
+                }
+                Effect::AdjustInt {
+                    entity,
+                    prop,
+                    delta,
+                } => {
+                    let (eid, cur) = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        let id = pview.resolve_entity_required(entity, bindings)?;
+                        let v = pview.read_prop(&id, prop)?;
+                        let Some(i) = v.as_i64() else {
+                            return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                                entity: id.clone(),
+                                kind: self.world.data.entities[&id].kind.clone(),
+                                prop: prop.clone(),
+                            }));
+                        };
+                        (id, i)
+                    };
+                    let Some(PropType::Int {
+                        min,
+                        max,
+                        overflow_policy,
+                        underflow_policy,
+                        ..
+                    }) = self.world.prop_def(&eid, prop)
+                    else {
+                        return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                            entity: eid.clone(),
+                            kind: self.world.data.entities[&eid].kind.clone(),
+                            prop: prop.clone(),
+                        }));
+                    };
+                    let next = apply_int_bounds(
+                        i128::from(cur) + i128::from(*delta),
+                        *min,
+                        *max,
+                        *overflow_policy,
+                        *underflow_policy,
+                    )?;
+                    *tainted = true;
+                    if let Some(m) = provisional.props.get_mut(&eid) {
+                        m.insert(prop.clone(), Value::Int(next));
+                    }
+                }
+                Effect::SetRel { rel, from, to } => {
+                    let (fid, tid) = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        (
+                            pview.resolve_entity_required(from, bindings)?,
+                            pview.resolve_entity_required(to, bindings)?,
+                        )
+                    };
+                    let rdef = &self.world.data.relations[rel];
+                    let fkind = &self.world.data.entities[&fid].kind;
+                    let tkind = &self.world.data.entities[&tid].kind;
+                    if !rdef.from_kinds.contains(fkind) || !rdef.to_kinds.contains(tkind) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "relation_kind_mismatch".to_owned(),
+                            debug_detail: format!(
+                                "relation {rel:?} rejects ({fid}:{fkind}, {tid}:{tkind})"
+                            ),
+                        });
+                    }
+                    if let Err(msg) = provisional.mutable_rels.set_edge(rdef, &fid, &tid) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "cardinality_violation".to_owned(),
+                            debug_detail: msg,
+                        });
+                    }
+                    if provisional.mutable_rels.total_edges() > self.world.limits.max_mutable_edges
+                    {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "mutable_edge_limit".to_owned(),
+                            debug_detail: format!(
+                                "mutable relation edges exceed max_mutable_edges ({})",
+                                self.world.limits.max_mutable_edges
+                            ),
+                        });
+                    }
+                    *tainted = true;
+                }
+                Effect::ClearRel { rel, from, to } => {
+                    let (fid, tid) = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        let f = pview.resolve_entity_required(from, bindings)?;
+                        let t = match to {
+                            Some(expr) => Some(pview.resolve_entity_required(expr, bindings)?),
+                            None => None,
+                        };
+                        (f, t)
+                    };
+                    let rdef = &self.world.data.relations[rel];
+                    provisional
+                        .mutable_rels
+                        .clear_edge(rdef, &fid, tid.as_deref());
+                    *tainted = true;
+                }
+                Effect::RollInt {
+                    entity,
+                    prop,
+                    min,
+                    max,
+                } => {
+                    let eid = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        pview.resolve_entity_required(entity, bindings)?
+                    };
+                    let Some(PropType::Int {
+                        min: pmin,
+                        max: pmax,
+                        overflow_policy,
+                        underflow_policy,
+                        ..
+                    }) = self.world.prop_def(&eid, prop)
+                    else {
+                        return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                            entity: eid.clone(),
+                            kind: self.world.data.entities[&eid].kind.clone(),
+                            prop: prop.clone(),
+                        }));
+                    };
+                    let span = (i128::from(*max) - i128::from(*min) + 1) as u128;
+                    let (next_rng, offset) =
+                        match rng::randbelow_metered(provisional.rng_state, span, &mut || {
+                            budget.tick_rng_sample()
+                        }) {
+                            Ok(pair) => pair,
+                            Err(MeteredRngError::Budget(reason)) => {
+                                return Err(TxAbort::BudgetExceeded(reason));
+                            }
+                            Err(MeteredRngError::Rng(e)) => {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "invalid_rng_span".to_owned(),
+                                    debug_detail: e.to_string(),
+                                });
+                            }
+                        };
+                    *tainted = true;
+                    provisional.rng_state = next_rng;
+                    let raw_val = i128::from(*min) + i128::from(offset);
+                    let bounded = apply_int_bounds(
+                        raw_val,
+                        *pmin,
+                        *pmax,
+                        *overflow_policy,
+                        *underflow_policy,
+                    )?;
+                    if let Some(m) = provisional.props.get_mut(&eid) {
+                        m.insert(prop.clone(), Value::Int(bounded));
+                    }
+                }
+                Effect::ChooseWeighted { options } => {
+                    let total: u128 = options.iter().map(|o| u128::from(o.weight)).sum();
+                    let (next_rng, mut pick) =
+                        match rng::randbelow_metered(provisional.rng_state, total, &mut || {
+                            budget.tick_rng_sample()
+                        }) {
+                            Ok(pair) => pair,
+                            Err(MeteredRngError::Budget(reason)) => {
+                                return Err(TxAbort::BudgetExceeded(reason));
+                            }
+                            Err(MeteredRngError::Rng(e)) => {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "invalid_rng_weights".to_owned(),
+                                    debug_detail: e.to_string(),
+                                });
+                            }
+                        };
+                    *tainted = true;
+                    provisional.rng_state = next_rng;
+                    for opt in options {
+                        let w = u64::from(opt.weight);
+                        if pick < w {
+                            self.apply_effects(
+                                &opt.effects,
+                                bindings,
+                                provisional,
+                                narrative,
+                                budget,
+                                tainted,
+                            )?;
+                            break;
+                        }
+                        pick -= w;
+                    }
+                }
+                Effect::Emit { text } => {
+                    let pview = WorldView {
+                        world: &self.world,
+                        state: provisional,
+                        immutable_rels: &self.immutable_rels,
+                    };
+                    let line = render_text_spec(&pview, text, bindings, budget)?;
+                    narrative.push(line);
+                }
+                Effect::Reject { code, text } => {
+                    // Render refusal strictly against COMMITTED state so rolled-back provisional
+                    // mutations can never be disclosed in refusal output.
+                    let cview = WorldView {
+                        world: &self.world,
+                        state: &self.state,
+                        immutable_rels: &self.immutable_rels,
+                    };
+                    let message = render_text_spec(&cview, text, bindings, budget)?;
+                    return Err(TxAbort::AuthoredRefusal {
+                        code: code.clone(),
+                        message,
+                        tainted: *tainted,
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Pure, read-only, discovery-filtered player observation at committed step T.
+    pub fn observe(&self) -> Result<Observation, ObserveError> {
+        let mut budget = ObserveBudget::from_world(&self.world);
+        budget.charge_bytes(self.world.data.world_id.len())?;
+        if let Some(ref e) = self.state.ended {
+            budget.charge_bytes(e.len())?;
+        }
+        let view = WorldView {
+            world: &self.world,
+            state: &self.state,
+            immutable_rels: &self.immutable_rels,
+        };
+        let empty = BTreeMap::new();
+
+        let mut views = Vec::with_capacity(self.world.data.views.len());
+        for vdef in &self.world.data.views {
+            budget.charge_bytes(vdef.id.len() + vdef.title.len())?;
+            let mut sections = Vec::with_capacity(vdef.sections.len());
+            for sec in &vdef.sections {
+                match sec {
+                    ViewSectionDef::Text { title, text } => {
+                        if let Some(t) = title {
+                            budget.charge_bytes(t.len())?;
+                        }
+                        let rendered = render_text_spec(&view, text, &empty, &mut budget)?;
+                        sections.push(ObservedSection::Text {
+                            title: title.clone(),
+                            text: rendered,
+                        });
+                    }
+                    ViewSectionDef::EntityList {
+                        title,
+                        entity_kind,
+                        filter,
+                        label,
+                    } => {
+                        budget.charge_bytes(title.len())?;
+                        let mut items = Vec::new();
+                        for (eid, edef) in &self.world.data.entities {
+                            if &edef.kind != entity_kind {
+                                continue;
+                            }
+                            let mut b = BTreeMap::new();
+                            b.insert("self".to_owned(), eid.clone());
+                            if eval_pred(&view, filter, &b, &mut budget)? {
+                                budget.charge_bytes(eid.len())?;
+                                let lbl = render_template(&view, label, &b, &mut budget)?;
+                                items.push(ObservedEntityItem {
+                                    entity_id: eid.clone(),
+                                    label: lbl,
+                                });
+                            }
+                        }
+                        sections.push(ObservedSection::EntityList {
+                            title: title.clone(),
+                            items,
+                        });
+                    }
+                    ViewSectionDef::PropertyList { title, entries } => {
+                        budget.charge_bytes(title.len())?;
+                        let mut out_entries = Vec::new();
+                        for entry in entries {
+                            if let Some(vis) = &entry.visible_when
+                                && !eval_pred(&view, vis, &empty, &mut budget)?
+                            {
+                                continue;
+                            }
+                            let eid = view.resolve_entity_required(&entry.entity, &empty)?;
+                            let val = view.read_prop(&eid, &entry.prop)?.display_text();
+                            budget.charge_bytes(entry.label.len() + val.len())?;
+                            out_entries.push(ObservedPropertyEntry {
+                                label: entry.label.clone(),
+                                value: val,
+                            });
+                        }
+                        sections.push(ObservedSection::PropertyList {
+                            title: title.clone(),
+                            entries: out_entries,
+                        });
+                    }
+                }
+            }
+            views.push(ObservedView {
+                id: vdef.id.clone(),
+                title: vdef.title.clone(),
+                sections,
+            });
+        }
+
+        let mut affordances = Vec::new();
+        if self.state.ended.is_none() {
+            for action in &self.world.data.actions {
+                self.enumerate_affordances(&view, action, &mut budget, &mut affordances)?;
+            }
+        }
+
+        Ok(Observation {
+            world_id: self.world.data.world_id.clone(),
+            step: DecimalU64(self.state.step),
+            ended: self.state.ended.clone(),
+            views,
+            affordances,
+        })
+    }
+
+    fn enumerate_affordances(
+        &self,
+        view: &WorldView<'_>,
+        action: &ActionDef,
+        budget: &mut ObserveBudget,
+        out: &mut Vec<ObservedAffordance>,
+    ) -> Result<(), ObserveError> {
+        let param_list: Vec<(&String, Vec<&String>)> = action
+            .params
+            .iter()
+            .map(|(pname, kind)| {
+                let ids: Vec<&String> = self
+                    .world
+                    .data
+                    .entities
+                    .iter()
+                    .filter(|(_, e)| &e.kind == kind)
+                    .map(|(id, _)| id)
+                    .collect();
+                (pname, ids)
+            })
+            .collect();
+
+        // Short-circuit immediately if any parameter kind has zero entities in the world.
+        if param_list.iter().any(|(_, ids)| ids.is_empty()) {
+            return Ok(());
+        }
+
+        let mut current = BTreeMap::new();
+        let mut steps: usize = 0;
+        self.enumerate_rec(
+            view,
+            action,
+            &param_list,
+            0,
+            &mut current,
+            &mut steps,
+            budget,
+            out,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn enumerate_rec(
+        &self,
+        view: &WorldView<'_>,
+        action: &ActionDef,
+        params: &[(&String, Vec<&String>)],
+        idx: usize,
+        current: &mut BTreeMap<String, String>,
+        steps: &mut usize,
+        budget: &mut ObserveBudget,
+        out: &mut Vec<ObservedAffordance>,
+    ) -> Result<(), ObserveError> {
+        // Charge every recursion node (both intermediate branching and leaf tuples).
+        *steps += 1;
+        if *steps > budget.max_candidates_per_action {
+            return Err(ObserveError::BudgetExceeded(format!(
+                "candidate enumeration budget ({}) exceeded for action {:?}",
+                budget.max_candidates_per_action, action.id
+            )));
+        }
+
+        if idx == params.len() {
+            if eval_pred(view, &action.allow_when, current, budget)?
+                && eval_pred(view, &action.discover_when, current, budget)?
+            {
+                if out.len() >= budget.max_affordances_total {
+                    return Err(ObserveError::BudgetExceeded(format!(
+                        "total affordance budget ({}) exceeded",
+                        budget.max_affordances_total
+                    )));
+                }
+                let binding_bytes: usize = current.iter().map(|(k, v)| k.len() + v.len()).sum();
+                budget.charge_bytes(action.id.len() + action.category.len() + binding_bytes)?;
+                let label = render_template(view, &action.label, current, budget)?;
+                out.push(ObservedAffordance {
+                    action_id: action.id.clone(),
+                    bindings: current.clone(),
+                    category: action.category.clone(),
+                    label,
+                });
+            }
+            return Ok(());
+        }
+
+        let (pname, candidates) = &params[idx];
+        for eid in candidates {
+            current.insert((*pname).clone(), (*eid).clone());
+            self.enumerate_rec(view, action, params, idx + 1, current, steps, budget, out)?;
+        }
+        current.remove(*pname);
+        Ok(())
+    }
+
+    /// Separate author/debug inspection API (explicitly distinct from `observe()`).
+    pub fn inspect_debug(&self) -> DebugInspection {
+        DebugInspection {
+            world_id: self.world.data.world_id.clone(),
+            world_digest: self.world.digest.clone(),
+            step: DecimalU64(self.state.step),
+            rng_seed: DecimalU64(self.state.rng_seed),
+            rng_state: DecimalU64(self.state.rng_state),
+            ended: self.state.ended.clone(),
+            props: self.state.props.clone(),
+            mutable_rels: self.state.mutable_rels.export_sorted(),
+            immutable_rels: self.immutable_rels.export_sorted(),
+        }
+    }
+}
+
+fn apply_int_bounds(
+    candidate: i128,
+    min: Option<i64>,
+    max: Option<i64>,
+    overflow_policy: BoundPolicy,
+    underflow_policy: BoundPolicy,
+) -> Result<i64, TxAbort> {
+    let lo = i128::from(min.unwrap_or(i64::MIN));
+    let hi = i128::from(max.unwrap_or(i64::MAX));
+    if candidate > hi {
+        return match overflow_policy {
+            BoundPolicy::Clamp => Ok(hi as i64),
+            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
+                debug_code: "int_overflow".to_owned(),
+                debug_detail: format!("candidate {candidate} exceeds upper bound {hi}"),
+            }),
+        };
+    }
+    if candidate < lo {
+        return match underflow_policy {
+            BoundPolicy::Clamp => Ok(lo as i64),
+            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
+                debug_code: "int_underflow".to_owned(),
+                debug_detail: format!("candidate {candidate} below lower bound {lo}"),
+            }),
+        };
+    }
+    Ok(candidate as i64)
+}

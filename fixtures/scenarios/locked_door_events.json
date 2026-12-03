@@ -1,0 +1,6 @@
+[
+  { "kind": "player_action", "action_id": "pass_door", "bindings": { "door": "iron_door" } },
+  { "kind": "player_action", "action_id": "take_item", "bindings": { "item": "brass_key" } },
+  { "kind": "player_action", "action_id": "unlock_door", "bindings": { "door": "iron_door", "key": "brass_key" } },
+  { "kind": "player_action", "action_id": "pass_door", "bindings": { "door": "iron_door" } }
+]
