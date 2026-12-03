@@ -57,14 +57,15 @@ Transitive external crates (17): `block-buffer`, `cfg-if`, `cpufeatures`, `crypt
   7. `open_upper_gate` -> committed (step 6)
   8. `release_to_upper(barge_kestrel)` -> committed (step 7, `ended = kestrel_cleared`, `affordances = []`)
 
-## 5. Automated Test Coverage (`cargo test --workspace --locked`: 22 passed, 0 failed)
+## 5. Automated Test Coverage (`cargo test --workspace --locked`: 23 passed, 0 failed)
 
 - **Unit tests (6):** SplitMix64 reference corpus bit-exactness, `randbelow` $2^{64}$ boundary, `DecimalU64` round-trip above $2^{53}-1$, strict JSON duplicate-key/byte/depth/node enforcement.
 - **Scenario qualification tests (4):** Full regression walkthroughs for *The Locked Door*, *The Errant Record*, *The Witness*, and *Old Mill Lock*.
-- **Negative, security & invariant suites (12):**
+- **Negative, security & invariant suites (13):**
   1. Strict nested-schema validation (misspelled rule guard `"whne"`, misspelled bound policy key `"overflw_policy"`, malformed optional `category`/`title`, conflicting `"text"` + `"fallback"`, unknown keys in predicates/effects).
   2. Fully bounded observation (empty-kind short-circuit, intermediate candidate recursion step charging, `max_predicate_depth` on `CallPred` chains in both `step` and `observe`, metadata/output byte accounting).
   3. Snapshot closure (repeated large 1 KiB defaults expanding beyond `max_source_bytes` round-tripping cleanly under `max_snapshot_bytes`, compile-time rejection of expansion bombs, growing `many_to_many` mutable relations round-tripping & failing closed at `max_mutable_edges` on both `step` and `restore_snapshot_bytes`).
+  4. Escaped-text 6x snapshot closure, relation-map metadata accounting & depth coherence (repeated control characters `\u0000`/`\u0001`/`\u001f`, quotes, and backslashes expanding up to 6x in JSON; relation-map metadata charged even at `max_mutable_edges = 0`; `max_json_depth < 4` rejected at compile time while `max_json_depth = 4` round-trips mutable edges cleanly).
   4. Discovery & refusal safety (uniform player-facing refusal across nonexistent, wrong-kind, and hidden/ineligible bindings; separate author/debug `StepDiagnostic`; scrubbed player-facing refusal across RNG `choose_weighted` and provisional-mutation refusal branches).
   5. Transactional boundaries (checked `step` overflow at `u64::MAX` failing closed with `step_counter_overflow` instead of saturating; metered SplitMix64 `randbelow_metered` charging every rejection-sampling retry to `StepBudget` with full rollback).
   6. Absent relation targets across predicates, effects, and Views.
@@ -84,9 +85,10 @@ ThinkBrain Core enforces a strict separation between **player-facing output** (`
   2. Unknown actions, nonexistent entity bindings, wrong-kind bindings, and failed `allow_when` checks all return the **identical** player-facing refusal (`action_unavailable`), preventing error-message existence oracles.
   3. All provisional `emit` text is discarded on rollback, and authored `reject` templates render strictly against **committed** state.
   4. Any refusal occurring **after** a provisional state mutation or RNG sample inside a transaction (including `choose_weighted` branches or `int_overflow`/`int_underflow`) is scrubbed to a uniform player-facing refusal (`action_refused`), preventing branch-specific refusal messages from leaking rolled-back RNG or provisional outcomes.
-- **Inherent author-level boundary (cannot be eliminated by the runtime alone):**
-  1. Because ADR-002 deliberately permits **experimentation** with undiscovered-but-eligible actions (e.g., submitting `pass_door(secret_hatch)`), an external caller that guesses an executable hidden ID directly can still observe commit vs. refusal.
-  2. If an author designs a transaction where an RNG draw conditionally commits on some outcomes and triggers a bound `reject` on others, *whether* the transaction commits vs. refuses necessarily reflects that outcome. Authors should model adverse random outcomes as committed transitions rather than rolled-back `reject`s.
+- **Inherent author-level and resource-limit boundary (cannot be eliminated by the runtime alone):**
+  1. **`StepOutcome::BudgetExceeded` remains distinguishable from ordinary `StepOutcome::Refused`**, including when budget exhaustion occurs after provisional state mutations or RNG draws (e.g., an RNG rejection-sampling retry or post-mutation effect exhausting `StepBudget`). Player-facing `BudgetExceeded` carries only a generic message while detailed budget diagnostics remain in `StepReport.diagnostic`, but the outcome variant itself intentionally signals resource-limit exhaustion rather than gameplay refusal.
+  2. Because ADR-002 deliberately permits **experimentation** with undiscovered-but-eligible actions (e.g., submitting `pass_door(secret_hatch)`), an external caller that guesses an executable hidden ID directly can still observe commit vs. refusal.
+  3. If an author designs a transaction where an RNG draw conditionally commits on some outcomes and triggers a bound `reject` on others, *whether* the transaction commits vs. refuses necessarily reflects that outcome. Authors should model adverse random outcomes as committed transitions rather than rolled-back `reject`s.
 
 ## 7. Required R2 Follow-Ups & Remaining Limitations
 

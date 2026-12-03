@@ -914,9 +914,10 @@ fn snapshot_closure_large_defaults_and_growing_mutable_relations() {
         ents.join(",")
     );
     assert!(large_defaults_world.len() < 16 * 1024);
+    // 48 * (1024 * 6 + 2) + overhead ~= 298 KiB worst-case with 6x JSON escaping.
     let lim_tight_src = Limits {
         max_source_bytes: 16 * 1024,
-        max_snapshot_bytes: 256 * 1024,
+        max_snapshot_bytes: 384 * 1024,
         ..Default::default()
     };
     let w_big = compile_world_bytes_with_limits(large_defaults_world.as_bytes(), lim_tight_src)
@@ -1196,4 +1197,178 @@ fn transactional_boundaries_checked_step_overflow_and_metered_rng_rejection_samp
             ..
         }
     ));
+}
+
+#[test]
+fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence() {
+    // 1. Worst-case 6x JSON escaping: control chars (\u0000, \u0001, \u001f), quotes ("), backslashes (\).
+    // Build a 512-byte text string packed mostly with control chars + quotes + backslashes.
+    let mut nasty = String::with_capacity(512);
+    for i in 0..512 {
+        match i % 8 {
+            0 => nasty.push('\u{0000}'),
+            1 => nasty.push('\u{0001}'),
+            2 => nasty.push('\u{001f}'),
+            3 => nasty.push('"'),
+            4 => nasty.push('\\'),
+            _ => nasty.push('\u{0007}'),
+        }
+    }
+    assert_eq!(nasty.len(), 512);
+    let escaped_literal = serde_json::to_string(&nasty).unwrap();
+    // 20 entities * 512 raw bytes = 10,240 raw bytes, but JSON-escaped size is ~50+ KiB (up to 61,440B at 6x)!
+    let mut ents = Vec::new();
+    for i in 0..20 {
+        ents.push(format!(r#"{{ "id": "e_{i}", "kind": "Note" }}"#));
+    }
+    let escaped_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "escaped_defaults",
+          "kinds": {{
+            "Note": {{ "properties": {{ "body": {{ "type": "text", "max_bytes": 512, "default": {escaped_literal} }} }} }}
+          }},
+          "entities": [{}],
+          "actions": []
+        }}"#,
+        ents.join(",")
+    );
+
+    // A naive 1x estimate (~12 KiB) would allow max_snapshot_bytes = 32 KiB, yet the actual exported
+    // snapshot with control-char escaping exceeds 32 KiB! Compiler MUST reject at compile time.
+    let lim_underestimated = Limits {
+        max_snapshot_bytes: 32 * 1024,
+        ..Default::default()
+    };
+    let err = compile_world_bytes_with_limits(escaped_world.as_bytes(), lim_underestimated)
+        .expect_err("must reject world whose 6x escaped snapshot exceeds max_snapshot_bytes");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::LimitExceeded)
+    );
+
+    // Under a coherent 6x bound (80 KiB > ~64 KiB worst-case), compile + export + restore MUST succeed
+    // and preserve every control char, quote, and backslash bit-for-bit!
+    let lim_ok = Limits {
+        max_snapshot_bytes: 80 * 1024,
+        ..Default::default()
+    };
+    let w_esc = compile_world_bytes_with_limits(escaped_world.as_bytes(), lim_ok)
+        .expect("compile under coherent 6x bound");
+    let s_esc = Session::new(w_esc.clone(), 1);
+    let snap = s_esc.export_snapshot_json().expect("export");
+    assert!(
+        snap.len() > 32 * 1024 && snap.len() <= 80 * 1024,
+        "actual escaped snapshot ({} B) must exceed 32 KiB and stay within 80 KiB",
+        snap.len()
+    );
+    let mut s_esc2 = Session::new(w_esc, 0);
+    s_esc2
+        .restore_snapshot_bytes(snap.as_bytes())
+        .expect("escaped snapshot must restore cleanly");
+    assert_eq!(
+        s_esc2.inspect_debug().props["e_0"]["body"],
+        Value::Text(nasty)
+    );
+
+    // 2. Relation-map metadata overhead: many mutable relations with long names must be counted
+    //    even when max_mutable_edges == 0!
+    let mut rel_defs = Vec::new();
+    for i in 0..32 {
+        rel_defs.push(format!(
+            r#""mutable_relation_metadata_name_{i:02}": {{ "from_kinds": ["N"], "to_kinds": ["N"], "cardinality": "many_to_many", "mutable": true }}"#
+        ));
+    }
+    let meta_rels_world = format!(
+        r#"{{
+          "schema_version": "thinkbrain-core-exp-0",
+          "world_id": "rel_meta_closure",
+          "kinds": {{ "N": {{ "properties": {{}} }} }},
+          "relations": {{ {} }},
+          "entities": [{{ "id": "n0", "kind": "N" }}],
+          "actions": []
+        }}"#,
+        rel_defs.join(",")
+    );
+    // Envelope (1024) + 32 * (~34 + 32) ~= 3,136 B. A 2,000 B cap must fail closed at compile time!
+    let lim_small_meta = Limits {
+        max_mutable_edges: 0,
+        max_snapshot_bytes: 2_000,
+        ..Default::default()
+    };
+    let err = compile_world_bytes_with_limits(meta_rels_world.as_bytes(), lim_small_meta)
+        .expect_err("must count mutable relation-map metadata against max_snapshot_bytes");
+    assert!(
+        err.diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::LimitExceeded)
+    );
+    let lim_ok_meta = Limits {
+        max_mutable_edges: 0,
+        max_snapshot_bytes: 4_096,
+        ..Default::default()
+    };
+    let w_meta = compile_world_bytes_with_limits(meta_rels_world.as_bytes(), lim_ok_meta)
+        .expect("compile with coherent relation metadata bound");
+    let s_meta = Session::new(w_meta.clone(), 0);
+    let m_snap = s_meta.export_snapshot_json().expect("export");
+    assert!(m_snap.len() <= 4_096);
+    let mut s_meta2 = Session::new(w_meta, 0);
+    s_meta2
+        .restore_snapshot_bytes(m_snap.as_bytes())
+        .expect("restore");
+
+    // 3. Snapshot depth coherence:
+    //    - A world with mutable relations has source depth 4 (`relations.link.from_kinds[0]`) and
+    //      snapshot depth 4 (`rels.link[0][0]`): fails closed at depth 3, succeeds + round-trips at depth 4.
+    //    - A minimal relation-less world has source depth 3 (`entities[0].id`) and snapshot depth 2
+    //      (`props.n0`): compiles + round-trips cleanly at depth 3.
+    let shallow_rel_world = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "depth_coherence",
+      "kinds": { "N": { "properties": {} } },
+      "relations": { "link": { "from_kinds": ["N"], "to_kinds": ["N"], "cardinality": "many_to_one", "mutable": true } },
+      "entities": [{ "id": "n0", "kind": "N" }, { "id": "n1", "kind": "N" }],
+      "initial_relations": [{ "rel": "link", "from": "n0", "to": "n1" }],
+      "actions": []
+    }"#;
+    let lim_depth_3 = Limits {
+        max_json_depth: 3,
+        ..Default::default()
+    };
+    let err = compile_world_bytes_with_limits(shallow_rel_world.as_bytes(), lim_depth_3.clone())
+        .expect_err("max_json_depth = 3 must fail closed on a world with relations");
+    assert!(err.diagnostics.iter().any(|d| d.message.contains("depth")));
+
+    let lim_depth_4 = Limits {
+        max_json_depth: 4,
+        ..Default::default()
+    };
+    let w_d4 = compile_world_bytes_with_limits(shallow_rel_world.as_bytes(), lim_depth_4)
+        .expect("max_json_depth = 4 compiles and supports mutable-edge snapshot closure");
+    let s_d4 = Session::new(w_d4.clone(), 0);
+    let d4_snap = s_d4.export_snapshot_json().expect("export depth 4");
+    let mut s_d4_restored = Session::new(w_d4, 0);
+    s_d4_restored
+        .restore_snapshot_bytes(d4_snap.as_bytes())
+        .expect("depth 4 snapshot with mutable edge must restore cleanly");
+    assert_eq!(s_d4_restored.inspect_debug(), s_d4.inspect_debug());
+
+    let minimal_depth3_world = r#"{
+      "schema_version": "thinkbrain-core-exp-0",
+      "world_id": "depth3_minimal",
+      "kinds": { "N": {} },
+      "entities": [{ "id": "n0", "kind": "N" }],
+      "actions": []
+    }"#;
+    let w_d3 = compile_world_bytes_with_limits(minimal_depth3_world.as_bytes(), lim_depth_3)
+        .expect("minimal relation-less world compiles at depth 3");
+    let s_d3 = Session::new(w_d3.clone(), 0);
+    let d3_snap = s_d3.export_snapshot_json().expect("export depth 3");
+    let mut s_d3_restored = Session::new(w_d3, 0);
+    s_d3_restored
+        .restore_snapshot_bytes(d3_snap.as_bytes())
+        .expect("minimal world snapshot restores cleanly at depth 3");
+    assert_eq!(s_d3_restored.inspect_debug(), s_d3.inspect_debug());
 }

@@ -226,36 +226,92 @@ fn check_snapshot_closure(
     limits: &Limits,
     diags: &mut Vec<CompileDiagnostic>,
 ) {
-    // Conservative upper bound on pretty-printed JSON bytes and JSON AST nodes for the
-    // largest reachable valid snapshot of this world.
-    let mut worst_bytes: usize = 2048;
-    let mut worst_nodes: usize = 32;
+    let has_mutable_rel = relations.values().any(|r| r.mutable);
+    let has_any_prop = entities
+        .values()
+        .any(|e| kinds.get(&e.kind).is_some_and(|k| !k.properties.is_empty()));
+    // Exact JSON nesting depth required to parse a valid snapshot:
+    // - depth 4: `rels.<rel>[i][0]` (when any mutable relation exists)
+    // - depth 3: `props.<entity>.<prop>` (when any entity has properties)
+    // - depth 2: `props.<entity>` (minimal property-less, mutable-relation-less world)
+    let required_depth = if has_mutable_rel {
+        4
+    } else if has_any_prop {
+        3
+    } else {
+        2
+    };
+    if limits.max_json_depth < required_depth {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "max_json_depth ({}) is below required snapshot nesting depth ({required_depth})",
+                limits.max_json_depth
+            ),
+        ));
+    }
+
+    // Mathematically conservative upper bound on pretty-printed JSON bytes and JSON AST nodes
+    // for the largest reachable valid snapshot of this world.
+    // Envelope covers root object + top-level keys (`snapshot_schema_version`, `world_id`,
+    // `world_digest`, `step`, `rng_seed`, `rng_state`, `ended`, `props`, `rels`) + formatting.
+    let mut worst_bytes: usize = 1024;
+    let mut worst_nodes: usize = 16;
+
     for (eid, edef) in entities {
-        worst_bytes = worst_bytes.saturating_add(eid.len() + 32);
+        // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
+        worst_bytes = worst_bytes.saturating_add(eid.len().saturating_add(32));
         worst_nodes = worst_nodes.saturating_add(1);
         if let Some(kdef) = kinds.get(&edef.kind) {
             for (pname, pt) in &kdef.properties {
                 worst_nodes = worst_nodes.saturating_add(1);
                 let val_bound = match pt {
-                    PropType::Bool { .. } => 8,
-                    PropType::Int { .. } => 24,
+                    PropType::Bool { .. } => 5, // "false"
+                    PropType::Int { .. } => 20, // "-9223372036854775808"
                     PropType::Enum { values, .. } => {
-                        values.iter().map(String::len).max().unwrap_or(16) + 8
+                        // Enum variants are ASCII identifiers [a-z0-9_], zero JSON escaping.
+                        values
+                            .iter()
+                            .map(String::len)
+                            .max()
+                            .unwrap_or(0)
+                            .saturating_add(2)
                     }
-                    PropType::Text { max_bytes, .. } => max_bytes.saturating_add(16),
+                    // JSON escaping can expand any ASCII control byte (0x00..=0x1F) to 6 bytes
+                    // (`\u00XX`), plus 2 enclosing quote bytes.
+                    PropType::Text { max_bytes, .. } => {
+                        max_bytes.saturating_mul(6).saturating_add(2)
+                    }
                 };
-                worst_bytes = worst_bytes.saturating_add(pname.len() + val_bound + 24);
+                // Pretty-printed property entry: `      "<pname>": <val>,\n`
+                worst_bytes = worst_bytes
+                    .saturating_add(pname.len())
+                    .saturating_add(val_bound)
+                    .saturating_add(24);
             }
         }
     }
-    let has_mutable_rel = relations.values().any(|r| r.mutable);
-    if has_mutable_rel {
-        // Each mutable edge serializes as ["from_id", "to_id"] (3 JSON nodes + up to ~176 bytes).
-        worst_bytes = worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(176));
-        worst_nodes = worst_nodes
-            .saturating_add(relations.len())
-            .saturating_add(limits.max_mutable_edges.saturating_mul(3));
+
+    for rel in relations.values() {
+        if rel.mutable {
+            // Relation-map entry metadata: `    "<rel>": [\n    ],\n` + 1 JSON array node.
+            worst_bytes = worst_bytes.saturating_add(rel.name.len().saturating_add(32));
+            worst_nodes = worst_nodes.saturating_add(1);
+        }
     }
+
+    if has_mutable_rel {
+        // Entity IDs are ASCII [a-z0-9_] (zero JSON escaping). Each pretty-printed edge
+        // `      [\n        "<from>",\n        "<to>"\n      ],\n` uses <= 2*max_eid_len + 48 bytes
+        // and 3 JSON AST nodes (pair array + 2 strings).
+        let max_eid_len = entities.keys().map(String::len).max().unwrap_or(0);
+        let edge_bytes = max_eid_len.saturating_mul(2).saturating_add(48);
+        worst_bytes =
+            worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(edge_bytes));
+        worst_nodes = worst_nodes.saturating_add(limits.max_mutable_edges.saturating_mul(3));
+    }
+
     if worst_bytes > limits.max_snapshot_bytes {
         diags.push(diag(
             DiagnosticCode::LimitExceeded,
