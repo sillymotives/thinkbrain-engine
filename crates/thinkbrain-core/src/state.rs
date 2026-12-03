@@ -1,6 +1,6 @@
 //! Deterministic mutable session state, relation store, events, observations, and budgets.
 
-use crate::model::{Cardinality, CompiledWorld, RelDef, Value};
+use crate::model::{Cardinality, CompiledWorld, MediaChannel, RelDef, Value};
 use crate::rng::DecimalU64;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,6 +44,27 @@ pub struct StepReport {
     pub diagnostic: Option<StepDiagnostic>,
 }
 
+/// Declarative, host-agnostic presentation cue emitted on successful transaction commit.
+///
+/// Contains only a validated logical `asset_id`, a closed `MediaChannel`, mandatory
+/// accessible `alt_text`, and its 0-based `order` relative to all emitted outputs
+/// (`narrative` lines and `media_cues`) in the same transaction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaCue {
+    pub order: usize,
+    pub asset_id: String,
+    pub channel: MediaChannel,
+    pub alt_text: String,
+}
+
+/// One ordered committed output emitted during a single atomic transaction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StepOutput {
+    Narrative { text: String },
+    MediaCue(MediaCue),
+}
+
 /// Player-facing outcome of a single `Session::step` call.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -52,11 +73,47 @@ pub enum StepOutcome {
         step: DecimalU64,
         ended: Option<String>,
         narrative: Vec<String>,
+        #[serde(default)]
+        media_cues: Vec<MediaCue>,
     },
     Refused(Refusal),
     BudgetExceeded {
         message: String,
     },
+}
+
+impl StepOutcome {
+    /// Reconstruct the exact deterministic interleaved output stream (`Narrative` and `MediaCue`)
+    /// for a committed transaction. Returns an empty `Vec` for `Refused` or `BudgetExceeded`.
+    pub fn ordered_outputs(&self) -> Vec<StepOutput> {
+        let Self::Committed {
+            narrative,
+            media_cues,
+            ..
+        } = self
+        else {
+            return Vec::new();
+        };
+        let total = narrative.len() + media_cues.len();
+        let mut out = Vec::with_capacity(total);
+        let mut n_idx = 0;
+        let mut c_idx = 0;
+        for pos in 0..total {
+            if c_idx < media_cues.len() && media_cues[c_idx].order == pos {
+                out.push(StepOutput::MediaCue(media_cues[c_idx].clone()));
+                c_idx += 1;
+            } else if n_idx < narrative.len() {
+                out.push(StepOutput::Narrative {
+                    text: narrative[n_idx].clone(),
+                });
+                n_idx += 1;
+            } else if c_idx < media_cues.len() {
+                out.push(StepOutput::MediaCue(media_cues[c_idx].clone()));
+                c_idx += 1;
+            }
+        }
+        out
+    }
 }
 
 /// Errors that can occur during pure observation (e.g., budget exceeded or runtime target mismatch).
@@ -369,6 +426,8 @@ pub(crate) struct StepBudget {
     pub(crate) max_effect_steps: usize,
     pub(crate) rng_samples: usize,
     pub(crate) max_rng_samples: usize,
+    pub(crate) media_cues: usize,
+    pub(crate) max_media_cues: usize,
     pub(crate) narrative_bytes: usize,
     pub(crate) max_narrative_bytes: usize,
 }
@@ -384,6 +443,8 @@ impl StepBudget {
             max_effect_steps: l.max_effect_steps,
             rng_samples: 0,
             max_rng_samples: l.max_rng_samples_step,
+            media_cues: 0,
+            max_media_cues: l.max_media_cues_step,
             narrative_bytes: 0,
             max_narrative_bytes: l.max_narrative_bytes,
         }
@@ -417,6 +478,17 @@ impl StepBudget {
             return Err(format!(
                 "RNG sample budget ({}) exceeded",
                 self.max_rng_samples
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn tick_media_cue(&mut self) -> Result<(), String> {
+        self.media_cues += 1;
+        if self.media_cues > self.max_media_cues {
+            return Err(format!(
+                "media cue budget ({}) exceeded",
+                self.max_media_cues
             ));
         }
         Ok(())

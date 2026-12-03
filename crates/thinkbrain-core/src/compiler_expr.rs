@@ -1,10 +1,12 @@
 //! Expression, predicate, template, and effect parsing + static type checking.
 
+use crate::compiler::is_lower_ident;
 use crate::json_strict::JsonVal;
 use crate::model::{
     ArithMode, CmpOp, CompileDiagnostic, DiagnosticCode, DirectEntityRef, Effect, EntityDef,
-    EntityRefExpr, KindDef, ParamScope, PredExpr, PropType, RelDef, RelOccupancyAnchor, Template,
-    TemplatePart, TextSpec, TextVariant, Value, WeightedOption,
+    EntityRefExpr, KindDef, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, ParamScope, PredExpr, PropType,
+    RelDef, RelOccupancyAnchor, Template, TemplatePart, TextSpec, TextVariant, Value,
+    WeightedOption,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1571,6 +1573,76 @@ impl<'a> CompileCtx<'a> {
                 }
                 let text = self.parse_text_spec(obj, params, path, called_preds)?;
                 Some(Effect::Emit { text })
+            }
+            "emit_cue" => {
+                if !self.check_allowed_keys(obj, &["op", "asset_id", "channel", "alt_text"], path) {
+                    return None;
+                }
+                let Some(asset_id) = obj.get("asset_id").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidIdentifier,
+                        format!("{path}.asset_id"),
+                        "emit_cue requires string 'asset_id'",
+                    );
+                    return None;
+                };
+                if !is_lower_ident(asset_id) {
+                    self.err(
+                        DiagnosticCode::InvalidIdentifier,
+                        format!("{path}.asset_id"),
+                        format!(
+                            "invalid asset_id {asset_id:?}; must match [a-z][a-z0-9_]{{0,63}} (URLs, paths, and commands are forbidden)"
+                        ),
+                    );
+                    return None;
+                }
+                let channel = match obj.get("channel").and_then(JsonVal::as_str) {
+                    Some("sfx") => MediaChannel::Sfx,
+                    Some("ambience") => MediaChannel::Ambience,
+                    Some("music") => MediaChannel::Music,
+                    Some("voice") => MediaChannel::Voice,
+                    Some("image") => MediaChannel::Image,
+                    _ => {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            format!("{path}.channel"),
+                            "emit_cue.channel must be one of \"sfx\", \"ambience\", \"music\", \"voice\", or \"image\"",
+                        );
+                        return None;
+                    }
+                };
+                let Some(raw_alt) = obj.get("alt_text").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        format!("{path}.alt_text"),
+                        "emit_cue requires mandatory non-empty accessible string 'alt_text'",
+                    );
+                    return None;
+                };
+                if raw_alt.trim().is_empty() || raw_alt.len() > MAX_CUE_ALT_TEXT_BYTES {
+                    self.err(
+                        DiagnosticCode::OutOfBounds,
+                        format!("{path}.alt_text"),
+                        format!(
+                            "emit_cue.alt_text must be non-empty plain text (<= {MAX_CUE_ALT_TEXT_BYTES} bytes)"
+                        ),
+                    );
+                    return None;
+                }
+                if raw_alt.bytes().any(|b| b < 0x20 || b == 0x7f) {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        format!("{path}.alt_text"),
+                        "emit_cue.alt_text cannot contain ASCII control characters",
+                    );
+                    return None;
+                }
+                let alt_text = self.parse_template(raw_alt, params, &format!("{path}.alt_text"))?;
+                Some(Effect::EmitCue {
+                    asset_id: asset_id.to_owned(),
+                    channel,
+                    alt_text,
+                })
             }
             "reject" => {
                 if !self.check_allowed_keys(

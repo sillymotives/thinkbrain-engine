@@ -1,0 +1,15 @@
+[
+  { "kind": "player_action", "action_id": "talk_to_maren" },
+  { "kind": "player_action", "action_id": "overdrive_relay" },
+  { "kind": "player_action", "action_id": "load_tape", "bindings": { "tape": "tape_storm_log" } },
+  { "kind": "player_action", "action_id": "play_tape", "bindings": { "tape": "tape_storm_log" } },
+  { "kind": "player_action", "action_id": "talk_to_maren" },
+  { "kind": "player_action", "action_id": "scan_frequency" },
+  { "kind": "player_action", "action_id": "move", "bindings": { "dest": "relay_bay" } },
+  { "kind": "player_action", "action_id": "take_tape", "bindings": { "tape": "tape_calibration" } },
+  { "kind": "player_action", "action_id": "move", "bindings": { "dest": "control_booth" } },
+  { "kind": "player_action", "action_id": "load_tape", "bindings": { "tape": "tape_calibration" } },
+  { "kind": "player_action", "action_id": "eject_tape", "bindings": { "tape": "tape_storm_log" } },
+  { "kind": "player_action", "action_id": "load_tape", "bindings": { "tape": "tape_calibration" } },
+  { "kind": "player_action", "action_id": "play_tape", "bindings": { "tape": "tape_calibration" } }
+]

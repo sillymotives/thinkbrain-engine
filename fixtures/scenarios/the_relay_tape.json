@@ -1,0 +1,528 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "the_relay_tape",
+  "kinds": {
+    "Room": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" }
+      }
+    },
+    "Station": {
+      "properties": {
+        "storm_state": {
+          "type": "enum",
+          "values": ["squall", "clearing", "calm"],
+          "default": "squall"
+        },
+        "power_level": {
+          "type": "int",
+          "default": 1,
+          "min": 0,
+          "max": 5,
+          "underflow_policy": "reject",
+          "underflow_text": "The relay bus is already drained.",
+          "overflow_policy": "reject",
+          "overflow_text": "The relay bus trips its surge limiter."
+        },
+        "relay_online": { "type": "bool", "default": false },
+        "last_scan": { "type": "int", "default": 0, "min": 0, "max": 9 }
+      }
+    },
+    "Deck": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "Reel Deck" }
+      }
+    },
+    "Tape": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "heard": { "type": "bool", "default": false },
+        "kind_tag": {
+          "type": "enum",
+          "values": ["storm_log", "calibration"],
+          "default": "storm_log"
+        }
+      }
+    },
+    "Person": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "asked_power": { "type": "bool", "default": false },
+        "told_about_log": { "type": "bool", "default": false }
+      }
+    }
+  },
+  "relations": {
+    "located_in": {
+      "from_kinds": ["Person", "Deck"],
+      "to_kinds": ["Room"],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "held_by": {
+      "from_kinds": ["Tape"],
+      "to_kinds": ["Person", "Room"],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "loaded_in": {
+      "from_kinds": ["Tape"],
+      "to_kinds": ["Deck"],
+      "cardinality": "one_to_one",
+      "mutable": true
+    },
+    "connected": {
+      "from_kinds": ["Room"],
+      "to_kinds": ["Room"],
+      "cardinality": "many_to_many",
+      "symmetric": true,
+      "mutable": false
+    }
+  },
+  "entities": [
+    { "id": "control_booth", "kind": "Room", "props": { "name": "Control Booth" } },
+    { "id": "relay_bay", "kind": "Room", "props": { "name": "Relay Bay" } },
+    {
+      "id": "substation",
+      "kind": "Station",
+      "props": { "storm_state": "squall", "power_level": 1, "relay_online": false, "last_scan": 0 }
+    },
+    { "id": "reel_deck", "kind": "Deck", "props": { "name": "Reel Deck 4" } },
+    {
+      "id": "tape_storm_log",
+      "kind": "Tape",
+      "props": { "name": "Storm Log Reel", "heard": false, "kind_tag": "storm_log" }
+    },
+    {
+      "id": "tape_calibration",
+      "kind": "Tape",
+      "props": { "name": "Calibration Reel", "heard": false, "kind_tag": "calibration" }
+    },
+    { "id": "player", "kind": "Person", "props": { "name": "Operator" } },
+    { "id": "maren", "kind": "Person", "props": { "name": "Maren" } }
+  ],
+  "initial_relations": [
+    { "rel": "connected", "from": "control_booth", "to": "relay_bay" },
+    { "rel": "located_in", "from": "player", "to": "control_booth" },
+    { "rel": "located_in", "from": "maren", "to": "control_booth" },
+    { "rel": "located_in", "from": "reel_deck", "to": "control_booth" },
+    { "rel": "held_by", "from": "tape_storm_log", "to": "player" },
+    { "rel": "held_by", "from": "tape_calibration", "to": "relay_bay" }
+  ],
+  "actions": [
+    {
+      "id": "move",
+      "category": "movement",
+      "label": "Move to {$dest.name}",
+      "params": {
+        "dest": {
+          "kind": "Room",
+          "scope": {
+            "op": "rel_from",
+            "rel": "connected",
+            "source": { "rel_target": "located_in", "of": "player" }
+          }
+        }
+      },
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "connected",
+        "from": { "rel_target": "located_in", "of": "player" },
+        "to": "$dest"
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_rel", "rel": "located_in", "from": "player", "to": "$dest" },
+            { "op": "emit", "text": "You step into {$dest.name}." },
+            {
+              "op": "emit_cue",
+              "asset_id": "bulkhead_latch",
+              "channel": "sfx",
+              "alt_text": "The heavy steel door clicks shut behind you in {$dest.name}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "take_tape",
+      "category": "inventory",
+      "label": "Pick up {$tape.name}",
+      "params": {
+        "tape": {
+          "kind": "Tape",
+          "scope": {
+            "op": "rel_to",
+            "rel": "held_by",
+            "target": { "rel_target": "located_in", "of": "player" }
+          }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          {
+            "op": "rel_has",
+            "rel": "held_by",
+            "from": "$tape",
+            "to": { "rel_target": "located_in", "of": "player" }
+          },
+          { "op": "not", "item": { "op": "rel_has_any", "rel": "loaded_in", "from": "$tape" } }
+        ]
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_rel", "rel": "held_by", "from": "$tape", "to": "player" },
+            { "op": "emit", "text": "You lift {$tape.name} from the shelf." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "load_tape",
+      "category": "deck",
+      "label": "Load {$tape.name} into {reel_deck.name}",
+      "params": {
+        "tape": {
+          "kind": "Tape",
+          "scope": { "op": "rel_to", "rel": "held_by", "target": "player" }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "reel_deck" },
+          { "op": "rel_has", "rel": "held_by", "from": "$tape", "to": "player" }
+        ]
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "when": { "op": "rel_has_any", "rel": "loaded_in", "to": "reel_deck" },
+          "effects": [
+            {
+              "op": "emit_cue",
+              "asset_id": "deck_jam_click",
+              "channel": "sfx",
+              "alt_text": "A dull clack against an occupied reel spindle."
+            },
+            {
+              "op": "reject",
+              "code": "deck_occupied",
+              "text": "{reel_deck.name} already holds a reel. Eject it before loading {$tape.name}."
+            }
+          ]
+        },
+        {
+          "effects": [
+            { "op": "clear_rel", "rel": "held_by", "from": "$tape" },
+            { "op": "set_rel", "rel": "loaded_in", "from": "$tape", "to": "reel_deck" },
+            {
+              "op": "emit_cue",
+              "asset_id": "reel_seat_click",
+              "channel": "sfx",
+              "alt_text": "{$tape.name} seats cleanly onto the magnetic spindle."
+            },
+            { "op": "emit", "text": "You thread {$tape.name} onto {reel_deck.name}." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eject_tape",
+      "category": "deck",
+      "label": "Eject {$tape.name} from {reel_deck.name}",
+      "params": {
+        "tape": {
+          "kind": "Tape",
+          "scope": { "op": "rel_to", "rel": "loaded_in", "target": "reel_deck" }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "reel_deck" },
+          { "op": "rel_has", "rel": "loaded_in", "from": "$tape", "to": "reel_deck" }
+        ]
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "clear_rel", "rel": "loaded_in", "from": "$tape", "to": "reel_deck" },
+            { "op": "set_rel", "rel": "held_by", "from": "$tape", "to": "player" },
+            {
+              "op": "emit_cue",
+              "asset_id": "deck_eject_clunk",
+              "channel": "sfx",
+              "alt_text": "The reel deck latch pops open with a metallic clunk."
+            },
+            { "op": "emit", "text": "You eject {$tape.name} and slip it into your satchel." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "play_tape",
+      "category": "deck",
+      "label": "Play {$tape.name}",
+      "params": {
+        "tape": {
+          "kind": "Tape",
+          "scope": { "op": "rel_to", "rel": "loaded_in", "target": "reel_deck" }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "reel_deck" },
+          { "op": "rel_has", "rel": "loaded_in", "from": "$tape", "to": "reel_deck" }
+        ]
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "when": { "op": "prop_eq", "entity": "$tape", "prop": "kind_tag", "value": "storm_log" },
+          "effects": [
+            { "op": "set_prop", "entity": "$tape", "prop": "heard", "value": true },
+            { "op": "set_prop", "entity": "substation", "prop": "storm_state", "value": "clearing" },
+            { "op": "emit", "text": "You press PLAY on {reel_deck.name}." },
+            {
+              "op": "emit_cue",
+              "asset_id": "deck_motor_start",
+              "channel": "sfx",
+              "alt_text": "The reel deck motor whirs up over soft tape hiss."
+            },
+            {
+              "op": "emit",
+              "text": "The storm log crackles: 'Shift 3—breaker four held until squall peak; load the calibration reel once Maren resets the bus.'"
+            },
+            {
+              "op": "emit_cue",
+              "asset_id": "storm_log_voice",
+              "channel": "voice",
+              "alt_text": "A recorded operator voice calmly cites breaker four over distant thunder."
+            }
+          ]
+        },
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "entity": "$tape", "prop": "kind_tag", "value": "calibration" },
+              { "op": "prop_eq", "entity": "maren", "prop": "told_about_log", "value": false }
+            ]
+          },
+          "effects": [
+            {
+              "op": "emit_cue",
+              "asset_id": "calib_flat_beep",
+              "channel": "sfx",
+              "alt_text": "A flat diagnostic tone."
+            },
+            {
+              "op": "reject",
+              "code": "bus_not_reset",
+              "text": "The calibration tone stalls—Maren has not reset breaker four yet."
+            }
+          ]
+        },
+        {
+          "effects": [
+            { "op": "set_prop", "entity": "$tape", "prop": "heard", "value": true },
+            { "op": "adjust_int", "entity": "substation", "prop": "power_level", "delta": 2 },
+            { "op": "set_prop", "entity": "substation", "prop": "storm_state", "value": "calm" },
+            { "op": "emit", "text": "Pure calibration tones sweep through the booth as the relay locks phase." },
+            {
+              "op": "emit_cue",
+              "asset_id": "calibration_sweep",
+              "channel": "sfx",
+              "alt_text": "A rising harmonic calibration tone settles into lock."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk_to_maren",
+      "category": "dialogue",
+      "label": "Speak with {maren.name}",
+      "allow_when": {
+        "op": "same_rel_target",
+        "rel_a": "located_in",
+        "a": "player",
+        "rel_b": "located_in",
+        "b": "maren"
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "entity": "tape_storm_log", "prop": "heard", "value": true },
+              { "op": "prop_eq", "entity": "maren", "prop": "told_about_log", "value": false }
+            ]
+          },
+          "effects": [
+            { "op": "set_prop", "entity": "maren", "prop": "told_about_log", "value": true },
+            { "op": "adjust_int", "entity": "substation", "prop": "power_level", "delta": 2 },
+            {
+              "op": "emit",
+              "text": "You relay what Shift 3 left on the Storm Log Reel. Maren flips breaker four back online: \"Good ear—bus is up to {substation.power_level}. Grab the calibration reel from the bay.\""
+            },
+            {
+              "op": "emit_cue",
+              "asset_id": "maren_breaker_reset",
+              "channel": "voice",
+              "alt_text": "Maren flips a heavy breaker switch and calls back over the hum."
+            }
+          ]
+        },
+        {
+          "when": { "op": "prop_eq", "entity": "maren", "prop": "told_about_log", "value": true },
+          "effects": [
+            {
+              "op": "emit",
+              "text": "Maren watches the needles at power {substation.power_level}. \"Breaker four is set—run the calibration reel on {reel_deck.name}.\""
+            }
+          ]
+        },
+        {
+          "when": { "op": "prop_eq", "entity": "maren", "prop": "asked_power", "value": false },
+          "effects": [
+            { "op": "set_prop", "entity": "maren", "prop": "asked_power", "value": true },
+            {
+              "op": "emit",
+              "text": "Maren taps the dim console. \"Squall knocked our relay bus down to {substation.power_level}. Play the Storm Log Reel so we know which breaker tripped.\""
+            },
+            {
+              "op": "emit_cue",
+              "asset_id": "maren_console_brief",
+              "channel": "voice",
+              "alt_text": "Maren speaks softly above the rain drumming on the booth glass."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "emit",
+              "text": "Maren nods toward {reel_deck.name}. \"Still waiting on that Storm Log Reel.\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scan_frequency",
+      "category": "instruments",
+      "label": "Sweep the relay frequency dial",
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "control_booth"
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "roll_int", "entity": "substation", "prop": "last_scan", "min": 1, "max": 9 },
+            {
+              "op": "emit",
+              "text": "The analog receiver settles on harmonic band {substation.last_scan}."
+            },
+            {
+              "op": "emit_cue",
+              "asset_id": "receiver_sweep",
+              "channel": "sfx",
+              "alt_text": "Shortwave static sweeps briefly and locks onto band {substation.last_scan}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overdrive_relay",
+      "category": "instruments",
+      "label": "Overdrive the relay bus",
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "control_booth"
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            {
+              "op": "emit_cue",
+              "asset_id": "arc_surge_warn",
+              "channel": "sfx",
+              "alt_text": "A sharp electrical crackle surges through the relay bus."
+            },
+            { "op": "adjust_int", "entity": "substation", "prop": "power_level", "delta": 5 },
+            { "op": "emit", "text": "The bus surges." }
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "relay_stabilized",
+      "activation": "becomes_true",
+      "when": {
+        "op": "and",
+        "items": [
+          { "op": "prop_cmp", "entity": "substation", "prop": "power_level", "cmp": "gte", "value": 5 },
+          { "op": "prop_eq", "entity": "tape_calibration", "prop": "heard", "value": true }
+        ]
+      },
+      "effects": [
+        { "op": "set_prop", "entity": "substation", "prop": "relay_online", "value": true },
+        {
+          "op": "emit_cue",
+          "asset_id": "relay_hum_steady",
+          "channel": "ambience",
+          "alt_text": "A warm, steady electrical hum fills Substation 4 as the relay array comes online."
+        },
+        {
+          "op": "emit",
+          "text": "Green telemetry lamps cascade across the board—Substation 4 is back online."
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "station_status",
+      "title": "Substation 4",
+      "sections": [
+        {
+          "kind": "text",
+          "variants": [
+            {
+              "when": { "op": "rel_has_any", "rel": "loaded_in", "to": "reel_deck" },
+              "text": "Location: {rel_target(located_in, player).name} | Weather: {substation.storm_state} | Power: {substation.power_level}/5 | Deck: occupied."
+            }
+          ],
+          "fallback": "Location: {rel_target(located_in, player).name} | Weather: {substation.storm_state} | Power: {substation.power_level}/5 | Deck: empty."
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "relay_restored",
+      "when": { "op": "prop_eq", "entity": "substation", "prop": "relay_online", "value": true },
+      "text": "Outside, the squall breaks. The coastal relay carries a steady signal once more."
+    }
+  ]
+}
