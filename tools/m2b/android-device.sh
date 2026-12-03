@@ -41,9 +41,15 @@ adb shell getprop ro.product.cpu.abilist > "$out/abis.txt"
 adb shell getconf PAGE_SIZE > "$out/page-size.txt"
 adb install -r "$apk"
 adb shell am force-stop "$pkg"
-adb shell am instrument -w -e mode "$mode" "$pkg/.ProbeInstrumentation" | tr -d '\r' | tee "$out/instrumentation.txt"
-grep -Fx 'LANDFALL_PASS' "$out/instrumentation.txt"
-grep -Fx 'INSTRUMENTATION_CODE: -1' "$out/instrumentation.txt"
+# Raw mode preserves the final result code even when the result bundle has stream text.
+adb shell am instrument -w -r -e mode "$mode" "$pkg/.ProbeInstrumentation" | tr -d '\r' | tee "$out/instrumentation.txt"
+if ! grep -Fxq 'LANDFALL_PASS' "$out/instrumentation.txt" ||
+   ! grep -Fxq 'INSTRUMENTATION_CODE: -1' "$out/instrumentation.txt" ||
+   [[ "$(grep -c '^INSTRUMENTATION_CODE:' "$out/instrumentation.txt")" != 1 ]] ||
+   grep -q '^LANDFALL_FAIL:' "$out/instrumentation.txt"; then
+    echo "Android instrumentation did not report an unambiguous successful completion." >&2
+    exit 1
+fi
 adb exec-out run-as "$pkg" cat files/landfall-report.json > "$out/report.json"
 adb exec-out run-as "$pkg" cat files/landfall-evidence.json > "$out/host-evidence.json"
 python3 - "$reference" "$out" "$apk" "$mode" <<'PY'
