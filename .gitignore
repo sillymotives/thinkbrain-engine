@@ -4,3 +4,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+/evidence/
+/tools/m2b/android/.gradle/
+/tools/m2b/android/.kotlin/
+/tools/m2b/android/app/build/
+/tools/m2b/android/local.properties
