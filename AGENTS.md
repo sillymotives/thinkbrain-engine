@@ -15,6 +15,8 @@ This file is the short continuation contract for human contributors and AI agent
 
 Do not confuse the historical Python *Author's Workshop* (`ENGINE-005`) with **ThinkBrain Studio** (a future Phase III graphical authoring environment).
 
+**Product direction (ADR-001 addendum):** Engine/free creator tools stay together; separate Reader and Studio repositories when authorized. Bookshop belongs in Reader, not core. Errata is the first conversion/internal qualification title. The paid Reader launch must bundle complete Secret; Errata and Energy are intended separate £1 purchases. Independent imports remain free. M4 qualification does not authorize public launch or format freeze; follow the commercial launch gate in the roadmap.
+
 ## Non-Negotiable Invariants
 
 - **Data-only, bounded execution:** `thinkbrain-core` compiles untrusted declarative data into an opaque `CompiledWorld`. No arbitrary scripts, native plugins, filesystem I/O, network calls, wall clocks, or `unsafe` code.
