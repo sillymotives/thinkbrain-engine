@@ -116,6 +116,7 @@ jobs:
           target: google_apis_ps16k
           arch: x86_64
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: bash tools/m2b/android-emulator.sh evidence/landfall-android
       - uses: actions/upload-artifact@v4
         if: always()

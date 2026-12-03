@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.pm.PackageManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -38,16 +39,17 @@ class ProbeInstrumentation : Instrumentation() {
             val airplaneSetting = Settings.Global.getInt(
                 targetContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, -1
             )
-            val wifiSetting = Settings.Global.getInt(
-                targetContext.contentResolver, Settings.Global.WIFI_ON, -1
-            )
+            // WIFI_ON is a persisted policy, not a boolean radio state.
+            val wifiState = checkNotNull(
+                targetContext.getSystemService(WifiManager::class.java)
+            ).wifiState
             val airplaneMode = airplaneSetting == 1
-            val wifiOff = wifiSetting == 0
+            val wifiOff = wifiState == WifiManager.WIFI_STATE_DISABLED
             val process64Bit = Process.is64Bit()
             when (mode) {
                 "offline-emulator" -> {
                     check(airplaneMode) { "Enable airplane mode" }
-                    check(wifiOff) { "Disable Wi-Fi" }
+                    check(wifiOff) { "Wi-Fi must be disabled, actual state=" + wifiState }
                 }
                 "physical-arm64" -> {
                     check(Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a" && process64Bit) {
@@ -74,6 +76,7 @@ class ProbeInstrumentation : Instrumentation() {
                 .put("process_64_bit", process64Bit)
                 .put("airplane_mode", airplaneMode)
                 .put("wifi_off", wifiOff)
+                .put("wifi_radio_state", wifiState)
                 .put("internet_permission", false)
                 .put("fixture_seed_runs", 12)
                 .toString())

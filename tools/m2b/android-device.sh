@@ -17,8 +17,11 @@ out="$(realpath -m "$3")"
 pkg=com.sillymotives.thinkbrain.qualification
 mkdir -p "$out"
 if [[ "$mode" == offline-emulator ]]; then
-    if [[ "$(adb shell settings get global airplane_mode_on | tr -d '\r')" != 1 ||
-          "$(adb shell settings get global wifi_on | tr -d '\r')" != 0 ]]; then
+    airplane="$(adb shell settings get global airplane_mode_on | tr -d '\r')"
+    wifi_status="$(adb shell cmd wifi status | tr -d '\r' | sed -n '1p')"
+    printf 'airplane_mode_on=%s\nwifi_status=%s\n' "$airplane" "$wifi_status" |
+        tee "$out/radio-preflight.txt"
+    if [[ "$airplane" != 1 || "$wifi_status" != "Wifi is disabled" ]]; then
         echo "Enable airplane mode and switch Wi-Fi off on the selected test device." >&2
         exit 1
     fi
@@ -60,6 +63,7 @@ assert evidence["internet_permission"] is False
 page_size = int((out / "page-size.txt").read_text().strip())
 if sys.argv[4] == "offline-emulator":
     assert evidence["airplane_mode"] and evidence["wifi_off"]
+    assert evidence["wifi_radio_state"] == 1, "Android WifiManager.WIFI_STATE_DISABLED required"
     assert page_size == 16384, "16 KiB emulator required"
 else:
     assert evidence["abis"][0] == "arm64-v8a" and evidence["process_64_bit"]
