@@ -172,7 +172,6 @@ pub(crate) fn play(
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
