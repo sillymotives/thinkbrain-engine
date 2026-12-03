@@ -1,8 +1,12 @@
 # ThinkBrain World Core — Experimental Authoring Guide (`thinkbrain-core-exp-0`)
 
-This standalone guide documents the experimental ADR-002 JSON schema and CLI workflow. It is intended to be sufficient for an independent creator to author, validate, observe, and playtest a small world without reading engine internals.
+> **Experimental status:** `thinkbrain-core-exp-0` is an experimental authoring and interchange schema. It is **not yet frozen** and will evolve through M1–M3 before v1.0.
 
-## 1. CLI Commands
+This standalone guide documents everything needed to author, validate, observe, and playtest a world without reading engine source code.
+
+---
+
+## 1. CLI Commands & JSON Conventions
 
 ```bash
 thinkbrain validate <world.json> [--json]
@@ -10,40 +14,124 @@ thinkbrain observe  <world.json> [--seed <u64>] [--json]
 thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
 ```
 
-An `events.json` file is a JSON array of typed player actions:
+- **Strict JSON everywhere:** Duplicate object keys at any depth, unknown keys in any nested object, excessive depth, and excessive node/byte counts fail closed.
+- **Lossless `u64` JSON fields:** CLI JSON output encodes unsigned 64-bit counters and seeds (`step`, `seed`, `rng_seed`, `rng_state`) as decimal strings (e.g., `"step": "0"`, `"seed": "42"`) so JavaScript/WASM hosts never lose precision above $2^{53}-1$. *(Note: signed `i64` property values currently serialize as JSON numbers; a lossless signed `i64` external representation will be finalized in M1a before WASM/JS integration.)*
+- **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`:
 
 ```json
 [
-  { "kind": "player_action", "action_id": "my_action", "bindings": { "param_name": "entity_id" } }
+  { "kind": "player_action", "action_id": "ring_bell" },
+  { "kind": "player_action", "action_id": "open_gate", "bindings": { "gate": "south_gate" } }
 ]
 ```
 
-## 2. Top-Level World Schema
+---
 
-Allowed root keys (strict JSON — no duplicate keys, no unknown root keys):
-- `schema_version`: must be `"thinkbrain-core-exp-0"`
-- `world_id`: lowercase identifier `[a-z][a-z0-9_]{0,63}`
-- `kinds`: non-empty object mapping `KindName` (`[A-Za-z][A-Za-z0-9_]{0,63}`) -> `{ "properties": { ... } }`
-- `relations`: optional object mapping `rel_name` -> relation definition
-- `entities`: array of `{ "id": "<lower_id>", "kind": "<KindName>", "props": { ... } }`
-- `initial_relations`: optional array of `{ "rel": "<rel_name>", "from": "<entity_id>", "to": "<entity_id>" }`
-- `predicates`: optional object of reusable pure named predicates
-- `actions`: array of action definitions
-- `triggers`: optional array of edge-triggered (`becomes_true`) post-action consequences
-- `views`: optional array of pure read-only player Views
-- `endings`: optional array of prioritized ending checks
+## 2. Minimal Complete Runnable Example (~35 Lines)
 
-## 3. Property Types
+Save as `lamp.json` and run `thinkbrain validate lamp.json --json`:
 
-Each property inside `kinds.<Kind>.properties.<prop_name>` has `"type"`:
-- `"bool"`: `{ "type": "bool", "default": false }`
-- `"int"`: `{ "type": "int", "default": 0, "min": 0, "max": 10, "overflow_policy": "clamp" | "reject", "underflow_policy": "clamp" | "reject" }` (`min`, `max`, and policies are optional; policies default to `"clamp"`, unknown policies fail compilation)
-- `"enum"`: `{ "type": "enum", "values": ["a", "b"], "default": "a" }`
-- `"text"`: `{ "type": "text", "max_bytes": 128, "default": "" }` (`1..=4096`)
+```json
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "signal_lamp",
+  "kinds": {
+    "Lamp": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 32, "default": "Brass Lamp" },
+        "oil":  { "type": "int", "default": 1, "min": 0, "max": 2, "overflow_policy": "reject", "underflow_policy": "reject" },
+        "lit":  { "type": "bool", "default": false }
+      }
+    }
+  },
+  "entities": [
+    { "id": "beacon", "kind": "Lamp", "props": { "name": "Harbour Lamp" } }
+  ],
+  "actions": [
+    {
+      "id": "ignite",
+      "category": "interact",
+      "label": "Light {$lamp.name}",
+      "params": { "lamp": { "kind": "Lamp" } },
+      "allow_when": { "op": "prop_eq", "entity": "$lamp", "prop": "lit", "value": false },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "adjust_int", "entity": "$lamp", "prop": "oil", "delta": -1 },
+            { "op": "set_prop", "entity": "$lamp", "prop": "lit", "value": true },
+            { "op": "emit", "text": "The {$lamp.name} catches with a steady flame ({$lamp.oil} oil left)." }
+          ]
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "status",
+      "title": "Watchtower",
+      "sections": [
+        {
+          "kind": "text",
+          "variants": [{ "when": { "op": "prop_eq", "entity": "beacon", "prop": "lit", "value": true }, "text": "{beacon.name} burns brightly." }],
+          "fallback": "{beacon.name} stands dark."
+        }
+      ]
+    }
+  ],
+  "endings": [
+    { "id": "beacon_lit", "when": { "op": "prop_eq", "entity": "beacon", "prop": "lit", "value": true }, "text": "The harbour sees your signal." }
+  ]
+}
+```
 
-Entity-to-entity links are modeled with `relations`, not property types.
+Pair with `lamp_events.json` (`thinkbrain run lamp.json --events lamp_events.json --seed 42 --json`):
 
-## 4. Relations
+```json
+[
+  { "kind": "player_action", "action_id": "ignite", "bindings": { "lamp": "beacon" } },
+  { "kind": "player_action", "action_id": "ignite", "bindings": { "lamp": "beacon" } }
+]
+```
+
+Step 1 commits (`oil` drops `1 -> 0`, `lit` becomes `true`, ending `beacon_lit` fires). Step 2 is cleanly refused (`already_ended`).
+
+---
+
+## 3. Top-Level World Schema (Required vs. Optional Keys)
+
+Unknown keys are rejected at the root and in **every** nested object.
+
+| Root Key | Required? | Type & Notes |
+| --- | :---: | --- |
+| `schema_version` | **Required** | Must be `"thinkbrain-core-exp-0"` |
+| `world_id` | **Required** | Lowercase identifier `[a-z][a-z0-9_]{0,63}` |
+| `kinds` | **Required** | Non-empty object: `KindName` (`[A-Za-z][A-Za-z0-9_]{0,63}`) -> `{ "properties"?: { ... } }` |
+| `entities` | **Required** | Array of `{ "id": "<lower_id>", "kind": "<KindName>", "props"?: { ... } }` (omitted `props` inherit declared defaults) |
+| `actions` | **Required** | Array of action objects (may be `[]` for empty test worlds) |
+| `relations` | Optional | Object mapping `rel_name` (`[a-z][a-z0-9_]{0,63}`) -> relation definition |
+| `initial_relations` | Optional | Array of `{ "rel": "<rel_name>", "from": "<entity_id>", "to": "<entity_id>" }` |
+| `predicates` | Optional | Object of reusable pure named predicates |
+| `triggers` | Optional | Array of `becomes_true` post-action triggers (evaluated in declaration order, at most once per transition) |
+| `views` | Optional | Array of pure read-only player Views |
+| `endings` | Optional | Array of endings evaluated in **array declaration order** (first matching ending wins) |
+
+---
+
+## 4. Property Types
+
+Inside `kinds.<Kind>.properties.<prop_name>` (`[a-z][a-z0-9_]{0,63}`):
+- **`bool`:** `{ "type": "bool", "default": false }`
+- **`int`:** `{ "type": "int", "default": 0, "min"?: -100, "max"?: 100, "overflow_policy"?: "clamp" | "reject", "underflow_policy"?: "clamp" | "reject" }`
+  - `min`, `max`, `overflow_policy`, and `underflow_policy` are optional. Omitted policies default to `"clamp"`; unrecognized policy strings fail compilation.
+- **`enum`:** `{ "type": "enum", "values": ["calm", "alarmed"], "default": "calm" }` (variants must match `[a-z][a-z0-9_]{0,63}`)
+- **`text`:** `{ "type": "text", "max_bytes": 128, "default": "" }` (`max_bytes` in `1..=4096`)
+
+Entity-to-entity links use `relations`—there is no `entity_ref` property type.
+
+---
+
+## 5. Relations
 
 ```json
 "rel_name": {
@@ -54,24 +142,41 @@ Entity-to-entity links are modeled with `relations`, not property types.
   "mutable": true
 }
 ```
-- `many_to_one`: at most one target per `from`; `set_rel` atomically replaces the old target (authoritative containment).
+
+- `from_kinds`, `to_kinds`, `cardinality`, and `mutable` are **required**; `symmetric` is **optional** (defaults to `false`).
+- `many_to_one`: at most one outgoing target per `from`; `set_rel` atomically replaces the old target (authoritative containment).
 - `symmetric: true`: allowed only when `cardinality == "many_to_many"` and `from_kinds == to_kinds`.
 - `mutable: false`: immutable structural relation; cannot be changed by effects or snapshots.
 
-## 5. Entity References & Templates
+---
 
-Anywhere an entity reference is accepted:
-- Literal entity ID: `"entity_id"`
-- Bound parameter: `"$param"` (inside actions, predicates, or View `entity_list` using `"$self"`)
-- 1-hop relation target (never chained): `{ "rel_target": "rel_name", "of": "entity_id_or_$param" }` (requires `one_to_one` or `many_to_one` relation)
+## 6. Entity References, Templates & Text Specifications
 
-Plain-text templates support compile-time validated slots:
-- `{entity_id.prop}`, `{$param.prop}`, `{rel_target(rel_name, entity_or_$param).prop}`
-- Escape literal braces as `{{` and `}}`.
+### Entity References (`<ref>`)
+- Static entity ID: `"entity_id"`
+- Bound parameter: `"$param"` (inside actions, named predicates, or View `entity_list` using `"$self"`)
+- **Single-hop** relation target (never chained): `{ "rel_target": "rel_name", "of": "entity_id_or_$param" }` (requires `one_to_one` or `many_to_one` relation).
+- **Absent target behavior at runtime:**
+  - In **predicates:** resolves deterministically to `false`.
+  - In **effects or `emit` templates:** aborts the transaction cleanly (full atomic rollback).
+  - In **Views:** returns `ObserveError::AbsentRelationTarget` (fail closed).
 
-Text specifications accept either `"text": "..."` OR `"variants": [ { "when": <pred>, "text": "..." } ], "fallback": "..."`.
+### Templates & Where They Apply
+Templates support compile-time validated plain-text slots:
+- `{entity_id.prop}`, `{$param.prop}`, `{rel_target(rel_name, entity_or_$param).prop}` (escape literal braces as `{{` / `}}`).
 
-## 6. Predicates (`op`)
+| Field | Supports Template Slots? | Supports `variants` + `fallback`? |
+| --- | :---: | :---: |
+| `action.label` | Yes | No (string only) |
+| `effect.emit`, `effect.reject`, `ending`, View `"text"` section | Yes | Yes (`"text"` **or** `"variants"` + `"fallback"`; combining `"text"` with `"variants"`/`"fallback"` is rejected) |
+| View `entity_list.label` | Yes (`$self`) | No (string only) |
+| `view.title`, section `title`, `property_list` entry `label` | No (plain static strings) | No |
+
+**Render timing:** `emit` renders immediately against live **provisional** state (so it reflects preceding effects in the same rule) and is discarded on rollback. `reject` renders strictly against **committed** state so rolled-back provisional values can never leak.
+
+---
+
+## 7. Predicates (`op`)
 
 - `{ "op": "true" }` / `{ "op": "false" }`
 - `{ "op": "and", "items": [<pred>, ...] }` / `{ "op": "or", "items": [<pred>, ...] }` / `{ "op": "not", "item": <pred> }`
@@ -81,15 +186,20 @@ Text specifications accept either `"text": "..."` OR `"variants": [ { "when": <p
 - `{ "op": "prop_eq_prop", "a_entity": <ref>, "a_prop": "<p>", "b_entity": <ref>, "b_prop": "<p>" }`
 - `{ "op": "rel_has", "rel": "<r>", "from": <ref>, "to": <ref> }`
 - `{ "op": "same_rel_target", "rel_a": "<r1>", "a": <ref>, "rel_b": "<r2>", "b": <ref> }`
-- `{ "op": "call_pred", "name": "<pred_name>", "args": { "<p>": <ref> } }` (no cyclic calls)
+- `{ "op": "call_pred", "name": "<pred_name>", "args"?: { "<p>": <ref> } }` (`args` optional for 0-param predicates; circular dependencies fail compilation)
 
-Named predicates live under `"predicates": { "<name>": { "params": { "<p>": "<Kind>" }, "expr": <pred> } }`.
+Named predicates live under `"predicates": { "<name>": { "params"?: { "<p>": "<Kind>" }, "expr": <pred> } }`.
 
-## 7. Actions, Rules, Effects, Triggers, Views, and Endings
+---
 
-- **Action:** `{ "id", "category", "label": "<template>", "params": { "<p>": { "kind": "<Kind>" } }, "allow_when": <pred>, "discover_when": <pred>, "rules": [ { "when"?: <pred>, "effects": [<effect>, ...] } ] }`
-  - `allow_when` defines attempt eligibility; `discover_when` controls UI advertisement (both must hold to advertise; an action is an invitation to attempt, not a guarantee of success).
-  - First matching rule runs. Any `reject`, `int` bound `reject`, or budget error rolls back state, step counter, RNG, and provisional narrative completely.
+## 8. Actions, Rules, Effects, Triggers, Views & Endings
+
+- **Action:**
+  - **Required keys:** `id`, `label`, `allow_when`, `discover_when`, `rules` (non-empty array).
+  - **Optional keys:** `category` (non-empty string <= 64 bytes, defaults to `"action"`), `params` (object mapping param name -> `{ "kind": "<Kind>" }` **or** `"<Kind>"` string; defaults to `{}`). *(Note: `predicates` always uses the string `"<Kind>"` form, while `actions` accepts both.)*
+  - `allow_when` defines attempt eligibility; `discover_when` controls UI advertisement (both must hold to advertise; an advertised affordance is an **invitation to attempt**, not a guarantee of success).
+  - Each rule has `{ "when"?: <pred>, "effects": [<effect>, ...] }`. First matching rule executes. Any `reject`, `int` bound `reject`, or budget exhaustion rolls back state, step counter, RNG, and provisional narrative completely.
+  - **Refusal scrubbing:** Upfront authored `reject` effects (before any provisional mutation or RNG draw) deliver their diegetic `code` and `message` to the player. Any refusal occurring *after* a provisional mutation or RNG draw is scrubbed to a uniform player refusal (`action_refused`) while preserving the exact cause in the author/debug diagnostic channel (`step_with_diagnostics`).
 - **Effects (`op`):**
   - `set_prop`: `{ "op": "set_prop", "entity": <ref>, "prop": "<p>", "value": <literal> }`
   - `copy_prop`: `{ "op": "copy_prop", "from_entity": <ref>, "from_prop": "<p>", "to_entity": <ref>, "to_prop": "<p>" }`
@@ -97,12 +207,12 @@ Named predicates live under `"predicates": { "<name>": { "params": { "<p>": "<Ki
   - `set_rel`: `{ "op": "set_rel", "rel": "<r>", "from": <ref>, "to": <ref> }`
   - `clear_rel`: `{ "op": "clear_rel", "rel": "<r>", "from": <ref>, "to"?: <ref> }`
   - `roll_int`: `{ "op": "roll_int", "entity": <ref>, "prop": "<p>", "min": <int>, "max": <int> }`
-  - `choose_weighted`: `{ "op": "choose_weighted", "options": [ { "weight": <pos_int>, "effects": [...] } ] }`
+  - `choose_weighted`: `{ "op": "choose_weighted", "options": [ { "weight": <pos_u32>, "effects": [...] } ] }`
   - `emit`: `{ "op": "emit", "text": "..." }` (or `"variants"` + `"fallback"`)
-  - `reject`: `{ "op": "reject", "code": "<code_id>", "text": "..." }` (rendered against committed state; rolls back transaction)
-- **Trigger:** `{ "id", "activation": "becomes_true", "when": <pred>, "effects": [...] }` (runs at most once per transition in declared order when `when` flips `false -> true`).
-- **View:** `{ "id", "title", "sections": [ ... ] }` where each section has `"kind"`:
+  - `reject`: `{ "op": "reject", "code": "<non_empty_str>", "text": "..." }` (or `"variants"` + `"fallback"`)
+- **Trigger:** `{ "id", "activation": "becomes_true", "when": <pred>, "effects": [...] }` (only `"becomes_true"` is supported; runs at most once per transition in array order when `when` flips `false -> true`).
+- **View:** `{ "id", "title", "sections": [ ... ] }` with section `"kind"`:
   - `"text"`: `{ "kind": "text", "title"?: "...", "text": "..." | ("variants" + "fallback") }`
   - `"entity_list"`: `{ "kind": "entity_list", "title": "...", "entity_kind": "<Kind>", "filter": <pred using $self>, "label": "<template using $self>" }`
   - `"property_list"`: `{ "kind": "property_list", "title": "...", "entries": [ { "entity": <ref>, "prop": "<p>", "label": "...", "visible_when"?: <pred> } ] }`
-- **Ending:** `{ "id", "when": <pred>, "text": "..." }` (evaluated in priority order after triggers settle).
+- **Ending:** `{ "id", "when": <pred>, "text": "..." | ("variants" + "fallback") }` (evaluated in **array declaration order** after triggers settle; first match ends the session).

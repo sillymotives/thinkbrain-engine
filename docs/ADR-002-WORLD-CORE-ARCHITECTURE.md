@@ -1,8 +1,8 @@
 # ADR-002: Next-Generation ThinkBrain World Core Architecture
 
-**Status:** Proposed — Stage 1 Design Specification (2 December 2026).  
+**Status:** Accepted — Implemented and qualified in Stage 2 (merged via [PR #5](https://github.com/sillymotives/thinkbrain-rust/pull/5) at `c4403ce` / `main` `e59c42a`, 3 December 2026). The experimental JSON schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) remain unfrozen pending M1–M3 validation.  
 **Scope:** Core runtime primitives, transactional semantics, observation contract, snapshot invariants, and three micro-scenario specifications.  
-**Gating:** No implementation code is authorized under Stage 1. R1a Draft PR #3 (`feat/rust-002-first-nail`) remains frozen as experimental evidence, and R1b (Android/WASM proof) remains paused until ADR-002 is reviewed and Stage 2 is explicitly approved.
+**Historical note:** Original Stage 1 draft branch `docs/adr-002-world-core` (`048bc2a`, PR #4) and frozen R1a prototype branch `feat/rust-002-first-nail` (`8f89539`, PR #3) are preserved in git history as superseded design and experimental evidence.
 
 ---
 

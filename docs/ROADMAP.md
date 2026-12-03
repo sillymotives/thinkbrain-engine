@@ -1,96 +1,123 @@
-# Operation Rusty Nails
+# Operation Rusty Nails — Three-Phase Roadmap
 
-## Status
+## Status & Foundation
 
-R1a experimental prototype authorized on 2 December 2026: [The First Nail](https://github.com/sillymotives/thinkbrain-rust/issues/2). At the owner's request, all five ENGINE-005 PRs were merged first. Pin integrated Python reference `2a3581306b2c4bad1125395189d96da60248e233` (complete tree verified identical to CI-green candidate `3e60ec31d340836195137a22f31b0a10ab59e741`). Confirm [post-merge CI](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) before coding. Record remaining parity and downstream evidence limitations; do not equate source integration with full release qualification. No R1b, R2, full port or production cutover is approved. The roadmap is not a release schedule.
+The **ADR-002 experimental world core** (`thinkbrain-core` + `thinkbrain-cli`) is merged on `main` at [`e59c42a`](https://github.com/sillymotives/thinkbrain-rust/commit/e59c42aee0eaace1fca17f323f84ef5ce157f5f6a12e9980c1a123e39ad9e0ca) (from qualified [PR #5](https://github.com/sillymotives/thinkbrain-rust/pull/5) at `c4403ce`, post-merge CI [#47131120320](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47131120320)).
 
-The reason for Rust is portable, resource-frugal, independently distributable interactive storytelling. We have not established a CPU performance problem or measured Rust's eventual advantage. This is a clean next-generation runtime, not a line-by-line Python translation.
+ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world runtime—not a line-by-line port of Python's `declarative-story-v2`. The accepted product and architectural baselines live in:
+- [`ADR-001-FOUNDING-DECISIONS.md`](ADR-001-FOUNDING-DECISIONS.md) — product direction, intended MPL-2.0 open core, free creator toolchain, nominal £1 official player ("One Pound Feesh"), and clean compatibility boundary.
+- [`ADR-002-WORLD-CORE-ARCHITECTURE.md`](ADR-002-WORLD-CORE-ARCHITECTURE.md) — opaque `CompiledWorld`, schema-declared `Kinds`/`Properties`/`Relations`, single-transaction execution, pure read-only `observe()`, and invariant-validated snapshots.
 
-The accepted [founding decisions](ADR-001-FOUNDING-DECISIONS.md) define the product direction, including MPL-2.0 for the intended core, free creator tools, the nominal paid official player and the clean compatibility boundary.
+> **This roadmap is a gated engineering sequence, not a release schedule.** Each milestone requires explicit owner approval before starting. Experimental schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) remain unfrozen until M4.
 
-## R0 — Finish learning from Python
+---
 
-**Current dependency:** [ENGINE-005 / The Author's Workshop](https://github.com/sillymotives/think-brain-engine/issues/41).
+## Ecosystem Boundaries (Locked Early)
 
-- Complete specialist review of [Looking Glass](https://github.com/sillymotives/think-brain-engine/pull/48), [Living Records](https://github.com/sillymotives/think-brain-engine/pull/49), [Deductionist](https://github.com/sillymotives/think-brain-engine/pull/50) and [Living Prose](https://github.com/sillymotives/think-brain-engine/pull/51).
-- Qualify full data-only Errata, including all twelve rooms, five records, four endings and intentional failure/repeat paths. Preserve the original Python edition.
-- Produce a portable, versioned corpus of synthetic content, command traces, expected structured outputs, observations, state/RNG transitions, rejections and rollback, parser/Unicode cases, bounded malformed inputs and representative save behaviour.
-- Record exact reference commits, fixture provenance, generator commands, execution instructions and intentional semantic changes. Do not use production saves, real signing keys, player logs or personal data as fixtures.
-- Establish the controlled Python feature freeze and retained-release policy. Keep maintenance/security work possible. Resolve whether any unresolved behaviour is a requirement, defect or implementation detail.
-- Obtain owner review and approve a scoped R1 mission.
+| Layer | Owns | Must Never Own |
+| --- | --- | --- |
+| **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Compiler, opaque `CompiledWorld`, `Session::step` / `step_with_diagnostics`, pure `Session::observe`, SplitMix64 RNG, lossless snapshots, declarative `MediaCue` outputs, strict execution/observation/snapshot budgets | Filesystem, network, clocks, GUI, audio playback, key custody, DRM, or storefront hooks |
+| **Free Creator Toolchain (`thinkbrain-cli`, public docs/schemas, lowering presets, `thinkbrain-text`, open `.tbp` packer/verifier)** | Offline validation, observation, readable transcripts, interactive `play`, regression replay, and creator-owned `.tbp` packaging | Accounts, store approvals, paid player gates, or mandatory AI providers |
+| **Official Player (nominal £1 store app)** | Accessible offline mobile/web UI, media rendering, local library, independent `.tbp` sideloading, device saves + one-tap portable save export/import | Private backdoors bypassing the public core ABI |
+| **Downloadable Catalogue & Optional Storefront** | Minimal signed static catalogue of free worlds first (M4); optional commercial storefront & creator payouts later (M6) | Coupling into `thinkbrain-core` or the `.tbp` format; locking creators out of external distribution |
 
-**Exit:** reviewed reference commit and Errata edition, independently runnable corpus, documented known limitations, explicit owner approval. A green set of specialist tests alone does not satisfy this gate. The stack is integrated; do not mark full R0 qualification complete until remaining reference evidence and downstream checks have been reviewed or explicitly dispositioned. Preserve the integrated baseline for R1a; do not delay the bounded experiment on unrelated legacy host work.
+---
 
-## R1 — A bounded experimental core
+## Phase I — First Usable Product (Minimum Loveable ThinkBrain)
 
-On an isolated branch, implement one small, unrelated declarative adventure using a narrow but representative slice: content validation, typed state, movement, item/flag interaction, one guarded transaction, deterministic randomness, pure observation and a basic command-line adapter.
+### M0 — The Consolidation *(Active)*
+- Merge qualified Stage 2 PR #5 (`c4403ce` -> `main` `e59c42a`) and verify post-merge `main` CI green.
+- Reconcile `README.md`, `ROADMAP.md`, `AGENTS.md`, `ADR-002`, and `WORLD-CORE-AUTHORING-GUIDE.md` so a competent stranger can understand and maintain the repository without prior conversation logs.
+- Resolve all documentation ambiguities surfaced by the *Mini Stranger's Quill* trial and add a minimal runnable example to the authoring guide.
+- Close historical PRs #3 and #4 as **superseded** while preserving their branches, exact commits, and qualification evidence intact.
+- **Exit gate:** `main` CI green; zero stale v2/R1a contradictions; M0 docs PR reviewed and exact-head CI green.
 
-Design the semantic contract independently of Python classes. Define ordering, numeric bounds, UTF-8/Unicode normalization and case folding, parser ambiguity, time/turn semantics, deterministic RNG and error categories precisely. A host supplies external inputs such as seed and storage; content cannot exercise arbitrary host capabilities.
+### M1 — Minimal Core v0.3, Stress Probes & CLI Ergonomics *(Split into 3 small reviewable slices)*
 
-Run the portable fixture subset against both implementations and record every discrepancy. Exercise malformed inputs, resource bounds, transaction rejection, repeated commands and observations. Avoid a full migration or GUI.
+- **M1a — Core v0.3 Primitives & Lossless Signed `i64`:**
+  - Add only proven domain-general primitives: `prop_cmp_prop`, `adjust_int_by_prop` (`add` | `sub`), bounded `rel_has_any` (relation occupancy), parameter **candidate scopes** (structural scalability for `observe()` without inflating `max_candidates_per_action`), optional diegetic bound-refusal text, and lossless signed `i64` external DTO handling (`DecimalI64`) before WASM/JS integration.
+  - **Commerce invariants to enforce & prove:** Atomic balance conservation across multi-entity transfers (buyer spend + merchant credit + authoritative `many_to_one` containment move inside one transaction), non-negative / declared `min`–`max` bounds using checked `i128` arithmetic, full atomic rollback on underflow or overflow, zero hardcoded prices, and zero duplicated state.
+  - **Exit gate:** All 4 existing worlds + new negative/budget/closure/`DecimalI64`/commerce-invariant tests pass CI; zero specialist subsystems added.
 
-Compare Rust against the reference for:
-- CLI distribution and setup requirements.
-- Optimized native core size, including required bindings and dependencies.
-- Real Android device-specific compressed download size and installed size, using comparable content and builds.
-- Browser/WASM transferred bytes, startup and usable offline behaviour.
-- Peak memory, command latency and integration/build complexity.
+- **M1b — Transactional `MediaCue` + *Secret* & *Energy* 1-Page Probes:**
+  - Add validated, declarative `MediaCue { asset_id, channel, alt_text }` output records emitted alongside narrative (discarded cleanly on transaction rollback, zero host I/O in core, mandatory accessible text alternative).
+  - Author and qualify two 1-page stress scenarios:
+    1. ***Merchant's Stall*** (*Secret*-style dynamic pricing, atomic balance transfer, and scoped combo fallback without affordance explosion).
+    2. ***The Relay Tape*** (*Energy*-style transactional audio cue emission/rollback, occupancy check, and dialogue echo).
+  - **Exit gate:** All 6 micro-scenarios pass CI including cue rollback, candidate-scope bounds, and snapshot closure.
 
-Record hardware, toolchains, versions, build flags, sample sizes and raw results. Do not present estimates as measurements. Do not remove Chaquopy or change existing Android production pins in this experiment.
+- **M1c — Creator CLI Ergonomics:**
+  - Render all View sections (`text`, `entity_list`, `property_list`) in human-readable `thinkbrain observe`.
+  - Print clean step-by-step transcripts in human-readable `thinkbrain run` (no Rust `Debug` leaks).
+  - Add interactive `thinkbrain play <world.json>` selecting numbered affordances.
+  - **Exit gate:** Automated CLI smoke tests green; an author can validate, observe, and playtest worlds comfortably from the terminal.
 
-**Exit:** reproducible prototype, conformance results, measurements and a recommendation. The owner decides go/no-go, or requests a constrained follow-up. A language preference is not sufficient evidence.
+### M2 — Thin Android & Browser WASM Platform Qualification
+- Run immediately after M1—**before** substantial *Errata* conversion—to surface cross-platform ABI, packaging, and size constraints early.
+- Compile `thinkbrain-core` for Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`, verifying 16 KiB ELF page alignment and thin UniFFI/JNI bindings) and browser WASM (verifying lossless `DecimalU64` and `DecimalI64` across JavaScript).
+- Execute the M1 micro-scenarios offline in both host environments.
+- **Exit gate:** Measured real Android native library / compressed APK sizes, 16 KiB alignment check, and real browser WASM transfer/startup/offline measurements recorded (no estimates).
 
-## R2 — Portable semantic foundation
+### M3 — Authoring Lowering Presets, External Text Adapter & Full *The Errata Clerk*
+- Build composable, optional **compile-time lowering presets above the core** (`spatial`, `records`, `dialogue`), inspectable via `thinkbrain compile --emit-core` so authors can mix, override, or bypass presets without adding runtime subsystems.
+- Build the optional external natural-language text adapter (`thinkbrain-text`, strictly outside `thinkbrain-core`), resolving player text against compiled aliases and visible/scoped entities into typed `Event::PlayerAction` with explicit ambiguity clarification.
+- Convert full 12-room / 5-record / 4-ending *The Errata Clerk* (preserving all intentional gameplay, writing, and endings) and verify parity against frozen Python reference `2a358130`.
+- Conduct **Stranger's Quill #2**: an independent human/agent author builds and playtests a multi-scene world using only public docs, presets, and CLI tools.
+- **Exit gate:** All 4 *Errata* endings, intentional failure/repeat paths, and snapshot round-trips pass CI; Stranger's Quill #2 completes with documented, acceptable friction.
 
-Only after R1 approval, settle the first versioned Rust contracts and progressively implement the capabilities needed by Errata.
+### M4 — `.tbp` v1 Package Contract, Official Player v1, Minimal Free Catalogue & MPL-2.0 Release
+- Specify the data-only **`.tbp` v1** package format: manifest, canonical compiled **Core IR** (for long-term playability independent of evolving authoring presets), bounded media assets, and creator-owned signing.
+- **Enduring publisher identity & key lifecycle invariants (no central registry):**
+  - Separate each creator's **enduring Publisher ID** (derived from an offline Root/Recovery Key genesis document) from their rotatable day-to-day **Release Signing Key**.
+  - Embed a compact, monotonically versioned, root-signed `publisher-identity.json` inside `.tbp` packages so offline players can verify `Publisher ID -> active Signing Key -> Package Digest`, handle **key rotation and revocation** of compromised signing keys, and support **recovery or ownership transfer** to a new Root Key without requiring central infrastructure.
+  - Use reviewed cryptography only (`ed25519-dalek`, `sha2`). Unsigned local/workshop packages remain runnable with explicit UI badging; a valid signature **never** bypasses strict bounded parsing or compiler validation.
+- Specify portable save export/import (namespaced by `(world_id, edition)`, bound to `world_digest`, strictly separate from device-local key custody).
+- Wire the accessible official player (Android and/or Web) strictly through the public Core ABI—dogfooding `observe()`, `step()`, portable save export, independent `.tbp` sideloading, and a **minimal signed static catalogue** of free worlds (open format supporting community-hosted feeds).
+- Complete MPL-2.0 licence notices, dependency/SBOM review, reproducible builds, and freeze v1.0 Core IR & `.tbp` v1 contracts.
+- **Exit gate:** Adversarial `.tbp` & key-rotation tests green; real-device accessibility & offline QA green; mobile device-specific initial download <50 MB target (strict ceiling <100 MB); v1.0 first product ready with *Errata* and free creator tools.
 
-Proposed logical boundaries (crate names and workspace structure are provisional):
-- Core models, validation/compiler, bounded execution and pure observations.
-- Serialization and persistence contracts.
-- Package verification, trust and activation.
-- Command-line creator tools and conformance runner.
-- Thin platform adapters/bindings.
+---
 
-Do not introduce one crate per concept without a concrete need. Core should be host-independent. Keep filesystem, network, clocks, device keys, UI and platform lifecycle behind explicit interfaces. Native/mobile/desktop/WASM build strategy must follow demonstrated platform constraints. Keep the interface small, structured and versionable.
+## Phase II — Full Recovery of Previous Stack
 
-Use independent version concepts for engine, adventure schema, capabilities, package format, save format and host API. SemVer is the preferred candidate for the new engine, not an instruction to silently reinterpret historical Python versions. Published schemas and semantic rules must be normative; generated documentation alone is not a complete specification.
+Phase I delivers the first usable product; Phase II recovers our full pre-Rust game catalogue while preserving every original Python edition.
 
-The new generation may have a clean save and package compatibility boundary. Define and test it explicitly. Separate storage and installation identities from old prototypes. Never delete or overwrite older protected data. No requirement to reproduce historical HMAC bytes or Python-specific save codecs unless a later reviewed migration requires it. Preserve cross-platform progress portability through a reviewed export/import contract, distinct from device-local authenticated storage.
+### M5a — Deterministic `ProfileContext` & *The Secret That Wasn't*
+- Introduce explicit, deterministic `ProfileContext` passed at session creation (`Session::new(world, seed, profile_context)`), serialized verbatim in snapshots and replay logs, and validated on restore—**zero implicit external host reads** during `step()` or `observe()`.
+- **`ProfileEvent` idempotency & replay-safety invariants:** Transactional profile outputs (e.g., achievement unlocks, cross-run memory flags) are applied by the host only on commit and must be **idempotent and replay-safe** across save restores, crash recovery, or repeated portable save imports (preferring set-union / monotonic latches / deterministic `(world_id, event_key)` deduplication over non-idempotent raw counters).
+- Convert *The Secret That Wasn't* cleanly (commerce, dense playful interactions, cross-run memory) while preserving its original Python edition.
+- **Exit gate:** *Secret* parity walkthroughs, scoped interaction budgets, and deterministic cross-run replay/idempotency tests pass CI.
 
-Implement new persistence guarantees deliberately: bounded parsing, strict type validation, authenticated integrity where appropriate, rollback/recovery, atomic durable writes at the host boundary, explicit incompatibility handling, stable adventure identity, no silent reset. Keys remain under appropriate host custody. Use synthetic test keys and reviewed crypto; no invented cryptography.
+### M5b — Audio Host Integration & *Energy Never Dies… But You Can*
+- Connect host audio playback to validated `MediaCue` outputs (respecting asset budgets, offline storage, and accessible text transcripts).
+- Convert *Energy Never Dies… But You Can* cleanly while preserving its original Python edition; safely retire legacy CPython/Chaquopy runtime pins on new player releases without disturbing existing installs or prototype saves.
+- **Exit gate:** *Energy* parity walkthroughs, audio cue & accessibility verification, and real-device offline QA pass.
 
-**Exit:** core specification, security and dependency review, deterministic conformance passing for the supported capabilities, documented differences and complete declarative Errata parity. Do not claim support for other titles until they qualify.
+---
 
-## R3 — Creator and package qualification
+## Phase III — Integrated Storefront & Ecosystem Growth *(Retained Objectives, Gated on Demand)*
 
-Specify a small, inspectable data-only package contract. Decide the new format version rather than assuming old .tbp archives are compatible. Verify paths, duplicate keys/entries, resource limits, compression/expansion, canonical signed bytes, integrity, signature handling, compatibility and activation against hostile input. Review trust roots, author ownership, local workshop mode, independent creator signing and catalogue policy separately. A valid signature is never a substitute for safe parsing.
+### M6 — Integrated Commercial Storefront & Creator Payouts
+- Extend the M4 downloadable catalogue into an optional integrated storefront supporting both free and commercial third-party adventures.
+- Preserve creator ownership, independent external distribution (e.g., creator websites / itch.io), offline play, and DRM-free save export; keep entitlement verification strictly at the store/installation boundary, never inside the MPL-2.0 core.
+- **Gate to start:** Demonstrated demand from active players and independent creators after Phase I/II.
 
-Provide a freely available, accessible zero- or low-setup author workflow: document the schema, create examples, validate, run/headless playtest, inspect discovery-safe state, and package. CLI command names and machine-readable protocol are proposals until reviewed. The user should be able to use their own AI without our private knowledge or an AI service in the runtime.
+### M7 — Ecosystem Expansion
+- Graphical **ThinkBrain Studio** authoring environment.
+- iOS native player (subject to Apple build/signing infrastructure and real-device verification).
+- Explicit, host-supplied, replayable real-time events (`Event::HostTick`—slot already reserved in `Event`).
+- Reviewed, versioned cross-adventure chapter-context / sequel mechanics.
+- **Gate to start:** Concrete author or player requirement per capability.
 
-**The Stranger's Quill:** an unfamiliar human/agent, provided only the intended public docs/schema/tools, authors and validates an original small game, plays it to completion, and packages it. Record friction rather than helping with undisclosed internals. Local creation and testing must not depend on catalogue approval.
+---
 
-**Exit:** reproducible authoring workflow, independent creator trial, adversarial package tests, full Errata package qualification.
+## Preserved Historical Record (R0, R1a, Stage 1 & Stage 2)
 
-## R4 — Player integration
+Superseded experiments and draft branches are preserved intentionally as auditable engineering evidence—**never deleted or rewritten as failures**:
 
-Integrate one host at a time using reviewable, message-oriented boundaries. Native Android/Swift and accessible web UI are preferred candidates; no GUI framework decision is final. Keep current Kotlin/Compose player as a useful starting point. Rust libraries must qualify on supported device ABIs and Android native page-alignment requirements. WASM must run in a real browser; iOS requires suitable build/signing infrastructure and real-device verification.
-
-Measure comparable optimized release builds. Mobile initial compressed device-specific download target <50 MB; hard qualification ceiling <100 MB. Include every supported configuration and report installed storage separately. Track startup, memory, responsiveness, battery implications, accessibility, offline play, independent content management and exportable saves. If budget cannot be met, investigate before changing it.
-
-Use a new save namespace and explicit cutover plan; retain old releases. Do not ship a permanent combined CPython/Rust runtime merely to preserve legacy bespoke hooks. Existing Secret/Energy editions are preserved and their eventual declarative conversions need separate parity missions.
-
-**Exit:** exact-head host CI, actual device/browser smoke tests, measured budget compliance, reviewed signing, dependency/security, accessibility and distribution evidence. No app-store release or deployment without explicit owner approval.
-
-## R5 — Release readiness
-
-Confirm ownership and contribution rights, apply the selected MPL-2.0 licence to the covered core with appropriate notices and source availability, settle non-core and content terms, and review dependency licences/SBOM, reproducible build and signing policy, update/rollback process, store requirements and support boundaries. Qualify the initial product (player, Errata, independently installable packages and documented free creator tools), including nominal paid store pricing and proportionate content protection only if justified. Neither publication nor store configuration is authorized by the founding decision. Do not imply that a private repository, working prototype or passing tests establish commercial release readiness.
-
-Freeze the supported external contract at the reviewed release boundary. Maintain a contributor handbook and a concise continuation checkpoint. Keep the creator format and tools independent of any mandatory AI provider.
-
-Studio, a public catalogue, network services, commercial releases and other new engine features have their own future authorizations. They are not part of the initial port.
-
-## Operating model
-
-Work in small, independently reviewable drafts. One coordinator owns shared contracts; specialists may work in isolated worktrees on independent tasks. Prefer executable evidence over repeated agent discussion. Every handoff names the mission, exact head, tests actually run, remaining blockers and next safe step. No merge, tag, deployment, dependency expansion or destructive action beyond explicit authorization.
-
-Stop when a gate is unmet. Preserve the useful result, report what was learned, and let the owner decide whether to continue.
+| Milestone | Reference / Branch | Exact Commit | CI / Verification Evidence | Disposition |
+| --- | --- | --- | --- | --- |
+| **R0 — Python Reference Oracle (`ENGINE-005`)** | `sillymotives/think-brain-engine` (`main`) | `2a3581306b2c4bad1125395189d96da60248e233` | [CI #46963065645](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) (Python 3.11 & 3.13 green) | **Frozen reference oracle** (Errata parity & SplitMix64 corpus) |
+| **R1a — The First Nail (`RUST-002`)** | `feat/rust-002-first-nail` ([PR #3](https://github.com/sillymotives/thinkbrain-rust/pull/3)) | `8f89539e1543b456c75623f8af6321ae58c32b598e03df1b80ceddf7ed6d2e74` | [PR CI #46981583071](https://github.com/sillymotives/thinkbrain-rust/actions/runs/46981583071), [Push CI #46981568273](https://github.com/sillymotives/thinkbrain-rust/actions/runs/46981568273); 20/20 narrow Python-vs-Rust differential parity; `545.3 KiB` raw / `263.1 KiB` gzip-9 | **Superseded experimental evidence** (branch preserved; proved Rust toolchain, SHA-256 CI, SplitMix64, strict JSON, footprint; revealed v2 architectural limits) |
+| **Stage 1 — ADR-002 Architecture** | `docs/adr-002-world-core` ([PR #4](https://github.com/sillymotives/thinkbrain-rust/pull/4)) | `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2` | All 3 illustrative JSON scenarios verified valid | **Superseded — merged via PR #5** (branch preserved) |
+| **Stage 2 — The First World & Qualification** | `feat/stage2-first-world` ([PR #5](https://github.com/sillymotives/thinkbrain-rust/pull/5)) -> `main` | PR HEAD `c4403ce7338f7545250ece5398dc0e200e42e938e22ca056723b4e8c8461ab7c`, Merge `e59c42aee0eaace1fca17f323f84ef5ce157f5f6a12e9980c1a123e39ad9e0ca` | [PR CI #47127627431](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47127627431), [Post-merge `main` CI #47131120320](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47131120320); 23/23 tests green across 4 worlds; `600.0 KiB` raw / `284.0 KiB` gzip-9 | **Merged foundation on `main`** |
