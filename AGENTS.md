@@ -2,7 +2,7 @@
 
 This file is the short continuation contract for human contributors and AI agents. Read [`README.md`](README.md) for the repository overview, [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) for product boundaries, [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) for the core runtime architecture, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the three-phase roadmap and active gates before making changes.
 
-## Current Baseline (Post-M1b / M1c Continuation)
+## Current Baseline (Post-M1c / M2a Continuation)
 
 - **Merged core baseline on `main`:** M1b PR #8 merged at `9746bf9317504393264b0f3e906917c2d60474072cb62c63b342dc2f08595470` (post-merge CI [#47150978874](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47150978874)). M1c is a CLI-only qualification slice; the core and its 37 baseline tests are unchanged.
 - **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core` and `thinkbrain-cli` with M1a primitives (`prop_cmp_prop`, `adjust_int_by_prop`, `rel_has_any`, declarative `ParamScope` + `discover_when: false` bypass, diegetic bound-refusal text, lossless `DecimalI64`) and M1b transactional `MediaCue` outputs, passing **37 automated unit, scenario, negative, security, and snapshot-closure tests** across **six qualified micro-worlds** (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, and *The Relay Tape*).
@@ -11,8 +11,8 @@ This file is the short continuation contract for human contributors and AI agent
   - Frozen Python reference oracle: `sillymotives/think-brain-engine@2a3581306b2c4bad1125395189d96da60248e233` (post-merge CI [#46963065645](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645)).
   - Superseded R1a prototype branch: `feat/rust-002-first-nail` (PR #3, `8f89539e1543b456c75623f8af6321ae58c32b598e03df1b80ceddf7ed6d2e74`, green CI [#46981583071](https://github.com/sillymotives/thinkbrain-rust/actions/runs/46981583071)).
   - Superseded ADR-002 draft branch: `docs/adr-002-world-core` (PR #4, `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2`, included in PR #5).
-- **Current slice:** **M1c** (The Reading Room): complete observations, ordered text-only transcripts, numbered play, and executable smoke tests across six micro-worlds. Keep machine-readable JSON creator workflows unchanged. No merge or M2 without explicit review and owner authorization.
-- **Next gated milestone:** **M2**, thin Android/WASM qualification only after M1c passes exact-head CI and is approved.
+- **Merged M1c baseline:** PR #9 at `e5edde3b5533b582ae82f4ee91c22e9ab13b6d22916c3366b07e135d6b47d67a` (post-merge CI [#47154359063](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47154359063)), 42 passing tests and six worlds.
+- **Current slice:** **M2a** (Sea Trials): internal cross-target replay, browser WASM and Android native footprint qualification. See [M2a qualification](docs/M2A-QUALIFICATION.md). No M2b or M3 without owner approval.
 - **Recorded M2/M3 follow-ups (do not implement speculatively early):**
   - Canonical `DecimalU64` restore symmetry (rejecting leading zeros like `"007"`, matching `DecimalI64`) before v1.0 format freeze.
   - Distinct Rust save storage namespaces on Android/web hosts so pre-release prototype saves remain untouched without migration code.

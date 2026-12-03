@@ -6,7 +6,7 @@
 
 ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-> **Current status (M1c — The Reading Room):** Builds on merged M1b ([PR #8](https://github.com/sillymotives/thinkbrain-rust/pull/8), `9746bf93`, post-merge CI [#47150978874](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47150978874)). The core's six micro-worlds and 37 baseline tests are retained. This slice adds creator CLI presentation, accessible ordered transcripts and numbered interactive play, with CLI smoke coverage. Qualification is gated by exact-head CI and review; no public release or stable schema is implied.
+> **Current status (M2a — Sea Trials):** M1c merged at `e5edde3b5533` ([PR #9](https://github.com/sillymotives/thinkbrain-rust/pull/9), [post-merge CI #47154359063](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47154359063)). The internal platform probe is a qualification tool only; see [M2a qualification](docs/M2A-QUALIFICATION.md) for scope and gates. No public release or stable schema is implied.
 > **Experimental notice:** The current JSON schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) are **experimental and not yet frozen**. This private repository has not yet applied a public software release or authorized app-store distribution.
 
 ---

@@ -176,6 +176,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "thinkbrain-platform-probe"
+version = "0.2.0-exp.0"
+dependencies = [
+ "serde_json",
+ "thinkbrain-core",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
