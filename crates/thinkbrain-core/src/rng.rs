@@ -84,6 +84,83 @@ impl<'de> Deserialize<'de> for DecimalU64 {
     }
 }
 
+/// Lossless JSON wrapper encoding signed `i64` as a canonical base-10 decimal string
+/// for JS/WASM safety (outside IEEE-754 `±(2^53 - 1)`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct DecimalI64(pub i64);
+
+impl From<i64> for DecimalI64 {
+    fn from(value: i64) -> Self {
+        Self(value)
+    }
+}
+
+impl From<DecimalI64> for i64 {
+    fn from(value: DecimalI64) -> Self {
+        value.0
+    }
+}
+
+/// Strictly parse a canonical base-10 signed 64-bit decimal string.
+///
+/// Accepts `"0"`, `"[1-9][0-9]*"`, or `"-[1-9][0-9]*"` within `[i64::MIN, i64::MAX]`.
+/// Rejects leading `+`, leading zeros (`"00"`, `"01"`, `"-0"`, `"-01"`), whitespace, or overflow.
+pub fn parse_canonical_i64(s: &str) -> Result<i64, String> {
+    if s.is_empty() {
+        return Err("empty signed integer string".to_owned());
+    }
+    let digits = if let Some(rest) = s.strip_prefix('-') {
+        if rest.is_empty() || rest.starts_with('0') {
+            return Err(format!("non-canonical negative integer string {s:?}"));
+        }
+        rest
+    } else {
+        if s.len() > 1 && s.starts_with('0') {
+            return Err(format!("leading zeros forbidden in integer string {s:?}"));
+        }
+        s
+    };
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("invalid signed integer string {s:?}"));
+    }
+    s.parse::<i64>()
+        .map_err(|_| format!("signed i64 overflow for {s:?}"))
+}
+
+impl Serialize for DecimalI64 {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0.to_string())
+    }
+}
+
+impl<'de> Deserialize<'de> for DecimalI64 {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = DecimalI64;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("a canonical signed decimal string or signed 64-bit integer")
+            }
+
+            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+                Ok(DecimalI64(v))
+            }
+
+            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+                i64::try_from(v)
+                    .map(DecimalI64)
+                    .map_err(|_| E::custom(format!("signed i64 overflow for {v}")))
+            }
+
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+                parse_canonical_i64(v).map(DecimalI64).map_err(E::custom)
+            }
+        }
+        deserializer.deserialize_any(Visitor)
+    }
+}
+
 /// Normalise any signed/unsigned seed modulo `2^64` (two's-complement bit mask).
 pub fn normalise_seed(seed: i128) -> u64 {
     (seed as u128 & (u64::MAX as u128)) as u64
@@ -200,6 +277,57 @@ mod tests {
         let parsed_raw: DecimalU64 =
             serde_json::from_str("18446744073709551615").expect("deserialize raw u64");
         assert_eq!(parsed_raw.0, u64::MAX);
+    }
+
+    #[test]
+    fn decimal_i64_round_trips_full_signed_range_and_rejects_non_canonical() {
+        for &n in &[
+            i64::MIN,
+            -(1i64 << 53) - 1,
+            -(1i64 << 53),
+            -1,
+            0,
+            1,
+            1i64 << 53,
+            (1i64 << 53) + 1,
+            i64::MAX,
+        ] {
+            let d = DecimalI64(n);
+            let json = serde_json::to_string(&d).expect("serialize DecimalI64");
+            assert_eq!(json, format!("\"{n}\""));
+            let back: DecimalI64 = serde_json::from_str(&json).expect("deserialize DecimalI64");
+            assert_eq!(back.0, n);
+            let raw_back: DecimalI64 =
+                serde_json::from_str(&n.to_string()).expect("deserialize raw i64");
+            assert_eq!(raw_back.0, n);
+        }
+
+        for bad in [
+            "",
+            "+0",
+            "+1",
+            "-0",
+            "00",
+            "01",
+            "-01",
+            " 1",
+            "1 ",
+            "-",
+            "9223372036854775808",
+            "-9223372036854775809",
+            "1.0",
+            "abc",
+        ] {
+            assert!(
+                parse_canonical_i64(bad).is_err(),
+                "expected parse_canonical_i64({bad:?}) to fail"
+            );
+            let quoted = serde_json::to_string(bad).unwrap();
+            assert!(
+                serde_json::from_str::<DecimalI64>(&quoted).is_err(),
+                "expected DecimalI64 serde to reject {quoted}"
+            );
+        }
     }
 
     #[test]

@@ -2,10 +2,10 @@
 
 use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{PropType, Value};
-use crate::rng::DecimalU64;
+use crate::rng::{DecimalI64, DecimalU64, parse_canonical_i64};
 use crate::session::Session;
 use crate::state::{RelStore, WorldState};
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -127,6 +127,18 @@ impl fmt::Display for RestoreError {
 
 impl std::error::Error for RestoreError {}
 
+struct SnapshotValue<'a>(&'a Value);
+
+impl Serialize for SnapshotValue<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {
+            Value::Bool(b) => serializer.serialize_bool(*b),
+            Value::Int(i) => DecimalI64(*i).serialize(serializer),
+            Value::Text(s) => serializer.serialize_str(s),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct SnapshotDto<'a> {
     snapshot_schema_version: &'static str,
@@ -136,13 +148,25 @@ struct SnapshotDto<'a> {
     rng_seed: DecimalU64,
     rng_state: DecimalU64,
     ended: Option<&'a str>,
-    props: &'a BTreeMap<String, BTreeMap<String, Value>>,
+    props: BTreeMap<&'a str, BTreeMap<&'a str, SnapshotValue<'a>>>,
     rels: BTreeMap<String, Vec<(String, String)>>,
 }
 
 impl Session {
     /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
+        let props = self
+            .state
+            .props
+            .iter()
+            .map(|(eid, pmap)| {
+                let inner = pmap
+                    .iter()
+                    .map(|(pname, val)| (pname.as_str(), SnapshotValue(val)))
+                    .collect();
+                (eid.as_str(), inner)
+            })
+            .collect();
         let dto = SnapshotDto {
             snapshot_schema_version: EXPERIMENTAL_SNAPSHOT_VERSION,
             world_id: &self.world.data.world_id,
@@ -151,7 +175,7 @@ impl Session {
             rng_seed: DecimalU64(self.state.rng_seed),
             rng_state: DecimalU64(self.state.rng_state),
             ended: self.state.ended.as_deref(),
-            props: &self.state.props,
+            props,
             rels: self.state.mutable_rels.export_sorted(),
         };
         serde_json::to_string_pretty(&dto)
@@ -281,8 +305,23 @@ impl Session {
                 };
                 let val = match (pt, raw_v) {
                     (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
-                    (PropType::Int { .. }, _) if raw_v.as_i64().is_some() => {
-                        Value::Int(raw_v.as_i64().unwrap_or(0))
+                    (PropType::Int { .. }, JsonVal::Str(s)) => match parse_canonical_i64(s) {
+                        Ok(i) => Value::Int(i),
+                        Err(reason) => {
+                            return Err(RestoreError::InvalidPropertyValue {
+                                entity: eid.clone(),
+                                prop: pname.clone(),
+                                reason,
+                            });
+                        }
+                    },
+                    (PropType::Int { .. }, _) => {
+                        return Err(RestoreError::InvalidPropertyValue {
+                            entity: eid.clone(),
+                            prop: pname.clone(),
+                            reason: "int snapshot value must be a canonical DecimalI64 string"
+                                .to_owned(),
+                        });
                     }
                     (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
                         Value::Text(s.clone())

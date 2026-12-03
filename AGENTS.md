@@ -25,7 +25,7 @@ Do not confuse the historical Python *Author's Workshop* (`ENGINE-005`) with **T
 - **Confidentiality & refusal separation:** Keep player-facing `StepOutcome` and `Observation` strictly separate from author/debug `StepDiagnostic` and `DebugInspection`. Scrub post-mutation/post-RNG player refusals; render `reject` templates strictly against committed state. Remember `StepOutcome::BudgetExceeded` remains distinguishable from `StepOutcome::Refused`.
 - **Snapshot closure & immutability:** Every compiled world must satisfy conservative worst-case snapshot closure (6x JSON escaping for `text`, relation-map metadata, edge overhead, depth coherence). Snapshots serialize mutable state only; restoration rejects immutable-relation tampering and leaves active sessions untouched on any failure.
 - **Creator independence:** Basic authoring, documentation, validation, and local playtesting remain free and offline. No mandatory storefront, account, DRM, or AI provider inside the engine or `.tbp` package format.
-- **Clean compatibility boundaries:** Preserve original Python engines, games, and legacy prototype saves; never silently overwrite or migrate saves without explicit contracts.
+- **Clean cutover:** Preserve the original Python engines, game editions, provenance and prototype save data as historical evidence. Reuse existing repositories and qualify Rust replacements before deployment cutover. After cutover, maintain only the Rust generation; no ongoing Python support or experimental-save migration commitment. Never silently overwrite old saves. Repository archival, renaming, data deletion and deployment changes require separate authorization.
 
 ## Working Practice
 

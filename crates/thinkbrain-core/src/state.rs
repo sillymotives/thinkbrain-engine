@@ -187,6 +187,28 @@ impl RelStore {
             .is_some_and(|set| set.contains(&key))
     }
 
+    pub(crate) fn has_any_from(&self, def: &RelDef, from: &str) -> bool {
+        let Some(set) = self.edges.get(&def.name) else {
+            return false;
+        };
+        if def.symmetric {
+            set.iter().any(|(a, b)| a == from || b == from)
+        } else {
+            set.iter().any(|(f, _)| f == from)
+        }
+    }
+
+    pub(crate) fn has_any_to(&self, def: &RelDef, to: &str) -> bool {
+        let Some(set) = self.edges.get(&def.name) else {
+            return false;
+        };
+        if def.symmetric {
+            set.iter().any(|(a, b)| a == to || b == to)
+        } else {
+            set.iter().any(|(_, t)| t == to)
+        }
+    }
+
     pub(crate) fn single_target(&self, def: &RelDef, from: &str) -> Option<&str> {
         let set = self.edges.get(&def.name)?;
         set.iter().find(|(f, _)| f == from).map(|(_, t)| t.as_str())

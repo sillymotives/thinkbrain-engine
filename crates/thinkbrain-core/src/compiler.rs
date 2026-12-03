@@ -5,8 +5,8 @@ use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{
     ActionDef, ActionRule, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
     CompiledWorld, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION, EndingDef, EntityDef, KindDef,
-    Limits, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
-    ViewSectionDef, WorldData,
+    Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value,
+    ViewDef, ViewSectionDef, WorldData,
 };
 use crate::state::RelStore;
 use sha2::{Digest, Sha256};
@@ -268,7 +268,7 @@ fn check_snapshot_closure(
                 worst_nodes = worst_nodes.saturating_add(1);
                 let val_bound = match pt {
                     PropType::Bool { .. } => 5, // "false"
-                    PropType::Int { .. } => 20, // "-9223372036854775808"
+                    PropType::Int { .. } => 22, // "\"-9223372036854775808\"" (canonical DecimalI64 string)
                     PropType::Enum { values, .. } => {
                         // Enum variants are ASCII identifiers [a-z0-9_], zero JSON escaping.
                         values
@@ -391,6 +391,43 @@ fn parse_bound_policy(
             BoundPolicy::Clamp
         }
     }
+}
+
+fn parse_optional_bound_text(
+    raw: Option<&JsonVal>,
+    policy: BoundPolicy,
+    policy_key: &str,
+    path: &str,
+    diags: &mut Vec<CompileDiagnostic>,
+) -> Option<Option<String>> {
+    let Some(val) = raw else {
+        return Some(None);
+    };
+    let Some(s) = val.as_str() else {
+        diags.push(diag(
+            DiagnosticCode::TypeMismatch,
+            path,
+            "bound refusal text must be a non-empty string (<= 256 bytes)",
+        ));
+        return None;
+    };
+    if s.is_empty() || s.len() > 256 {
+        diags.push(diag(
+            DiagnosticCode::OutOfBounds,
+            path,
+            "bound refusal text must be non-empty and at most 256 bytes",
+        ));
+        return None;
+    }
+    if policy != BoundPolicy::Reject {
+        diags.push(diag(
+            DiagnosticCode::InvalidSchema,
+            path,
+            format!("bound refusal text is only permitted when {policy_key} is \"reject\""),
+        ));
+        return None;
+    }
+    Some(Some(s.to_owned()))
 }
 
 fn parse_kinds(
@@ -542,28 +579,30 @@ fn parse_prop_type(
                     "max",
                     "overflow_policy",
                     "underflow_policy",
+                    "overflow_text",
+                    "underflow_text",
                 ],
                 path,
                 diags,
             ) {
                 return None;
             }
-            let Some(default) = obj.get("default").and_then(JsonVal::as_i64) else {
+            let Some(default) = obj.get("default").and_then(JsonVal::as_author_i64) else {
                 diags.push(diag(
                     DiagnosticCode::TypeMismatch,
                     format!("{path}.default"),
-                    "int property requires strict int default",
+                    "int property requires strict int or canonical DecimalI64 string default",
                 ));
                 return None;
             };
             let min = match obj.get("min") {
-                Some(v) => match v.as_i64() {
+                Some(v) => match v.as_author_i64() {
                     Some(i) => Some(i),
                     None => {
                         diags.push(diag(
                             DiagnosticCode::TypeMismatch,
                             format!("{path}.min"),
-                            "min must be strict int",
+                            "min must be strict int or canonical DecimalI64 string",
                         ));
                         return None;
                     }
@@ -571,13 +610,13 @@ fn parse_prop_type(
                 None => None,
             };
             let max = match obj.get("max") {
-                Some(v) => match v.as_i64() {
+                Some(v) => match v.as_author_i64() {
                     Some(i) => Some(i),
                     None => {
                         diags.push(diag(
                             DiagnosticCode::TypeMismatch,
                             format!("{path}.max"),
-                            "max must be strict int",
+                            "max must be strict int or canonical DecimalI64 string",
                         ));
                         return None;
                     }
@@ -622,12 +661,28 @@ fn parse_prop_type(
                 Some(v) => parse_bound_policy(v, &format!("{path}.underflow_policy"), diags),
                 None => BoundPolicy::Clamp,
             };
+            let overflow_text = parse_optional_bound_text(
+                obj.get("overflow_text"),
+                overflow_policy,
+                "overflow_policy",
+                &format!("{path}.overflow_text"),
+                diags,
+            )?;
+            let underflow_text = parse_optional_bound_text(
+                obj.get("underflow_text"),
+                underflow_policy,
+                "underflow_policy",
+                &format!("{path}.underflow_text"),
+                diags,
+            )?;
             Some(PropType::Int {
                 default,
                 min,
                 max,
                 overflow_policy,
                 underflow_policy,
+                overflow_text,
+                underflow_text,
             })
         }
         "enum" => {
@@ -1027,8 +1082,8 @@ fn parse_entities(
                 };
                 let parsed_val = match (pt, pval) {
                     (PropType::Bool { .. }, JsonVal::Bool(b)) => Some(Value::Bool(*b)),
-                    (PropType::Int { .. }, _) if pval.as_i64().is_some() => {
-                        pval.as_i64().map(Value::Int)
+                    (PropType::Int { .. }, _) if pval.as_author_i64().is_some() => {
+                        pval.as_author_i64().map(Value::Int)
                     }
                     (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
                         Some(Value::Text(s.clone()))
@@ -1440,6 +1495,7 @@ fn parse_actions(
             },
         };
         let mut params = BTreeMap::new();
+        let mut raw_param_scopes: BTreeMap<String, JsonVal> = BTreeMap::new();
         if let Some(praw) = obj.get("params") {
             let Some(pobj) = praw.as_obj() else {
                 ctx.err(
@@ -1460,8 +1516,11 @@ fn parse_actions(
                     continue;
                 }
                 let kind_str = if let Some(m) = pdef.as_obj() {
-                    if !ctx.check_allowed_keys(m, &["kind"], &ppath) {
+                    if !ctx.check_allowed_keys(m, &["kind", "scope"], &ppath) {
                         continue;
+                    }
+                    if let Some(sraw) = m.get("scope") {
+                        raw_param_scopes.insert(pname.clone(), sraw.clone());
                     }
                     m.get("kind").and_then(JsonVal::as_str)
                 } else {
@@ -1486,6 +1545,35 @@ fn parse_actions(
                 params.insert(pname.clone(), kname.to_owned());
             }
         }
+        let mut param_scopes: BTreeMap<String, ParamScope> = BTreeMap::new();
+        let mut scope_deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for pname in params.keys() {
+            scope_deps.insert(pname.clone(), BTreeSet::new());
+        }
+        for (pname, raw_scope) in &raw_param_scopes {
+            let Some(kname) = params.get(pname) else {
+                continue;
+            };
+            let mut deps = BTreeSet::new();
+            let spath = format!("{apath}.params.{pname}.scope");
+            if let Some(parsed_scope) =
+                ctx.parse_param_scope(raw_scope, pname, kname, &params, &spath, &mut deps)
+            {
+                param_scopes.insert(pname.clone(), parsed_scope);
+                scope_deps.insert(pname.clone(), deps);
+            }
+        }
+        let param_eval_order = match topo_sort_params(&scope_deps) {
+            Some(order) => order,
+            None => {
+                ctx.err(
+                    DiagnosticCode::CircularScope,
+                    format!("{apath}.params"),
+                    format!("circular parameter scope dependency in action {id:?}"),
+                );
+                continue;
+            }
+        };
         let Some(label_str) = obj.get("label").and_then(JsonVal::as_str) else {
             ctx.err(
                 DiagnosticCode::InvalidSchema,
@@ -1590,12 +1678,54 @@ fn parse_actions(
             category,
             label,
             params,
+            param_scopes,
+            param_eval_order,
             allow_when,
             discover_when,
             rules,
         });
     }
     out
+}
+
+/// Deterministic topological sort of action parameters based on scope dependencies
+/// (`param -> set of params its scope references`). Ties are broken lexicographically.
+fn topo_sort_params(deps: &BTreeMap<String, BTreeSet<String>>) -> Option<Vec<String>> {
+    let mut in_degree: BTreeMap<String, usize> = BTreeMap::new();
+    let mut dependents: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (node, node_deps) in deps {
+        in_degree.insert(node.clone(), node_deps.len());
+        for dep in node_deps {
+            dependents
+                .entry(dep.clone())
+                .or_default()
+                .push(node.clone());
+        }
+    }
+    let mut ready: BTreeSet<String> = in_degree
+        .iter()
+        .filter(|(_, deg)| **deg == 0)
+        .map(|(k, _)| k.clone())
+        .collect();
+    let mut order = Vec::with_capacity(deps.len());
+    while let Some(next) = ready.pop_first() {
+        order.push(next.clone());
+        if let Some(children) = dependents.get(&next) {
+            for child in children {
+                if let Some(deg) = in_degree.get_mut(child) {
+                    *deg -= 1;
+                    if *deg == 0 {
+                        ready.insert(child.clone());
+                    }
+                }
+            }
+        }
+    }
+    if order.len() == deps.len() {
+        Some(order)
+    } else {
+        None
+    }
 }
 
 fn parse_triggers(

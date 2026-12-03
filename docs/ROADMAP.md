@@ -82,7 +82,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 
 ## Phase II — Full Recovery of Previous Stack
 
-Phase I delivers the internally qualified product; Phase II recovers our full pre-Rust catalogue while preserving every original Python edition and qualifies the commercial Reader.
+Phase I delivers the internally qualified product; Phase II recovers our full pre-Rust catalogue and qualifies the commercial Reader. Preserve historical Python editions as evidence, not as permanently supported parallel products. Reuse existing game repositories and evolve `thinkbrain-android` into Reader where practical. See ADR-001's pre-release cutover policy.
 
 ### M5a — Deterministic `ProfileContext` & *The Secret That Wasn't*
 - Introduce explicit, deterministic `ProfileContext` passed at session creation (`Session::new(world, seed, profile_context)`), serialized verbatim in snapshots and replay logs, and validated on restore—**zero implicit external host reads** during `step()` or `observe()`.
@@ -92,7 +92,7 @@ Phase I delivers the internally qualified product; Phase II recovers our full pr
 
 ### M5b — Audio Host Integration & *Energy Never Dies… But You Can*
 - Connect host audio playback to validated `MediaCue` outputs (respecting asset budgets, offline storage, and accessible text transcripts).
-- Convert *Energy Never Dies… But You Can* cleanly while preserving its original Python edition; safely retire legacy CPython/Chaquopy runtime pins on new player releases without disturbing existing installs or prototype saves.
+- Convert *Energy Never Dies… But You Can* cleanly while preserving its original Python edition; retire redundant CPython/Chaquopy dependencies and host code after verified Rust cutover. Retain final Python tags, build instructions, provenance and original save data; do not commit to experimental-save migration. No ongoing Python maintenance after replacement.
 - **Exit gate:** *Energy* parity walkthroughs, audio cue & accessibility verification, and real-device offline QA pass.
 
 ---

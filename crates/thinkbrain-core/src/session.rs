@@ -1,9 +1,12 @@
 //! Deterministic, transactional session execution (`step` / `step_with_diagnostics`)
 //! and pure, fully bounded observation (`observe`).
 
-use crate::eval::{EvalError, WorldView, eval_pred, render_template, render_text_spec};
+use crate::eval::{
+    EvalError, WorldView, eval_param_scope, eval_pred, render_template, render_text_spec,
+};
 use crate::model::{
-    ActionDef, BoundPolicy, CompiledWorld, Effect, PropType, Value, ViewSectionDef,
+    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, PredExpr, PropType, Value,
+    ViewSectionDef,
 };
 use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
@@ -488,6 +491,8 @@ impl Session {
                                 max,
                                 overflow_policy,
                                 underflow_policy,
+                                overflow_text,
+                                underflow_text,
                                 ..
                             },
                             Value::Int(i),
@@ -497,6 +502,10 @@ impl Session {
                             *max,
                             *overflow_policy,
                             *underflow_policy,
+                            overflow_text.as_deref(),
+                            underflow_text.as_deref(),
+                            *tainted,
+                            budget,
                         )?),
                         _ => {
                             if let Err(reason) = pt.validate_value(&src_val) {
@@ -540,6 +549,8 @@ impl Session {
                         max,
                         overflow_policy,
                         underflow_policy,
+                        overflow_text,
+                        underflow_text,
                         ..
                     }) = self.world.prop_def(&eid, prop)
                     else {
@@ -555,6 +566,79 @@ impl Session {
                         *max,
                         *overflow_policy,
                         *underflow_policy,
+                        overflow_text.as_deref(),
+                        underflow_text.as_deref(),
+                        *tainted,
+                        budget,
+                    )?;
+                    *tainted = true;
+                    if let Some(m) = provisional.props.get_mut(&eid) {
+                        m.insert(prop.clone(), Value::Int(next));
+                    }
+                }
+                Effect::AdjustIntByProp {
+                    entity,
+                    prop,
+                    mode,
+                    by_entity,
+                    by_prop,
+                } => {
+                    let (eid, cur, rhs) = {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: provisional,
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        let id = pview.resolve_entity_required(entity, bindings)?;
+                        let v_cur = pview.read_prop(&id, prop)?;
+                        let Some(i_cur) = v_cur.as_i64() else {
+                            return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                                entity: id.clone(),
+                                kind: self.world.data.entities[&id].kind.clone(),
+                                prop: prop.clone(),
+                            }));
+                        };
+                        let bid = pview.resolve_entity_required(by_entity, bindings)?;
+                        let v_rhs = pview.read_prop(&bid, by_prop)?;
+                        let Some(i_rhs) = v_rhs.as_i64() else {
+                            return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                                entity: bid.clone(),
+                                kind: self.world.data.entities[&bid].kind.clone(),
+                                prop: by_prop.clone(),
+                            }));
+                        };
+                        (id, i_cur, i_rhs)
+                    };
+                    let Some(PropType::Int {
+                        min,
+                        max,
+                        overflow_policy,
+                        underflow_policy,
+                        overflow_text,
+                        underflow_text,
+                        ..
+                    }) = self.world.prop_def(&eid, prop)
+                    else {
+                        return Err(TxAbort::from(EvalError::IncompatiblePropertyReference {
+                            entity: eid.clone(),
+                            kind: self.world.data.entities[&eid].kind.clone(),
+                            prop: prop.clone(),
+                        }));
+                    };
+                    let candidate = match mode {
+                        ArithMode::Add => i128::from(cur) + i128::from(rhs),
+                        ArithMode::Sub => i128::from(cur) - i128::from(rhs),
+                    };
+                    let next = apply_int_bounds(
+                        candidate,
+                        *min,
+                        *max,
+                        *overflow_policy,
+                        *underflow_policy,
+                        overflow_text.as_deref(),
+                        underflow_text.as_deref(),
+                        *tainted,
+                        budget,
                     )?;
                     *tainted = true;
                     if let Some(m) = provisional.props.get_mut(&eid) {
@@ -641,6 +725,8 @@ impl Session {
                         max: pmax,
                         overflow_policy,
                         underflow_policy,
+                        overflow_text,
+                        underflow_text,
                         ..
                     }) = self.world.prop_def(&eid, prop)
                     else {
@@ -675,6 +761,10 @@ impl Session {
                         *pmax,
                         *overflow_policy,
                         *underflow_policy,
+                        overflow_text.as_deref(),
+                        underflow_text.as_deref(),
+                        *tainted,
+                        budget,
                     )?;
                     if let Some(m) = provisional.props.get_mut(&eid) {
                         m.insert(prop.clone(), Value::Int(bounded));
@@ -856,10 +946,18 @@ impl Session {
         budget: &mut ObserveBudget,
         out: &mut Vec<ObservedAffordance>,
     ) -> Result<(), ObserveError> {
+        // Actions explicitly declaring `discover_when: false` can never advertise any
+        // affordance; bypass candidate enumeration entirely while leaving explicit
+        // experimentation via `Session::step()` unaffected.
+        if matches!(action.discover_when, PredExpr::False) {
+            return Ok(());
+        }
+
         let param_list: Vec<(&String, Vec<&String>)> = action
-            .params
+            .param_eval_order
             .iter()
-            .map(|(pname, kind)| {
+            .filter_map(|pname| {
+                let kind = action.params.get(pname)?;
                 let ids: Vec<&String> = self
                     .world
                     .data
@@ -868,7 +966,7 @@ impl Session {
                     .filter(|(_, e)| &e.kind == kind)
                     .map(|(id, _)| id)
                     .collect();
-                (pname, ids)
+                Some((pname, ids))
             })
             .collect();
 
@@ -936,7 +1034,13 @@ impl Session {
         }
 
         let (pname, candidates) = &params[idx];
+        let scope = action.param_scopes.get(*pname);
         for eid in candidates {
+            if let Some(sc) = scope
+                && !eval_param_scope(view, sc, eid, current, budget)?
+            {
+                continue;
+            }
             current.insert((*pname).clone(), (*eid).clone());
             self.enumerate_rec(view, action, params, idx + 1, current, steps, budget, out)?;
         }
@@ -960,31 +1064,60 @@ impl Session {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_int_bounds(
     candidate: i128,
     min: Option<i64>,
     max: Option<i64>,
     overflow_policy: BoundPolicy,
     underflow_policy: BoundPolicy,
+    overflow_text: Option<&str>,
+    underflow_text: Option<&str>,
+    tainted: bool,
+    budget: &mut StepBudget,
 ) -> Result<i64, TxAbort> {
     let lo = i128::from(min.unwrap_or(i64::MIN));
     let hi = i128::from(max.unwrap_or(i64::MAX));
     if candidate > hi {
         return match overflow_policy {
             BoundPolicy::Clamp => Ok(hi as i64),
-            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
-                debug_code: "int_overflow".to_owned(),
-                debug_detail: format!("candidate {candidate} exceeds upper bound {hi}"),
-            }),
+            BoundPolicy::Reject => match (tainted, overflow_text) {
+                (false, Some(msg)) => {
+                    budget
+                        .charge_bytes(msg.len())
+                        .map_err(TxAbort::BudgetExceeded)?;
+                    Err(TxAbort::AuthoredRefusal {
+                        code: "int_overflow".to_owned(),
+                        message: msg.to_owned(),
+                        tainted: false,
+                    })
+                }
+                _ => Err(TxAbort::EngineRefusal {
+                    debug_code: "int_overflow".to_owned(),
+                    debug_detail: format!("candidate {candidate} exceeds upper bound {hi}"),
+                }),
+            },
         };
     }
     if candidate < lo {
         return match underflow_policy {
             BoundPolicy::Clamp => Ok(lo as i64),
-            BoundPolicy::Reject => Err(TxAbort::EngineRefusal {
-                debug_code: "int_underflow".to_owned(),
-                debug_detail: format!("candidate {candidate} below lower bound {lo}"),
-            }),
+            BoundPolicy::Reject => match (tainted, underflow_text) {
+                (false, Some(msg)) => {
+                    budget
+                        .charge_bytes(msg.len())
+                        .map_err(TxAbort::BudgetExceeded)?;
+                    Err(TxAbort::AuthoredRefusal {
+                        code: "int_underflow".to_owned(),
+                        message: msg.to_owned(),
+                        tainted: false,
+                    })
+                }
+                _ => Err(TxAbort::EngineRefusal {
+                    debug_code: "int_underflow".to_owned(),
+                    debug_detail: format!("candidate {candidate} below lower bound {lo}"),
+                }),
+            },
         };
     }
     Ok(candidate as i64)
