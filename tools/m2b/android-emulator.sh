@@ -16,4 +16,4 @@ test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384
 shopt -s nullglob
 apks=("$out"/apks/*x86_64*.apk)
 test "${#apks[@]}" -eq 1
-bash tools/m2b/android-device.sh "${apks[0]}" "$out/native.json" "$out/device"
+bash tools/m2b/android-device.sh "${apks[0]}" "$out/native.json" "$out/device" offline-emulator

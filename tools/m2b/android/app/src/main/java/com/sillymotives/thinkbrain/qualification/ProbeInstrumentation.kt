@@ -6,13 +6,17 @@ import android.app.Instrumentation
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import org.json.JSONObject
 import java.io.File
 
 class ProbeInstrumentation : Instrumentation() {
+    private var mode = "offline-emulator"
+
     override fun onCreate(arguments: Bundle?) {
+        mode = arguments?.getString("mode") ?: "offline-emulator"
         super.onCreate(arguments)
         start()
     }
@@ -31,10 +35,27 @@ class ProbeInstrumentation : Instrumentation() {
             check(Manifest.permission.INTERNET !in (info.requestedPermissions ?: emptyArray()))
             check(targetContext.checkSelfPermission(Manifest.permission.INTERNET) ==
                 PackageManager.PERMISSION_DENIED)
-            check(Settings.Global.getInt(targetContext.contentResolver,
-                Settings.Global.AIRPLANE_MODE_ON, 0) == 1) { "Enable airplane mode" }
-            check(Settings.Global.getInt(targetContext.contentResolver,
-                Settings.Global.WIFI_ON, 0) == 0) { "Disable Wi-Fi" }
+            val airplaneSetting = Settings.Global.getInt(
+                targetContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, -1
+            )
+            val wifiSetting = Settings.Global.getInt(
+                targetContext.contentResolver, Settings.Global.WIFI_ON, -1
+            )
+            val airplaneMode = airplaneSetting == 1
+            val wifiOff = wifiSetting == 0
+            val process64Bit = Process.is64Bit()
+            when (mode) {
+                "offline-emulator" -> {
+                    check(airplaneMode) { "Enable airplane mode" }
+                    check(wifiOff) { "Disable Wi-Fi" }
+                }
+                "physical-arm64" -> {
+                    check(Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a" && process64Bit) {
+                        "Physical qualification requires a 64-bit ARM Android process"
+                    }
+                }
+                else -> error("Unknown qualification mode: " + mode)
+            }
             val started = SystemClock.elapsedRealtimeNanos()
             val report = NativeProbe.runReport()
             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
@@ -49,8 +70,10 @@ class ProbeInstrumentation : Instrumentation() {
                 .put("report_bytes", report.size)
                 .put("abis", org.json.JSONArray(Build.SUPPORTED_ABIS.toList()))
                 .put("sdk", Build.VERSION.SDK_INT)
-                .put("airplane_mode", true)
-                .put("wifi_off", true)
+                .put("mode", mode)
+                .put("process_64_bit", process64Bit)
+                .put("airplane_mode", airplaneMode)
+                .put("wifi_off", wifiOff)
                 .put("internet_permission", false)
                 .put("fixture_seed_runs", 12)
                 .toString())
