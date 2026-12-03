@@ -48,19 +48,29 @@ fn replay(name: &str, raw: &[u8], script: &[u8], seed: u64) -> Result<Value, Str
     let initial = session.observe().map_err(|e| e.to_string())?;
     let initial_snapshot = snapshot(&session)?;
     let mut steps = Vec::with_capacity(events.len());
+    let mut restored = Session::new(world.clone(), 0);
+    restored
+        .restore_snapshot_bytes(initial_snapshot.as_bytes())
+        .map_err(|e| e.to_string())?;
 
     for event in events {
         let before = snapshot(&session)?;
         let outcome = session.step(event.clone());
         let after = snapshot(&session)?;
         let observation = session.observe().map_err(|e| e.to_string())?;
+        let restored_outcome = restored.step(event.clone());
+        if restored_outcome != outcome
+            || snapshot(&restored)? != after
+            || restored.observe().map_err(|e| e.to_string())? != observation
+        {
+            return Err(format!("{name}: restored continuation differs from uninterrupted replay"));
+        }
         if !matches!(&outcome, StepOutcome::Committed { .. }) && before != after {
             return Err(format!("{name}: rejected event modified state"));
         }
 
-        // Restore every checkpoint into a fresh session, then compare continuation
-        // against the original in-memory state on the next event.
-        let mut restored = Session::new(world.clone(), 0);
+        // Refresh the second session from a checkpoint; leave the original uninterrupted.
+        restored = Session::new(world.clone(), 0);
         restored
             .restore_snapshot_bytes(after.as_bytes())
             .map_err(|e| e.to_string())?;
@@ -76,7 +86,6 @@ fn replay(name: &str, raw: &[u8], script: &[u8], seed: u64) -> Result<Value, Str
             "observation": observation,
             "snapshot": after,
         }));
-        session = restored;
     }
     Ok(json!({
         "fixture": name,

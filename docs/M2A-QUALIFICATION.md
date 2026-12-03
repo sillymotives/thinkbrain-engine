@@ -11,9 +11,9 @@ M2a adds a non-publishable workspace crate using the existing core and serde_jso
 ## Evidence required
 
 - Existing workspace format/lint/tests and six CLI walkthroughs pass.
-- A single embedded corpus replays all six worlds at seeds 42 and u64::MAX, compares full observations, typed outcomes, ordered outputs and snapshots, checks rejection rollback, and restores each checkpoint before continuing. The native report is the cross-target oracle, not a substitute for the existing semantic tests.
+- A single embedded corpus replays all six worlds at seeds 42 and u64::MAX, compares full observations, typed outcomes, ordered outputs and snapshots, checks rejection rollback, and compares each restored-session continuation with an independently uninterrupted session. The native report is the cross-target oracle, not a substitute for the existing semantic tests.
 - A real headless Chromium session transfers the actual gzip-compressed WASM on loopback, records resource timing and size, then switches offline, checks requests fail, instantiates cached-in-memory bytes, checks JSON decimal strings including signed/unsigned extrema, and compares the complete report against the native result. Startup/replay are local CI measurements, not user-device launch time.
-- NDK 28.2.13676358 builds the probe shared library and command-line executable for arm64-v8a, armeabi-v7a and x86_64 (API 26). Record raw/gzip sizes, verify exported probe symbols and every shared-library PT_LOAD alignment/congruence at 16 KiB.
+- NDK 28.2.13676358 (r28c) is fetched directly from Google's archive and checked against the published byte size and SHA-1 checksum, independent of runner SDK tools. See [upstream release](https://github.com/android/ndk/releases/tag/r28c). This older pinned NDK is retained for qualification consistency, not selected for final Reader release. It builds the probe shared library and command-line executable for arm64-v8a, armeabi-v7a and x86_64 (API 26). Record raw/gzip sizes, verify exported probe symbols and every shared-library PT_LOAD alignment/congruence at 16 KiB.
 - CI artifacts carry JSON evidence, native reference, WASM and Android binaries. No APK-size claims until a real APK is built. Native shared library sizes include the embedded test corpus and replay code.
 
 ## Remaining qualification

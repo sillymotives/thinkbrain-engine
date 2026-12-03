@@ -41,8 +41,25 @@ jobs:
         with:
           toolchain: 1.100.1
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - name: Install pinned Android NDK
-        run: sdkmanager --install "ndk;28.2.13676358"
+      - name: Fetch and verify pinned Android NDK r28c
+        run: |
+          archive="$RUNNER_TEMP/android-ndk-r28c-linux.zip"
+          curl --fail --location --retry 3 --output "$archive" https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+          test "$(wc -c < "$archive")" -eq 722261334
+          echo "a7b54a5de87fecd125a17d54f73c446199e72a64  $archive" | sha1sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          grep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358
+      - name: Cross-build and verify ELF segments
+        run: |
+          mkdir -p evidence/android
+          cargo run --locked --release -p thinkbrain-platform-probe > evidence/android/native.json
+          bash tools/m2a/android-build.sh "$RUNNER_TEMP/android-ndk-r28c" evidence/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m2a-android-evidence
+          path: evidence/android/
+ "$RUNNER_TEMP/android-ndk-r28c/source.properties"
+          rm "$archive"
       - name: Cross-build and verify ELF segments
         run: |
           mkdir -p evidence/android
