@@ -14,7 +14,7 @@ thinkbrain observe  <world.json> [--seed <u64>] [--json]
 thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
 ```
 
-- **Strict JSON everywhere:** Duplicate object keys at any depth, unknown keys in any nested object, excessive depth, and excessive node/byte counts fail closed.
+- **Strict world/snapshot JSON:** Duplicate object keys, unsupported world-schema keys, and excessive depth/node/byte counts fail closed under their respective limits. The current experimental CLI event-file runner uses ordinary Serde deserialization; it is a local creator tool, not a bounded untrusted-event-file ingress. Its event-file parsing does not provide the same strictness or limits.
 - **Lossless `u64` JSON fields:** CLI JSON output encodes unsigned 64-bit counters and seeds (`step`, `seed`, `rng_seed`, `rng_state`) as decimal strings (e.g., `"step": "0"`, `"seed": "42"`) so JavaScript/WASM hosts never lose precision above $2^{53}-1$. *(Note: signed `i64` property values currently serialize as JSON numbers; a lossless signed `i64` external representation will be finalized in M1a before WASM/JS integration.)*
 - **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`:
 
@@ -27,7 +27,7 @@ thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
 
 ---
 
-## 2. Minimal Complete Runnable Example (~35 Lines)
+## 2. Minimal Complete Runnable Example
 
 Save as `lamp.json` and run `thinkbrain validate lamp.json --json`:
 
@@ -157,7 +157,7 @@ Entity-to-entity links use `relations`—there is no `entity_ref` property type.
 - Bound parameter: `"$param"` (inside actions, named predicates, or View `entity_list` using `"$self"`)
 - **Single-hop** relation target (never chained): `{ "rel_target": "rel_name", "of": "entity_id_or_$param" }` (requires `one_to_one` or `many_to_one` relation).
 - **Absent target behavior at runtime:**
-  - In **predicates:** resolves deterministically to `false`.
+  - In **predicate leaves:** an absent target makes the relevant comparison or relation test `false`; surrounding boolean operators still apply (for example `not` negates that result).
   - In **effects or `emit` templates:** aborts the transaction cleanly (full atomic rollback).
   - In **Views:** returns `ObserveError::AbsentRelationTarget` (fail closed).
 
@@ -172,7 +172,7 @@ Templates support compile-time validated plain-text slots:
 | View `entity_list.label` | Yes (`$self`) | No (string only) |
 | `view.title`, section `title`, `property_list` entry `label` | No (plain static strings) | No |
 
-**Render timing:** `emit` renders immediately against live **provisional** state (so it reflects preceding effects in the same rule) and is discarded on rollback. `reject` renders strictly against **committed** state so rolled-back provisional values can never leak.
+**Render timing:** `emit` renders immediately against live **provisional** state (so it reflects preceding effects in the same rule) and is discarded on rollback. `reject` renders against **committed** state; post-mutation/RNG refusals are scrubbed as described below. Resource exhaustion remains distinguishable from ordinary refusal, and deliberately authored committed-state revelations or commit/refuse outcomes may convey information.
 
 ---
 
