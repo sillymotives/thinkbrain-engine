@@ -1,6 +1,7 @@
 /* Internal probe bridge only. No raw addresses cross the managed boundary. */
 #include <jni.h>
 #include <stdint.h>
+#include <stddef.h>
 
 extern uint32_t tb_m2a_probe_run(void);
 extern int32_t tb_m2a_probe_byte(uint32_t index);
