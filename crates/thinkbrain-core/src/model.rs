@@ -1,6 +1,7 @@
 //! Opaque compiled world model and typed declarative ASTs for ADR-002.
 
-use serde::{Deserialize, Serialize};
+use crate::rng::DecimalI64;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -79,6 +80,7 @@ pub enum DiagnosticCode {
     InvalidBoundPolicy,
     OutOfBounds,
     CircularPredicate,
+    CircularScope,
     InvalidTemplate,
     ImmutableMutation,
     CardinalityViolation,
@@ -129,12 +131,44 @@ pub enum Cardinality {
 }
 
 /// Typed property value.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
+///
+/// External JSON serialization is explicitly tagged (`{"type":"bool"|"int"|"text","value":...}`)
+/// and encodes signed `i64` as a lossless canonical decimal string (`DecimalI64`) so external
+/// DTOs and WASM/JS boundaries never confuse `Int` with `Text` or lose precision beyond `±(2^53 - 1)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Value {
     Bool(bool),
     Int(i64),
     Text(String),
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+enum ValueWire {
+    Bool(bool),
+    Int(DecimalI64),
+    Text(String),
+}
+
+impl Serialize for Value {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let wire = match self {
+            Self::Bool(b) => ValueWire::Bool(*b),
+            Self::Int(i) => ValueWire::Int(DecimalI64(*i)),
+            Self::Text(s) => ValueWire::Text(s.clone()),
+        };
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Value {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match ValueWire::deserialize(deserializer)? {
+            ValueWire::Bool(b) => Ok(Self::Bool(b)),
+            ValueWire::Int(d) => Ok(Self::Int(d.0)),
+            ValueWire::Text(s) => Ok(Self::Text(s)),
+        }
+    }
 }
 
 impl Value {
@@ -180,6 +214,8 @@ pub(crate) enum PropType {
         max: Option<i64>,
         overflow_policy: BoundPolicy,
         underflow_policy: BoundPolicy,
+        overflow_text: Option<String>,
+        underflow_text: Option<String>,
     },
     Enum {
         values: Vec<String>,
@@ -318,6 +354,28 @@ pub(crate) enum CmpOp {
     Gte,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ArithMode {
+    Add,
+    Sub,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum RelOccupancyAnchor {
+    From(EntityRefExpr),
+    To(EntityRefExpr),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum ParamScope {
+    RelTo { rel: String, target: EntityRefExpr },
+    RelFrom { rel: String, source: EntityRefExpr },
+    PropEq { prop: String, value: Value },
+    And(Vec<ParamScope>),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) enum PredExpr {
     True,
@@ -350,10 +408,21 @@ pub(crate) enum PredExpr {
         b_entity: EntityRefExpr,
         b_prop: String,
     },
+    PropCmpProp {
+        a_entity: EntityRefExpr,
+        a_prop: String,
+        op: CmpOp,
+        b_entity: EntityRefExpr,
+        b_prop: String,
+    },
     RelHas {
         rel: String,
         from: EntityRefExpr,
         to: EntityRefExpr,
+    },
+    RelHasAny {
+        rel: String,
+        anchor: RelOccupancyAnchor,
     },
     SameRelTarget {
         rel_a: String,
@@ -421,6 +490,13 @@ pub(crate) enum Effect {
         prop: String,
         delta: i64,
     },
+    AdjustIntByProp {
+        entity: EntityRefExpr,
+        prop: String,
+        mode: ArithMode,
+        by_entity: EntityRefExpr,
+        by_prop: String,
+    },
     SetRel {
         rel: String,
         from: EntityRefExpr,
@@ -461,6 +537,8 @@ pub(crate) struct ActionDef {
     pub(crate) category: String,
     pub(crate) label: Template,
     pub(crate) params: BTreeMap<String, String>,
+    pub(crate) param_scopes: BTreeMap<String, ParamScope>,
+    pub(crate) param_eval_order: Vec<String>,
     pub(crate) allow_when: PredExpr,
     pub(crate) discover_when: PredExpr,
     pub(crate) rules: Vec<ActionRule>,

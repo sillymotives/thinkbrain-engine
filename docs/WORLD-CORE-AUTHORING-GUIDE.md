@@ -15,7 +15,12 @@ thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
 ```
 
 - **Strict world/snapshot JSON:** Duplicate object keys, unsupported world-schema keys, and excessive depth/node/byte counts fail closed under their respective limits. The current experimental CLI event-file runner uses ordinary Serde deserialization; it is a local creator tool, not a bounded untrusted-event-file ingress. Its event-file parsing does not provide the same strictness or limits.
-- **Lossless `u64` JSON fields:** CLI JSON output encodes unsigned 64-bit counters and seeds (`step`, `seed`, `rng_seed`, `rng_state`) as decimal strings (e.g., `"step": "0"`, `"seed": "42"`) so JavaScript/WASM hosts never lose precision above $2^{53}-1$. *(Note: signed `i64` property values currently serialize as JSON numbers; a lossless signed `i64` external representation will be finalized in M1a before WASM/JS integration.)*
+- **Lossless 64-bit integer JSON contract (`DecimalU64` & `DecimalI64`):**
+  - Unsigned 64-bit counters and seeds (`step`, `seed`, `rng_seed`, `rng_state`) serialize as canonical decimal strings (`DecimalU64`, e.g., `"step": "0"`, `"seed": "42"`).
+  - Signed 64-bit integers (`DecimalI64`) follow an unambiguous, JS/WASM-lossless encoding across all three surfaces:
+    1. **Authoring inputs** (`default`, `min`, `max`, entity `props`, `prop_eq`, `prop_cmp`, `set_prop`, `adjust_int`, `roll_int`, `scope.prop_eq`): accept either a strict JSON `i64` or a canonical signed decimal string (`"0"`, `"-9223372036854775808"`, `"9223372036854775807"`). Non-canonical forms (`"+1"`, `"01"`, `"-0"`, whitespace, floats, overflow) are rejected.
+    2. **Snapshots (`thinkbrain-snapshot-exp-0`):** `int` properties always export as canonical `DecimalI64` JSON strings; snapshot restore strictly requires canonical `DecimalI64` strings for `int` properties and rejects raw JSON numbers.
+    3. **External DTOs (`DebugInspection`, `Value`, future WASM/JS boundaries):** tagged wire representation `{"type":"bool","value":true}`, `{"type":"int","value":"-9007199254740993"}`, `{"type":"text","value":"42"}` — eliminating `Int` vs `Text` ambiguity and preserving full `i64` precision beyond $\pm(2^{53}-1)$.
 - **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`:
 
 ```json
@@ -122,8 +127,10 @@ Unknown keys are rejected at the root and in **every** nested object.
 
 Inside `kinds.<Kind>.properties.<prop_name>` (`[a-z][a-z0-9_]{0,63}`):
 - **`bool`:** `{ "type": "bool", "default": false }`
-- **`int`:** `{ "type": "int", "default": 0, "min"?: -100, "max"?: 100, "overflow_policy"?: "clamp" | "reject", "underflow_policy"?: "clamp" | "reject" }`
-  - `min`, `max`, `overflow_policy`, and `underflow_policy` are optional. Omitted policies default to `"clamp"`; unrecognized policy strings fail compilation.
+- **`int`:** `{ "type": "int", "default": 0, "min"?: -100, "max"?: 100, "overflow_policy"?: "clamp" | "reject", "underflow_policy"?: "clamp" | "reject", "overflow_text"?: "...", "underflow_text"?: "..." }`
+  - `min`, `max`, `overflow_policy`, `underflow_policy`, `overflow_text`, and `underflow_text` are optional. Omitted policies default to `"clamp"`; unrecognized policy strings fail compilation.
+  - `overflow_text` / `underflow_text` are optional non-empty plain strings (`<= 256` bytes) permitted **only** when the matching policy is `"reject"`. They surface to the player **only** when the refusal occurs before any provisional mutation or RNG draw (`!tainted`); post-mutation or RNG-tainted bound refusals are always scrubbed to uniform `action_refused`.
+  - **Commerce invariant guidance:** For conserved quantities such as currency balances (`coins`), always declare `min: 0` and `"reject"` for both `underflow_policy` and `overflow_policy` (never `"clamp"`), so insufficient funds or recipient overflow roll back atomically instead of silently creating or destroying value.
 - **`enum`:** `{ "type": "enum", "values": ["calm", "alarmed"], "default": "calm" }` (variants must match `[a-z][a-z0-9_]{0,63}`)
 - **`text`:** `{ "type": "text", "max_bytes": 128, "default": "" }` (`max_bytes` in `1..=4096`)
 
@@ -184,7 +191,9 @@ Templates support compile-time validated plain-text slots:
 - `{ "op": "prop_eq", "entity": <ref>, "prop": "<p>", "value": <literal> }`
 - `{ "op": "prop_cmp", "entity": <ref>, "prop": "<p>", "cmp": "lt"|"lte"|"gt"|"gte", "value": <int> }`
 - `{ "op": "prop_eq_prop", "a_entity": <ref>, "a_prop": "<p>", "b_entity": <ref>, "b_prop": "<p>" }`
+- `{ "op": "prop_cmp_prop", "a_entity": <ref>, "a_prop": "<p>", "cmp": "lt"|"lte"|"gt"|"gte", "b_entity": <ref>, "b_prop": "<p>" }` (both properties must be `int`; absent 1-hop targets evaluate to `false`)
 - `{ "op": "rel_has", "rel": "<r>", "from": <ref>, "to": <ref> }`
+- `{ "op": "rel_has_any", "rel": "<r>", "from": <ref> }` **or** `{ "op": "rel_has_any", "rel": "<r>", "to": <ref> }` (bounded occupancy check; supply strictly one of `"from"` or `"to"`; symmetric-aware)
 - `{ "op": "same_rel_target", "rel_a": "<r1>", "a": <ref>, "rel_b": "<r2>", "b": <ref> }`
 - `{ "op": "call_pred", "name": "<pred_name>", "args"?: { "<p>": <ref> } }` (`args` optional for 0-param predicates; circular dependencies fail compilation)
 
@@ -196,14 +205,21 @@ Named predicates live under `"predicates": { "<name>": { "params"?: { "<p>": "<K
 
 - **Action:**
   - **Required keys:** `id`, `label`, `allow_when`, `discover_when`, `rules` (non-empty array).
-  - **Optional keys:** `category` (non-empty string <= 64 bytes, defaults to `"action"`), `params` (object mapping param name -> `{ "kind": "<Kind>" }` **or** `"<Kind>"` string; defaults to `{}`). *(Note: `predicates` always uses the string `"<Kind>"` form, while `actions` accepts both.)*
+  - **Optional keys:** `category` (non-empty string <= 64 bytes, defaults to `"action"`), `params` (object mapping param name -> `{ "kind": "<Kind>", "scope"?: <param_scope> }` **or** `"<Kind>"` string; defaults to `{}`). *(Note: `predicates` always uses the string `"<Kind>"` form, while `actions` accepts both.)*
+  - **Declarative parameter scopes (`scope`):** Optional per-parameter filter used **only during `observe()`** to bound candidate enumeration without restricting `Session::step()` (preserving unadvertised experimentation). Supported `scope` ops:
+    - `{ "op": "rel_to", "rel": "<r>", "target": <ref> }` (candidate has relation `r` to `target`)
+    - `{ "op": "rel_from", "rel": "<r>", "source": <ref> }` (`source` has relation `r` to candidate)
+    - `{ "op": "prop_eq", "prop": "<p>", "value": <literal> }` (candidate property equals literal)
+    - `{ "op": "and", "items": [<param_scope>, ...] }`
+    - Scopes may reference other parameters (e.g. `$seller`) and are evaluated in deterministic topological dependency order; cyclic or self-referential scopes fail compilation (`CircularScope`). Every candidate check is metered against `max_predicate_evals_observe`.
   - `allow_when` defines attempt eligibility; `discover_when` controls UI advertisement (both must hold to advertise; an advertised affordance is an **invitation to attempt**, not a guarantee of success).
   - Each rule has `{ "when"?: <pred>, "effects": [<effect>, ...] }`. First matching rule executes. Any `reject`, `int` bound `reject`, or budget exhaustion rolls back state, step counter, RNG, and provisional narrative completely.
-  - **Refusal scrubbing:** Upfront authored `reject` effects (before any provisional mutation or RNG draw) deliver their diegetic `code` and `message` to the player. Any refusal occurring *after* a provisional mutation or RNG draw is scrubbed to a uniform player refusal (`action_refused`) while preserving the exact cause in the author/debug diagnostic channel (`step_with_diagnostics`).
+  - **Refusal scrubbing:** Upfront authored `reject` effects and upfront `int` bound rejections with declared `overflow_text`/`underflow_text` (before any provisional mutation or RNG draw) deliver their diegetic `code` and `message` to the player. Any refusal occurring *after* a provisional mutation or RNG draw (including `roll_int` bound violations) is scrubbed to a uniform player refusal (`action_refused`) while preserving the exact cause in the author/debug diagnostic channel (`step_with_diagnostics`).
 - **Effects (`op`):**
   - `set_prop`: `{ "op": "set_prop", "entity": <ref>, "prop": "<p>", "value": <literal> }`
   - `copy_prop`: `{ "op": "copy_prop", "from_entity": <ref>, "from_prop": "<p>", "to_entity": <ref>, "to_prop": "<p>" }`
   - `adjust_int`: `{ "op": "adjust_int", "entity": <ref>, "prop": "<p>", "delta": <int> }`
+  - `adjust_int_by_prop`: `{ "op": "adjust_int_by_prop", "entity": <ref>, "prop": "<p>", "mode": "add"|"sub", "by_entity": <ref>, "by_prop": "<p>" }` (checked `i128` arithmetic enforcing destination `[min, max]` and `clamp`/`reject` policies)
   - `set_rel`: `{ "op": "set_rel", "rel": "<r>", "from": <ref>, "to": <ref> }`
   - `clear_rel`: `{ "op": "clear_rel", "rel": "<r>", "from": <ref>, "to"?: <ref> }`
   - `roll_int`: `{ "op": "roll_int", "entity": <ref>, "prop": "<p>", "min": <int>, "max": <int> }`

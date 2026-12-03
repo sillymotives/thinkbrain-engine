@@ -2,9 +2,9 @@
 
 use crate::json_strict::JsonVal;
 use crate::model::{
-    CmpOp, CompileDiagnostic, DiagnosticCode, DirectEntityRef, Effect, EntityDef, EntityRefExpr,
-    KindDef, PredExpr, PropType, RelDef, Template, TemplatePart, TextSpec, TextVariant, Value,
-    WeightedOption,
+    ArithMode, CmpOp, CompileDiagnostic, DiagnosticCode, DirectEntityRef, Effect, EntityDef,
+    EntityRefExpr, KindDef, ParamScope, PredExpr, PropType, RelDef, RelOccupancyAnchor, Template,
+    TemplatePart, TextSpec, TextVariant, Value, WeightedOption,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -288,7 +288,9 @@ impl<'a> CompileCtx<'a> {
     ) -> Option<Value> {
         let val = match (pt, raw) {
             (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
-            (PropType::Int { .. }, _) if raw.as_i64().is_some() => Value::Int(raw.as_i64()?),
+            (PropType::Int { .. }, _) if raw.as_author_i64().is_some() => {
+                Value::Int(raw.as_author_i64()?)
+            }
             (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
                 Value::Text(s.clone())
             }
@@ -471,11 +473,11 @@ impl<'a> CompileCtx<'a> {
                         return None;
                     }
                 };
-                let Some(value) = obj.get("value").and_then(JsonVal::as_i64) else {
+                let Some(value) = obj.get("value").and_then(JsonVal::as_author_i64) else {
                     self.err(
                         DiagnosticCode::TypeMismatch,
                         path,
-                        "prop_cmp.value must be strict int",
+                        "prop_cmp.value must be strict int or canonical DecimalI64 string",
                     );
                     return None;
                 };
@@ -539,6 +541,74 @@ impl<'a> CompileCtx<'a> {
                     b_prop: b_prop.to_owned(),
                 })
             }
+            "prop_cmp_prop" => {
+                if !self.check_allowed_keys(
+                    obj,
+                    &["op", "a_entity", "a_prop", "cmp", "b_entity", "b_prop"],
+                    path,
+                ) {
+                    return None;
+                }
+                let raw_ae = self.req_field(obj, "a_entity", path)?;
+                let a_entity =
+                    self.parse_entity_ref(raw_ae, params, &format!("{path}.a_entity"))?;
+                let Some(a_prop) = obj.get("a_prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "prop_cmp_prop requires string 'a_prop'",
+                    );
+                    return None;
+                };
+                let raw_be = self.req_field(obj, "b_entity", path)?;
+                let b_entity =
+                    self.parse_entity_ref(raw_be, params, &format!("{path}.b_entity"))?;
+                let Some(b_prop) = obj.get("b_prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "prop_cmp_prop requires string 'b_prop'",
+                    );
+                    return None;
+                };
+                let cmp = match obj.get("cmp").and_then(JsonVal::as_str) {
+                    Some("lt") => CmpOp::Lt,
+                    Some("lte") => CmpOp::Lte,
+                    Some("gt") => CmpOp::Gt,
+                    Some("gte") => CmpOp::Gte,
+                    _ => {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            path,
+                            "prop_cmp_prop.cmp must be one of lt, lte, gt, gte",
+                        );
+                        return None;
+                    }
+                };
+                let pt_a =
+                    self.check_prop_ref(&a_entity, a_prop, params, &format!("{path}.a_prop"))?;
+                let pt_b =
+                    self.check_prop_ref(&b_entity, b_prop, params, &format!("{path}.b_prop"))?;
+                if !matches!(pt_a, PropType::Int { .. }) || !matches!(pt_b, PropType::Int { .. }) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        path,
+                        format!(
+                            "prop_cmp_prop requires int properties, got {} and {}",
+                            pt_a.type_tag(),
+                            pt_b.type_tag()
+                        ),
+                    );
+                    return None;
+                }
+                Some(PredExpr::PropCmpProp {
+                    a_entity,
+                    a_prop: a_prop.to_owned(),
+                    op: cmp,
+                    b_entity,
+                    b_prop: b_prop.to_owned(),
+                })
+            }
             "rel_has" => {
                 if !self.check_allowed_keys(obj, &["op", "rel", "from", "to"], path) {
                     return None;
@@ -586,6 +656,77 @@ impl<'a> CompileCtx<'a> {
                     from,
                     to,
                 })
+            }
+            "rel_has_any" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "from", "to"], path) {
+                    return None;
+                }
+                let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "rel_has_any requires string 'rel'",
+                    );
+                    return None;
+                };
+                let Some(rdef) = self.relations.get(rel) else {
+                    self.err(
+                        DiagnosticCode::UnknownReference,
+                        path,
+                        format!("unknown relation {rel:?}"),
+                    );
+                    return None;
+                };
+                match (obj.get("from"), obj.get("to")) {
+                    (Some(raw_f), None) => {
+                        let from = self.parse_entity_ref(raw_f, params, &format!("{path}.from"))?;
+                        let fk = self.possible_kinds(&from, params);
+                        if fk.is_disjoint(&rdef.from_kinds) {
+                            self.err(
+                                DiagnosticCode::TypeMismatch,
+                                format!("{path}.from"),
+                                format!("from kinds {fk:?} incompatible with relation {rel:?}"),
+                            );
+                            return None;
+                        }
+                        Some(PredExpr::RelHasAny {
+                            rel: rel.to_owned(),
+                            anchor: RelOccupancyAnchor::From(from),
+                        })
+                    }
+                    (None, Some(raw_t)) => {
+                        let to = self.parse_entity_ref(raw_t, params, &format!("{path}.to"))?;
+                        let tk = self.possible_kinds(&to, params);
+                        if tk.is_disjoint(&rdef.to_kinds) {
+                            self.err(
+                                DiagnosticCode::TypeMismatch,
+                                format!("{path}.to"),
+                                format!("to kinds {tk:?} incompatible with relation {rel:?}"),
+                            );
+                            return None;
+                        }
+                        Some(PredExpr::RelHasAny {
+                            rel: rel.to_owned(),
+                            anchor: RelOccupancyAnchor::To(to),
+                        })
+                    }
+                    (Some(_), Some(_)) => {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            path,
+                            "rel_has_any accepts exactly one of 'from' or 'to' (use rel_has for both)",
+                        );
+                        None
+                    }
+                    (None, None) => {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            path,
+                            "rel_has_any requires either 'from' or 'to'",
+                        );
+                        None
+                    }
+                }
             }
             "same_rel_target" => {
                 if !self.check_allowed_keys(obj, &["op", "rel_a", "a", "rel_b", "b"], path) {
@@ -1121,11 +1262,11 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 }
-                let Some(delta) = obj.get("delta").and_then(JsonVal::as_i64) else {
+                let Some(delta) = obj.get("delta").and_then(JsonVal::as_author_i64) else {
                     self.err(
                         DiagnosticCode::TypeMismatch,
                         path,
-                        "adjust_int.delta must be strict int",
+                        "adjust_int.delta must be strict int or canonical DecimalI64 string",
                     );
                     return None;
                 };
@@ -1133,6 +1274,71 @@ impl<'a> CompileCtx<'a> {
                     entity,
                     prop: prop.to_owned(),
                     delta,
+                })
+            }
+            "adjust_int_by_prop" => {
+                if !self.check_allowed_keys(
+                    obj,
+                    &["op", "entity", "prop", "mode", "by_entity", "by_prop"],
+                    path,
+                ) {
+                    return None;
+                }
+                let raw_e = self.req_field(obj, "entity", path)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{path}.entity"))?;
+                let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "adjust_int_by_prop requires string 'prop'",
+                    );
+                    return None;
+                };
+                let mode = match obj.get("mode").and_then(JsonVal::as_str) {
+                    Some("add") => ArithMode::Add,
+                    Some("sub") => ArithMode::Sub,
+                    _ => {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            format!("{path}.mode"),
+                            "adjust_int_by_prop.mode must be \"add\" or \"sub\"",
+                        );
+                        return None;
+                    }
+                };
+                let raw_be = self.req_field(obj, "by_entity", path)?;
+                let by_entity =
+                    self.parse_entity_ref(raw_be, params, &format!("{path}.by_entity"))?;
+                let Some(by_prop) = obj.get("by_prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "adjust_int_by_prop requires string 'by_prop'",
+                    );
+                    return None;
+                };
+                let pt_dst = self.check_prop_ref(&entity, prop, params, &format!("{path}.prop"))?;
+                let pt_by =
+                    self.check_prop_ref(&by_entity, by_prop, params, &format!("{path}.by_prop"))?;
+                if !matches!(pt_dst, PropType::Int { .. }) || !matches!(pt_by, PropType::Int { .. })
+                {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        path,
+                        format!(
+                            "adjust_int_by_prop requires int properties, got {} and {}",
+                            pt_dst.type_tag(),
+                            pt_by.type_tag()
+                        ),
+                    );
+                    return None;
+                }
+                Some(Effect::AdjustIntByProp {
+                    entity,
+                    prop: prop.to_owned(),
+                    mode,
+                    by_entity,
+                    by_prop: by_prop.to_owned(),
                 })
             }
             "set_rel" => {
@@ -1255,13 +1461,13 @@ impl<'a> CompileCtx<'a> {
                     return None;
                 }
                 let (Some(min), Some(max)) = (
-                    obj.get("min").and_then(JsonVal::as_i64),
-                    obj.get("max").and_then(JsonVal::as_i64),
+                    obj.get("min").and_then(JsonVal::as_author_i64),
+                    obj.get("max").and_then(JsonVal::as_author_i64),
                 ) else {
                     self.err(
                         DiagnosticCode::TypeMismatch,
                         path,
-                        "roll_int requires strict int min and max",
+                        "roll_int requires strict int or canonical DecimalI64 string min and max",
                     );
                     return None;
                 };
@@ -1405,5 +1611,233 @@ impl<'a> CompileCtx<'a> {
                 None
             }
         }
+    }
+
+    pub(crate) fn parse_param_scope(
+        &mut self,
+        raw: &JsonVal,
+        param_name: &str,
+        param_kind: &str,
+        all_params: &BTreeMap<String, String>,
+        path: &str,
+        deps_out: &mut BTreeSet<String>,
+    ) -> Option<ParamScope> {
+        let Some(obj) = raw.as_obj() else {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "param scope must be an object",
+            );
+            return None;
+        };
+        let Some(op) = obj.get("op").and_then(JsonVal::as_str) else {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "param scope requires string 'op'",
+            );
+            return None;
+        };
+        match op {
+            "rel_to" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "target"], path) {
+                    return None;
+                }
+                let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "rel_to scope requires string 'rel'",
+                    );
+                    return None;
+                };
+                let Some(rdef) = self.relations.get(rel) else {
+                    self.err(
+                        DiagnosticCode::UnknownReference,
+                        path,
+                        format!("unknown relation {rel:?}"),
+                    );
+                    return None;
+                };
+                if !rdef.from_kinds.contains(param_kind) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        path,
+                        format!(
+                            "param kind {param_kind:?} is not in from_kinds of relation {rel:?}"
+                        ),
+                    );
+                    return None;
+                }
+                let raw_t = self.req_field(obj, "target", path)?;
+                let target = self.parse_entity_ref(raw_t, all_params, &format!("{path}.target"))?;
+                let tk = self.possible_kinds(&target, all_params);
+                if tk.is_disjoint(&rdef.to_kinds) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        format!("{path}.target"),
+                        format!("target kinds {tk:?} incompatible with relation {rel:?}"),
+                    );
+                    return None;
+                }
+                if let Some(dep) = entity_ref_param(&target) {
+                    if dep == param_name {
+                        self.err(
+                            DiagnosticCode::CircularScope,
+                            format!("{path}.target"),
+                            format!("param scope for {param_name:?} cannot reference itself"),
+                        );
+                        return None;
+                    }
+                    deps_out.insert(dep.to_owned());
+                }
+                Some(ParamScope::RelTo {
+                    rel: rel.to_owned(),
+                    target,
+                })
+            }
+            "rel_from" => {
+                if !self.check_allowed_keys(obj, &["op", "rel", "source"], path) {
+                    return None;
+                }
+                let Some(rel) = obj.get("rel").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "rel_from scope requires string 'rel'",
+                    );
+                    return None;
+                };
+                let Some(rdef) = self.relations.get(rel) else {
+                    self.err(
+                        DiagnosticCode::UnknownReference,
+                        path,
+                        format!("unknown relation {rel:?}"),
+                    );
+                    return None;
+                };
+                if !rdef.to_kinds.contains(param_kind) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        path,
+                        format!("param kind {param_kind:?} is not in to_kinds of relation {rel:?}"),
+                    );
+                    return None;
+                }
+                let raw_s = self.req_field(obj, "source", path)?;
+                let source = self.parse_entity_ref(raw_s, all_params, &format!("{path}.source"))?;
+                let sk = self.possible_kinds(&source, all_params);
+                if sk.is_disjoint(&rdef.from_kinds) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        format!("{path}.source"),
+                        format!("source kinds {sk:?} incompatible with relation {rel:?}"),
+                    );
+                    return None;
+                }
+                if let Some(dep) = entity_ref_param(&source) {
+                    if dep == param_name {
+                        self.err(
+                            DiagnosticCode::CircularScope,
+                            format!("{path}.source"),
+                            format!("param scope for {param_name:?} cannot reference itself"),
+                        );
+                        return None;
+                    }
+                    deps_out.insert(dep.to_owned());
+                }
+                Some(ParamScope::RelFrom {
+                    rel: rel.to_owned(),
+                    source,
+                })
+            }
+            "prop_eq" => {
+                if !self.check_allowed_keys(obj, &["op", "prop", "value"], path) {
+                    return None;
+                }
+                let Some(prop) = obj.get("prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "prop_eq scope requires string 'prop'",
+                    );
+                    return None;
+                };
+                let pt = match self
+                    .kinds
+                    .get(param_kind)
+                    .and_then(|k| k.properties.get(prop))
+                {
+                    Some(pt) => pt.clone(),
+                    None => {
+                        self.err(
+                            DiagnosticCode::UnknownReference,
+                            format!("{path}.prop"),
+                            format!("kind {param_kind:?} has no property {prop:?}"),
+                        );
+                        return None;
+                    }
+                };
+                let raw_v = self.req_field(obj, "value", path)?;
+                let value = self.parse_value_for_prop(raw_v, &pt, &format!("{path}.value"))?;
+                Some(ParamScope::PropEq {
+                    prop: prop.to_owned(),
+                    value,
+                })
+            }
+            "and" => {
+                if !self.check_allowed_keys(obj, &["op", "items"], path) {
+                    return None;
+                }
+                let Some(arr) = obj.get("items").and_then(JsonVal::as_arr) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "and scope requires array 'items'",
+                    );
+                    return None;
+                };
+                if arr.is_empty() {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "and scope items cannot be empty",
+                    );
+                    return None;
+                }
+                let mut items = Vec::with_capacity(arr.len());
+                for (i, item) in arr.iter().enumerate() {
+                    let sub = self.parse_param_scope(
+                        item,
+                        param_name,
+                        param_kind,
+                        all_params,
+                        &format!("{path}.items[{i}]"),
+                        deps_out,
+                    )?;
+                    items.push(sub);
+                }
+                Some(ParamScope::And(items))
+            }
+            other => {
+                self.err(
+                    DiagnosticCode::InvalidSchema,
+                    path,
+                    format!("unknown param scope op {other:?}"),
+                );
+                None
+            }
+        }
+    }
+}
+
+fn entity_ref_param(expr: &EntityRefExpr) -> Option<&str> {
+    match expr {
+        EntityRefExpr::Literal(_) => None,
+        EntityRefExpr::Param(p) => Some(p.as_str()),
+        EntityRefExpr::RelTarget { of, .. } => match of.as_ref() {
+            DirectEntityRef::Literal(_) => None,
+            DirectEntityRef::Param(p) => Some(p.as_str()),
+        },
     }
 }

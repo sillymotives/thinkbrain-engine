@@ -1,8 +1,8 @@
 //! Shared pure predicate evaluator, 1-hop relation resolver, and bounded plain-text renderer.
 
 use crate::model::{
-    CmpOp, CompiledWorld, DirectEntityRef, EntityRefExpr, PredExpr, RelDef, Template, TemplatePart,
-    TextSpec, Value,
+    CmpOp, CompiledWorld, DirectEntityRef, EntityRefExpr, ParamScope, PredExpr, RelDef,
+    RelOccupancyAnchor, Template, TemplatePart, TextSpec, Value,
 };
 use crate::state::{ObserveBudget, ObserveError, RelStore, StepBudget, WorldState};
 use std::collections::BTreeMap;
@@ -87,6 +87,22 @@ impl<'a> WorldView<'a> {
             self.state.mutable_rels.has(def, from, to)
         } else {
             self.immutable_rels.has(def, from, to)
+        }
+    }
+
+    pub(crate) fn rel_has_any_from(&self, def: &RelDef, from: &str) -> bool {
+        if def.mutable {
+            self.state.mutable_rels.has_any_from(def, from)
+        } else {
+            self.immutable_rels.has_any_from(def, from)
+        }
+    }
+
+    pub(crate) fn rel_has_any_to(&self, def: &RelDef, to: &str) -> bool {
+        if def.mutable {
+            self.state.mutable_rels.has_any_to(def, to)
+        } else {
+            self.immutable_rels.has_any_to(def, to)
         }
     }
 
@@ -298,6 +314,44 @@ fn eval_pred_depth(
             let vb = view.read_prop(&eb, b_prop)?;
             Ok(va == vb)
         }
+        PredExpr::PropCmpProp {
+            a_entity,
+            a_prop,
+            op,
+            b_entity,
+            b_prop,
+        } => {
+            let (Some(ea), Some(eb)) = (
+                view.resolve_entity_opt(a_entity, bindings),
+                view.resolve_entity_opt(b_entity, bindings),
+            ) else {
+                return Ok(false);
+            };
+            let va = view.read_prop(&ea, a_prop)?;
+            let Some(ia) = va.as_i64() else {
+                let kind = view.world.data.entities[&ea].kind.clone();
+                return Err(EvalError::IncompatiblePropertyReference {
+                    entity: ea,
+                    kind,
+                    prop: a_prop.clone(),
+                });
+            };
+            let vb = view.read_prop(&eb, b_prop)?;
+            let Some(ib) = vb.as_i64() else {
+                let kind = view.world.data.entities[&eb].kind.clone();
+                return Err(EvalError::IncompatiblePropertyReference {
+                    entity: eb,
+                    kind,
+                    prop: b_prop.clone(),
+                });
+            };
+            Ok(match op {
+                CmpOp::Lt => ia < ib,
+                CmpOp::Lte => ia <= ib,
+                CmpOp::Gt => ia > ib,
+                CmpOp::Gte => ia >= ib,
+            })
+        }
         PredExpr::RelHas { rel, from, to } => {
             let (Some(ef), Some(et)) = (
                 view.resolve_entity_opt(from, bindings),
@@ -309,6 +363,25 @@ fn eval_pred_depth(
                 return Ok(false);
             };
             Ok(view.rel_has(rdef, &ef, &et))
+        }
+        PredExpr::RelHasAny { rel, anchor } => {
+            let Some(rdef) = view.world.data.relations.get(rel) else {
+                return Ok(false);
+            };
+            match anchor {
+                RelOccupancyAnchor::From(expr) => {
+                    let Some(ef) = view.resolve_entity_opt(expr, bindings) else {
+                        return Ok(false);
+                    };
+                    Ok(view.rel_has_any_from(rdef, &ef))
+                }
+                RelOccupancyAnchor::To(expr) => {
+                    let Some(et) = view.resolve_entity_opt(expr, bindings) else {
+                        return Ok(false);
+                    };
+                    Ok(view.rel_has_any_to(rdef, &et))
+                }
+            }
         }
         PredExpr::SameRelTarget { rel_a, a, rel_b, b } => {
             let (Some(ea), Some(eb)) = (
@@ -354,6 +427,69 @@ fn eval_pred_depth(
                 callee_bindings.insert(k.clone(), eid);
             }
             eval_pred_depth(view, &def.expr, &callee_bindings, budget, depth + 1)
+        }
+    }
+}
+
+/// Evaluate a declarative parameter candidate scope for `candidate_id` under `budget`.
+///
+/// Used exclusively during `Session::observe()` candidate enumeration; never restricts
+/// `Session::step()` eligibility so unadvertised experimentation remains intact.
+pub(crate) fn eval_param_scope(
+    view: &WorldView<'_>,
+    scope: &ParamScope,
+    candidate_id: &str,
+    bindings: &BTreeMap<String, String>,
+    budget: &mut dyn EvalBudget,
+) -> Result<bool, EvalError> {
+    eval_param_scope_depth(view, scope, candidate_id, bindings, budget, 1)
+}
+
+fn eval_param_scope_depth(
+    view: &WorldView<'_>,
+    scope: &ParamScope,
+    candidate_id: &str,
+    bindings: &BTreeMap<String, String>,
+    budget: &mut dyn EvalBudget,
+    depth: usize,
+) -> Result<bool, EvalError> {
+    if depth > budget.max_pred_depth() {
+        return Err(EvalError::BudgetExceeded(format!(
+            "parameter scope evaluation depth ({}) exceeded",
+            budget.max_pred_depth()
+        )));
+    }
+    budget.tick_pred()?;
+    match scope {
+        ParamScope::RelTo { rel, target } => {
+            let Some(et) = view.resolve_entity_opt(target, bindings) else {
+                return Ok(false);
+            };
+            let Some(rdef) = view.world.data.relations.get(rel) else {
+                return Ok(false);
+            };
+            Ok(view.rel_has(rdef, candidate_id, &et))
+        }
+        ParamScope::RelFrom { rel, source } => {
+            let Some(es) = view.resolve_entity_opt(source, bindings) else {
+                return Ok(false);
+            };
+            let Some(rdef) = view.world.data.relations.get(rel) else {
+                return Ok(false);
+            };
+            Ok(view.rel_has(rdef, &es, candidate_id))
+        }
+        ParamScope::PropEq { prop, value } => {
+            let actual = view.read_prop(candidate_id, prop)?;
+            Ok(actual == value)
+        }
+        ParamScope::And(items) => {
+            for item in items {
+                if !eval_param_scope_depth(view, item, candidate_id, bindings, budget, depth + 1)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
         }
     }
 }

@@ -1,0 +1,239 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "merchants_stall",
+  "kinds": {
+    "Room": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" }
+      }
+    },
+    "Actor": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "coins": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "underflow_policy": "reject",
+          "underflow_text": "You do not have enough coins.",
+          "overflow_policy": "reject",
+          "overflow_text": "Their coffer cannot hold any more coins."
+        },
+        "is_merchant": { "type": "bool", "default": false }
+      }
+    },
+    "Item": {
+      "properties": {
+        "name": { "type": "text", "max_bytes": 64, "default": "" },
+        "price": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 1000,
+          "underflow_policy": "reject",
+          "overflow_policy": "reject"
+        },
+        "for_sale": { "type": "bool", "default": false }
+      }
+    }
+  },
+  "relations": {
+    "located_in": {
+      "from_kinds": ["Actor"],
+      "to_kinds": ["Room"],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "contained_in": {
+      "from_kinds": ["Item"],
+      "to_kinds": ["Actor", "Room"],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "connected": {
+      "from_kinds": ["Room"],
+      "to_kinds": ["Room"],
+      "cardinality": "many_to_many",
+      "symmetric": true,
+      "mutable": false
+    }
+  },
+  "entities": [
+    { "id": "market_square", "kind": "Room", "props": { "name": "Market Square" } },
+    { "id": "back_alley", "kind": "Room", "props": { "name": "Back Alley" } },
+    { "id": "player", "kind": "Actor", "props": { "name": "Traveler", "coins": 25, "is_merchant": false } },
+    { "id": "merchant_ada", "kind": "Actor", "props": { "name": "Ada", "coins": 40, "is_merchant": true } },
+    { "id": "merchant_bram", "kind": "Actor", "props": { "name": "Bram", "coins": 95, "is_merchant": true } },
+    { "id": "merchant_far", "kind": "Actor", "props": { "name": "Farah", "coins": 10, "is_merchant": true } },
+    { "id": "brass_lantern", "kind": "Item", "props": { "name": "Brass Lantern", "price": 15, "for_sale": true } },
+    { "id": "silver_compass", "kind": "Item", "props": { "name": "Silver Compass", "price": 40, "for_sale": true } },
+    { "id": "guild_seal", "kind": "Item", "props": { "name": "Guild Seal", "price": 10, "for_sale": true } },
+    { "id": "ada_ledger", "kind": "Item", "props": { "name": "Ada's Ledger", "price": 0, "for_sale": false } },
+    { "id": "alley_trinket", "kind": "Item", "props": { "name": "Alley Trinket", "price": 5, "for_sale": true } }
+  ],
+  "initial_relations": [
+    { "rel": "connected", "from": "market_square", "to": "back_alley" },
+    { "rel": "located_in", "from": "player", "to": "market_square" },
+    { "rel": "located_in", "from": "merchant_ada", "to": "market_square" },
+    { "rel": "located_in", "from": "merchant_bram", "to": "market_square" },
+    { "rel": "located_in", "from": "merchant_far", "to": "back_alley" },
+    { "rel": "contained_in", "from": "brass_lantern", "to": "merchant_ada" },
+    { "rel": "contained_in", "from": "silver_compass", "to": "merchant_ada" },
+    { "rel": "contained_in", "from": "ada_ledger", "to": "merchant_ada" },
+    { "rel": "contained_in", "from": "guild_seal", "to": "merchant_bram" },
+    { "rel": "contained_in", "from": "alley_trinket", "to": "merchant_far" }
+  ],
+  "actions": [
+    {
+      "id": "buy_item",
+      "category": "trade",
+      "label": "Buy {$item.name} from {$seller.name} ({$item.price} coins)",
+      "params": {
+        "item": {
+          "kind": "Item",
+          "scope": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "prop": "for_sale", "value": true },
+              { "op": "rel_to", "rel": "contained_in", "target": "$seller" }
+            ]
+          }
+        },
+        "seller": {
+          "kind": "Actor",
+          "scope": {
+            "op": "and",
+            "items": [
+              { "op": "prop_eq", "prop": "is_merchant", "value": true },
+              {
+                "op": "rel_to",
+                "rel": "located_in",
+                "target": { "rel_target": "located_in", "of": "player" }
+              }
+            ]
+          }
+        }
+      },
+      "allow_when": {
+        "op": "and",
+        "items": [
+          { "op": "entity_neq", "a": "player", "b": "$seller" },
+          { "op": "same_rel_target", "rel_a": "located_in", "a": "player", "rel_b": "located_in", "b": "$seller" },
+          { "op": "rel_has", "rel": "contained_in", "from": "$item", "to": "$seller" },
+          { "op": "prop_eq", "entity": "$item", "prop": "for_sale", "value": true },
+          { "op": "prop_cmp", "entity": "$item", "prop": "price", "cmp": "gte", "value": 0 }
+        ]
+      },
+      "discover_when": {
+        "op": "prop_eq",
+        "entity": "$seller",
+        "prop": "is_merchant",
+        "value": true
+      },
+      "rules": [
+        {
+          "when": {
+            "op": "prop_cmp_prop",
+            "a_entity": "player",
+            "a_prop": "coins",
+            "cmp": "lt",
+            "b_entity": "$item",
+            "b_prop": "price"
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "insufficient_funds",
+              "text": "You need {$item.price} coins for {$item.name}, but only carry {player.coins}."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "adjust_int_by_prop",
+              "entity": "$seller",
+              "prop": "coins",
+              "mode": "add",
+              "by_entity": "$item",
+              "by_prop": "price"
+            },
+            {
+              "op": "adjust_int_by_prop",
+              "entity": "player",
+              "prop": "coins",
+              "mode": "sub",
+              "by_entity": "$item",
+              "by_prop": "price"
+            },
+            {
+              "op": "set_rel",
+              "rel": "contained_in",
+              "from": "$item",
+              "to": "player"
+            },
+            {
+              "op": "set_prop",
+              "entity": "$item",
+              "prop": "for_sale",
+              "value": false
+            },
+            {
+              "op": "emit",
+              "text": "You buy {$item.name} from {$seller.name} for {$item.price} coins."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "category": "movement",
+      "label": "Go to {$dest.name}",
+      "params": {
+        "dest": {
+          "kind": "Room",
+          "scope": {
+            "op": "rel_from",
+            "rel": "connected",
+            "source": { "rel_target": "located_in", "of": "player" }
+          }
+        }
+      },
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "connected",
+        "from": { "rel_target": "located_in", "of": "player" },
+        "to": "$dest"
+      },
+      "discover_when": { "op": "true" },
+      "rules": [
+        {
+          "effects": [
+            { "op": "set_rel", "rel": "located_in", "from": "player", "to": "$dest" },
+            { "op": "emit", "text": "You walk to {$dest.name}." }
+          ]
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "stall",
+      "title": "Market Status",
+      "sections": [
+        {
+          "kind": "text",
+          "variants": [
+            {
+              "when": { "op": "rel_has_any", "rel": "contained_in", "to": "player" },
+              "text": "You are in {rel_target(located_in, player).name} with {player.coins} coins and goods in your pack."
+            }
+          ],
+          "fallback": "You are in {rel_target(located_in, player).name} with {player.coins} coins and an empty pack."
+        }
+      ]
+    }
+  ]
+}

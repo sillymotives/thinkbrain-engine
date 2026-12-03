@@ -55,6 +55,17 @@ impl JsonVal {
             _ => None,
         }
     }
+
+    /// Authoring-input signed 64-bit integer extractor: accepts either a strict JSON `i64`
+    /// or a canonical `DecimalI64` string (for lossless JS/WASM authoring beyond `±(2^53 - 1)`).
+    pub fn as_author_i64(&self) -> Option<i64> {
+        match self {
+            Self::Int(i) => Some(*i),
+            Self::Uint(u) => i64::try_from(*u).ok(),
+            Self::Str(s) => crate::rng::parse_canonical_i64(s).ok(),
+            _ => None,
+        }
+    }
 }
 
 /// Errors produced during strict bounded JSON parsing.

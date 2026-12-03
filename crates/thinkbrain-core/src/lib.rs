@@ -18,7 +18,7 @@ pub use model::{
     BoundPolicy, Cardinality, CompileDiagnostic, CompileError, CompiledWorld, DiagnosticCode,
     EXPERIMENTAL_SCHEMA_VERSION, Limits, Value,
 };
-pub use rng::{DecimalU64, MeteredRngError, RngError};
+pub use rng::{DecimalI64, DecimalU64, MeteredRngError, RngError, parse_canonical_i64};
 pub use session::Session;
 pub use snapshot::{EXPERIMENTAL_SNAPSHOT_VERSION, RestoreError};
 pub use state::{
