@@ -171,3 +171,53 @@ pub(crate) fn play(
         outcome(out, &session.step(event))?;
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use thinkbrain_core::{DecimalU64, ObservedEntityItem, ObservedPropertyEntry, ObservedView};
+
+    #[test]
+    fn complete_sections_render_without_raw_ids_or_terminal_controls() {
+        let obs = Observation {
+            world_id: "test_world".into(),
+            step: DecimalU64(0),
+            ended: None,
+            affordances: vec![],
+            views: vec![ObservedView {
+                id: "hidden_view_id".into(),
+                title: "Inspection".into(),
+                sections: vec![
+                    ObservedSection::Text {
+                        title: Some("Brief".into()),
+                        text: "Line one\nLine two\u{1b}[2J".into(),
+                    },
+                    ObservedSection::EntityList {
+                        title: "Objects".into(),
+                        items: vec![ObservedEntityItem {
+                            entity_id: "internal_item_id".into(),
+                            label: "Brass key".into(),
+                        }],
+                    },
+                    ObservedSection::PropertyList {
+                        title: "Status".into(),
+                        entries: vec![ObservedPropertyEntry {
+                            label: "Power".into(),
+                            value: "5".into(),
+                        }],
+                    },
+                ],
+            }],
+        };
+        let mut output = Vec::new();
+        observation(&mut output, &obs).unwrap();
+        let text = String::from_utf8(output).unwrap();
+        assert!(text.contains("Brief\nLine one\nLine two"));
+        assert!(text.contains("Objects:\n  - Brass key"));
+        assert!(text.contains("Status:\n  Power: 5"));
+        assert!(!text.contains("hidden_view_id"));
+        assert!(!text.contains("internal_item_id"));
+        assert!(!text.contains('\u{1b}'));
+    }
+}
