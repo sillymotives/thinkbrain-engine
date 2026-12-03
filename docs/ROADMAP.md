@@ -8,7 +8,7 @@ ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world run
 - [`ADR-001-FOUNDING-DECISIONS.md`](ADR-001-FOUNDING-DECISIONS.md) — product direction, intended MPL-2.0 open core, free creator toolchain, nominal £1 official player ("One Pound Feesh"), and clean compatibility boundary.
 - [`ADR-002-WORLD-CORE-ARCHITECTURE.md`](ADR-002-WORLD-CORE-ARCHITECTURE.md) — opaque `CompiledWorld`, schema-declared `Kinds`/`Properties`/`Relations`, single-transaction execution, pure read-only `observe()`, and invariant-validated snapshots.
 
-> **This roadmap is a gated engineering sequence, not a release schedule.** Each milestone requires explicit owner approval before starting. Experimental schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) remain unfrozen until M4.
+> **This roadmap is a gated engineering sequence, not a release schedule.** Each milestone requires explicit owner approval before starting. Experimental schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) remain experimental through qualification. M4 establishes candidate contracts; final public v1 freeze follows returning-world compatibility validation and explicit launch approval.
 
 ---
 
@@ -18,12 +18,14 @@ ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world run
 | --- | --- | --- |
 | **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Compiler, opaque `CompiledWorld`, `Session::step` / `step_with_diagnostics`, pure `Session::observe`, SplitMix64 RNG, lossless snapshots, declarative `MediaCue` outputs, strict execution/observation/snapshot budgets | Filesystem, network, clocks, GUI, audio playback, key custody, DRM, or storefront hooks |
 | **Free Creator Toolchain (`thinkbrain-cli`, public docs/schemas, lowering presets, `thinkbrain-text`, open `.tbp` packer/verifier)** | Offline validation, observation, readable transcripts, interactive `play`, regression replay, and creator-owned `.tbp` packaging | Accounts, store approvals, paid player gates, or mandatory AI providers |
-| **Official Player (nominal £1 store app)** | Accessible offline mobile/web UI, media rendering, local library, independent `.tbp` sideloading, device saves + one-tap portable save export/import | Private backdoors bypassing the public core ABI |
-| **Downloadable Catalogue & Optional Storefront** | Minimal signed static catalogue of free worlds first (M4); optional commercial storefront & creator payouts later (M6) | Coupling into `thinkbrain-core` or the `.tbp` format; locking creators out of external distribution |
+| **Official Reader (nominal £1 store app, complete Secret bundled at launch)** | Accessible offline UI, media rendering, local library, embedded Bookshop, free independent `.tbp` imports, device saves + portable save export/import | Private backdoors bypassing the public core ABI |
+| **Downloadable Catalogue & Optional Storefront** | Minimal signed static free catalogue first (M4); first-party purchases at commercial launch; optional third-party commerce & payouts later (M6) | Coupling into `thinkbrain-core` or the `.tbp` format; locking creators out of external distribution |
 
 ---
 
-## Phase I — First Usable Product (Minimum Loveable ThinkBrain)
+Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish separate Reader and Studio product repositories when their work is authorized, with suitable reuse of Android prototype work. Bookshop is embedded in Reader; future backend infrastructure remains separate. See the [3 December ADR-001 addendum](ADR-001-FOUNDING-DECISIONS.md#3-december-2026--reader-bookshop-and-product-boundaries). No new repositories in M0.
+
+## Phase I — First Usable Product (Internal Qualification)
 
 ### M0 — The Consolidation *(Active)*
 - Merge qualified Stage 2 PR #5 (`c4403ce` -> `main` `e59c42a`) and verify post-merge `main` CI green.
@@ -36,7 +38,7 @@ ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world run
 
 - **M1a — Core v0.3 Primitives & Lossless Signed `i64`:**
   - Add only proven domain-general primitives: `prop_cmp_prop`, `adjust_int_by_prop` (`add` | `sub`), bounded `rel_has_any` (relation occupancy), parameter **candidate scopes** (structural scalability for `observe()` without inflating `max_candidates_per_action`), optional diegetic bound-refusal text, and lossless signed `i64` external DTO handling (`DecimalI64`) before WASM/JS integration.
-  - **Commerce invariants to enforce & prove:** Atomic balance conservation across multi-entity transfers (buyer spend + merchant credit + authoritative `many_to_one` containment move inside one transaction), non-negative / declared `min`–`max` bounds using checked `i128` arithmetic, full atomic rollback on underflow or overflow, zero hardcoded prices, and zero duplicated state.
+  - **Commerce invariants to enforce & prove:** Atomic balance conservation across multi-entity transfers (buyer spend + merchant credit + authoritative `many_to_one` containment move inside one transaction), nonnegative prices, distinct buyer/seller, correct ownership, declared `min`–`max` bounds using checked `i128` arithmetic, full atomic rollback on underflow or overflow, zero hardcoded prices and zero duplicated state. Purchases must reject insufficient funds or recipient overflow rather than clamp balances and grant an item; these are authored invariants, not a specialist subsystem.
   - **Exit gate:** All 4 existing worlds + new negative/budget/closure/`DecimalI64`/commerce-invariant tests pass CI; zero specialist subsystems added.
 
 - **M1b — Transactional `MediaCue` + *Secret* & *Energy* 1-Page Probes:**
@@ -65,22 +67,22 @@ ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world run
 - Conduct **Stranger's Quill #2**: an independent human/agent author builds and playtests a multi-scene world using only public docs, presets, and CLI tools.
 - **Exit gate:** All 4 *Errata* endings, intentional failure/repeat paths, and snapshot round-trips pass CI; Stranger's Quill #2 completes with documented, acceptable friction.
 
-### M4 — `.tbp` v1 Package Contract, Official Player v1, Minimal Free Catalogue & MPL-2.0 Release
-- Specify the data-only **`.tbp` v1** package format: manifest, canonical compiled **Core IR** (for long-term playability independent of evolving authoring presets), bounded media assets, and creator-owned signing.
+### M4 — Candidate `.tbp` Contract, Reader Qualification, Free Catalogue & Licence Readiness
+- Specify the candidate data-only **`.tbp` v1** package format: manifest, canonical compiled **Core IR** (for long-term playability independent of evolving authoring presets), bounded media assets, and creator-owned signing.
 - **Enduring publisher identity & key lifecycle invariants (no central registry):**
   - Separate each creator's **enduring Publisher ID** (derived from an offline Root/Recovery Key genesis document) from their rotatable day-to-day **Release Signing Key**.
-  - Embed a compact, monotonically versioned, root-signed `publisher-identity.json` inside `.tbp` packages so offline players can verify `Publisher ID -> active Signing Key -> Package Digest`, handle **key rotation and revocation** of compromised signing keys, and support **recovery or ownership transfer** to a new Root Key without requiring central infrastructure.
+  - Embed a compact, monotonically versioned, root-signed `publisher-identity.json` inside `.tbp` packages so offline players can verify `Publisher ID -> active Signing Key -> Package Digest`, handle **key rotation and revocation** of compromised signing keys, and support reviewed **recovery or ownership transfer** without requiring central infrastructure. Offline verification authenticates the supplied chain, not the absence of newer revocations; define freshness/rollback limits and a separate recovery strategy for loss of the root key before claiming recovery.
   - Use reviewed cryptography only (`ed25519-dalek`, `sha2`). Unsigned local/workshop packages remain runnable with explicit UI badging; a valid signature **never** bypasses strict bounded parsing or compiler validation.
 - Specify portable save export/import (namespaced by `(world_id, edition)`, bound to `world_digest`, strictly separate from device-local key custody).
-- Wire the accessible official player (Android and/or Web) strictly through the public Core ABI—dogfooding `observe()`, `step()`, portable save export, independent `.tbp` sideloading, and a **minimal signed static catalogue** of free worlds (open format supporting community-hosted feeds).
-- Complete MPL-2.0 licence notices, dependency/SBOM review, reproducible builds, and freeze v1.0 Core IR & `.tbp` v1 contracts.
-- **Exit gate:** Adversarial `.tbp` & key-rotation tests green; real-device accessibility & offline QA green; mobile device-specific initial download <50 MB target (strict ceiling <100 MB); v1.0 first product ready with *Errata* and free creator tools.
+- Wire the accessible official Reader (Android and/or Web) strictly through the public Core ABI—dogfooding `observe()`, `step()`, portable save export, independent `.tbp` sideloading, and a **minimal signed static catalogue** of free worlds (open format supporting community-hosted feeds).
+- Complete MPL-2.0 licence/rights and dependency/SBOM review, reproducible builds and candidate Core IR & `.tbp` contracts. Fulfil licence obligations before any distribution; defer final public format freeze until returning-world and launch qualification.
+- **Exit gate:** Adversarial `.tbp` & key-rotation tests green; real-device accessibility & offline QA green; mobile device-specific initial download <50 MB target (strict ceiling <100 MB); internally qualified Reader/package/toolchain with *Errata*. No paid public launch at M4.
 
 ---
 
 ## Phase II — Full Recovery of Previous Stack
 
-Phase I delivers the first usable product; Phase II recovers our full pre-Rust game catalogue while preserving every original Python edition.
+Phase I delivers the internally qualified product; Phase II recovers our full pre-Rust catalogue while preserving every original Python edition and qualifies the commercial Reader.
 
 ### M5a — Deterministic `ProfileContext` & *The Secret That Wasn't*
 - Introduce explicit, deterministic `ProfileContext` passed at session creation (`Session::new(world, seed, profile_context)`), serialized verbatim in snapshots and replay logs, and validated on restore—**zero implicit external host reads** during `step()` or `observe()`.
@@ -95,17 +97,26 @@ Phase I delivers the first usable product; Phase II recovers our full pre-Rust g
 
 ---
 
+### Commercial Reader launch gate (first-party distribution only)
+
+- Distinct from M4 internal readiness and M6 third-party commerce. Reader costs a nominal GBP 1 and includes complete qualified *Secret*. *Errata* and *Energy* are intended separate GBP 1 one-time purchases. Aim for all three; any staggered release requires owner approval.
+- Embed Bookshop in Reader. Retain free compatible imports and optional independent catalogues. Use supported platform billing for first-party purchases where applicable; accept ordinary platform commissions. Qualify purchase restoration, refund/revocation handling, safe downloads/updates, offline play and accessible library/purchase UX. No creator payout or custom payment infrastructure required.
+- Finalize public Core IR, package, snapshot and host contracts after representative full-world compatibility validation. Preserve original editions and saves. Complete actual licensing/rights review, store policy and pricing verification, release signing and real-device QA.
+- **Exit gate:** M4 and M5a green; M5b green for Energy availability; first-party purchase/restore and public contract qualification green; explicit owner release approval. A successful internal build is not permission to publish.
+
+---
+
 ## Phase III — Integrated Storefront & Ecosystem Growth *(Retained Objectives, Gated on Demand)*
 
 ### M6 — Integrated Commercial Storefront & Creator Payouts
-- Extend the M4 downloadable catalogue into an optional integrated storefront supporting both free and commercial third-party adventures.
+- Extend Reader's qualified catalogue and first-party purchase experience into an optional integrated storefront supporting both free and commercial third-party adventures.
 - Preserve creator ownership, independent external distribution (e.g., creator websites / itch.io), offline play, and DRM-free save export; keep entitlement verification strictly at the store/installation boundary, never inside the MPL-2.0 core.
 - **Gate to start:** Demonstrated demand from active players and independent creators after Phase I/II.
 
 ### M7 — Ecosystem Expansion
 - Graphical **ThinkBrain Studio** authoring environment.
 - iOS native player (subject to Apple build/signing infrastructure and real-device verification).
-- Explicit, host-supplied, replayable real-time events (`Event::HostTick`—slot already reserved in `Event`).
+- Explicit, host-supplied, replayable real-time events (a future `Event::HostTick`; no such variant implemented yet).
 - Reviewed, versioned cross-adventure chapter-context / sequel mechanics.
 - **Gate to start:** Concrete author or player requirement per capability.
 
