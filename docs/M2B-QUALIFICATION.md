@@ -32,3 +32,38 @@ CI runner disk budget: the first three attempts built and verified all four APKs
 Radio verification: the dedicated runner booted the API 35 16 KiB image in 59.366 seconds on run 47169006458, then rejected the offline preflight before installation. The persisted Settings.Global.WIFI_ON field is not a Boolean (Android 15 also represents Wi-Fi disabled by airplane mode as 3; see https://android.googlesource.com/platform/packages/modules/Wifi/+/refs/heads/android15-release/service/java/com/android/server/wifi/WifiSettingsStore.java). Do not use that field as the gate. The shell now records persisted and actual status, checks cmd wifi status, and the in-process test independently requires WifiManager.WIFI_STATE_DISABLED plus airplane mode in offline-emulator mode. Read-only ACCESS_WIFI_STATE is confined to the qualification APK; INTERNET remains forbidden and neither mode changes physical device network settings. The actual radio values for the failed run were not recorded, so the exact cause remains unconfirmed. CI retains radio setup evidence on failure and opts out of emulator metrics.
 
 Instrumentation output: run [47170534827](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47170534827) successfully booted the 16 KiB emulator, disabled its radios, installed the qualification APK, and printed LANDFALL_PASS. The host script then failed because Android's pretty instrumentation output suppressed the required final result code when stream text was present; the report was not pulled or compared. Use `am instrument -w -r` (raw mode) to retain the result code, require exactly one final success code and the pass marker, and still require byte-for-byte native oracle equality. See [AOSP instrumentation reporter](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/cmds/am/src/com/android/commands/am/Instrument.java). No application, engine or offline requirement changes.
+
+## Qualified source and physical evidence (2026-12-03)
+
+Tested source: `3daeee3b009ea9d8a7b8e5ec964d56e3045bbca31e7cd930249c6d29bc416fc9`. All three exact-source workflows completed successfully: [Rust regression #47176280616](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280616), [M2a #47176280603](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280603), and [M2b #47176280558](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280558). No Rust core, Cargo dependency, world fixture or public-format changes in PR #11.
+
+| Measurement | CI x86_64 emulator | Owner Pixel 10 Pro |
+| --- | --- | --- |
+| Android API | 35 | 37 |
+| Mode | offline-emulator | physical-arm64 |
+| ABI | x86_64 (primary) | arm64-v8a |
+| 64-bit process | true | true |
+| Page size (bytes) | 16384 | 4096 |
+| Airplane mode | true | false |
+| Wi-Fi off | true | false |
+| WifiManager radio state | 1 (disabled) | 3 (enabled) |
+| Internet permission | false | false |
+| Fixture/seed replays | 12 | 12 |
+| Report bytes | 275028 | 275028 |
+| Native load and replay (ms) | 203.410137 | 61.979817 |
+| Byte-for-byte native report parity | true | true |
+
+Both runs returned `LANDFALL_PASS` and `INSTRUMENTATION_CODE: -1`. The Pixel evidence was supplied by the owner from the exact qualified script over wireless ADB; the host checked the downloaded archive digest, the native reference and ARM64 APK checksums, the ABI, and the full report bytes. Owner device identifiers are intentionally omitted. The physical test is not evidence of a disconnected physical device or a physical 16 KiB ARM device.
+
+- Native report SHA-256 (both): `3f14210362750326e2c624d9da2b6bbffbb43582ea530604420d14a656c407f5`.
+- Tested x86_64 APK SHA-256: `17d8b0bf4bc9ee8a6888129c5f31cc909790125bb802e075e067d263147d2d8f`.
+- Owner-tested ARM64 APK SHA-256: `1292356c25b9ed95a9b7a293822527808687d04d87d52feaadb4d51dcbda85c0`.
+- [Exact APK archive #15760234503](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280558/artifacts/15760234503), SHA-256 `6b5aeaede666b5edcf66ba2763a9eed14d5d4e3d53fdfecc89254072e623de76`.
+- [Automated Android evidence #15759933698](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280558/artifacts/15759933698) and [browser evidence #15761590932](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47176280558/artifacts/15761590932). Artifacts are retention-limited.
+
+Verified debug APK sizes in bytes: arm64-v8a 1729121; armeabi-v7a 1465425; x86_64 1876155; universal 3351089. All four passed signature, native library equality, ELF/ZIP 16 KiB alignment and absent INTERNET checks. These are qualification APK sizes, not Reader download or installed-size claims. Browser persistent cache installation 179.2 ms, cold offline navigation and replay 219 ms (startup 10.1 ms; replay 111.6 ms), reload startup 9 ms and replay 77.3 ms. Browser and server were stopped before reopening offline; missing cached WASM and uncached requests failed, and replay matched native. Measurements are observations on the specified workloads, not general performance guarantees.
+
+Owner download note: the local `gh run download` rejected the artifact with a path-traversal warning. The owner instead fetched the exact artifact ZIP using `gh api repos/sillymotives/thinkbrain-rust/actions/artifacts/15760234503/zip`, verified its published archive SHA-256, then read only the explicitly named SHA256SUMS, native.json and apks/app-arm64-v8a-debug.apk entries (rejecting duplicate matches; writing only fixed local paths in a fresh directory). The individual file digests matched SHA256SUMS. Do not bypass path-traversal guards or extract unknown archive paths. The cause of the CLI rejection was not established.
+
+**Review disposition:** all M2b technical acceptance criteria are met on the tested source. This evidence-only documentation change does not modify the qualified executable inputs; subsequent CI/build artifacts may have different ephemeral debug signatures and must not be confused with the owner-tested APK. Keep the exact tested source and artifact identities above. No product Reader, full game port, stable ABI, public release, or M3 work authorized by this result. Merge remains at the owner gate.
+
