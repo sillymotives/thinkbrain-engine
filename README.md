@@ -4,84 +4,72 @@
 
 *Operation Rusty Nails · The next generation of ThinkBrain*
 
-ThinkBrain is being built around a simple idea: making an interactive world should be within reach of anyone with a story to tell.
+ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-A world need not be photorealistic to feel alive. It needs rules that make sense, characters and places worth discovering, consequences that mean something, and room for the player to act. The machinery beneath that world should be dependable enough to disappear into the experience.
+> **Current status (M0 consolidation):** The minimal **ADR-002 experimental world core** (`thinkbrain-core` + `thinkbrain-cli`) is merged on `main` (`e59c42a`, post-merge CI [#47131120320](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47131120320)). It compiles and executes four qualified worlds (*The Locked Door*, *The Errant Record*, *The Witness*, and *Old Mill Lock*) with **23 passing unit, scenario, security, and invariant tests** under `#![forbid(unsafe_code)]`.  
+> **Experimental notice:** The current JSON schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) are **experimental and not yet frozen**. This private repository has not yet applied a public software release or authorized app-store distribution.
 
-This repository is the construction yard for a proposed Rust implementation of ThinkBrain's portable, declarative storytelling runtime. It inherits the lessons of the original Python engine, not an obligation to reproduce every implementation decision.
+---
 
-## What we believe
+## Quick Start (Contributor & Author Workflow)
 
-### Creation belongs to the creator
+Requires Rust `1.100.1` (pinned in [`rust-toolchain.toml`](rust-toolchain.toml)):
 
-An author should be able to build an adventure by hand, through an accessible editor, or with an AI of their own choosing. The format, validation rules and authoring workflow should be documented sufficiently for an unfamiliar human or agent to create, test and package a complete world without privileged knowledge of our codebase.
+```bash
+# Run formatting, lint, and full test suite (23 tests)
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
 
-AI may help build the world. It must not be a prerequisite for experiencing it. Playing an authored adventure should not require an AI account, a model subscription, a remote inference service or a permanent connection to our servers.
+# Validate, inspect, and run a world with the CLI
+cargo run --locked -p thinkbrain-cli -- validate fixtures/scenarios/locked_door.json --json
+cargo run --locked -p thinkbrain-cli -- observe  fixtures/scenarios/locked_door.json --seed 42 --json
+cargo run --locked -p thinkbrain-cli -- run      fixtures/scenarios/locked_door.json \
+  --events fixtures/scenarios/locked_door_events.json --seed 42 --json
+```
 
-The ambition is an ecosystem in which independent creators can share their work. Local authoring and playtesting should not require permission from a central catalogue.
+---
 
-### A world should remember its rules
+## Architecture & Ecosystem Boundaries
 
-An adventure is more than a collection of responses. It is a coherent stateful system.
+ThinkBrain separates **what a world's rules mean** from **how authors write worlds** and **how players experience or obtain them**:
 
-Given equivalent validated content, an initial state, a specified random seed and the same commands, the runtime should produce equivalent results wherever it runs. Commands, consequences and failures must have well-defined semantics. Observation must not secretly advance the world. A rejected transaction must not leave half a consequence behind.
+| Layer | Responsibility | Hard Boundary |
+| --- | --- | --- |
+| **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
+| **Free Creator Toolchain (`thinkbrain-cli`, public schemas, future lowering presets & text adapter)** | Offline validation, observation, playtesting, regression replay, and open `.tbp` package creation/verification | Always free and offline; no mandatory account, store approval, or AI service |
+| **Official Reader (nominal £1 / "One Pound Feesh" store app)** | Accessible offline mobile/web UI, media playback, local library, embedded Bookshop, free independent `.tbp` imports, portable save export/import | Must dogfood the exact public core ABI—no private backdoors |
+| **Downloadable Catalogue & Optional Storefront (future)** | Minimal signed static free catalogue first; first-party purchases at Reader launch; later optional third-party commerce & payouts | Never coupled into the core or `.tbp` format; creators retain ownership and external distribution rights |
 
-Expressive mechanics belong in reusable engine capabilities, not in exceptions made for a favoured story. Data-only content must never become a disguised executable plugin.
+---
 
-### Respect the player and the device
+**Product direction:** Engine and free creator tools remain in this workspace; Reader and future Studio have separate product repositories when authorized. Bookshop is embedded in Reader. Errata is the first conversion/internal qualification title. The commercial £1 Reader includes complete *The Secret That Wasn't*, with *The Errata Clerk* and *Energy Never Dies… But You Can* intended as separate £1 purchases. Independent imports and basic creator tools remain free. See the [3 December product addendum](docs/ADR-001-FOUNDING-DECISIONS.md#3-december-2026--reader-bookshop-and-product-boundaries).
 
-A player should not have to surrender unnecessary storage, battery life, privacy or control to read an interactive story.
+---
 
-We want an offline-first, responsive player that works on modest hardware. For the mobile player's initial device-specific download, the proposed target is below 50 MB, with a release ceiling strictly below 100 MB. Installed size, memory use, startup time and individually installed adventure sizes must also be measured; the download budget alone is not sufficient.
+## Core Design Principles
 
-Keep the runtime small, the interface accessible, and adventures independently manageable. Saved progress should be protected, exportable and separable from installed content. Network features, where justified, should be explicit rather than an invisible condition of play.
+- **Understand rules, do not prescribe genres:** `thinkbrain-core` has no hardcoded room, inventory, record, or dialogue subsystems. Spatial adventures, civic ledgers, room-less hearings, and canal lock simulations all execute on the same small primitives (`Kinds`, typed `Properties`, typed `Relations`, pure `Predicates`, `Actions`, `becomes_true` `Triggers`, read-only `Views`, and `Endings`).
+- **One validated execution path:** Typed UI actions and future natural-language text adapters converge on typed, ID-bearing `Event::PlayerAction` transitions. An advertised affordance is an **invitation to attempt**, never a guarantee of success.
+- **Fail-closed security & confidentiality:** Untrusted JSON inputs and snapshots are strictly bounded (duplicate-key rejection, depth/node/byte caps, 6x JSON-escape snapshot closure, immutable-relation protection). Player-facing refusals are separated from author/debug diagnostics (`Session::step_with_diagnostics`) and scrubbed after provisional or RNG mutations.
+- **Inheritance, not erasure:** The original Python engine (`sillymotives/think-brain-engine@2a358130`) and original editions of *The Errata Clerk*, *The Secret That Wasn't*, and *Energy Never Dies… But You Can* remain preserved. ThinkBrain Rust makes a clean pre-release compatibility break rather than reproducing historical Python internals.
 
-### Trust must be earned, not assumed
+---
 
-Content validation is a security boundary. Treat imported packages as untrusted data. Reject unsupported features, malformed inputs and excessive resource demands. Package authenticity, permission to install and safe execution are separate questions.
+## Repository Map & Documentation Index
 
-Security must be designed, tested and maintained. A signature is not proof that content is safe, and Rust is not a substitute for careful design. Use reviewed cryptographic implementations rather than inventing our own.
-
-### Build for the long voyage
-
-A good engine should be understandable after its original authors have moved on.
-
-Prefer documented contracts, small interfaces, repeatable builds, bounded capabilities and executable specifications over cleverness. Let automated tests and compilers carry routine verification. Record the reasons for important decisions so the next contributor, human or AI, can continue the work without rediscovering its history.
-
-Measure benefits before claiming them. Add capabilities because authors need them. Repair what is sound; replace what no longer serves the purpose.
-
-The goal is not the largest engine, the cleverest architecture or the greatest number of features. It is to give other people the joy of building worlds.
-
-## Intended product boundary
-
-- **Runtime:** deterministic Rust core for validated declarative adventures, observation, state transitions and persistence.
-- **Creator tools:** documented adventure schemas, machine-readable diagnostics, validation, headless playtesting and packaging.
-- **Players:** native or accessible web interfaces on desktop, Android, iOS and the browser, sharing the same core where practical.
-- **Distribution:** independently distributable data-only `.tbp` adventures, with explicitly defined versions, integrity checks and trust policy.
-- **Studio:** a future accessible authoring environment, not part of this first runtime mission.
-
-These are design intentions, not implemented features. The GUI technology, precise crate boundaries, package format revisions, platform bindings and dependencies remain subject to review. The intended licence for the new core is MPL-2.0.
-
-## Inheritance, not erasure
-
-The original [ThinkBrain Python engine](https://github.com/sillymotives/think-brain-engine) made this project possible. Its tests, games and architectural experiments are our reference.
-
-[The Errata Clerk](https://github.com/sillymotives/The-Errata-Clerk) is the first full declarative acceptance adventure. [The Secret That Wasn't](https://github.com/sillymotives/The-Secret-That-Wasn-t) and [Energy Never Dies… But You Can](https://github.com/sillymotives/Energy-never-dies-but-you-can) remain valuable authored works and future portability challenges. Their original editions are to be preserved.
-
-The new runtime need not execute legacy Python hooks or read historical prototype saves. The owner has accepted a clean pre-release compatibility boundary. This is not permission to delete existing saves or replace working deployments. New identities and storage namespaces must make that distinction safe and explicit.
-
-Preserve intentional gameplay, not accidental implementation details. Record and review deliberate changes rather than silently weakening behaviour to fit the new engine.
-
-## Status and next steps
-
-**R1a prototype authorized. No Rust runtime is implemented yet.** This private repository is an experimental construction space, not a released SDK or player.
-
-The Python [Author's Workshop (ENGINE-005)](https://github.com/sillymotives/think-brain-engine/issues/41) is integrated on main, including data-only Errata and the portable corpus. The owner has authorized the bounded [First Nail prototype](https://github.com/sillymotives/thinkbrain-rust/issues/2) against integrated reference `2a3581306b2c4bad1125395189d96da60248e233`, whose complete tree is identical to CI-green candidate `3e60ec31d340836195137a22f31b0a10ab59e741`. Confirm [post-merge CI](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645) before coding; archive remaining reference evidence and disposition downstream qualification separately. Adoption is a later gate.
-
-- [Accepted founding decisions](docs/ADR-001-FOUNDING-DECISIONS.md)
-- [Roadmap and qualification gates](docs/ROADMAP.md)
-- [Contributor and agent handoff](AGENTS.md)
-
-The new core is intended for release under MPL-2.0 after rights and dependency review. Authoring and validation tools will be free; the official store player is intended to start at a nominal £1 (or one local currency unit where permitted). Independent creators and alternative players are welcome. This private planning repository has not yet applied a software licence or authorized public distribution.
+| Document / Path | Purpose |
+| --- | --- |
+| [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) | Accepted product direction, intended MPL-2.0 licence, creator independence, and nominal paid official player |
+| [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) | Accepted core runtime primitives, transactional semantics, observation safety, and 3 micro-scenario specifications |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Accepted three-phase roadmap (Phase I First Product, Phase II Full Stack Recovery, Phase III Storefront & Ecosystem), gates, and preserved R0/R1a history |
+| [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Standalone experimental authoring specification (`thinkbrain-core-exp-0`) with a minimal runnable example |
+| [`docs/STAGE2-MEASUREMENTS-AND-TRACES.md`](docs/STAGE2-MEASUREMENTS-AND-TRACES.md) | Desktop binary sizes (`600.0 KiB` raw / `284.0 KiB` gzip-9), scenario traces, confidentiality boundary, and R2 requirements |
+| [`docs/STAGE2-AUTHORING-TRIAL.md`](docs/STAGE2-AUTHORING-TRIAL.md) | Unfiltered findings from the independent *Mini Stranger's Quill* blind authoring trial (*Old Mill Lock*) |
+| [`AGENTS.md`](AGENTS.md) | Short continuation contract and engineering invariants for human contributors and AI agents |
+| [`crates/thinkbrain-core`](crates/thinkbrain-core) | Opaque compiler, evaluator, transactional session, SplitMix64 RNG, strict JSON parser, and snapshot engine (`#![forbid(unsafe_code)]`) |
+| [`crates/thinkbrain-cli`](crates/thinkbrain-cli) | Minimal `thinkbrain` CLI (`validate`, `observe`, `run`) |
+| [`fixtures/scenarios`](fixtures/scenarios) & [`fixtures/authoring_trial`](fixtures/authoring_trial) | Qualified worlds (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*) and event traces |
+| [`fixtures/reference_corpus_v1/rng_vectors.json`](fixtures/reference_corpus_v1/rng_vectors.json) | Frozen bit-exact SplitMix64 reference vectors from Python `2a358130` |
 
 > Build something that gives other people the joy of building.

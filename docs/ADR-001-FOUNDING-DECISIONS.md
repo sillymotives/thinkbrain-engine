@@ -1,6 +1,6 @@
 # ADR-001: Founding decisions
 
-**Status:** Accepted product and architecture direction, 2 December 2026. Implementation, publication and commercial release remain gated.
+**Status:** Accepted product and architecture direction, 2 December 2026, with a product clarification accepted 3 December 2026 (see addendum). Implementation, publication and commercial release remain gated.
 
 This record captures the owner's answers to the founding questions for Operation Rusty Nails. It does not amend the historical Python engine's ADRs or authorize a migration, release, change of repository visibility, or retroactive licensing of existing works.
 
@@ -25,7 +25,7 @@ Success means having built something worthwhile. Revenue may support the work, b
 | Distribution | Independent creators may distribute their own compatible packages outside any future official catalogue, subject to platform constraints and appropriate security checks. Authors retain control of their works and choose their own content terms. |
 | Commercial protection | Allow only proportionate, low-friction protection of separately licensed commercial content. Aim to deter opportunistic unauthorised copying without punishing legitimate customers. Prefer offline-capable purchase verification when needed; no mandatory recurring online checks, invasive device fingerprinting or barriers to save export. No specific DRM implementation authorized. |
 | Saves | Design new progress exports for portability across platforms without mandatory cloud synchronization. Separate portable progress from device-specific authentication and local key custody; define validation and trust boundaries. |
-| First product | A dependable player, complete Errata, independently installable declarative adventure packages and a modest documented creator toolchain. Graphical Studio, iOS, a marketplace, series state and other expansions are later missions, not first-release prerequisites. |
+| First product | Original internal qualification target (see 3 December addendum for commercial launch): a dependable player, complete Errata, independently installable declarative adventure packages and a modest documented creator toolchain. Graphical Studio, iOS, a marketplace, series state and other expansions are later missions, not first-release prerequisites. |
 | Compatibility | The Rust generation may replace unpublished Python interfaces, package formats and prototype save formats. Preserve intentional gameplay and original editions, document deliberate differences, use distinct storage identities and protect all existing data. No requirement to reproduce accidental historical behaviour or maintain an indefinite dual runtime. |
 
 ## Licence and price are separate
@@ -48,8 +48,36 @@ The nominal price reflects the owner's preference for a small deliberate purchas
 - Optional real-time and series features should not distort the initial engine or force implementation before an actual author requirement exists.
 - Portability includes content, deterministic behaviour and progress exports, not just compilation to several platforms.
 - Security, accessibility and resource frugality remain gates: mobile device-specific initial download target below 50 MB, strict ceiling below 100 MB, and measured installed size, memory and startup.
-- The first-release target is intentionally smaller than the eventual ecosystem. R0 reference qualification and explicit R1 approval remain mandatory.
+- The technical qualification target is intentionally smaller than the eventual ecosystem. Historical R0/R1a evidence remains preserved; current milestone approvals and release gates are in [ROADMAP.md](ROADMAP.md).
 
 ## Deliberately open
 
 Precise licensing scope and notices for non-core components, public-release timing, dependency/toolchain choices, package and save schema details, approved content protection mechanism, store listing and tax arrangements, graphical UI technology, and future commercial services. Record new decisions when evidence or owner authorization warrants them. No new code or repository publication is approved by this ADR.
+
+## 3 December 2026 — Reader, Bookshop and product boundaries
+
+**Accepted owner direction; supersedes conflicting first-product wording above.** This decision authorizes documentation only, not new repositories, billing implementation, licensing changes or public release.
+
+### Three products
+
+- **Engine:** keep the intended MPL-2.0 core, free creator CLI, compiler/lowering tools, text adapter, package tooling and public specifications together in the `thinkbrain-rust` Cargo workspace. Do not split individual crates into separate repositories.
+- **Reader:** the official application, with a separate product repository (proposed `thinkbrain-reader`) when host work warrants it. Reuse suitable existing Android prototype work. Reader owns accessible presentation, multimedia, local library, portable saves and the integrated Bookshop. Use public engine contracts only.
+- **Studio:** future graphical authoring product, with a separate repository (proposed `thinkbrain-studio`) when authorized. Studio pricing and licensing are undecided; free authoring, validation and local playtesting do not depend on it.
+- The Bookshop is embedded in Reader, not a separate consumer app. Future commercial backend infrastructure may have a separate repository and security/release boundary. Neither store services nor entitlements belong in the core or standard package format. No empty repositories in M0.
+
+### One Pound Feesh
+
+| Offering | Intended UK price |
+| --- | --- |
+| Reader, including the complete *The Secret That Wasn't* | GBP 1 |
+| *The Errata Clerk*, separate adventure | GBP 1 |
+| *Energy Never Dies… But You Can*, separate adventure | GBP 1 |
+| Basic creator tools and independent compatible package imports | Free |
+
+The complete first-party collection would cost GBP 3 including Reader once all three games are available. Prefer one whole local currency unit where permitted and appropriate. These are intended prices, not configured listings. The owner accepts ordinary platform commissions. Use supported platform billing where applicable for one-time first-party purchases, with purchase restoration and offline play after valid installation. Verify actual store policies, prices, fees, taxes, refunds and content rights before implementation and release.
+
+No subscription, advertising, mandatory account for local imports, or recurring online gameplay check is part of this decision. Independent creators retain ownership, control their prices and may distribute elsewhere. Keep original Python editions and existing distribution arrangements intact. A minimal signed free catalogue can support independent feeds; the Reader must remain usable when the Bookshop is unavailable. First-party purchases are a pilot for distribution, not authorization to build third-party payment/payout infrastructure.
+
+### Qualification versus launch
+
+*Errata* remains the first full Rust conversion and internal engineering/authoring qualification title. M4 qualifies Reader and packages with Errata; this does not authorize a paid app-store launch. *Secret* is the commercial flagship bundled with Reader because its playful experimentation best demonstrates ThinkBrain. Qualify it before any paid public launch. Offer Errata and Energy as separate purchases when qualified; aim for the complete three-title offering, with any staged launch requiring explicit owner approval. Revalidate compatibility against the returning worlds before freezing public v1 contracts. See the roadmap for technical qualification, launch, recovery and third-party commerce gates.
