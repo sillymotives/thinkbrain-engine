@@ -63,7 +63,9 @@ fn replay(name: &str, raw: &[u8], script: &[u8], seed: u64) -> Result<Value, Str
             || snapshot(&restored)? != after
             || restored.observe().map_err(|e| e.to_string())? != observation
         {
-            return Err(format!("{name}: restored continuation differs from uninterrupted replay"));
+            return Err(format!(
+                "{name}: restored continuation differs from uninterrupted replay"
+            ));
         }
         if !matches!(&outcome, StepOutcome::Committed { .. }) && before != after {
             return Err(format!("{name}: rejected event modified state"));
