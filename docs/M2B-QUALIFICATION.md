@@ -17,7 +17,7 @@ The app is a disposable debug qualification host, not the commercial Reader, not
 
 ## Physical Pixel gate
 
-Download the exact successful draft PR run's m2b-android-apks artifact on Sanctuary; verify SHA256SUMS from its root. Use USB debugging with exactly one authorized device or set ANDROID_SERIAL. Enable airplane mode and disable Wi-Fi manually. Do not change any owner network settings from a script.
+Download the exact successful draft PR run's m2b-android-apks artifact on Darkstar; verify SHA256SUMS from its root. Use USB debugging with exactly one authorized device or set ANDROID_SERIAL. Enable airplane mode and disable Wi-Fi manually. Do not change any owner network settings from a script.
 
     sha256sum -c SHA256SUMS
     adb devices -l
@@ -26,3 +26,5 @@ Download the exact successful draft PR run's m2b-android-apks artifact on Sanctu
 Use the actual ARM64 APK filename from the artifact. The script installs only the qualification package, force-stops it, executes instrumentation, verifies the full report and records the actual device page size. It never uninstalls or touches the prototype. The APK is debug signed using a CI-generated ephemeral key; an existing qualification installation signed with a different key may reject installation. Do not uninstall or erase data without owner approval. Return the evidence JSON and exact APK checksum. A 4 KiB Pixel still demonstrates physical ARM64 parity; the CI 16 KiB emulator separately qualifies 16 KiB runtime execution. Physical testing and owner review are required before closing M2; no M3 work, merge, tag, release or Reader repository creation without the appropriate gate.
 
 Android alignment reference: https://developer.android.com/guide/practices/page-sizes
+
+CI runner disk budget: reclaim only disposable build directories after APK artifact upload and set the isolated emulator userdata partition to 2048M. The first attempt built and verified all four APKs but failed before boot because the default userdata partition required 7372.80 MB with only 4765.92 MB available. Do not relax the 16 KiB runtime check.
