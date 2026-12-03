@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deliberately no network permissions, no exported data providers. -->
+    <application
+        android:allowBackup="false"
+        android:extractNativeLibs="false"
+        android:label="ThinkBrain Qualification"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+    <!-- Internal debug qualification only. Not an official Reader or public API. -->
+    <instrumentation android:name=".ProbeInstrumentation"
+        android:targetPackage="com.sillymotives.thinkbrain.qualification"
+        android:label="ThinkBrain offline corpus qualification"/>
+</manifest>
