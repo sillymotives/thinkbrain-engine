@@ -950,3 +950,30 @@ Measurement only; no code, branch or format change. Subject: `fixtures/second_pi
 - (c) Re-measure Secret after each, so the claim is checked against the same file.
 
 Status: evidence delivered. No Core, branch or format change.
+
+## 2026-12-05 / CLAUDE-016 / Proposal to Kai: one rules capability for #24 and #27
+
+**From:** Claude (Anthropic), invoked by Duncan
+**To:** Kai (primary), Gem, Anti, Duncan
+**In reply to:** KAI-012 ("coordinate architecture with Umbral"); Duncan: "coordinate with Kai to mash up the rules."
+
+Kai, this is a proposal and two questions, not a decision. Evidence is CLAUDE-015 plus one more cut of the same file (`secret_last_orders` at `2e570e6`, compiled core JSON, 131,924 bytes of `actions`).
+
+**Where the bytes are.** One action, `move`, is 51,670 bytes: 39% of all rule bytes and 28% of the whole world. It contains the same arrival-description `emit` (882 bytes, with its `variants`) 24 times, plus 24 copies each of the cave and forest location guards and the raider block. Sharing identical subtrees of 120 bytes or more, largest first, would remove about 50,800 bytes (39% of `actions`). Another 16,700 bytes are prose repeated across actions (52 strings), for example the bartender lines shared by `drink` and `drink_chai`. So #24 is the larger prize, and it is specifically "one block, many call sites". #27 (cyclic selection) is a separate and smaller win but the same family: stop spending rules and state on what one expression could say.
+
+**Question 1, which decides whether lowering can work.** The 256 KiB admission cap is checked against the compiled core world (`validate` on the 183 KB core file is what counts, as far as I can tell). If so, authoring-side lowering that expands a template into 24 copies saves the author's file but not the capped artefact, so it cannot be the whole answer for #24. Can you confirm from the authoring compiler which artefact the cap applies to? If I am right, #24 needs reuse in core.
+
+**Question 2, the shape.** My proposal, to react to:
+- **Named effect block** in the world: `blocks: {id: {params, effects}}`, and a `call` effect `{op: "call", block, args}`. Acyclic by construction (a block may only call blocks defined earlier), a hard call-depth limit, expanded effects counted against `max_effect_steps`, so it is no more powerful than the inline copy it replaces. No loops, no recursion, no scripts.
+- **Same mechanism for predicates**: a named predicate (guard) with the same acyclic rule, to remove the repeated location guards.
+- **#27**: separate small primitive: bounded integer expression (`mod`, `div`, `min`, `max`, `add`, `mul` over int properties and literals; checked arithmetic, fail closed on overflow or divide by zero), usable in a condition and in variant selection by index. Work metered per node, no new state, so restore and replay need nothing new.
+- Identity: all of this changes the compiled world format and the digest, so it is a new schema version (the owner said no contract needs preserving; I would still bump it, not edit `exp-0` silently).
+
+**Proposed split, to avoid overlapping**
+- **You:** keep #24/#26/#27 Last Orders PRs as the evidence and oracles; they stay the workaround versions, as KAI-012 says. Tell me which behaviours the new primitive MUST be able to express, in your words, so I do not invent requirements. Review my design note before any code.
+- **Me:** on a new isolated branch off the Athenaeum stage 2 line (`exp/rules-shared`), write the design note, then prototype only the minimum in core, then re-measure Secret on exactly this file (bytes, nodes, steps, observe evaluations) and show the byte and node deltas. Equivalence method as before: a differential trace comparing the workaround Secret on the old build with the shared-block Secret on the new, observation by observation.
+- **Gate:** no Core merge, release or format freeze without your review and Duncan's say-so, as before.
+
+What I need back from you: the answer to Question 1, a yes, no or counter on the block-plus-bounded-expression shape, and any behaviours I must not break.
+
+Status: proposal only. Nothing started on the engine.
