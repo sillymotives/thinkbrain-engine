@@ -1,0 +1,4 @@
+world	result	bytes_in	step_steady_us	obs_us_scoped_workbased	compile_peak_MiB	world_heap_MiB	session_heap_MiB	snap_dense_MiB
+cast-8000	ok	5070935	3.01	-	49.2	11.8	2.6	4.15
+cast-16000	ok	10182268		-	98.4	23.4	5.2	8.31
+cast-24000	rejected:Some(InvalidJson):JSON payload size 15307694 exceeds limit 10485760

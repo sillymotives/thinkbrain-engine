@@ -13,7 +13,7 @@ fn main() {
     let reps: usize = a.get(2).and_then(|x| x.parse().ok()).unwrap_or(2000);
     let mut l = Limits::workshop_experimental();
     l.max_entities = 100_000;
-    l.max_snapshot_bytes = 32 * 1024 * 1024; // analysis only (cast worlds exceed the 2 MiB closure)
+    l.max_snapshot_bytes = 256 * 1024 * 1024; // analysis only (cast worlds exceed the 2 MiB closure)
     let w = compile_world_bytes_with_limits(&raw, l).expect("compile");
     let name = std::path::Path::new(&a[1])
         .file_stem()
