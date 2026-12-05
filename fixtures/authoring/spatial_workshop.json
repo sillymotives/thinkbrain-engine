@@ -1,0 +1,119 @@
+{
+  "schema_version": "thinkbrain-author-exp-0",
+  "world_id": "spatial_workshop",
+  "core": {
+    "kinds": {
+      "Switch": {
+        "properties": {
+          "open": {
+            "type": "bool",
+            "default": false
+          }
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "gate",
+        "kind": "Switch"
+      }
+    ],
+    "actions": [
+      {
+        "id": "raise_gate",
+        "category": "interact",
+        "label": "Raise the gate",
+        "allow_when": {
+          "op": "rel_has",
+          "rel": "map_location",
+          "from": "map_player",
+          "to": "map_room_hall"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "gate",
+                "prop": "open",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The gate rises."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "presets": [
+    {
+      "kind": "spatial",
+      "id": "map",
+      "player": {
+        "name": "Clerk",
+        "start": "hall"
+      },
+      "rooms": [
+        {
+          "id": "hall",
+          "name": "Hall",
+          "description": "A quiet hall.",
+          "variants": [
+            {
+              "when": {
+                "op": "prop_eq",
+                "entity": "gate",
+                "prop": "open",
+                "value": true
+              },
+              "text": "The gate is raised."
+            }
+          ]
+        },
+        {
+          "id": "vault",
+          "name": "Vault",
+          "description": "A room of ledgers."
+        },
+        {
+          "id": "annex",
+          "name": "Annex",
+          "description": "A secret annex."
+        }
+      ],
+      "exits": [
+        {
+          "id": "north",
+          "name": "north gate",
+          "from": "hall",
+          "to": "vault",
+          "allow_when": {
+            "op": "prop_eq",
+            "entity": "gate",
+            "prop": "open",
+            "value": true
+          },
+          "blocked_text": "The gate is closed."
+        },
+        {
+          "id": "south",
+          "name": "south passage",
+          "from": "vault",
+          "to": "hall"
+        },
+        {
+          "id": "hatch",
+          "name": "secret hatch",
+          "from": "hall",
+          "to": "annex",
+          "discover_when": {
+            "op": "false"
+          }
+        }
+      ]
+    }
+  ]
+}
