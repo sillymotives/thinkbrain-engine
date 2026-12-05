@@ -137,10 +137,7 @@
     },
     {
       "phrase": "drink",
-      "action_id": "drink",
-      "requires_visible": [
-        "bartender"
-      ]
+      "action_id": "drink"
     },
     {
       "phrase": "buy drink",
@@ -821,6 +818,18 @@
       "requires_visible": [
         "bartender"
       ]
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
     }
   ]
 }
