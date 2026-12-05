@@ -1,0 +1,1092 @@
+{
+  "purpose": "Additional production interaction evidence; not a count of distinct playable commands",
+  "source_repository": "sillymotives/The-Secret-That-Wasn-t",
+  "source_commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+  "sources": {
+    "self_interactions": {
+      "path": "game/self_interactions.py",
+      "blob": "062aed9bbf74324161698affed02e0a678c193a9",
+      "url": "https://github.com/sillymotives/The-Secret-That-Wasn-t/blob/5c4eec8021ef48ac87d4211b8cc194e8faba820a/game/self_interactions.py"
+    },
+    "kai_interactions": {
+      "path": "game/kai_interactions.py",
+      "blob": "f932927f87137cbb96a065829f6fef59e823dd9f",
+      "url": "https://github.com/sillymotives/The-Secret-That-Wasn-t/blob/5c4eec8021ef48ac87d4211b8cc194e8faba820a/game/kai_interactions.py"
+    },
+    "kairos_interactions": {
+      "path": "game/kairos_interactions.py",
+      "blob": "44da159ea0d8fc35e6d25af59f87afd519e36acc",
+      "url": "https://github.com/sillymotives/The-Secret-That-Wasn-t/blob/5c4eec8021ef48ac87d4211b8cc194e8faba820a/game/kairos_interactions.py"
+    },
+    "illegal_moves": {
+      "path": "game/illegal_moves.py",
+      "blob": "4d56a1e703c355bc9efde95c2b3da750a1174f7e",
+      "url": "https://github.com/sillymotives/The-Secret-That-Wasn-t/blob/5c4eec8021ef48ac87d4211b8cc194e8faba820a/game/illegal_moves.py"
+    }
+  },
+  "metrics": {
+    "self_base": 6,
+    "self_cap": 6,
+    "self_context": 24,
+    "self_items": 20,
+    "bartender_signatures": 36,
+    "kai_signatures": 36,
+    "kairos_signatures": 33,
+    "illegal_rules": 4
+  },
+  "self": {
+    "base": [
+      {
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 2
+      },
+      {
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 7
+      },
+      {
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 11
+      },
+      {
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 15
+      },
+      {
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 20
+      },
+      {
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "SELF_INTERACTIONS",
+        "line": 25
+      }
+    ],
+    "cap": [
+      {
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 33
+      },
+      {
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 37
+      },
+      {
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 41
+      },
+      {
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 45
+      },
+      {
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 49
+      },
+      {
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "CAP_SELF_INTERACTIONS",
+        "line": 54
+      }
+    ],
+    "contexts": [
+      {
+        "context": "burning_boot",
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 63
+      },
+      {
+        "context": "burning_boot",
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 68
+      },
+      {
+        "context": "burning_boot",
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 72
+      },
+      {
+        "context": "burning_boot",
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 76
+      },
+      {
+        "context": "burning_boot",
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 80
+      },
+      {
+        "context": "burning_boot",
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 84
+      },
+      {
+        "context": "beast_friend",
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 90
+      },
+      {
+        "context": "beast_friend",
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 94
+      },
+      {
+        "context": "beast_friend",
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 98
+      },
+      {
+        "context": "beast_friend",
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 102
+      },
+      {
+        "context": "beast_friend",
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 106
+      },
+      {
+        "context": "beast_friend",
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 111
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 117
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 121
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 125
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 129
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 133
+      },
+      {
+        "context": "raider_ledger",
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 137
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "inspect",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 143
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "poke",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 148
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "kick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 152
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "lick",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 156
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "pet",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 160
+      },
+      {
+        "context": "experienced_experimenter",
+        "verb": "sit",
+        "source": "self_interactions",
+        "table": "SELF_CONTEXT_INTERACTIONS",
+        "line": 164
+      }
+    ],
+    "items": [
+      {
+        "verb": "use",
+        "item": "bartender's left boot",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 191
+      },
+      {
+        "verb": "rub",
+        "item": "bartender's left boot",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 195
+      },
+      {
+        "verb": "use",
+        "item": "beast drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 199
+      },
+      {
+        "verb": "rub",
+        "item": "beast drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 203
+      },
+      {
+        "verb": "use",
+        "item": "coin",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 208
+      },
+      {
+        "verb": "rub",
+        "item": "coin",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 212
+      },
+      {
+        "verb": "use",
+        "item": "crumpled map",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 216
+      },
+      {
+        "verb": "rub",
+        "item": "crumpled map",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 220
+      },
+      {
+        "verb": "use",
+        "item": "impossible drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 224
+      },
+      {
+        "verb": "rub",
+        "item": "impossible drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 229
+      },
+      {
+        "verb": "use",
+        "item": "old key",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 233
+      },
+      {
+        "verb": "rub",
+        "item": "old key",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 238
+      },
+      {
+        "verb": "use",
+        "item": "sword",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 242
+      },
+      {
+        "verb": "rub",
+        "item": "sword",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 246
+      },
+      {
+        "verb": "use",
+        "item": "torch",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 250
+      },
+      {
+        "verb": "rub",
+        "item": "torch",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 255
+      },
+      {
+        "verb": "use",
+        "item": "drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 259
+      },
+      {
+        "verb": "rub",
+        "item": "drink",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 263
+      },
+      {
+        "verb": "use",
+        "item": "mug",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 267
+      },
+      {
+        "verb": "rub",
+        "item": "mug",
+        "source": "self_interactions",
+        "table": "SELF_ITEM_INTERACTIONS",
+        "line": 271
+      }
+    ]
+  },
+  "signature_lists": {
+    "bartender": [
+      {
+        "signature": "inspect bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 2
+      },
+      {
+        "signature": "poke bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 3
+      },
+      {
+        "signature": "kick bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 4
+      },
+      {
+        "signature": "lick bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 5
+      },
+      {
+        "signature": "pet bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 6
+      },
+      {
+        "signature": "sit on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 7
+      },
+      {
+        "signature": "speak bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 8
+      },
+      {
+        "signature": "fight bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 9
+      },
+      {
+        "signature": "steal from bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 10
+      },
+      {
+        "signature": "use coin on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 11
+      },
+      {
+        "signature": "rub coin on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 12
+      },
+      {
+        "signature": "use mug on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 13
+      },
+      {
+        "signature": "rub mug on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 14
+      },
+      {
+        "signature": "use drink on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 15
+      },
+      {
+        "signature": "rub drink on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 16
+      },
+      {
+        "signature": "use old key on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 17
+      },
+      {
+        "signature": "rub old key on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 18
+      },
+      {
+        "signature": "use crumpled map on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 19
+      },
+      {
+        "signature": "rub crumpled map on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 20
+      },
+      {
+        "signature": "use hidden treasure on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 21
+      },
+      {
+        "signature": "rub hidden treasure on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 22
+      },
+      {
+        "signature": "use impossible drink on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 23
+      },
+      {
+        "signature": "use beast drink on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 24
+      },
+      {
+        "signature": "use torch on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 25
+      },
+      {
+        "signature": "use sword on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 26
+      },
+      {
+        "signature": "use boot on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 27
+      },
+      {
+        "signature": "rub boot on bartender",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 28
+      },
+      {
+        "signature": "use drink on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 29
+      },
+      {
+        "signature": "rub drink on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 30
+      },
+      {
+        "signature": "use coin on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 31
+      },
+      {
+        "signature": "rub coin on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 32
+      },
+      {
+        "signature": "use old key on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 33
+      },
+      {
+        "signature": "rub mug on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 34
+      },
+      {
+        "signature": "use boot on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 35
+      },
+      {
+        "signature": "rub impossible drink on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 36
+      },
+      {
+        "signature": "rub beast drink on bartender face",
+        "source": "kai_interactions",
+        "table": "BARTENDER_INTERACTION_SIGNATURES",
+        "line": 37
+      }
+    ],
+    "kai": [
+      {
+        "signature": "inspect kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 41
+      },
+      {
+        "signature": "poke kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 42
+      },
+      {
+        "signature": "kick kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 43
+      },
+      {
+        "signature": "lick kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 44
+      },
+      {
+        "signature": "pet kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 45
+      },
+      {
+        "signature": "sit on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 46
+      },
+      {
+        "signature": "speak kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 47
+      },
+      {
+        "signature": "fight kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 48
+      },
+      {
+        "signature": "steal from kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 49
+      },
+      {
+        "signature": "use coin on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 50
+      },
+      {
+        "signature": "rub coin on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 51
+      },
+      {
+        "signature": "use mug on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 52
+      },
+      {
+        "signature": "rub mug on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 53
+      },
+      {
+        "signature": "use drink on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 54
+      },
+      {
+        "signature": "rub drink on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 55
+      },
+      {
+        "signature": "use old key on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 56
+      },
+      {
+        "signature": "rub old key on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 57
+      },
+      {
+        "signature": "use crumpled map on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 58
+      },
+      {
+        "signature": "rub crumpled map on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 59
+      },
+      {
+        "signature": "use hidden treasure on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 60
+      },
+      {
+        "signature": "rub hidden treasure on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 61
+      },
+      {
+        "signature": "use impossible drink on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 62
+      },
+      {
+        "signature": "use beast drink on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 63
+      },
+      {
+        "signature": "use torch on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 64
+      },
+      {
+        "signature": "use sword on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 65
+      },
+      {
+        "signature": "use boot on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 66
+      },
+      {
+        "signature": "rub boot on kai",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 67
+      },
+      {
+        "signature": "use drink on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 68
+      },
+      {
+        "signature": "rub drink on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 69
+      },
+      {
+        "signature": "use coin on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 70
+      },
+      {
+        "signature": "rub coin on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 71
+      },
+      {
+        "signature": "use old key on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 72
+      },
+      {
+        "signature": "rub mug on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 73
+      },
+      {
+        "signature": "use boot on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 74
+      },
+      {
+        "signature": "rub impossible drink on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 75
+      },
+      {
+        "signature": "rub beast drink on kai face",
+        "source": "kai_interactions",
+        "table": "KAI_INTERACTION_SIGNATURES",
+        "line": 76
+      }
+    ],
+    "kairos": [
+      {
+        "signature": "inspect kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 19
+      },
+      {
+        "signature": "poke kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 20
+      },
+      {
+        "signature": "kick kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 21
+      },
+      {
+        "signature": "lick kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 22
+      },
+      {
+        "signature": "pet kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 23
+      },
+      {
+        "signature": "sit on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 24
+      },
+      {
+        "signature": "speak kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 25
+      },
+      {
+        "signature": "fight kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 26
+      },
+      {
+        "signature": "steal from kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 27
+      },
+      {
+        "signature": "use coin on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 28
+      },
+      {
+        "signature": "rub coin on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 29
+      },
+      {
+        "signature": "use mug on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 30
+      },
+      {
+        "signature": "rub mug on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 31
+      },
+      {
+        "signature": "use drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 32
+      },
+      {
+        "signature": "rub drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 33
+      },
+      {
+        "signature": "use old key on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 34
+      },
+      {
+        "signature": "rub old key on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 35
+      },
+      {
+        "signature": "use crumpled map on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 36
+      },
+      {
+        "signature": "rub crumpled map on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 37
+      },
+      {
+        "signature": "use colin's expense ledger on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 38
+      },
+      {
+        "signature": "rub colin's expense ledger on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 39
+      },
+      {
+        "signature": "use hidden treasure on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 40
+      },
+      {
+        "signature": "rub hidden treasure on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 41
+      },
+      {
+        "signature": "use impossible drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 42
+      },
+      {
+        "signature": "rub impossible drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 43
+      },
+      {
+        "signature": "use beast drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 44
+      },
+      {
+        "signature": "rub beast drink on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 45
+      },
+      {
+        "signature": "use torch on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 46
+      },
+      {
+        "signature": "rub torch on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 47
+      },
+      {
+        "signature": "use sword on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 48
+      },
+      {
+        "signature": "rub sword on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 49
+      },
+      {
+        "signature": "use boot on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 50
+      },
+      {
+        "signature": "rub boot on kairos",
+        "source": "kairos_interactions",
+        "table": "KAIROS_INTERACTION_SIGNATURES",
+        "line": 51
+      }
+    ]
+  },
+  "illegal_rules": [
+    {
+      "key": "treasure_interaction_before_terminal_ending",
+      "source": "illegal_moves",
+      "table": "ILLEGAL_STATE_RULES",
+      "line": 49
+    },
+    {
+      "key": "sleeping_beasts_still_thirsty",
+      "source": "illegal_moves",
+      "table": "ILLEGAL_STATE_RULES",
+      "line": 53
+    },
+    {
+      "key": "sleeping_beasts_absent",
+      "source": "illegal_moves",
+      "table": "ILLEGAL_STATE_RULES",
+      "line": 57
+    },
+    {
+      "key": "consumed_impossible_drink_still_present",
+      "source": "illegal_moves",
+      "table": "ILLEGAL_STATE_RULES",
+      "line": 61
+    }
+  ],
+  "limitations": "Literal key/signature source scan. Companion and bartender signature lists are coverage markers, not exhaustive distinct narrative paths; they overlap the room/ranked registries. No Python execution or reachability proof."
+}

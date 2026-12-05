@@ -1,0 +1,76 @@
+{
+  "schema_version": "thinkbrain-text-exp-0",
+  "world_id": "curiosity_workshop",
+  "routes": [
+    {
+      "phrase": "drink bartender",
+      "action_id": "drink_bartender",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "  DRINK\tbartender ",
+      "action_id": "drink_bartender",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "lick wall",
+      "action_id": "lick_wall",
+      "bindings": {
+        "target": "wall"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "use torch on bartender",
+      "action_id": "torch_bartender",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "torch"
+      ]
+    },
+    {
+      "phrase": "experiment",
+      "action_id": "drink_bartender",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "experiment",
+      "action_id": "lick_wall",
+      "bindings": {
+        "target": "wall"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "touch hidden",
+      "action_id": "look_hidden",
+      "bindings": {
+        "target": "hidden_item"
+      },
+      "requires_visible": []
+    },
+    {
+      "phrase": "put out torch",
+      "action_id": "put_out_torch",
+      "bindings": {},
+      "requires_visible": []
+    },
+    {
+      "phrase": "refuse",
+      "action_id": "refuse",
+      "bindings": {},
+      "requires_visible": []
+    }
+  ]
+}
