@@ -1,0 +1,601 @@
+{
+  "schema_version": "thinkbrain-text-exp-0",
+  "world_id": "secret_second_pint",
+  "routes": [
+    {
+      "phrase": "north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_north"
+      }
+    },
+    {
+      "phrase": "go north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_north"
+      }
+    },
+    {
+      "phrase": "east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_east"
+      }
+    },
+    {
+      "phrase": "go east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_east"
+      }
+    },
+    {
+      "phrase": "south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_south"
+      }
+    },
+    {
+      "phrase": "go south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_south"
+      }
+    },
+    {
+      "phrase": "east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_east"
+      }
+    },
+    {
+      "phrase": "go east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_east"
+      }
+    },
+    {
+      "phrase": "west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_west"
+      }
+    },
+    {
+      "phrase": "go west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_west"
+      }
+    },
+    {
+      "phrase": "north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_north"
+      }
+    },
+    {
+      "phrase": "go north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_north"
+      }
+    },
+    {
+      "phrase": "south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "den_south"
+      }
+    },
+    {
+      "phrase": "go south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "den_south"
+      }
+    },
+    {
+      "phrase": "west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "go west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "turn back",
+      "action_id": "retreat"
+    },
+    {
+      "phrase": "go back",
+      "action_id": "retreat"
+    },
+    {
+      "phrase": "retreat",
+      "action_id": "retreat"
+    },
+    {
+      "phrase": "drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "take old key",
+      "action_id": "take",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "take torch",
+      "action_id": "take",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "take coin",
+      "action_id": "take",
+      "bindings": {
+        "item": "cellar_coin"
+      }
+    },
+    {
+      "phrase": "take sword",
+      "action_id": "take",
+      "bindings": {
+        "item": "sword"
+      }
+    },
+    {
+      "phrase": "take hidden treasure",
+      "action_id": "take",
+      "bindings": {
+        "item": "hidden_treasure"
+      }
+    },
+    {
+      "phrase": "take bartender's left boot",
+      "action_id": "take",
+      "bindings": {
+        "item": "bartender_boot"
+      }
+    },
+    {
+      "phrase": "take treasure",
+      "action_id": "take",
+      "bindings": {
+        "item": "hidden_treasure"
+      }
+    },
+    {
+      "phrase": "take key",
+      "action_id": "take",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use old key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "unlock key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use key on cellar door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on iron door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on locked door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "fight bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "attack bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "strike bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "fight beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "attack beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "strike beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "fight raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "attack raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "strike raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pound chest",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "gorilla",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "chest",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use torch",
+      "action_id": "use_torch",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "use light",
+      "action_id": "use_torch",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "use torch on bartender",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use torch on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "steal",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "steal from bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "steal bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rob bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "nick bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "speak bartender",
+      "action_id": "speak",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "talk to bartender",
+      "action_id": "speak",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "speak beasts",
+      "action_id": "speak",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "talk to beasts",
+      "action_id": "speak",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "speak raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk to raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak kai",
+      "action_id": "speak",
+      "bindings": {
+        "target": "kai"
+      }
+    },
+    {
+      "phrase": "talk to kai",
+      "action_id": "speak",
+      "bindings": {
+        "target": "kai"
+      }
+    },
+    {
+      "phrase": "speak dragon",
+      "action_id": "speak",
+      "bindings": {
+        "target": "kai"
+      }
+    },
+    {
+      "phrase": "pet bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "drink bartender",
+      "action_id": "drink_bartender",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "inspect chair",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "inspect cask",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "inspect tree",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "lick wall",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "lick mud",
+      "action_id": "lick",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "kick wall",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "sit stairs",
+      "action_id": "sit",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "sit on stairs",
+      "action_id": "sit",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "look",
+      "action_id": "look"
+    },
+    {
+      "phrase": "l",
+      "action_id": "look"
+    },
+    {
+      "phrase": "leave",
+      "action_id": "leave"
+    },
+    {
+      "phrase": "leave with kai",
+      "action_id": "leave_with_kai"
+    }
+  ]
+}
