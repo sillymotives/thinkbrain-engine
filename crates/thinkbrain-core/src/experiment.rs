@@ -36,6 +36,17 @@ fn collect(
     effects: &[Effect],
     out: &mut BTreeSet<(String, String)>,
 ) {
+    let mut seen_blocks = BTreeSet::new();
+    collect_inner(world, params, effects, out, &mut seen_blocks);
+}
+
+fn collect_inner(
+    world: &CompiledWorld,
+    params: &BTreeMap<String, String>,
+    effects: &[Effect],
+    out: &mut BTreeSet<(String, String)>,
+    seen_blocks: &mut BTreeSet<String>,
+) {
     for e in effects {
         let mut add = |e: &EntityRefExpr, prop: &String| {
             for k in target_kinds(world, params, e) {
@@ -52,10 +63,30 @@ fn collect(
             } => add(to_entity, to_prop),
             Effect::ChooseWeighted { options } => {
                 for o in options {
-                    collect(world, params, &o.effects, out);
+                    collect_inner(world, params, &o.effects, out, seen_blocks);
                 }
             }
-            _ => {}
+            Effect::FirstMatch { arms, otherwise } => {
+                for a in arms {
+                    collect_inner(world, params, &a.effects, out, seen_blocks);
+                }
+                collect_inner(world, params, otherwise, out, seen_blocks);
+            }
+            // A block body is walked once, under its own declared parameter kinds. Arguments are
+            // kind-checked exactly at the call, so those kinds are what a parameter write can reach.
+            Effect::Call { block, .. } => {
+                if seen_blocks.insert(block.clone())
+                    && let Some(b) = world.data.blocks.get(block)
+                {
+                    collect_inner(world, &b.params, &b.effects, out, seen_blocks);
+                }
+            }
+            Effect::EmitSelect { .. }
+            | Effect::Emit { .. }
+            | Effect::EmitCue { .. }
+            | Effect::SetRel { .. }
+            | Effect::ClearRel { .. }
+            | Effect::Reject { .. } => {}
         }
     }
 }

@@ -20,6 +20,10 @@ use sha2::{Digest, Sha256};
 /// form or the field set requires a new prefix version.
 pub const EXECUTION_PROFILE_ID_PREFIX: &str = "thinkbrain/execution-profile/exp-0\n";
 
+/// Domain prefix of the exp-1 execution-profile identity. Used instead of the exp-0 prefix, and
+/// only when the profile sets `max_effect_depth` (an exp-1 world).
+pub const EXECUTION_PROFILE_ID_PREFIX_EXP1: &str = "thinkbrain/execution-profile/exp-1\n";
+
 /// `max_source_bytes` of the explicitly selectable, **experimental workshop** admission profile.
 /// Not a qualified Reader profile (ADR-003: 700,000 nodes exceeds the 256 MiB review threshold).
 pub const WORKSHOP_EXPERIMENTAL_MAX_SOURCE_BYTES: usize = 10 * 1024 * 1024;
@@ -40,6 +44,8 @@ pub struct ExecutionBudgets {
     pub max_candidates_per_action: usize,
     pub max_affordances_total: usize,
     pub max_observe_bytes: usize,
+    /// `None` is the exp-0 identity (field absent, exp-0 prefix); `Some` is exp-1.
+    pub max_effect_depth: Option<usize>,
 }
 
 /// Parameters that decide whether a snapshot can be exported and restored.
@@ -73,6 +79,7 @@ pub struct AdmissionLimits {
     pub max_triggers: usize,
     pub max_views: usize,
     pub max_endings: usize,
+    pub max_blocks: usize,
 }
 
 impl ExecutionBudgets {
@@ -90,6 +97,7 @@ impl ExecutionBudgets {
             max_candidates_per_action: 256,
             max_affordances_total: 64,
             max_observe_bytes: 32 * 1024,
+            max_effect_depth: None,
         }
     }
 }
@@ -143,6 +151,9 @@ impl ExecutionProfile {
             ("max_snapshot_bytes", widen(p.max_snapshot_bytes)),
             ("max_snapshot_nodes", widen(p.max_snapshot_nodes)),
         ];
+        if let Some(d) = b.max_effect_depth {
+            v.push(("max_effect_depth", widen(d)));
+        }
         v.sort_by(|a, c| a.0.cmp(c.0));
         v
     }
@@ -168,7 +179,12 @@ impl ExecutionProfile {
     /// [`EXECUTION_PROFILE_ID_PREFIX`] followed by [`Self::canonical_bytes`].
     pub fn id(&self) -> String {
         let mut h = Sha256::new();
-        h.update(EXECUTION_PROFILE_ID_PREFIX.as_bytes());
+        let prefix = if self.budgets.max_effect_depth.is_some() {
+            EXECUTION_PROFILE_ID_PREFIX_EXP1
+        } else {
+            EXECUTION_PROFILE_ID_PREFIX
+        };
+        h.update(prefix.as_bytes());
         h.update(self.canonical_bytes());
         lower_hex(&h.finalize())
     }
@@ -188,6 +204,7 @@ impl AdmissionLimits {
             max_triggers: 64,
             max_views: 32,
             max_endings: 32,
+            max_blocks: 64,
         }
     }
 
@@ -221,6 +238,8 @@ impl Limits {
             max_triggers: admission.max_triggers,
             max_views: admission.max_views,
             max_endings: admission.max_endings,
+            max_blocks: admission.max_blocks,
+            max_effect_depth: b.max_effect_depth,
             max_predicate_depth: b.max_predicate_depth,
             max_predicate_evals_step: b.max_predicate_evals_step,
             max_effect_steps: b.max_effect_steps,
@@ -267,6 +286,7 @@ impl Limits {
                 max_candidates_per_action: self.max_candidates_per_action,
                 max_affordances_total: self.max_affordances_total,
                 max_observe_bytes: self.max_observe_bytes,
+                max_effect_depth: self.max_effect_depth,
             },
             persistence: PersistenceParameters {
                 max_json_depth: self.max_json_depth,
@@ -288,6 +308,7 @@ impl Limits {
             max_triggers: self.max_triggers,
             max_views: self.max_views,
             max_endings: self.max_endings,
+            max_blocks: self.max_blocks,
         }
     }
 

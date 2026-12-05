@@ -9,6 +9,14 @@ use std::fmt;
 /// Experimental schema version for Stage 2.
 pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
 
+/// Experimental schema version 1 (prototype, `exp/rules-shared-proto`): adds named effect `blocks`,
+/// the `call` / `first_match` effects and `emit.select` with bounded integer expressions. Worlds of
+/// this schema carry a different execution-profile identity (it adds `max_effect_depth`).
+pub const EXPERIMENTAL_SCHEMA_VERSION_1: &str = "thinkbrain-core-exp-1";
+
+/// Default `max_effect_depth` given to an exp-1 world compiled under limits that do not set one.
+pub const DEFAULT_MAX_EFFECT_DEPTH: usize = 8;
+
 /// Maximum UTF-8 byte length permitted for a declarative `MediaCue`'s accessible `alt_text`.
 pub const MAX_CUE_ALT_TEXT_BYTES: usize = 512;
 
@@ -27,6 +35,11 @@ pub struct Limits {
     pub max_triggers: usize,
     pub max_views: usize,
     pub max_endings: usize,
+    /// Admission limit on named effect blocks (exp-1 worlds only; does not affect identity).
+    pub max_blocks: usize,
+    /// Effect-container nesting bound (`call`, `first_match`, `choose_weighted`). `None` for exp-0
+    /// identity; an exp-1 world is compiled with `Some(..)` (default [`DEFAULT_MAX_EFFECT_DEPTH`]).
+    pub max_effect_depth: Option<usize>,
     pub max_predicate_depth: usize,
     pub max_predicate_evals_step: usize,
     pub max_effect_steps: usize,
@@ -64,6 +77,7 @@ pub enum DiagnosticCode {
     OutOfBounds,
     CircularPredicate,
     CircularScope,
+    CircularBlock,
     InvalidTemplate,
     ImmutableMutation,
     CardinalityViolation,
@@ -480,8 +494,46 @@ pub(crate) struct WeightedOption {
     pub(crate) effects: Vec<Effect>,
 }
 
+/// Bounded integer expression (exp-1). One pure typed evaluator; `Int` is the only type for now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum Expr {
+    Int(i64),
+    Prop { entity: EntityRefExpr, prop: String },
+    Sub(Box<Expr>, Box<Expr>),
+    Rem(Box<Expr>, Box<Expr>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct FirstMatchArm {
+    pub(crate) when: PredExpr,
+    pub(crate) effects: Vec<Effect>,
+}
+
+/// Named, parameterised, acyclic effect block (exp-1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct BlockDef {
+    pub(crate) name: String,
+    pub(crate) params: BTreeMap<String, String>,
+    pub(crate) effects: Vec<Effect>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) enum Effect {
+    /// exp-1: run a named block inline in the same provisional transaction.
+    Call {
+        block: String,
+        args: BTreeMap<String, EntityRefExpr>,
+    },
+    /// exp-1: ordered conditional group. At most one arm runs; an absent `else` is a no-op.
+    FirstMatch {
+        arms: Vec<FirstMatchArm>,
+        otherwise: Vec<Effect>,
+    },
+    /// exp-1: emit exactly one of `texts`, chosen by a zero-based integer expression.
+    EmitSelect {
+        index: Expr,
+        texts: Vec<Template>,
+    },
     SetProp {
         entity: EntityRefExpr,
         prop: String,
@@ -614,6 +666,9 @@ pub(crate) struct WorldData {
     pub(crate) initial_mutable_edges: Vec<RelEdge>,
     pub(crate) immutable_edges: Vec<RelEdge>,
     pub(crate) predicates: BTreeMap<String, PredDef>,
+    /// exp-1 only. Skipped when empty so exp-0 world digests are byte-identical.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) blocks: BTreeMap<String, BlockDef>,
     pub(crate) actions: Vec<ActionDef>,
     pub(crate) triggers: Vec<TriggerDef>,
     pub(crate) views: Vec<ViewDef>,

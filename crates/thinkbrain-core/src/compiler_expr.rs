@@ -4,9 +4,9 @@ use crate::compiler::is_lower_ident;
 use crate::json_strict::JsonVal;
 use crate::model::{
     ArithMode, CmpOp, CompileDiagnostic, DiagnosticCode, DirectEntityRef, Effect, EntityDef,
-    EntityRefExpr, KindDef, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, ParamScope, PredExpr, PropType,
-    RelDef, RelOccupancyAnchor, Template, TemplatePart, TextSpec, TextVariant, Value,
-    WeightedOption,
+    EntityRefExpr, Expr, FirstMatchArm, KindDef, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, ParamScope,
+    PredExpr, PropType, RelDef, RelOccupancyAnchor, Template, TemplatePart, TextSpec, TextVariant,
+    Value, WeightedOption,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +15,12 @@ pub(crate) struct CompileCtx<'a> {
     pub(crate) relations: &'a BTreeMap<String, RelDef>,
     pub(crate) entities: &'a BTreeMap<String, EntityDef>,
     pub(crate) pred_sigs: &'a BTreeMap<String, BTreeMap<String, String>>,
+    /// exp-1: signatures of named effect blocks (empty for exp-0 worlds).
+    pub(crate) block_sigs: &'a BTreeMap<String, BTreeMap<String, String>>,
+    /// True when compiling a `thinkbrain-core-exp-1` world (enables `call`, `first_match`, `select`).
+    pub(crate) exp1: bool,
+    /// Nesting bound for integer expressions (the profile's `max_predicate_depth`).
+    pub(crate) max_expr_depth: usize,
     pub(crate) diagnostics: Vec<CompileDiagnostic>,
 }
 
@@ -1488,6 +1494,153 @@ impl<'a> CompileCtx<'a> {
                     max,
                 })
             }
+            "call" => {
+                if !self.exp1 {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "effect \"call\" requires schema thinkbrain-core-exp-1",
+                    );
+                    return None;
+                }
+                if !self.check_allowed_keys(obj, &["op", "block", "args"], path) {
+                    return None;
+                }
+                let Some(name) = obj.get("block").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "call requires string 'block'",
+                    );
+                    return None;
+                };
+                let Some(sig) = self.block_sigs.get(name).cloned() else {
+                    self.err(
+                        DiagnosticCode::UnknownReference,
+                        path,
+                        format!("unknown block {name:?}"),
+                    );
+                    return None;
+                };
+                let empty = BTreeMap::new();
+                let raw_args = match obj.get("args") {
+                    None => &empty,
+                    Some(a) => {
+                        let Some(o) = a.as_obj() else {
+                            self.err(
+                                DiagnosticCode::InvalidSchema,
+                                format!("{path}.args"),
+                                "call args must be an object",
+                            );
+                            return None;
+                        };
+                        o
+                    }
+                };
+                if raw_args.len() != sig.len() {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        path,
+                        format!(
+                            "block {name:?} expects {} arg(s), got {}",
+                            sig.len(),
+                            raw_args.len()
+                        ),
+                    );
+                    return None;
+                }
+                let mut args = BTreeMap::new();
+                for (pname, expected_kind) in &sig {
+                    let Some(rv) = raw_args.get(pname) else {
+                        self.err(
+                            DiagnosticCode::TypeMismatch,
+                            path,
+                            format!("missing argument {pname:?} for block {name:?}"),
+                        );
+                        return None;
+                    };
+                    let expr =
+                        self.parse_entity_ref(rv, params, &format!("{path}.args.{pname}"))?;
+                    let pk = self.possible_kinds(&expr, params);
+                    if !pk.contains(expected_kind) {
+                        self.err(
+                            DiagnosticCode::TypeMismatch,
+                            format!("{path}.args.{pname}"),
+                            format!(
+                                "argument {pname:?} expected kind {expected_kind:?}, got {pk:?}"
+                            ),
+                        );
+                        return None;
+                    }
+                    args.insert(pname.clone(), expr);
+                }
+                Some(Effect::Call {
+                    block: name.to_owned(),
+                    args,
+                })
+            }
+            "first_match" => {
+                if !self.exp1 {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "effect \"first_match\" requires schema thinkbrain-core-exp-1",
+                    );
+                    return None;
+                }
+                if !self.check_allowed_keys(obj, &["op", "arms", "else"], path) {
+                    return None;
+                }
+                let Some(arr) = obj.get("arms").and_then(JsonVal::as_arr) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "first_match requires 'arms' array",
+                    );
+                    return None;
+                };
+                if arr.is_empty() {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        path,
+                        "first_match.arms cannot be empty",
+                    );
+                    return None;
+                }
+                let mut arms = Vec::with_capacity(arr.len());
+                for (i, arm) in arr.iter().enumerate() {
+                    let apath = format!("{path}.arms[{i}]");
+                    let Some(aobj) = arm.as_obj() else {
+                        self.err(
+                            DiagnosticCode::InvalidSchema,
+                            &apath,
+                            "first_match arm must be an object",
+                        );
+                        return None;
+                    };
+                    if !self.check_allowed_keys(aobj, &["when", "effects"], &apath) {
+                        return None;
+                    }
+                    let raw_when = self.req_field(aobj, "when", &apath)?;
+                    let when =
+                        self.parse_pred(raw_when, params, &format!("{apath}.when"), called_preds)?;
+                    let raw_effs = self.req_field(aobj, "effects", &apath)?;
+                    let effects = self.parse_effects(
+                        raw_effs,
+                        params,
+                        &format!("{apath}.effects"),
+                        called_preds,
+                    )?;
+                    arms.push(FirstMatchArm { when, effects });
+                }
+                let otherwise = match obj.get("else") {
+                    None => Vec::new(),
+                    Some(raw_else) => {
+                        self.parse_effects(raw_else, params, &format!("{path}.else"), called_preds)?
+                    }
+                };
+                Some(Effect::FirstMatch { arms, otherwise })
+            }
             "choose_weighted" => {
                 if !self.check_allowed_keys(obj, &["op", "options"], path) {
                     return None;
@@ -1568,6 +1721,9 @@ impl<'a> CompileCtx<'a> {
                 Some(Effect::ChooseWeighted { options })
             }
             "emit" => {
+                if obj.contains_key("select") {
+                    return self.parse_emit_select(obj, params, path);
+                }
                 if !self.check_allowed_keys(obj, &["op", "text", "variants", "fallback"], path) {
                     return None;
                 }
@@ -1679,6 +1835,203 @@ impl<'a> CompileCtx<'a> {
                     DiagnosticCode::InvalidSchema,
                     path,
                     format!("unknown effect op {other:?}"),
+                );
+                None
+            }
+        }
+    }
+
+    /// exp-1 `emit` with `select`: one of `texts`, chosen by a zero-based integer expression.
+    /// May not be mixed with `text`, `variants` or `fallback`.
+    fn parse_emit_select(
+        &mut self,
+        obj: &BTreeMap<String, JsonVal>,
+        params: &BTreeMap<String, String>,
+        path: &str,
+    ) -> Option<Effect> {
+        if !self.exp1 {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "emit.select requires schema thinkbrain-core-exp-1",
+            );
+            return None;
+        }
+        if !self.check_allowed_keys(obj, &["op", "select"], path) {
+            // `text`, `variants` and `fallback` alongside `select` land here.
+            return None;
+        }
+        let raw_sel = obj.get("select")?;
+        let spath = format!("{path}.select");
+        let Some(sobj) = raw_sel.as_obj() else {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                &spath,
+                "select must be an object",
+            );
+            return None;
+        };
+        if !self.check_allowed_keys(sobj, &["index", "texts"], &spath) {
+            return None;
+        }
+        let Some(arr) = sobj.get("texts").and_then(JsonVal::as_arr) else {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                &spath,
+                "select requires 'texts' array",
+            );
+            return None;
+        };
+        if arr.is_empty() {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                &spath,
+                "select.texts cannot be empty",
+            );
+            return None;
+        }
+        let mut texts = Vec::with_capacity(arr.len());
+        for (i, t) in arr.iter().enumerate() {
+            let tpath = format!("{spath}.texts[{i}]");
+            let Some(tstr) = t.as_str() else {
+                self.err(
+                    DiagnosticCode::InvalidSchema,
+                    &tpath,
+                    "select text must be a string",
+                );
+                return None;
+            };
+            texts.push(self.parse_template(tstr, params, &tpath)?);
+        }
+        let raw_idx = self.req_field(sobj, "index", &spath)?;
+        let index = self.parse_expr(raw_idx, params, &format!("{spath}.index"), 0)?;
+        Some(Effect::EmitSelect { index, texts })
+    }
+
+    /// exp-1 bounded integer expression: `{"int": n}`, `{"prop": {entity, prop}}`, `{"sub": [a, b]}`,
+    /// `{"rem": [a, b]}`. Literals are a strict JSON integer or a canonical decimal string (full i64).
+    pub(crate) fn parse_expr(
+        &mut self,
+        raw: &JsonVal,
+        params: &BTreeMap<String, String>,
+        path: &str,
+        depth: usize,
+    ) -> Option<Expr> {
+        if depth >= self.max_expr_depth {
+            self.err(
+                DiagnosticCode::OutOfBounds,
+                path,
+                "expression nesting exceeds max_predicate_depth",
+            );
+            return None;
+        }
+        let Some(obj) = raw.as_obj() else {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "expression must be an object with exactly one operator",
+            );
+            return None;
+        };
+        if obj.len() != 1 {
+            self.err(
+                DiagnosticCode::InvalidSchema,
+                path,
+                "expression must have exactly one operator",
+            );
+            return None;
+        }
+        let (op, body) = obj.iter().next()?;
+        let opath = format!("{path}.{op}");
+        match op.as_str() {
+            "int" => {
+                let Some(n) = body.as_author_i64() else {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        &opath,
+                        "int literal must be a strict JSON integer or a canonical decimal i64 string",
+                    );
+                    return None;
+                };
+                Some(Expr::Int(n))
+            }
+            "prop" => {
+                let Some(pobj) = body.as_obj() else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        &opath,
+                        "prop must be an object",
+                    );
+                    return None;
+                };
+                if !self.check_allowed_keys(pobj, &["entity", "prop"], &opath) {
+                    return None;
+                }
+                let raw_e = self.req_field(pobj, "entity", &opath)?;
+                let entity = self.parse_entity_ref(raw_e, params, &format!("{opath}.entity"))?;
+                let Some(prop) = pobj.get("prop").and_then(JsonVal::as_str) else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        &opath,
+                        "prop requires string 'prop'",
+                    );
+                    return None;
+                };
+                let pt = self.check_prop_ref(&entity, prop, params, &opath)?;
+                if !matches!(pt, PropType::Int { .. }) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        &opath,
+                        "expression property must be an int property",
+                    );
+                    return None;
+                }
+                Some(Expr::Prop {
+                    entity,
+                    prop: prop.to_owned(),
+                })
+            }
+            "sub" | "rem" => {
+                let Some(arr) = body.as_arr() else {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        &opath,
+                        format!("{op} requires an array of exactly two expressions"),
+                    );
+                    return None;
+                };
+                if arr.len() != 2 {
+                    self.err(
+                        DiagnosticCode::InvalidSchema,
+                        &opath,
+                        format!("{op} requires an array of exactly two expressions"),
+                    );
+                    return None;
+                }
+                let lhs = self.parse_expr(&arr[0], params, &format!("{opath}[0]"), depth + 1)?;
+                let rhs = self.parse_expr(&arr[1], params, &format!("{opath}[1]"), depth + 1)?;
+                if op == "rem"
+                    && let Expr::Int(n) = &rhs
+                    && *n <= 0
+                {
+                    self.err(
+                        DiagnosticCode::OutOfBounds,
+                        &opath,
+                        "rem divisor literal must be greater than zero",
+                    );
+                    return None;
+                }
+                Some(if op == "sub" {
+                    Expr::Sub(Box::new(lhs), Box::new(rhs))
+                } else {
+                    Expr::Rem(Box::new(lhs), Box::new(rhs))
+                })
+            }
+            other => {
+                self.err(
+                    DiagnosticCode::InvalidSchema,
+                    path,
+                    format!("unknown expression operator {other:?}"),
                 );
                 None
             }

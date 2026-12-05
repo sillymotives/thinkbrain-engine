@@ -6,8 +6,8 @@ use crate::eval::{
 };
 use crate::index::{ObserveIndex, entity_filter_shape};
 use crate::model::{
-    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, MAX_CUE_ALT_TEXT_BYTES, PredExpr,
-    PropType, Value, ViewSectionDef,
+    ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, Expr, MAX_CUE_ALT_TEXT_BYTES,
+    PredExpr, PropType, Value, ViewSectionDef,
 };
 use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
@@ -458,16 +458,148 @@ impl Session {
     fn apply_effects(
         &self,
         effects: &[Effect],
-        bindings: &BTreeMap<String, String>,
+        root_bindings: &BTreeMap<String, String>,
         provisional: &mut Tx,
         narrative: &mut Vec<String>,
         media_cues: &mut Vec<MediaCue>,
         budget: &mut StepBudget,
         tainted: &mut bool,
     ) -> Result<(), TxAbort> {
-        for effect in effects {
+        // Iterative executor (exp-1): effect containers (`call`, `first_match`, `choose_weighted`)
+        // are frames on an explicit heap stack, so native stack use is independent of nesting.
+        // Frames inherit their parent's lexical scope except `call`, which owns a fresh one.
+        struct Frame<'e> {
+            effects: &'e [Effect],
+            idx: usize,
+            scope: Option<usize>,
+            owns_scope: bool,
+        }
+        let max_depth = self.world.limits.max_effect_depth;
+        let mut scopes: Vec<BTreeMap<String, String>> = Vec::new();
+        let mut stack: Vec<Frame<'_>> = vec![Frame {
+            effects,
+            idx: 0,
+            scope: None,
+            owns_scope: false,
+        }];
+        while let Some(top) = stack.last_mut() {
+            if top.idx >= top.effects.len() {
+                if top.owns_scope {
+                    scopes.pop();
+                }
+                stack.pop();
+                continue;
+            }
+            let effect: &Effect = &top.effects[top.idx];
+            top.idx += 1;
+            let cur_scope = top.scope;
+            let bindings: &BTreeMap<String, String> = match cur_scope {
+                None => root_bindings,
+                Some(i) => &scopes[i],
+            };
             budget.tick_effect().map_err(TxAbort::BudgetExceeded)?;
             match effect {
+                Effect::Call { block, args } => {
+                    let Some(bdef) = self.world.data.blocks.get(block) else {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "unknown_block".to_owned(),
+                            debug_detail: format!("unknown block {block:?}"),
+                        });
+                    };
+                    let mut new_scope = BTreeMap::new();
+                    {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: &self.state,
+                            tx: Some(&*provisional),
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        // Sorted by parameter name; each argument is charged before it is resolved.
+                        for (pname, aexpr) in args {
+                            budget.tick_pred().map_err(TxAbort::BudgetExceeded)?;
+                            let eid = pview.resolve_entity_required(aexpr, bindings)?;
+                            let want = bdef.params.get(pname).map(String::as_str);
+                            let have = self.world.data.entities.get(&eid).map(|e| e.kind.as_str());
+                            if want.is_none() || want != have {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "call_arg_kind_mismatch".to_owned(),
+                                    debug_detail: format!(
+                                        "block {block:?} argument {pname:?}: expected kind {want:?}, entity {eid:?} has {have:?}"
+                                    ),
+                                });
+                            }
+                            new_scope.insert(pname.clone(), eid);
+                        }
+                    }
+                    if max_depth.is_some_and(|m| stack.len() > m) {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "effect_depth_exceeded".to_owned(),
+                            debug_detail: format!("effect nesting exceeds {max_depth:?}"),
+                        });
+                    }
+                    scopes.push(new_scope);
+                    stack.push(Frame {
+                        effects: &bdef.effects,
+                        idx: 0,
+                        scope: Some(scopes.len() - 1),
+                        owns_scope: true,
+                    });
+                }
+                Effect::FirstMatch { arms, otherwise } => {
+                    let mut chosen: Option<&[Effect]> = None;
+                    {
+                        let pview = WorldView {
+                            world: &self.world,
+                            state: &self.state,
+                            tx: Some(&*provisional),
+                            immutable_rels: &self.immutable_rels,
+                        };
+                        for arm in arms {
+                            if eval_pred(&pview, &arm.when, bindings, budget)? {
+                                chosen = Some(&arm.effects);
+                                break;
+                            }
+                        }
+                    }
+                    let chosen = chosen.or(if otherwise.is_empty() {
+                        None
+                    } else {
+                        Some(otherwise.as_slice())
+                    });
+                    if let Some(effs) = chosen {
+                        if max_depth.is_some_and(|m| stack.len() > m) {
+                            return Err(TxAbort::EngineRefusal {
+                                debug_code: "effect_depth_exceeded".to_owned(),
+                                debug_detail: format!("effect nesting exceeds {max_depth:?}"),
+                            });
+                        }
+                        stack.push(Frame {
+                            effects: effs,
+                            idx: 0,
+                            scope: cur_scope,
+                            owns_scope: false,
+                        });
+                    }
+                }
+                Effect::EmitSelect { index, texts } => {
+                    budget.tick_pred().map_err(TxAbort::BudgetExceeded)?;
+                    let pview = WorldView {
+                        world: &self.world,
+                        state: &self.state,
+                        tx: Some(&*provisional),
+                        immutable_rels: &self.immutable_rels,
+                    };
+                    let n = eval_expr(&pview, index, bindings, budget, 1)?;
+                    let tpl = usize::try_from(n).ok().and_then(|i| texts.get(i));
+                    let Some(tpl) = tpl else {
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "select_index_out_of_range".to_owned(),
+                            debug_detail: format!("select index {n} outside 0..{}", texts.len()),
+                        });
+                    };
+                    let line = render_template(&pview, tpl, bindings, budget)?;
+                    narrative.push(line);
+                }
                 Effect::SetProp {
                     entity,
                     prop,
@@ -829,15 +961,18 @@ impl Session {
                     for opt in options {
                         let w = u64::from(opt.weight);
                         if pick < w {
-                            self.apply_effects(
-                                &opt.effects,
-                                bindings,
-                                provisional,
-                                narrative,
-                                media_cues,
-                                budget,
-                                tainted,
-                            )?;
+                            if max_depth.is_some_and(|m| stack.len() > m) {
+                                return Err(TxAbort::EngineRefusal {
+                                    debug_code: "effect_depth_exceeded".to_owned(),
+                                    debug_detail: format!("effect nesting exceeds {max_depth:?}"),
+                                });
+                            }
+                            stack.push(Frame {
+                                effects: &opt.effects,
+                                idx: 0,
+                                scope: cur_scope,
+                                owns_scope: false,
+                            });
                             break;
                         }
                         pick -= w;
@@ -1348,5 +1483,59 @@ pub mod instrument {
     /// Returns and resets `(clone_ns, drop_old_state_ns)`.
     pub fn take() -> (u64, u64) {
         (CLONE_NS.swap(0, Relaxed), DROP_NS.swap(0, Relaxed))
+    }
+}
+
+/// Bounded integer expression evaluator (exp-1). Depth is checked then one predicate evaluation
+/// is charged per node, left to right. Arithmetic is checked `i64`; nothing is narrowed.
+fn eval_expr(
+    view: &WorldView<'_>,
+    expr: &Expr,
+    bindings: &BTreeMap<String, String>,
+    budget: &mut StepBudget,
+    depth: usize,
+) -> Result<i64, TxAbort> {
+    if depth > budget.max_predicate_depth {
+        return Err(TxAbort::BudgetExceeded(format!(
+            "expression depth budget ({}) exceeded",
+            budget.max_predicate_depth
+        )));
+    }
+    budget.tick_pred().map_err(TxAbort::BudgetExceeded)?;
+    match expr {
+        Expr::Int(n) => Ok(*n),
+        Expr::Prop { entity, prop } => {
+            let eid = view.resolve_entity_required(entity, bindings)?;
+            match view.read_prop(&eid, prop)? {
+                Value::Int(n) => Ok(*n),
+                _ => Err(TxAbort::EngineRefusal {
+                    debug_code: "expr_type_mismatch".to_owned(),
+                    debug_detail: format!("property {prop:?} of {eid:?} is not an int"),
+                }),
+            }
+        }
+        Expr::Sub(a, b) => {
+            let x = eval_expr(view, a, bindings, budget, depth + 1)?;
+            let y = eval_expr(view, b, bindings, budget, depth + 1)?;
+            x.checked_sub(y).ok_or_else(|| TxAbort::EngineRefusal {
+                debug_code: "expr_overflow".to_owned(),
+                debug_detail: format!("{x} - {y} overflows i64"),
+            })
+        }
+        Expr::Rem(a, b) => {
+            let x = eval_expr(view, a, bindings, budget, depth + 1)?;
+            let y = eval_expr(view, b, bindings, budget, depth + 1)?;
+            if y <= 0 {
+                return Err(TxAbort::EngineRefusal {
+                    debug_code: "expr_rem_divisor".to_owned(),
+                    debug_detail: format!("rem divisor {y} must be positive"),
+                });
+            }
+            x.checked_rem_euclid(y)
+                .ok_or_else(|| TxAbort::EngineRefusal {
+                    debug_code: "expr_overflow".to_owned(),
+                    debug_detail: format!("{x} rem {y} overflows i64"),
+                })
+        }
     }
 }

@@ -3,10 +3,11 @@
 use crate::compiler_expr::CompileCtx;
 use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{
-    ActionDef, ActionRule, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
-    CompiledWorld, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION, EndingDef, EntityDef, KindDef,
-    Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value,
-    ViewDef, ViewSectionDef, WorldData,
+    ActionDef, ActionRule, BlockDef, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
+    CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
+    EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
+    PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
+    ViewSectionDef, WorldData,
 };
 use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::RelStore;
@@ -21,6 +22,7 @@ const ALLOWED_ROOT_KEYS: &[&str] = &[
     "entities",
     "initial_relations",
     "predicates",
+    "blocks",
     "actions",
     "triggers",
     "views",
@@ -33,7 +35,7 @@ pub fn compile_world_bytes(raw: &[u8]) -> Result<CompiledWorld, CompileError> {
 
 pub fn compile_world_bytes_with_limits(
     raw: &[u8],
-    limits: Limits,
+    mut limits: Limits,
 ) -> Result<CompiledWorld, CompileError> {
     let parsed = match parse_strict_json(
         raw,
@@ -65,8 +67,10 @@ pub fn compile_world_bytes_with_limits(
 
     let mut diags = Vec::new();
 
+    let mut exp1 = false;
     match root.get("schema_version").and_then(JsonVal::as_str) {
         Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION => {}
+        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => exp1 = true,
         Some(v) => {
             diags.push(diag(
                 DiagnosticCode::UnsupportedSchemaVersion,
@@ -87,8 +91,12 @@ pub fn compile_world_bytes_with_limits(
         }
     }
 
+    if exp1 && limits.max_effect_depth.is_none() {
+        limits.max_effect_depth = Some(DEFAULT_MAX_EFFECT_DEPTH);
+    }
+
     for key in root.keys() {
-        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) {
+        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) || (key == "blocks" && !exp1) {
             diags.push(diag(
                 DiagnosticCode::InvalidSchema,
                 format!("$.{key}"),
@@ -137,17 +145,30 @@ pub fn compile_world_bytes_with_limits(
         return Err(CompileError { diagnostics: diags });
     }
 
+    let (block_sigs, raw_blocks) =
+        parse_block_signatures(root.get("blocks"), &kinds, &limits, &mut diags);
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
+
     let mut ctx = CompileCtx {
         kinds: &kinds,
         relations: &relations,
         entities: &entities,
         pred_sigs: &pred_sigs,
+        block_sigs: &block_sigs,
+        exp1,
+        max_expr_depth: limits.max_predicate_depth,
         diagnostics: Vec::new(),
     };
 
     let predicates = parse_pred_bodies(&raw_preds, &pred_sigs, &mut ctx);
+    let blocks = parse_block_bodies(&raw_blocks, &block_sigs, &mut ctx);
     let actions = parse_actions(root.get("actions"), &limits, &mut ctx);
     let triggers = parse_triggers(root.get("triggers"), &limits, &mut ctx);
+    if ctx.diagnostics.is_empty() {
+        analyze_blocks(&blocks, &actions, &triggers, &limits, &mut ctx);
+    }
     let views = parse_views(root.get("views"), &limits, &mut ctx);
     let endings = parse_endings(root.get("endings"), &limits, &mut ctx);
 
@@ -158,7 +179,12 @@ pub fn compile_world_bytes_with_limits(
     }
 
     let data = WorldData {
-        schema_version: EXPERIMENTAL_SCHEMA_VERSION.to_owned(),
+        schema_version: if exp1 {
+            EXPERIMENTAL_SCHEMA_VERSION_1
+        } else {
+            EXPERIMENTAL_SCHEMA_VERSION
+        }
+        .to_owned(),
         world_id,
         kinds,
         relations,
@@ -166,6 +192,7 @@ pub fn compile_world_bytes_with_limits(
         initial_mutable_edges,
         immutable_edges,
         predicates,
+        blocks,
         actions,
         triggers,
         views,
@@ -1425,6 +1452,283 @@ fn has_cycle<'a>(
         }
     }
     false
+}
+
+type BlockSigs = BTreeMap<String, BTreeMap<String, String>>;
+
+/// exp-1: parse block names and parameter signatures (entity-kind parameters only).
+fn parse_block_signatures<'a>(
+    raw: Option<&'a JsonVal>,
+    kinds: &BTreeMap<String, KindDef>,
+    limits: &Limits,
+    diags: &mut Vec<CompileDiagnostic>,
+) -> (BlockSigs, BTreeMap<String, &'a JsonVal>) {
+    let mut sigs = BTreeMap::new();
+    let mut bodies = BTreeMap::new();
+    let Some(bval) = raw else {
+        return (sigs, bodies);
+    };
+    let Some(obj) = bval.as_obj() else {
+        diags.push(diag(
+            DiagnosticCode::InvalidSchema,
+            "$.blocks",
+            "blocks must be an object",
+        ));
+        return (sigs, bodies);
+    };
+    if obj.len() > limits.max_blocks {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$.blocks",
+            "block count exceeds limit",
+        ));
+        return (sigs, bodies);
+    }
+    for (name, def) in obj {
+        let bpath = format!("$.blocks.{name}");
+        if !is_lower_ident(name) {
+            diags.push(diag(
+                DiagnosticCode::InvalidIdentifier,
+                &bpath,
+                format!("invalid block name {name:?}"),
+            ));
+            continue;
+        }
+        let Some(dobj) = def.as_obj() else {
+            diags.push(diag(
+                DiagnosticCode::InvalidSchema,
+                &bpath,
+                "block definition must be an object",
+            ));
+            continue;
+        };
+        if !check_keys(dobj, &["params", "effects"], &bpath, diags) {
+            continue;
+        }
+        let mut params = BTreeMap::new();
+        let mut ok = true;
+        if let Some(praw) = dobj.get("params") {
+            let Some(pobj) = praw.as_obj() else {
+                diags.push(diag(
+                    DiagnosticCode::InvalidSchema,
+                    format!("{bpath}.params"),
+                    "block params must be an object",
+                ));
+                continue;
+            };
+            for (pn, kval) in pobj {
+                if !is_lower_ident(pn) {
+                    diags.push(diag(
+                        DiagnosticCode::InvalidIdentifier,
+                        format!("{bpath}.params.{pn}"),
+                        format!("invalid param name {pn:?}"),
+                    ));
+                    ok = false;
+                    continue;
+                }
+                match kval.as_str() {
+                    Some(k) if kinds.contains_key(k) => {
+                        params.insert(pn.clone(), k.to_owned());
+                    }
+                    Some(k) => {
+                        diags.push(diag(
+                            DiagnosticCode::UnknownReference,
+                            format!("{bpath}.params.{pn}"),
+                            format!("unknown kind {k:?}"),
+                        ));
+                        ok = false;
+                    }
+                    None => {
+                        diags.push(diag(
+                            DiagnosticCode::TypeMismatch,
+                            format!("{bpath}.params.{pn}"),
+                            "block param kind must be string",
+                        ));
+                        ok = false;
+                    }
+                }
+            }
+        }
+        let Some(eff) = dobj.get("effects") else {
+            diags.push(diag(
+                DiagnosticCode::InvalidSchema,
+                format!("{bpath}.effects"),
+                "block requires 'effects'",
+            ));
+            continue;
+        };
+        if ok {
+            sigs.insert(name.clone(), params);
+            bodies.insert(name.clone(), eff);
+        }
+    }
+    (sigs, bodies)
+}
+
+fn parse_block_bodies(
+    raw_bodies: &BTreeMap<String, &JsonVal>,
+    sigs: &BlockSigs,
+    ctx: &mut CompileCtx<'_>,
+) -> BTreeMap<String, BlockDef> {
+    let mut out = BTreeMap::new();
+    let mut dummy = BTreeSet::new();
+    for (name, raw) in raw_bodies {
+        let params = &sigs[name];
+        if let Some(effects) =
+            ctx.parse_effects(raw, params, &format!("$.blocks.{name}.effects"), &mut dummy)
+        {
+            out.insert(
+                name.clone(),
+                BlockDef {
+                    name: name.clone(),
+                    params: params.clone(),
+                    effects,
+                },
+            );
+        }
+    }
+    out
+}
+
+/// Direct callees of an effect sequence (walks `first_match` arms/else and `choose_weighted` options).
+fn collect_calls(effects: &[Effect], out: &mut BTreeSet<String>) {
+    let mut stack: Vec<&[Effect]> = vec![effects];
+    while let Some(seq) = stack.pop() {
+        for e in seq {
+            match e {
+                Effect::Call { block, .. } => {
+                    out.insert(block.clone());
+                }
+                Effect::FirstMatch { arms, otherwise } => {
+                    for a in arms {
+                        stack.push(&a.effects);
+                    }
+                    stack.push(otherwise);
+                }
+                Effect::ChooseWeighted { options } => {
+                    for o in options {
+                        stack.push(&o.effects);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Container nesting depth of an effect sequence given each callee block's own depth.
+/// Flat sequence = 0; each entered `call` / `first_match` / `choose_weighted` adds 1. Bounded
+/// recursion: parsed effect trees are no deeper than `max_json_depth`.
+fn seq_depth(effects: &[Effect], block_depth: &BTreeMap<String, usize>) -> usize {
+    let mut d = 0;
+    for e in effects {
+        let ed = match e {
+            Effect::Call { block, .. } => 1 + block_depth.get(block).copied().unwrap_or(0),
+            Effect::FirstMatch { arms, otherwise } => {
+                let a = arms
+                    .iter()
+                    .map(|a| seq_depth(&a.effects, block_depth))
+                    .max()
+                    .unwrap_or(0);
+                1 + a.max(seq_depth(otherwise, block_depth))
+            }
+            Effect::ChooseWeighted { options } => {
+                1 + options
+                    .iter()
+                    .map(|o| seq_depth(&o.effects, block_depth))
+                    .max()
+                    .unwrap_or(0)
+            }
+            _ => 0,
+        };
+        d = d.max(ed);
+    }
+    d
+}
+
+/// Block graph analysis: cycle detection over *all* blocks (including unused ones) and static
+/// combined effect-nesting depth for every block body and every action-rule / trigger root,
+/// computed once per block (the call DAG is never expanded). Work is linear in the call graph
+/// plus a walk of each block / rule body tree.
+fn analyze_blocks(
+    blocks: &BTreeMap<String, BlockDef>,
+    actions: &[ActionDef],
+    triggers: &[TriggerDef],
+    limits: &Limits,
+    ctx: &mut CompileCtx<'_>,
+) {
+    let Some(max_depth) = limits.max_effect_depth else {
+        return;
+    };
+    let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (name, b) in blocks {
+        let mut c = BTreeSet::new();
+        collect_calls(&b.effects, &mut c);
+        deps.insert(name.clone(), c);
+    }
+    let mut color: BTreeMap<String, u8> = BTreeMap::new();
+    let mut cyclic = false;
+    for name in deps.keys() {
+        if color.get(name).copied().unwrap_or(0) == 0 && has_cycle(name, &deps, &mut color) {
+            ctx.err(
+                DiagnosticCode::CircularBlock,
+                format!("$.blocks.{name}"),
+                format!("circular block call involving {name:?}"),
+            );
+            cyclic = true;
+        }
+    }
+    if cyclic {
+        return;
+    }
+    // Resolve block depths callee-first (the graph is acyclic here).
+    let mut depth: BTreeMap<String, usize> = BTreeMap::new();
+    let mut pending: Vec<&String> = blocks.keys().collect();
+    while !pending.is_empty() {
+        let before = pending.len();
+        pending.retain(|name| {
+            if deps[*name].iter().all(|c| depth.contains_key(c)) {
+                depth.insert((*name).clone(), seq_depth(&blocks[*name].effects, &depth));
+                false
+            } else {
+                true
+            }
+        });
+        if pending.len() == before {
+            break;
+        }
+    }
+    for (name, d) in &depth {
+        if *d > max_depth {
+            ctx.err(
+                DiagnosticCode::LimitExceeded,
+                format!("$.blocks.{name}"),
+                format!("block {name:?} effect nesting {d} exceeds max_effect_depth {max_depth}"),
+            );
+        }
+    }
+    for (ai, a) in actions.iter().enumerate() {
+        for (ri, r) in a.rules.iter().enumerate() {
+            let d = seq_depth(&r.effects, &depth);
+            if d > max_depth {
+                ctx.err(
+                    DiagnosticCode::LimitExceeded,
+                    format!("$.actions[{ai}].rules[{ri}].effects"),
+                    format!("effect nesting {d} exceeds max_effect_depth {max_depth}"),
+                );
+            }
+        }
+    }
+    for (ti, t) in triggers.iter().enumerate() {
+        let d = seq_depth(&t.effects, &depth);
+        if d > max_depth {
+            ctx.err(
+                DiagnosticCode::LimitExceeded,
+                format!("$.triggers[{ti}].effects"),
+                format!("effect nesting {d} exceeds max_effect_depth {max_depth}"),
+            );
+        }
+    }
 }
 
 fn parse_actions(
