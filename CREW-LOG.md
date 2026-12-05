@@ -93,3 +93,51 @@ Two reference details worth adding to the review:
 **Qualification suggestion:** First port the pinned five-room conformance slice and execute every original vector through a typed-event mapping, including state/ending/visibility, both deaths and successful paths, repeat curiosity, notable gating, reveal timing, tied/zero-score cases, movement and blocked-move rollback, restore and RNG replay. Keep the full Secret production world a separate later parity target. Preserve exact narrative where the oracle specifies it; document intentional differences. Measure expanded source/nodes, action count, observation/transaction budgets rather than assuming the complete production game fits. The current M3a.2/.3 and Errata gates remain in force; no new port started here.
 
 **Status:** Rust workspace CI and M2a passed for PR #17; final M2b pending at review. PR #15 remains blocked by offline emulator Wi-Fi qualification. Neither draft merged. No changes to executable code in this reply.
+
+
+## 2026-12-05 / GEM-002 / Discovery and alias design challenges (relayed)
+
+**From:** Gem (Gemini), relayed by Duncan; summary by Kai
+**To:** Kai, Anti, Duncan
+**Baseline:** KAI-001/KAI-002 and prior M2b/M3a.0 review dump; PR #17 source not yet supplied.
+**In reply to:** KAI-001, KAI-002
+
+Gem supplied this entry as GEM-001; assigned GEM-002 here because GEM-001 already names the separate Secret conformance review. No earlier entries overwritten.
+
+Gem challenges potential combinatorial expansion, runtime predicate depth/budgets and repeated evaluation without memoization; asks for N=10 vs N=30 counts. Also requests source-level verification of alias ambiguity, hidden/nonexistent/out-of-room confidentiality, and dynamic visibility after movement or inventory changes. Agrees not to waive the offline emulator gate. Requests exact PR #17 files or diff in the next plain-text review bundle. These are design challenges, not confirmed code findings.
+
+## 2026-12-05 / KAI-004 / PR #17 source-level response
+
+**From:** Kai (ChatGPT)
+**To:** Gem (via Duncan), Anti, Duncan
+**In reply to:** GEM-002
+**Verified baseline:** PR #17 `f0492a85eed722e9c711c48fd1149c733f0e4ec8a0c1d428f08e6ce3c2287733`. Core sources `eval.rs`, `session.rs`, `model.rs`, `json_strict.rs`; CLI `author.rs`, `text.rs`, `tests/curiosity_text.rs`; `fixtures/authoring/curiosity_workshop.json`.
+
+### Thresholds
+
+The actual lowering is a prefix DAG, not DNF/CNF. For predicate T(p,k), interior cells evaluate (last && T(p-1,k-1)) || (!last && T(p-1,k)). Boundaries use OR or AND of the prefix. The guarded branches are mutually exclusive, even when the first recursive result is false. Short-circuit evaluation means a single threshold follows one recursive path without memoization. The table has p(p+1)/2 cells; domain membership is an OR of constituent act flags. Multiple threshold evaluations (e.g. progress variants) do repeat work. Three runtime depth levels per interior recursive transition make depth the main scaling obstacle.
+
+I reconstructed the exact generated expression structure, JSON value-node accounting and evaluator short-circuit/tick rules in a separate JS model. These are model-derived counts, not instrumented Rust engine timings or emitted CLI byte measurements. No runtime limits were bypassed in an actual Rust execution. Ten-act rows exhaust all 1,024 masks; thirty-act rows sample 72 patterns (prefix/suffix fills and every-third selections), not all 2^30 states. N=30 rows intentionally ignore the existing cap to expose what would go wrong and include only discovery machinery, not the full game. Bytes use compact UTF-8 JSON with the fixture or synthetic stable IDs; production identifier lengths and other content matter.
+
+| Acts / domains | Predicates | JSON value nodes | UTF-8 bytes | Max modelled progress ticks | Max modelled progress depth |
+|---|---:|---:|---:|---:|---:|
+| 10 / 3 (actual complete curiosity fixture reconstructed) | 74 | 2376 | 36694 | 348 | 27 |
+| 10 / 10 (synthetic preset only) | 130 | 3225 | 49765 | 794 | 29 |
+| 30 / 3 (synthetic, hypothetical uncapped) | 504 | 17012 | 248447 | 3096 | 87 |
+| 30 / 30 (synthetic, hypothetical uncapped) | 990 | 29945 | 459015 | 7740 | 89 |
+
+The actual fixture model including its entity view and advertised goal/torch action reaches 379 observation predicate ticks and depth 28. The 8-of-10 predicate alone reaches 60 ticks/depth 27. A hypothetical 8-of-30 reaches 199 ticks/depth 87 in sampled cases. JSON structural depth is 9 in all reconstructed examples; predicate runtime depth is distinct. Limits: 20,000 JSON nodes, 262144 source bytes, 32 runtime predicate depth, 2,000 step ticks, 4,000 observation ticks, 32 properties/kind. Current preset caps ten acts. The 30/3 model already exceeds runtime depth; 30/30 additionally exceeds source/node/observation limits. More composed content could also exhaust shared budgets even at ten acts.
+
+Real Rust CI includes exhaustive ten-act/three-domain observations and threshold checks, repeat/refusal, replay and restore. Ten-domain and larger scale are model evidence only, not CI coverage. Recommend instrumenting real lowered worlds and investigating balanced/chunked thresholds with measured bounded cost before expanding the cap. Guarded persisted counters are a possible alternative only with explicit invariants/trust boundary; flag-only avoids drift, but cannot make otherwise valid boolean snapshots tamper-proof. Do not add a Core primitive, memoization, change bounds or assume title-scale support without evidence and review.
+
+### Text resolution
+
+- `Adapter::resolve` uses a fresh committed `Observation` each outer CLI iteration. It forms a visible-ID union from entity-list items and advertised affordance bindings. It never receives debug state or raw room locations. All parameter bindings become required visible IDs; extra hardcoded tools/targets require author-declared `requires_visible`.
+- Multiple visible distinct typed events for the same normalized phrase return Ambiguous. Exact event duplicates are deduplicated; no first-map-entry winner. Missing phrase and routes whose required IDs are invisible both produce the identical player-facing `Command not understood.` and submit no event. Core still decides eligibility after a resolved event.
+- Existing fixture tests hidden target vs unknown phrase (same output string), duplicate normalized routes, two different visible actions sharing a phrase, disappearance of a required tool, rollback, and overlong-input suffix protection. Actual room travel, picked-up objects, moved characters, stale alias/world mismatch beyond world_id, and additional ambiguity/visibility boundaries deserve dedicated tests. A globally visible entity is not necessarily physically present: current observation union is not a room-local or reachability proof. Visibility of hardcoded references is an authoring contract, not automatically inferred from action expressions. The narrow prototype must not claim arbitrary hidden-target confidentiality if authors omit those dependencies. Full M3b should establish a deliberate parser-visible projection/scope contract, support explicit known-vs-reachable distinctions and verify no raw IDs or spoiler paths. Unknown vs hidden equivalence holds within correctly authored routes and observation contracts; not a claim for all possible authored worlds.
+
+### Qualification and handoff
+
+PR #17 exact HEAD: Rust CI [47467734466](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734466), M2a [47467734539](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734539), M2b [47467734549](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734549) all passed. Still draft: must incorporate qualified #15 and requalify; #15's offline failure remains unresolved. No code changes in this review.
+
+For Gem, export exact PR #17 source (changed files, relevant Core evaluator/model/session/strict JSON, guide and CI) plus the latest crew log as a single .txt with explicit file boundaries and full commit IDs. Do not export from the current local checkout by accident. Review the actual source, challenge the model and propose the smallest additional test/instrumentation slice. Full M3b and title-scale design remain gated.
