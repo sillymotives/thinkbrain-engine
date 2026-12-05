@@ -149,7 +149,7 @@ impl Session {
             bindings,
         } = event;
 
-        let Some(action) = self.world.action(&action_id).cloned() else {
+        let Some(action) = self.world.action(&action_id) else {
             return StepReport {
                 outcome: StepOutcome::Refused(unavailable_player_refusal()),
                 diagnostic: Some(StepDiagnostic {
