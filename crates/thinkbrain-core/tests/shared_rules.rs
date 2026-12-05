@@ -493,8 +493,20 @@ fn trigger_called_block_failing_after_mutations_rolls_everything_back() {
     let effects = json!([ { "op": "set_prop", "entity": "$x", "prop": "flag", "value": true } ]);
     let mut s = session(&world(blocks, effects, triggers));
     let before = s.export_snapshot_json().unwrap();
-    let (o, _) = go(&mut s);
-    assert!(!matches!(o, StepOutcome::Committed { .. }), "{o:?}");
+    let (o, diag) = go(&mut s);
+    // The action already mutated state when the trigger failed, so the refusal is scrubbed
+    // (generic player text) while the author diagnostic names the real cause.
+    let StepOutcome::Refused(r) = &o else {
+        panic!("expected a scrubbed refusal, got {o:?}");
+    };
+    assert_eq!(r.code, "action_refused");
+    assert_eq!(r.message, "That action could not be completed.");
+    let diag = diag.expect("author diagnostic present");
+    assert!(diag.contains("absent_relation_target"), "{diag}");
+    assert!(
+        !r.message.contains("scribbled") && !r.message.contains("owner"),
+        "player text must not leak internals"
+    );
     assert_eq!(
         s.export_snapshot_json().unwrap(),
         before,
@@ -528,6 +540,38 @@ fn tight_budget_never_reports_a_later_error_before_an_earlier_charge() {
             }
             StepOutcome::Refused(_) => {
                 assert!(diag.unwrap().contains("absent_relation_target"));
+                seen_refusal = true;
+            }
+            other => panic!("n={n}: {other:?}"),
+        }
+    }
+    assert!(seen_refusal);
+}
+
+#[test]
+fn tight_budget_two_operand_failure_never_precedes_an_earlier_charge() {
+    // rem[<absent target prop>, <zero prop>]: the lhs failure must win whenever the budget
+    // reaches it, and a budget error may only appear for budgets below that point.
+    let absent_v =
+        json!({ "prop": { "entity": { "rel_target": "owner", "of": "e1" }, "prop": "v" } });
+    let zero_v = json!({ "prop": { "entity": "e1", "prop": "v" } });
+    let w = select_world(json!({ "rem": [absent_v, zero_v] }));
+    let mut seen_refusal = false;
+    for n in 0..40usize {
+        let l = Limits {
+            max_predicate_evals_step: n,
+            ..Limits::default()
+        };
+        let Ok(c) = compile(&w, l) else { continue };
+        let (o, diag) = go(&mut Session::new(c, 7));
+        match o {
+            StepOutcome::BudgetExceeded { .. } => {
+                assert!(!seen_refusal, "budget error after a refusal at n={n}");
+            }
+            StepOutcome::Refused(_) => {
+                let d = diag.unwrap();
+                assert!(d.contains("absent_relation_target"), "n={n}: {d}");
+                assert!(!d.contains("expr_rem_divisor"), "n={n}: later error first");
                 seen_refusal = true;
             }
             other => panic!("n={n}: {other:?}"),
@@ -851,8 +895,6 @@ fn with_gadget(mut w: J) -> J {
 #[test]
 fn runtime_kind_mismatch_and_sorted_argument_order() {
     // "link" may point at a Gadget, so an argument typed Thing passes compile but fails at runtime.
-    let mismatch = json!({ "op": "rel_target_placeholder" });
-    let _ = mismatch;
     let link = json!({ "rel_target": "link", "of": "e1" });
     let absent = json!({ "rel_target": "owner", "of": "e1" });
     let blocks = json!({ "b": { "params": { "a": "Thing", "b": "Thing" }, "effects": [] } });
