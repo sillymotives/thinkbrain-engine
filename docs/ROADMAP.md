@@ -119,10 +119,22 @@ Phase I delivers the internally qualified product; Phase II recovers our full pr
 
 ### M7 — Ecosystem Expansion
 - Graphical **ThinkBrain Studio** authoring environment.
+- **Operation Open Door — optional Model Context Protocol (MCP) connector for world creation, exploration and playtesting.** A free, deterministic tool interface outside Core, usable with a creator's choice of compatible AI assistant. The connector supplies tools, not a model or inference service. See the gated objective below.
 - iOS native player (subject to Apple build/signing infrastructure and real-device verification).
 - Explicit, host-supplied, replayable real-time events (a future `Event::HostTick`; no such variant implemented yet).
 - Reviewed, versioned cross-adventure chapter-context / sequel mechanics.
 - **Gate to start:** Concrete author or player requirement per capability.
+
+#### M7 — Operation Open Door (future objective, independently gated)
+
+- **Purpose:** let people create, revise, validate, playtest and export their own complete worlds through a compatible AI assistant, as well as explore existing worlds. World creation is a first-class capability, not merely a gameplay connector.
+- **One workshop, several doors:** CLI, Studio and MCP use the same documented authoring operations, schemas, compiler, validation and packaging tools. No AI-specific world format, duplicate rules engine, mandatory account, subscription, storefront or AI provider. Basic creation, validation and local playtesting remain free; creator-owned source and independently distributable `.tbp` exports remain available without AI.
+- **Deliberately dumb:** the MCP adapter is an optional, model-agnostic tool provider outside `thinkbrain-core`. External assistants may propose narrative and mechanics; deterministic Core alone resolves typed events and consequences. No model calls, generated code execution, network access or hidden external dependencies inside worlds or Core. A completed world must play offline without MCP or an AI assistant.
+- **Candidate tool surface (not a frozen API):** discover/open a creator workspace; inspect schemas and diagnostics; create worlds and edit entities, relationships, actions, conditions, narrative and resources; apply bounded revision-checked edits with review/undo; compile and validate; start isolated test sessions, observe, step, save and replay; export a validated unsigned package for creator-controlled distribution. Prefer structured edits over arbitrary shell or filesystem access.
+- **Authority and isolation:** distinguish player-visible tools from author/debug tools. Scope access to authorised workspaces and sessions; enforce least privilege, bounded inputs/outputs and resource budgets, atomic edits, stale-revision rejection, session isolation and visibility rules. Treat world content and assistant proposals as untrusted data. Signing, publishing, purchases and destructive changes require separate explicit creator authorisation; never expose signing keys or bypass package validation. Any network-facing host requires separately reviewed authentication and access controls; Core remains I/O-free.
+- **Design note:** shared authoring interfaces should remain suitable for future CLI, Studio and MCP clients. This is not permission to implement a connector or redesign current milestones early.
+- **Gate to start:** owner approval and a concrete independent-creator need; qualified shared authoring/validation and package export contracts. Review protocol, transport, security and licensing choices at that time. Not a dependency of M3, M4, the commercial Reader launch or M6.
+- **Exit gate:** an independent creator using an external compatible assistant builds a new world, revises it after validation feedback, playtests it and exports a playable package without repository access or custom runtime code. The same source and package are usable through the ordinary creator toolchain and offline Reader; deterministic replay agrees with the equivalent CLI workflow. Negative tests demonstrate isolation, permission enforcement, stale edits, bounded rejection, no hidden-state leakage, and no unauthorised signing or publication. Record actual client interoperability and authoring friction before considering wider distribution.
 
 ---
 
