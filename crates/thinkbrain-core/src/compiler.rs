@@ -3,11 +3,13 @@
 use crate::compiler_expr::CompileCtx;
 use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{
-    ActionDef, ActionRule, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
-    CompiledWorld, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION, EndingDef, EntityDef, KindDef,
-    Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value,
-    ViewDef, ViewSectionDef, WorldData,
+    ActionDef, ActionRule, BlockDef, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
+    CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
+    EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
+    PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
+    ViewSectionDef, WorldData,
 };
+use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::RelStore;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,6 +22,7 @@ const ALLOWED_ROOT_KEYS: &[&str] = &[
     "entities",
     "initial_relations",
     "predicates",
+    "blocks",
     "actions",
     "triggers",
     "views",
@@ -32,7 +35,7 @@ pub fn compile_world_bytes(raw: &[u8]) -> Result<CompiledWorld, CompileError> {
 
 pub fn compile_world_bytes_with_limits(
     raw: &[u8],
-    limits: Limits,
+    mut limits: Limits,
 ) -> Result<CompiledWorld, CompileError> {
     let parsed = match parse_strict_json(
         raw,
@@ -64,8 +67,10 @@ pub fn compile_world_bytes_with_limits(
 
     let mut diags = Vec::new();
 
+    let mut exp1 = false;
     match root.get("schema_version").and_then(JsonVal::as_str) {
         Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION => {}
+        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => exp1 = true,
         Some(v) => {
             diags.push(diag(
                 DiagnosticCode::UnsupportedSchemaVersion,
@@ -86,8 +91,21 @@ pub fn compile_world_bytes_with_limits(
         }
     }
 
+    if exp1 && limits.max_effect_depth.is_none() {
+        limits.max_effect_depth = Some(DEFAULT_MAX_EFFECT_DEPTH);
+    }
+    if !exp1 && limits.max_effect_depth.is_some() {
+        // An exp-0 world must never acquire the exp-1 profile identity or depth pass.
+        diags.push(diag(
+            DiagnosticCode::UnsupportedSchemaVersion,
+            "$.schema_version",
+            "max_effect_depth is an exp-1 profile field; refused for an exp-0 world",
+        ));
+        return Err(CompileError { diagnostics: diags });
+    }
+
     for key in root.keys() {
-        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) {
+        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) || (key == "blocks" && !exp1) {
             diags.push(diag(
                 DiagnosticCode::InvalidSchema,
                 format!("$.{key}"),
@@ -136,17 +154,30 @@ pub fn compile_world_bytes_with_limits(
         return Err(CompileError { diagnostics: diags });
     }
 
+    let (block_sigs, raw_blocks) =
+        parse_block_signatures(root.get("blocks"), &kinds, &limits, &mut diags);
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
+
     let mut ctx = CompileCtx {
         kinds: &kinds,
         relations: &relations,
         entities: &entities,
         pred_sigs: &pred_sigs,
+        block_sigs: &block_sigs,
+        exp1,
+        max_expr_depth: limits.max_predicate_depth,
         diagnostics: Vec::new(),
     };
 
     let predicates = parse_pred_bodies(&raw_preds, &pred_sigs, &mut ctx);
+    let blocks = parse_block_bodies(&raw_blocks, &block_sigs, &mut ctx);
     let actions = parse_actions(root.get("actions"), &limits, &mut ctx);
     let triggers = parse_triggers(root.get("triggers"), &limits, &mut ctx);
+    if ctx.diagnostics.is_empty() {
+        analyze_blocks(&blocks, &actions, &triggers, &limits, &mut ctx);
+    }
     let views = parse_views(root.get("views"), &limits, &mut ctx);
     let endings = parse_endings(root.get("endings"), &limits, &mut ctx);
 
@@ -157,7 +188,12 @@ pub fn compile_world_bytes_with_limits(
     }
 
     let data = WorldData {
-        schema_version: EXPERIMENTAL_SCHEMA_VERSION.to_owned(),
+        schema_version: if exp1 {
+            EXPERIMENTAL_SCHEMA_VERSION_1
+        } else {
+            EXPERIMENTAL_SCHEMA_VERSION
+        }
+        .to_owned(),
         world_id,
         kinds,
         relations,
@@ -165,6 +201,7 @@ pub fn compile_world_bytes_with_limits(
         initial_mutable_edges,
         immutable_edges,
         predicates,
+        blocks,
         actions,
         triggers,
         views,
@@ -255,9 +292,10 @@ fn check_snapshot_closure(
     // Mathematically conservative upper bound on pretty-printed JSON bytes and JSON AST nodes
     // for the largest reachable valid snapshot of this world.
     // Envelope covers root object + top-level keys (`snapshot_schema_version`, `world_id`,
-    // `world_digest`, `step`, `rng_seed`, `rng_state`, `ended`, `props`, `rels`) + formatting.
-    let mut worst_bytes: usize = 1024;
-    let mut worst_nodes: usize = 16;
+    // `world_digest`, `execution_profile_id`, `step`, `rng_seed`, `rng_state`, `ended`, `props`,
+    // `rels`) + formatting. The profile-identity line is accounted explicitly (one string node).
+    let mut worst_bytes: usize = 1024usize.saturating_add(PROFILE_ID_FIELD_WORST_BYTES);
+    let mut worst_nodes: usize = 16 + 1;
 
     for (eid, edef) in entities {
         // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
@@ -1253,14 +1291,16 @@ fn parse_initial_relations(
     (mut_edges, imm_edges)
 }
 
-fn parse_pred_signatures(
-    raw: Option<&JsonVal>,
+/// Predicate name -> (param name -> kind).
+type PredSigs = BTreeMap<String, BTreeMap<String, String>>;
+/// Predicate name -> its raw `expr`, borrowed from the parsed document (never cloned).
+type PredBodies<'a> = BTreeMap<String, &'a JsonVal>;
+
+fn parse_pred_signatures<'a>(
+    raw: Option<&'a JsonVal>,
     kinds: &BTreeMap<String, KindDef>,
     diags: &mut Vec<CompileDiagnostic>,
-) -> (
-    BTreeMap<String, BTreeMap<String, String>>,
-    BTreeMap<String, JsonVal>,
-) {
+) -> (PredSigs, PredBodies<'a>) {
     let mut sigs = BTreeMap::new();
     let mut bodies = BTreeMap::new();
     let Some(pval) = raw else {
@@ -1342,13 +1382,13 @@ fn parse_pred_signatures(
             continue;
         };
         sigs.insert(name.clone(), params);
-        bodies.insert(name.clone(), expr.clone());
+        bodies.insert(name.clone(), expr);
     }
     (sigs, bodies)
 }
 
 fn parse_pred_bodies(
-    raw_bodies: &BTreeMap<String, JsonVal>,
+    raw_bodies: &BTreeMap<String, &JsonVal>,
     sigs: &BTreeMap<String, BTreeMap<String, String>>,
     ctx: &mut CompileCtx<'_>,
 ) -> BTreeMap<String, PredDef> {
@@ -1388,23 +1428,335 @@ fn parse_pred_bodies(
     out
 }
 
-fn has_cycle(
-    node: &str,
-    deps: &BTreeMap<String, BTreeSet<String>>,
+/// Three-colour cycle detection (0 = unvisited, 1 = on the current path, 2 = finished) from `root`.
+///
+/// Iterative: the path lives in a heap `Vec` bounded by the number of distinct predicates (each
+/// is pushed at most once, when its colour changes from 0 to 1), so a long acyclic chain can no
+/// longer exhaust the native stack. Neighbour order, early return and the colours left behind on
+/// a detected cycle are identical to the former recursive version, so diagnostics are unchanged.
+fn has_cycle<'a>(
+    root: &'a str,
+    deps: &'a BTreeMap<String, BTreeSet<String>>,
     color: &mut BTreeMap<String, u8>,
 ) -> bool {
-    color.insert(node.to_owned(), 1);
-    if let Some(neighbors) = deps.get(node) {
-        for next in neighbors {
-            match color.get(next).copied().unwrap_or(0) {
+    type Neighbors<'a> = Option<std::collections::btree_set::Iter<'a, String>>;
+    let mut path: Vec<(&'a str, Neighbors<'a>)> = Vec::new();
+    color.insert(root.to_owned(), 1);
+    path.push((root, deps.get(root).map(BTreeSet::iter)));
+    while let Some((node, neighbors)) = path.last_mut() {
+        match neighbors.as_mut().and_then(Iterator::next) {
+            Some(next) => match color.get(next.as_str()).copied().unwrap_or(0) {
                 1 => return true,
-                0 if has_cycle(next, deps, color) => return true,
+                0 => {
+                    color.insert(next.clone(), 1);
+                    path.push((next.as_str(), deps.get(next).map(BTreeSet::iter)));
+                }
+                _ => {}
+            },
+            None => {
+                let finished = *node;
+                color.insert(finished.to_owned(), 2);
+                path.pop();
+            }
+        }
+    }
+    false
+}
+
+type BlockSigs = BTreeMap<String, BTreeMap<String, String>>;
+
+/// exp-1: parse block names and parameter signatures (entity-kind parameters only).
+fn parse_block_signatures<'a>(
+    raw: Option<&'a JsonVal>,
+    kinds: &BTreeMap<String, KindDef>,
+    limits: &Limits,
+    diags: &mut Vec<CompileDiagnostic>,
+) -> (BlockSigs, BTreeMap<String, &'a JsonVal>) {
+    let mut sigs = BTreeMap::new();
+    let mut bodies = BTreeMap::new();
+    let Some(bval) = raw else {
+        return (sigs, bodies);
+    };
+    let Some(obj) = bval.as_obj() else {
+        diags.push(diag(
+            DiagnosticCode::InvalidSchema,
+            "$.blocks",
+            "blocks must be an object",
+        ));
+        return (sigs, bodies);
+    };
+    if obj.len() > limits.max_blocks {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$.blocks",
+            "block count exceeds limit",
+        ));
+        return (sigs, bodies);
+    }
+    for (name, def) in obj {
+        let bpath = format!("$.blocks.{name}");
+        if !is_lower_ident(name) {
+            diags.push(diag(
+                DiagnosticCode::InvalidIdentifier,
+                &bpath,
+                format!("invalid block name {name:?}"),
+            ));
+            continue;
+        }
+        let Some(dobj) = def.as_obj() else {
+            diags.push(diag(
+                DiagnosticCode::InvalidSchema,
+                &bpath,
+                "block definition must be an object",
+            ));
+            continue;
+        };
+        if !check_keys(dobj, &["params", "effects"], &bpath, diags) {
+            continue;
+        }
+        let mut params = BTreeMap::new();
+        let mut ok = true;
+        if let Some(praw) = dobj.get("params") {
+            let Some(pobj) = praw.as_obj() else {
+                diags.push(diag(
+                    DiagnosticCode::InvalidSchema,
+                    format!("{bpath}.params"),
+                    "block params must be an object",
+                ));
+                continue;
+            };
+            for (pn, kval) in pobj {
+                if !is_lower_ident(pn) {
+                    diags.push(diag(
+                        DiagnosticCode::InvalidIdentifier,
+                        format!("{bpath}.params.{pn}"),
+                        format!("invalid param name {pn:?}"),
+                    ));
+                    ok = false;
+                    continue;
+                }
+                match kval.as_str() {
+                    Some(k) if kinds.contains_key(k) => {
+                        params.insert(pn.clone(), k.to_owned());
+                    }
+                    Some(k) => {
+                        diags.push(diag(
+                            DiagnosticCode::UnknownReference,
+                            format!("{bpath}.params.{pn}"),
+                            format!("unknown kind {k:?}"),
+                        ));
+                        ok = false;
+                    }
+                    None => {
+                        diags.push(diag(
+                            DiagnosticCode::TypeMismatch,
+                            format!("{bpath}.params.{pn}"),
+                            "block param kind must be string",
+                        ));
+                        ok = false;
+                    }
+                }
+            }
+        }
+        let Some(eff) = dobj.get("effects") else {
+            diags.push(diag(
+                DiagnosticCode::InvalidSchema,
+                format!("{bpath}.effects"),
+                "block requires 'effects'",
+            ));
+            continue;
+        };
+        if ok {
+            sigs.insert(name.clone(), params);
+            bodies.insert(name.clone(), eff);
+        }
+    }
+    (sigs, bodies)
+}
+
+fn parse_block_bodies(
+    raw_bodies: &BTreeMap<String, &JsonVal>,
+    sigs: &BlockSigs,
+    ctx: &mut CompileCtx<'_>,
+) -> BTreeMap<String, BlockDef> {
+    let mut out = BTreeMap::new();
+    let mut dummy = BTreeSet::new();
+    for (name, raw) in raw_bodies {
+        let params = &sigs[name];
+        if let Some(effects) =
+            ctx.parse_effects(raw, params, &format!("$.blocks.{name}.effects"), &mut dummy)
+        {
+            out.insert(
+                name.clone(),
+                BlockDef {
+                    name: name.clone(),
+                    params: params.clone(),
+                    effects,
+                },
+            );
+        }
+    }
+    out
+}
+
+/// Direct callees of an effect sequence (walks `first_match` arms/else and `choose_weighted` options).
+fn collect_calls(effects: &[Effect], out: &mut BTreeSet<String>) {
+    let mut stack: Vec<&[Effect]> = vec![effects];
+    while let Some(seq) = stack.pop() {
+        for e in seq {
+            match e {
+                Effect::Call { block, .. } => {
+                    out.insert(block.clone());
+                }
+                Effect::FirstMatch { arms, otherwise } => {
+                    for a in arms {
+                        stack.push(&a.effects);
+                    }
+                    stack.push(otherwise);
+                }
+                Effect::ChooseWeighted { options } => {
+                    for o in options {
+                        stack.push(&o.effects);
+                    }
+                }
                 _ => {}
             }
         }
     }
-    color.insert(node.to_owned(), 2);
-    false
+}
+
+/// Container nesting depth of an effect sequence given each callee block's own depth.
+/// Flat sequence = 0; each entered `call` / `first_match` / `choose_weighted` adds 1. Bounded
+/// recursion: parsed effect trees are no deeper than `max_json_depth`.
+fn seq_depth(effects: &[Effect], block_depth: &BTreeMap<String, usize>) -> usize {
+    let mut d = 0;
+    for e in effects {
+        let ed = match e {
+            Effect::Call { block, .. } => 1 + block_depth.get(block).copied().unwrap_or(0),
+            Effect::FirstMatch { arms, otherwise } => {
+                let a = arms
+                    .iter()
+                    .map(|a| seq_depth(&a.effects, block_depth))
+                    .max()
+                    .unwrap_or(0);
+                1 + a.max(seq_depth(otherwise, block_depth))
+            }
+            Effect::ChooseWeighted { options } => {
+                1 + options
+                    .iter()
+                    .map(|o| seq_depth(&o.effects, block_depth))
+                    .max()
+                    .unwrap_or(0)
+            }
+            _ => 0,
+        };
+        d = d.max(ed);
+    }
+    d
+}
+
+/// Block graph analysis: cycle detection over *all* blocks (including unused ones) and static
+/// combined effect-nesting depth for every block body and every action-rule / trigger root,
+/// computed once per block (the call DAG is never expanded). Work is linear in the call graph
+/// plus a walk of each block / rule body tree.
+fn analyze_blocks(
+    blocks: &BTreeMap<String, BlockDef>,
+    actions: &[ActionDef],
+    triggers: &[TriggerDef],
+    limits: &Limits,
+    ctx: &mut CompileCtx<'_>,
+) {
+    let Some(max_depth) = limits.max_effect_depth else {
+        return;
+    };
+    let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (name, b) in blocks {
+        let mut c = BTreeSet::new();
+        collect_calls(&b.effects, &mut c);
+        deps.insert(name.clone(), c);
+    }
+    let mut color: BTreeMap<String, u8> = BTreeMap::new();
+    let mut cyclic = false;
+    for name in deps.keys() {
+        if color.get(name).copied().unwrap_or(0) == 0 && has_cycle(name, &deps, &mut color) {
+            ctx.err(
+                DiagnosticCode::CircularBlock,
+                format!("$.blocks.{name}"),
+                format!("circular block call involving {name:?}"),
+            );
+            cyclic = true;
+        }
+    }
+    if cyclic {
+        return;
+    }
+    // Resolve block depths callee-first with Kahn's algorithm: every block and edge is visited
+    // once (O(blocks + edges) map operations, each O(log blocks) in the ordered maps); the seed
+    // queue and the caller lists are in sorted name order, so the traversal is deterministic.
+    let mut remaining: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut callers: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (name, callees) in &deps {
+        remaining.insert(name.as_str(), callees.len());
+        for c in callees {
+            callers.entry(c.as_str()).or_default().push(name.as_str());
+        }
+    }
+    let mut queue: std::collections::VecDeque<&str> = remaining
+        .iter()
+        .filter(|(_, n)| **n == 0)
+        .map(|(k, _)| *k)
+        .collect();
+    let mut depth: BTreeMap<String, usize> = BTreeMap::new();
+    while let Some(name) = queue.pop_front() {
+        depth.insert(name.to_owned(), seq_depth(&blocks[name].effects, &depth));
+        for caller in callers.get(name).into_iter().flatten() {
+            if let Some(n) = remaining.get_mut(caller) {
+                *n -= 1;
+                if *n == 0 {
+                    queue.push_back(caller);
+                }
+            }
+        }
+    }
+    if depth.len() != blocks.len() {
+        ctx.err(
+            DiagnosticCode::CircularBlock,
+            "$.blocks",
+            "block graph traversal did not reach every block (unexpected cycle)",
+        );
+        return;
+    }
+    for (name, d) in &depth {
+        if *d > max_depth {
+            ctx.err(
+                DiagnosticCode::LimitExceeded,
+                format!("$.blocks.{name}"),
+                format!("block {name:?} effect nesting {d} exceeds max_effect_depth {max_depth}"),
+            );
+        }
+    }
+    for (ai, a) in actions.iter().enumerate() {
+        for (ri, r) in a.rules.iter().enumerate() {
+            let d = seq_depth(&r.effects, &depth);
+            if d > max_depth {
+                ctx.err(
+                    DiagnosticCode::LimitExceeded,
+                    format!("$.actions[{ai}].rules[{ri}].effects"),
+                    format!("effect nesting {d} exceeds max_effect_depth {max_depth}"),
+                );
+            }
+        }
+    }
+    for (ti, t) in triggers.iter().enumerate() {
+        let d = seq_depth(&t.effects, &depth);
+        if d > max_depth {
+            ctx.err(
+                DiagnosticCode::LimitExceeded,
+                format!("$.triggers[{ti}].effects"),
+                format!("effect nesting {d} exceeds max_effect_depth {max_depth}"),
+            );
+        }
+    }
 }
 
 fn parse_actions(
@@ -2219,4 +2571,120 @@ fn parse_endings(
         });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The former recursive implementation, kept verbatim as the oracle for equivalence.
+    fn has_cycle_recursive(
+        node: &str,
+        deps: &BTreeMap<String, BTreeSet<String>>,
+        color: &mut BTreeMap<String, u8>,
+    ) -> bool {
+        color.insert(node.to_owned(), 1);
+        if let Some(neighbors) = deps.get(node) {
+            for next in neighbors {
+                match color.get(next).copied().unwrap_or(0) {
+                    1 => return true,
+                    0 if has_cycle_recursive(next, deps, color) => return true,
+                    _ => {}
+                }
+            }
+        }
+        color.insert(node.to_owned(), 2);
+        false
+    }
+
+    fn graph(edges: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
+        edges
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.iter().map(|s| (*s).to_owned()).collect()))
+            .collect()
+    }
+
+    type Deps = BTreeMap<String, BTreeSet<String>>;
+    type CycleCheck = fn(&str, &Deps, &mut BTreeMap<String, u8>) -> bool;
+
+    /// Drive a detector exactly as `parse_pred_bodies` does and return the roots that reported a
+    /// cycle plus the final colour map.
+    fn drive(
+        deps: &BTreeMap<String, BTreeSet<String>>,
+        detect: CycleCheck,
+    ) -> (Vec<String>, BTreeMap<String, u8>) {
+        let mut color = BTreeMap::new();
+        let mut reported = Vec::new();
+        for name in deps.keys() {
+            if color.get(name).copied().unwrap_or(0) == 0 && detect(name, deps, &mut color) {
+                reported.push(name.clone());
+            }
+        }
+        (reported, color)
+    }
+
+    #[test]
+    fn iterative_cycle_check_matches_the_recursive_oracle_on_small_graphs() {
+        // A shared dependency (diamond) is not a cycle.
+        let diamond = graph(&[("a", &["b", "c"]), ("b", &["d"]), ("c", &["d"]), ("d", &[])]);
+        assert!(drive(&diamond, has_cycle).0.is_empty());
+        assert_eq!(drive(&graph(&[("a", &["a"])]), has_cycle).0, ["a"]);
+        assert_eq!(
+            drive(&graph(&[("a", &["b"]), ("b", &["a"])]), has_cycle).0,
+            ["a"]
+        );
+        // Edge to a name with no entry in the map (its body failed to parse) is a leaf.
+        assert!(drive(&graph(&[("a", &["ghost"])]), has_cycle).0.is_empty());
+    }
+
+    #[test]
+    fn iterative_cycle_check_matches_the_recursive_oracle_on_random_graphs() {
+        // Deterministic xorshift; no external RNG.
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = move || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for case in 0..3_000 {
+            let n = 1 + (next() % 12) as usize;
+            let names: Vec<String> = (0..n + 2).map(|i| format!("p{i:02}")).collect();
+            let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for name in names.iter().take(n) {
+                let mut set = BTreeSet::new();
+                for _ in 0..(next() % 4) {
+                    // Targets include two names that never get an entry.
+                    set.insert(names[(next() % (n as u64 + 2)) as usize].clone());
+                }
+                deps.insert(name.clone(), set);
+            }
+            let old = drive(&deps, has_cycle_recursive);
+            let new = drive(&deps, has_cycle);
+            assert_eq!(old, new, "case {case}: {deps:?}");
+        }
+    }
+
+    #[test]
+    fn predicate_bodies_are_borrowed_from_the_parsed_tree_not_cloned() {
+        let tree = parse_strict_json(
+            br#"{"p":{"params":{},"expr":{"op":"true"}},"q":{"expr":{"op":"false"}}}"#,
+            1024,
+            8,
+            64,
+        )
+        .unwrap();
+        let kinds = BTreeMap::new();
+        let mut diags = Vec::new();
+        let (sigs, bodies) = parse_pred_signatures(Some(&tree), &kinds, &mut diags);
+        assert!(diags.is_empty(), "{diags:?}");
+        assert_eq!(sigs.len(), 2);
+        for name in ["p", "q"] {
+            let original = tree.as_obj().unwrap()[name].as_obj().unwrap()["expr"].clone();
+            assert_eq!(*bodies[name], original, "same content");
+            // Same address as the node inside `tree`: borrowed, not a deep copy.
+            let inside = &tree.as_obj().unwrap()[name].as_obj().unwrap()["expr"];
+            assert!(std::ptr::eq(bodies[name], inside), "{name} was cloned");
+        }
+    }
 }

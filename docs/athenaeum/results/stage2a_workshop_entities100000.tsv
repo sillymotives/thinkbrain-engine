@@ -1,0 +1,16 @@
+world	bytes_in	result	obs_ok	obs_bytes	obs_min_evals	step_min_evals	committed	obs_us	step_us	snap_bytes	snap_us	restore_us	restored	obs_hash	compile_peak_B	world_heap_B	session_heap_B	profile	max_entities
+direct-255	57433	ok	true	264	1	1	true	0.5	49.9	20282	160.4	293.6	true	b6099af29fe2b0d5	1319468	292740	249642	workshop-experimental	100000
+scoped-255	58073	ok	true	667	518	1	true	64.1	49.7	20282	263.9	240.9	true	5d67ac85e2899a7e	1336012	297016	249642	workshop-experimental	100000
+scan-255	57619	ok	true	493	255	1	true	57.8	50.4	20280	209.5	241.8	true	6e6f2226a9f239e8	1321975	293231	249642	workshop-experimental	100000
+direct-1000	221691	ok	true	265	1	1	true	0.5	227.3	78143	478.3	1011.9	true	478bb9ca473e0078	5118548	1126897	980050	workshop-experimental	100000
+scoped-1000	222331	ok	true	668	2008	1	true	247.4	190.6	78143	446.0	1063.9	true	bdef0d0207fb5c73	5135092	1131173	980050	workshop-experimental	100000
+scan-1000	221877	ok	true	494	1000	1	true	224.7	190.5	78141	755.1	1632.0	true	19db820b513035cf	5121055	1127388	980050	workshop-experimental	100000
+direct-2000	442541	ok	true	265	1	1	true	0.5	418.2	155809	873.5	2074.2	true	5810a9c10768abe1	10215948	2243871	1957900	workshop-experimental	100000
+scoped-2000	443181	ok	false	0	4008	1	true	NaN	483.8	155809	909.2	2283.8	true	0000000000000000	10232492	2248147	1957900	workshop-experimental	100000
+scan-2000	442727	ok	true	494	2000	1	true	464.9	422.8	155807	822.1	2138.0	true	d3b99c62f2e675a8	10218455	2244362	1957900	workshop-experimental	100000
+direct-4000	883875	ok	true	265	1	1	true	0.5	1232.8	311143	1804.4	4973.6	true	bb5f45e3b5dd2a6f	20400776	4473109	3915442	workshop-experimental	100000
+scoped-4000	884515	ok	false	0	8008	1	true	NaN	1322.0	311143	2029.5	5163.5	true	0000000000000000	20417320	4477385	3915442	workshop-experimental	100000
+scan-4000	884061	ok	true	494	4000	1	true	988.8	1065.6	311141	1813.1	4696.4	true	2f7f8a9717f7d932	20403283	4473600	3915442	workshop-experimental	100000
+direct-8000	1766541	rejected:Some(LimitExceeded):worst-case expanded snapshot size (3292073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scoped-8000	1767181	rejected:Some(LimitExceeded):worst-case expanded snapshot size (3292073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scan-8000	1766727	rejected:Some(LimitExceeded):worst-case expanded snapshot size (3292073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000

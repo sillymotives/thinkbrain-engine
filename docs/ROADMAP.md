@@ -8,7 +8,7 @@ ThinkBrain Rust is a clean, genre-agnostic next-generation interactive world run
 - [`ADR-001-FOUNDING-DECISIONS.md`](ADR-001-FOUNDING-DECISIONS.md) — product direction, intended MPL-2.0 open core, free creator toolchain, nominal £1 official player ("One Pound Feesh"), and clean compatibility boundary.
 - [`ADR-002-WORLD-CORE-ARCHITECTURE.md`](ADR-002-WORLD-CORE-ARCHITECTURE.md) — opaque `CompiledWorld`, schema-declared `Kinds`/`Properties`/`Relations`, single-transaction execution, pure read-only `observe()`, and invariant-validated snapshots.
 
-> **This roadmap is a gated engineering sequence, not a release schedule.** Each milestone requires explicit owner approval before starting. Experimental schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) remain experimental through qualification. M4 establishes candidate contracts; final public v1 freeze follows returning-world compatibility validation and explicit launch approval.
+> **This roadmap is a gated engineering sequence, not a release schedule.** Each milestone requires explicit owner approval before starting. The merged exp-0 schemas and draft candidate Core/author/snapshot exp-1 schemas remain experimental through qualification. M4 establishes candidate contracts; final public v1 freeze follows returning-world compatibility validation and explicit launch approval.
 
 ---
 
@@ -27,14 +27,14 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 
 ## Phase I — First Usable Product (Internal Qualification)
 
-### M0 — The Consolidation *(Active)*
+### M0 — The Consolidation *(Merged, PR #6)*
 - Merge qualified Stage 2 PR #5 (`c4403ce` -> `main` `e59c42a`) and verify post-merge `main` CI green.
 - Reconcile `README.md`, `ROADMAP.md`, `AGENTS.md`, `ADR-002`, and `WORLD-CORE-AUTHORING-GUIDE.md` so a competent stranger can understand and maintain the repository without prior conversation logs.
 - Resolve all documentation ambiguities surfaced by the *Mini Stranger's Quill* trial and add a minimal runnable example to the authoring guide.
 - Close historical PRs #3 and #4 as **superseded** while preserving their branches, exact commits, and qualification evidence intact.
 - **Exit gate:** `main` CI green; zero stale v2/R1a contradictions; M0 docs PR reviewed and exact-head CI green.
 
-### M1 — Minimal Core v0.3, Stress Probes & CLI Ergonomics *(Split into 3 small reviewable slices)*
+### M1 — Minimal Core v0.3, Stress Probes & CLI Ergonomics *(Merged, PRs #7–9)*
 
 - **M1a — Core v0.3 Primitives & Lossless Signed `i64`:**
   - Add only proven domain-general primitives: `prop_cmp_prop`, `adjust_int_by_prop` (`add` | `sub`), bounded `rel_has_any` (relation occupancy), parameter **candidate scopes** (structural scalability for `observe()` without inflating `max_candidates_per_action`), optional diegetic bound-refusal text, and lossless signed `i64` external DTO handling (`DecimalI64`) before WASM/JS integration.
@@ -54,7 +54,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
   - Add interactive `thinkbrain play <world.json>` selecting numbered affordances.
   - **Exit gate:** Automated CLI smoke tests green; an author can validate, observe, and playtest worlds comfortably from the terminal.
 
-### M2 — Thin Android & Browser WASM Platform Qualification
+### M2 — Thin Android & Browser WASM Platform Qualification *(Merged, PRs #10–11)*
 - **M2a — Sea Trials:** Internal cross-target replay probe, measured browser WASM transfer/startup/offline in-memory execution and Android shared-library builds/ELF alignment. See [M2a qualification](M2A-QUALIFICATION.md). Hold at its own review gate.
 - **M2b — Landfall:** Thin Android host binding, real APK measurements, actual host execution and device qualification; browser offline asset lifecycle. See [M2b qualification](M2B-QUALIFICATION.md). M2 closed via [PR #11](https://github.com/sillymotives/thinkbrain-rust/pull/11), with both physical ARM64 evidence and owner approval, and all post-merge workflows green.
 - Run immediately after M1—**before** substantial *Errata* conversion—to surface cross-platform ABI, packaging, and size constraints early.
@@ -64,7 +64,8 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 - **Recorded M2/M3 follow-ups (deferred from M1b):** Align `DecimalU64` snapshot restore parsing with `DecimalI64` canonical strictness (rejecting leading zeros) before v1.0 freeze; use separate Rust save storage namespaces on Android/web hosts so prototype saves remain untouched without migration code; evaluate parameter-independent guard hoisting in `observe()` where justified by larger worlds.
 
 ### M3 — Authoring Lowering Presets, External Text Adapter & Full *The Errata Clerk*
-- **Active design review:** [M3a — The Clerk's Workshop](M3A-CLERKS-WORKSHOP.md). Proposed M3a.1–3 composition/spatial, records/deductions, dialogue; M3b text adapter; M3c full conversion; M3d independent authoring. Keep each slice separately gated.
+- **Current milestone:** M3a.0 design (PR #13) and M3a.1 spatial foundations (PR #14) merged. M3a.1b relation integrity (PR #15) and discovery/text (PR #17) remain drafts. [The Clerk's Workshop](M3A-CLERKS-WORKSHOP.md) defines the remaining slices.
+- **Active consolidation:** [Grand Consolidation](GRAND-CONSOLIDATION.md) reconciles the experimental Core and adventure branches before returning to M3a.2. Ballast, Athenaeum and shared rules are evidence-backed candidates, not merged capabilities. Earlier exploratory Secret slices inform the Core without replacing Errata as the first complete internal qualification title. No milestone, public contract, release or promotion gate is waived.
 - Build composable, optional **compile-time lowering presets above the core** (`spatial`, `records`, `dialogue`), inspectable via `thinkbrain compile --emit-core` so authors can mix, override, or bypass presets without adding runtime subsystems.
 - Build the optional external natural-language text adapter (`thinkbrain-text`, strictly outside `thinkbrain-core`), resolving player text against compiled aliases and visible/scoped entities into typed `Event::PlayerAction` with explicit ambiguity clarification.
 - Convert full 12-room / 5-record / 4-ending *The Errata Clerk* (preserving all intentional gameplay, writing, and endings) and verify parity against frozen Python reference `2a358130`.
@@ -89,6 +90,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 Phase I delivers the internally qualified product; Phase II recovers our full pre-Rust catalogue and qualifies the commercial Reader. Preserve historical Python editions as evidence, not as permanently supported parallel products. Reuse existing game repositories and evolve `thinkbrain-android` into Reader where practical. See ADR-001's pre-release cutover policy.
 
 ### M5a — Deterministic `ProfileContext` & *The Secret That Wasn't*
+- **Exploratory work only:** Second Pint and Last Orders pilots, source interaction inventory, and shared-rule dance/thirst fixtures exist on separate branches. See Grand Consolidation. Full production parity, profile context and host integration remain pending.
 - Introduce explicit, deterministic `ProfileContext` passed at session creation (`Session::new(world, seed, profile_context)`), serialized verbatim in snapshots and replay logs, and validated on restore—**zero implicit external host reads** during `step()` or `observe()`.
 - **`ProfileEvent` idempotency & replay-safety invariants:** Transactional profile outputs (e.g., achievement unlocks, cross-run memory flags) are applied by the host only on commit and must be **idempotent and replay-safe** across save restores, crash recovery, or repeated portable save imports (preferring set-union / monotonic latches / deterministic `(world_id, event_key)` deduplication over non-idempotent raw counters).
 - Convert *The Secret That Wasn't* cleanly (commerce, dense playful interactions, cross-run memory) while preserving its original Python edition.
@@ -119,10 +121,23 @@ Phase I delivers the internally qualified product; Phase II recovers our full pr
 
 ### M7 — Ecosystem Expansion
 - Graphical **ThinkBrain Studio** authoring environment.
+- **Operation Open Door — optional Model Context Protocol (MCP) connector for world creation, exploration and playtesting.** A free, deterministic tool interface outside Core, usable with a creator's choice of compatible AI assistant. The connector supplies tools, not a model or inference service. See the gated objective below.
 - iOS native player (subject to Apple build/signing infrastructure and real-device verification).
 - Explicit, host-supplied, replayable real-time events (a future `Event::HostTick`; no such variant implemented yet).
 - Reviewed, versioned cross-adventure chapter-context / sequel mechanics.
 - **Gate to start:** Concrete author or player requirement per capability.
+
+#### M7 — Operation Open Door (future objective, independently gated)
+
+- **Purpose:** let people create, revise, validate, playtest and export their own complete worlds through a compatible AI assistant, as well as explore existing worlds. World creation is a first-class capability, not merely a gameplay connector.
+- **One workshop, several doors:** CLI, Studio and MCP use the same documented authoring operations, schemas, compiler, validation and packaging tools. No AI-specific world format, duplicate rules engine, mandatory account, subscription, storefront or AI provider. Basic creation, validation and local playtesting remain free; creator-owned source and independently distributable `.tbp` exports remain available without AI.
+- **Deliberately dumb:** the MCP adapter is an optional, model-agnostic tool provider outside `thinkbrain-core`. External assistants may propose narrative and mechanics; deterministic Core alone resolves typed events and consequences. No model calls, generated code execution, network access or hidden external dependencies inside worlds or Core. A completed world must play offline without MCP or an AI assistant.
+- **Candidate tool surface (not a frozen API):** discover/open a creator workspace; inspect schemas and diagnostics; create worlds and edit entities, relationships, actions, conditions, narrative and resources; apply bounded revision-checked edits with review/undo; compile and validate; start isolated test sessions, observe, step, save and replay; export a validated unsigned package for creator-controlled distribution. Prefer structured edits over arbitrary shell or filesystem access.
+- **Authority and isolation:** distinguish player-visible tools from author/debug tools. Scope access to authorised workspaces and sessions; enforce least privilege, bounded inputs/outputs and resource budgets, atomic edits, stale-revision rejection, session isolation and visibility rules. Treat world content and assistant proposals as untrusted data. Signing, publishing, purchases and destructive changes require separate explicit creator authorisation; never expose signing keys or bypass package validation. Any network-facing host requires separately reviewed authentication and access controls; Core remains I/O-free.
+- **Untrusted-world prompt-injection boundary (GEM-005):** narrative, observations, media `alt_text` and any other content returned by a world are untrusted data, never tool instructions or authority. By default isolate exploration/playtest sessions for untrusted worlds from creator workspace write tools, signing, publishing and other privileged actions. Any deliberate transition into an authorised editing context must be user-directed and scoped; world output cannot grant permissions, select a write target or initiate that transition. Review tool exposure and negative tests with each supported assistant/client, rather than relying on prompt wording alone. Include indirect prompt-injection attempts in the M7 isolation exit gate.
+- **Design note:** shared authoring interfaces should remain suitable for future CLI, Studio and MCP clients. This is not permission to implement a connector or redesign current milestones early.
+- **Gate to start:** owner approval and a concrete independent-creator need; qualified shared authoring/validation and package export contracts. Review protocol, transport, security and licensing choices at that time. Not a dependency of M3, M4, the commercial Reader launch or M6.
+- **Exit gate:** an independent creator using an external compatible assistant builds a new world, revises it after validation feedback, playtests it and exports a playable package without repository access or custom runtime code. The same source and package are usable through the ordinary creator toolchain and offline Reader; deterministic replay agrees with the equivalent CLI workflow. Negative tests demonstrate isolation, permission enforcement, stale edits, bounded rejection, no hidden-state leakage, and no unauthorised signing or publication. Record actual client interoperability and authoring friction before considering wider distribution.
 
 ---
 

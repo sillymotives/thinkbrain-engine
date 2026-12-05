@@ -1,0 +1,17 @@
+build	world	obs_ok	obs_us	obs_min_evals	session_heap_B
+baseline	ib-scoped-255	true	64.1	518	249642
+overlay+index	ib-scoped-255	true	3.2	518	149673
+baseline	ib-scoped-1000	true	394.7	2008	980050
+overlay+index	ib-scoped-1000	true	3.4	2008	581522
+baseline	ib-scoped-2000	false	NaN	4008	1957900
+overlay+index	ib-scoped-2000	false	NaN	4008	1159106
+baseline	ib-scoped-4000	false	NaN	8008	3915442
+overlay+index	ib-scoped-4000	false	NaN	8008	2318514
+baseline	ib-scan-255	true	58.0	255	249642
+overlay+index	ib-scan-255	true	2.4	255	149673
+baseline	ib-scan-1000	true	225.7	1000	980050
+overlay+index	ib-scan-1000	true	2.6	1000	581522
+baseline	ib-scan-2000	true	466.0	2000	1957900
+overlay+index	ib-scan-2000	true	2.6	2000	1159106
+baseline	ib-scan-4000	true	1001.2	4000	3915442
+overlay+index	ib-scan-4000	true	2.6	4000	2318514

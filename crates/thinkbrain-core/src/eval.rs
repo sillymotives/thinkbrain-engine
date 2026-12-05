@@ -4,7 +4,7 @@ use crate::model::{
     CmpOp, CompiledWorld, DirectEntityRef, EntityRefExpr, ParamScope, PredExpr, RelDef,
     RelOccupancyAnchor, Template, TemplatePart, TextSpec, Value,
 };
-use crate::state::{ObserveBudget, ObserveError, RelStore, StepBudget, WorldState};
+use crate::state::{ObserveBudget, ObserveError, RelStore, StepBudget, Tx, WorldState};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,13 +78,23 @@ impl EvalBudget for ObserveBudget {
 pub(crate) struct WorldView<'a> {
     pub(crate) world: &'a CompiledWorld,
     pub(crate) state: &'a WorldState,
+    /// Present while evaluating against provisional (in-transaction) state.
+    pub(crate) tx: Option<&'a Tx>,
     pub(crate) immutable_rels: &'a RelStore,
 }
 
 impl<'a> WorldView<'a> {
+    /// Mutable-relation store to read for `def`: the transaction's copy if it touched it.
+    fn mutable_store(&self, def: &RelDef) -> &RelStore {
+        match self.tx {
+            Some(tx) if tx.rels.edges.contains_key(&def.name) => &tx.rels,
+            _ => &self.state.mutable_rels,
+        }
+    }
+
     pub(crate) fn rel_has(&self, def: &RelDef, from: &str, to: &str) -> bool {
         if def.mutable {
-            self.state.mutable_rels.has(def, from, to)
+            self.mutable_store(def).has(def, from, to)
         } else {
             self.immutable_rels.has(def, from, to)
         }
@@ -92,7 +102,7 @@ impl<'a> WorldView<'a> {
 
     pub(crate) fn rel_has_any_from(&self, def: &RelDef, from: &str) -> bool {
         if def.mutable {
-            self.state.mutable_rels.has_any_from(def, from)
+            self.mutable_store(def).has_any_from(def, from)
         } else {
             self.immutable_rels.has_any_from(def, from)
         }
@@ -100,7 +110,7 @@ impl<'a> WorldView<'a> {
 
     pub(crate) fn rel_has_any_to(&self, def: &RelDef, to: &str) -> bool {
         if def.mutable {
-            self.state.mutable_rels.has_any_to(def, to)
+            self.mutable_store(def).has_any_to(def, to)
         } else {
             self.immutable_rels.has_any_to(def, to)
         }
@@ -108,7 +118,7 @@ impl<'a> WorldView<'a> {
 
     pub(crate) fn rel_single_target(&self, def: &RelDef, from: &str) -> Option<&str> {
         if def.mutable {
-            self.state.mutable_rels.single_target(def, from)
+            self.mutable_store(def).single_target(def, from)
         } else {
             self.immutable_rels.single_target(def, from)
         }
@@ -188,10 +198,9 @@ impl<'a> WorldView<'a> {
             .get(entity_id)
             .map(|e| e.kind.as_str())
             .unwrap_or("<unknown>");
-        self.state
-            .props
-            .get(entity_id)
-            .and_then(|m| m.get(prop))
+        self.tx
+            .and_then(|tx| tx.props.get(entity_id).and_then(|m| m.get(prop)))
+            .or_else(|| self.state.prop(self.world, entity_id, prop))
             .ok_or_else(|| EvalError::IncompatiblePropertyReference {
                 entity: entity_id.to_owned(),
                 kind: kind.to_owned(),

@@ -1,0 +1,643 @@
+{
+  "schema_version": "thinkbrain-author-exp-0",
+  "world_id": "curiosity_workshop",
+  "core": {
+    "kinds": {
+      "Object": {
+        "properties": {
+          "name": {
+            "type": "text",
+            "max_bytes": 64,
+            "default": ""
+          },
+          "visible": {
+            "type": "bool",
+            "default": true
+          }
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "bartender",
+        "kind": "Object",
+        "props": {
+          "name": "Bartender"
+        }
+      },
+      {
+        "id": "wall",
+        "kind": "Object",
+        "props": {
+          "name": "Wall"
+        }
+      },
+      {
+        "id": "torch",
+        "kind": "Object",
+        "props": {
+          "name": "Torch"
+        }
+      },
+      {
+        "id": "hidden_item",
+        "kind": "Object",
+        "props": {
+          "name": "Hidden object",
+          "visible": false
+        }
+      }
+    ],
+    "actions": [
+      {
+        "id": "drink_bartender",
+        "category": "experiment",
+        "label": "Experiment",
+        "params": {
+          "target": "Object"
+        },
+        "allow_when": {
+          "op": "not",
+          "item": {
+            "op": "entity_neq",
+            "a": "$target",
+            "b": "bartender"
+          }
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_drink_bartender"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_drink_bartender",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "You try drinking the bartender."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The bartender has already been sampled."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lick_wall",
+        "category": "experiment",
+        "label": "Experiment",
+        "params": {
+          "target": "Object"
+        },
+        "allow_when": {
+          "op": "not",
+          "item": {
+            "op": "entity_neq",
+            "a": "$target",
+            "b": "wall"
+          }
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_lick_wall"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_lick_wall",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The wall tastes of questionable decisions."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The wall remembers."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "torch_bartender",
+        "category": "experiment",
+        "label": "Experiment",
+        "params": {
+          "target": "Object"
+        },
+        "allow_when": {
+          "op": "not",
+          "item": {
+            "op": "entity_neq",
+            "a": "$target",
+            "b": "bartender"
+          }
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_torch_bartender"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_torch_bartender",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The bartender objects to the lighting."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The bartender remains unimpressed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "inspect_sign",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_inspect_sign"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_inspect_sign",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "You inspect the sign."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The sign is unchanged."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "count_stones",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_count_stones"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_count_stones",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "You count the stones."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "Still stones."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "greet_moon",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_greet_moon"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_greet_moon",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The moon offers no comment."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The moon remains distant."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "listen_door",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_listen_door"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_listen_door",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "You listen at the door."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "Silence again."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "polish_coin",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_polish_coin"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_polish_coin",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The coin shines."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "The coin is already shiny."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "salute_barrel",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_salute_barrel"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_salute_barrel",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "The barrel accepts your salute."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "A second salute."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "measure_shadow",
+        "category": "experiment",
+        "label": "Experiment",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "call_pred",
+              "name": "curiosity_unseen_measure_shadow"
+            },
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_measure_shadow",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "You measure the shadow."
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "Another shadow."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Refuse",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "curiosity_state",
+                "prop": "seen_polish_coin",
+                "value": true
+              },
+              {
+                "op": "emit",
+                "text": "Discard this narrative."
+              },
+              {
+                "op": "reject",
+                "code": "test_refusal",
+                "text": "Rejected."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "goal",
+        "label": "Curious traveller",
+        "allow_when": {
+          "op": "and",
+          "items": [
+            {
+              "op": "call_pred",
+              "name": "curiosity_acts_at_least_8"
+            },
+            {
+              "op": "call_pred",
+              "name": "curiosity_domains_at_least_3"
+            }
+          ]
+        },
+        "discover_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "A curious traveller indeed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "put_out_torch",
+        "label": "Put out torch",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "torch",
+                "prop": "visible",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "look_hidden",
+        "label": "Hidden",
+        "params": {
+          "target": "Object"
+        },
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "false"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "emit",
+                "text": "Hidden disclosure must not appear."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "things",
+        "title": "Things here",
+        "sections": [
+          {
+            "kind": "entity_list",
+            "title": "Visible objects",
+            "entity_kind": "Object",
+            "filter": {
+              "op": "prop_eq",
+              "entity": "$self",
+              "prop": "visible",
+              "value": true
+            },
+            "label": "{$self.name}"
+          }
+        ]
+      }
+    ]
+  },
+  "presets": [
+    {
+      "kind": "discoveries",
+      "id": "curiosity",
+      "acts": [
+        {
+          "id": "drink_bartender",
+          "domain": "tavern"
+        },
+        {
+          "id": "lick_wall",
+          "domain": "tavern"
+        },
+        {
+          "id": "torch_bartender",
+          "domain": "tavern"
+        },
+        {
+          "id": "inspect_sign",
+          "domain": "street"
+        },
+        {
+          "id": "count_stones",
+          "domain": "street"
+        },
+        {
+          "id": "greet_moon",
+          "domain": "street"
+        },
+        {
+          "id": "listen_door",
+          "domain": "cellar"
+        },
+        {
+          "id": "polish_coin",
+          "domain": "cellar"
+        },
+        {
+          "id": "salute_barrel",
+          "domain": "cellar"
+        },
+        {
+          "id": "measure_shadow",
+          "domain": "cellar"
+        }
+      ],
+      "show_progress": true
+    }
+  ]
+}

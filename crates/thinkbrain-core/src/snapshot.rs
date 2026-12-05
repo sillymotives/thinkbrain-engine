@@ -2,6 +2,7 @@
 
 use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{PropType, Value};
+use crate::profile::is_well_formed_profile_id;
 use crate::rng::{DecimalI64, DecimalU64, parse_canonical_i64};
 use crate::session::Session;
 use crate::state::{RelStore, WorldState};
@@ -9,12 +10,24 @@ use serde::{Serialize, Serializer};
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-0";
+/// Experimental snapshot contract version. `exp-1` adds the required `execution_profile_id`.
+/// `exp-0` snapshots are refused as `UnsupportedSnapshotVersion`; there is no migration and no
+/// compatibility claim for them.
+pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-1";
+
+/// Name of the snapshot header field carrying the execution-profile identity.
+pub(crate) const PROFILE_ID_FIELD: &str = "execution_profile_id";
+
+/// Worst-case pretty-printed bytes of the profile-identity header line:
+/// 2 indent + quoted key + `: ` + quoted 64-hex id + `,\n`.
+pub(crate) const PROFILE_ID_FIELD_WORST_BYTES: usize =
+    2 + (PROFILE_ID_FIELD.len() + 2) + 2 + (64 + 2) + 2;
 
 const ALLOWED_SNAPSHOT_KEYS: &[&str] = &[
     "snapshot_schema_version",
     "world_id",
     "world_digest",
+    "execution_profile_id",
     "step",
     "rng_seed",
     "rng_state",
@@ -33,6 +46,11 @@ pub enum RestoreError {
         found: String,
     },
     WorldDigestMismatch {
+        expected: String,
+        found: String,
+    },
+    /// The snapshot was written under a different execution profile than the active session's.
+    ExecutionProfileMismatch {
         expected: String,
         found: String,
     },
@@ -90,6 +108,12 @@ impl fmt::Display for RestoreError {
                     "world_digest mismatch: expected {expected:?}, found {found:?}"
                 )
             }
+            Self::ExecutionProfileMismatch { expected, found } => {
+                write!(
+                    f,
+                    "execution_profile_id mismatch: expected {expected:?}, found {found:?}"
+                )
+            }
             Self::ImmutableRelationModified(rel) => {
                 write!(f, "snapshot attempts to supply immutable relation {rel:?}")
             }
@@ -144,6 +168,7 @@ struct SnapshotDto<'a> {
     snapshot_schema_version: &'static str,
     world_id: &'a str,
     world_digest: &'a str,
+    execution_profile_id: &'a str,
     step: DecimalU64,
     rng_seed: DecimalU64,
     rng_state: DecimalU64,
@@ -155,14 +180,25 @@ struct SnapshotDto<'a> {
 impl Session {
     /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
+        let profile_id = self.world.execution_profile_id();
         let props = self
-            .state
-            .props
+            .world
+            .data
+            .entities
             .iter()
-            .map(|(eid, pmap)| {
-                let inner = pmap
+            .map(|(eid, edef)| {
+                let inner = edef
+                    .initial_props
                     .iter()
-                    .map(|(pname, val)| (pname.as_str(), SnapshotValue(val)))
+                    .map(|(pname, base)| {
+                        let val = self
+                            .state
+                            .props
+                            .get(eid)
+                            .and_then(|m| m.get(pname))
+                            .unwrap_or(base);
+                        (pname.as_str(), SnapshotValue(val))
+                    })
                     .collect();
                 (eid.as_str(), inner)
             })
@@ -171,6 +207,7 @@ impl Session {
             snapshot_schema_version: EXPERIMENTAL_SNAPSHOT_VERSION,
             world_id: &self.world.data.world_id,
             world_digest: &self.world.digest,
+            execution_profile_id: &profile_id,
             step: DecimalU64(self.state.step),
             rng_seed: DecimalU64(self.state.rng_seed),
             rng_state: DecimalU64(self.state.rng_state),
@@ -241,6 +278,25 @@ impl Session {
             return Err(RestoreError::WorldDigestMismatch {
                 expected: self.world.digest.clone(),
                 found: found_digest.to_owned(),
+            });
+        }
+
+        let found_profile = root
+            .get(PROFILE_ID_FIELD)
+            .and_then(JsonVal::as_str)
+            .ok_or_else(|| {
+                RestoreError::InvalidSchema(format!("missing or non-string {PROFILE_ID_FIELD}"))
+            })?;
+        if !is_well_formed_profile_id(found_profile) {
+            return Err(RestoreError::InvalidSchema(format!(
+                "malformed {PROFILE_ID_FIELD}: expected 64 lowercase hex digits"
+            )));
+        }
+        let expected_profile = self.world.execution_profile_id();
+        if found_profile != expected_profile {
+            return Err(RestoreError::ExecutionProfileMismatch {
+                expected: expected_profile,
+                found: found_profile.to_owned(),
             });
         }
 
@@ -420,7 +476,7 @@ impl Session {
             rng_seed,
             rng_state,
             ended,
-            props: new_props,
+            props: WorldState::sparse_from_full(&self.world, new_props),
             mutable_rels: new_mutable_rels,
         };
         Ok(())

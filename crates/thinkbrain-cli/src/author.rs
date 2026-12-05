@@ -3,11 +3,13 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
+use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
 use thinkbrain_core::{
-    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes, parse_strict_json,
+    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes_with_limits, parse_strict_json,
 };
 
 const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
+const AUTHOR_VERSION_1: &str = "thinkbrain-author-exp-1";
 const MAPS: &[&str] = &["kinds", "relations", "predicates"];
 const ARRAYS: &[&str] = &[
     "entities",
@@ -28,7 +30,7 @@ struct Document {
     #[serde(default)]
     core: Map<String, Value>,
     #[serde(default)]
-    presets: Vec<Spatial>,
+    presets: Vec<Preset>,
     #[serde(default)]
     replacements: Vec<Replacement>,
 }
@@ -43,9 +45,40 @@ struct Replacement {
 }
 
 #[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum Preset {
+    Spatial(Spatial),
+    Discoveries(Discoveries),
+}
+
+impl Preset {
+    fn id(&self) -> &str {
+        match self {
+            Self::Spatial(spec) => &spec.id,
+            Self::Discoveries(spec) => &spec.id,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Discoveries {
+    id: String,
+    acts: Vec<DiscoveryAct>,
+    #[serde(default)]
+    show_progress: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DiscoveryAct {
+    id: String,
+    domain: String,
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Spatial {
-    kind: String,
     id: String,
     player: Player,
     rooms: Vec<Room>,
@@ -273,11 +306,27 @@ struct Composer {
 }
 
 impl Composer {
-    fn new(world_id: String, mut raw: Map<String, Value>, limits: Limits) -> LowerResult<Self> {
+    fn new(
+        world_id: String,
+        mut raw: Map<String, Value>,
+        limits: Limits,
+        schema: &str,
+    ) -> LowerResult<Self> {
         check_id(&world_id)?;
         for key in raw.keys() {
-            if !MAPS.contains(&key.as_str()) && !ARRAYS.contains(&key.as_str()) {
+            let known = MAPS.contains(&key.as_str())
+                || ARRAYS.contains(&key.as_str())
+                || (schema == EXPERIMENTAL_SCHEMA_VERSION_1 && key == "blocks");
+            if !known {
                 return Err(format!("unknown core fragment section {key:?}"));
+            }
+        }
+        if let Some(blocks) = raw.get("blocks") {
+            let map = blocks
+                .as_object()
+                .ok_or_else(|| String::from("core.blocks must be an object"))?;
+            if map.len() > limits.max_blocks {
+                return Err(String::from("core.blocks count limit exceeded"));
             }
         }
         for &section in MAPS {
@@ -313,10 +362,7 @@ impl Composer {
                 }
             }
         }
-        raw.insert(
-            "schema_version".to_owned(),
-            json!(EXPERIMENTAL_SCHEMA_VERSION),
-        );
+        raw.insert("schema_version".to_owned(), json!(schema));
         raw.insert("world_id".to_owned(), json!(world_id));
         let core = Value::Object(raw);
         let usage = measure(&core, &limits)?;
@@ -424,25 +470,26 @@ impl Composer {
         // Account for root depth and check actual emitted bytes independently.
         measure(&self.core, &self.limits)?;
         let bytes = serde_json::to_vec(&self.core).map_err(|e| e.to_string())?;
-        validate_core(&bytes)?;
+        validate_core(&bytes, &self.limits)?;
         Ok(bytes)
     }
 }
 
-fn validate_core(bytes: &[u8]) -> LowerResult<()> {
-    compile_world_bytes(bytes).map(|_| ()).map_err(|error| {
-        error
-            .diagnostics
-            .iter()
-            .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
-            .collect::<Vec<_>>()
-            .join("\n")
-    })
+fn validate_core(bytes: &[u8], limits: &Limits) -> LowerResult<()> {
+    compile_world_bytes_with_limits(bytes, limits.clone())
+        .map(|_| ())
+        .map_err(|error| {
+            error
+                .diagnostics
+                .iter()
+                .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
 }
 
 /// Raw core worlds are a supported bypass; author documents lower once, offline.
-pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
-    let limits = Limits::default();
+pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
     let parsed = parse_strict_json(
         raw,
         limits.max_source_bytes,
@@ -450,13 +497,15 @@ pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
         limits.max_json_nodes,
     )
     .map_err(|e| e.to_string())?;
-    if parsed
+    let schema = parsed
         .as_obj()
         .and_then(|root| root.get("schema_version"))
-        .and_then(thinkbrain_core::JsonVal::as_str)
-        == Some(EXPERIMENTAL_SCHEMA_VERSION)
-    {
-        validate_core(raw)?;
+        .and_then(thinkbrain_core::JsonVal::as_str);
+    if matches!(
+        schema,
+        Some(EXPERIMENTAL_SCHEMA_VERSION) | Some(EXPERIMENTAL_SCHEMA_VERSION_1)
+    ) {
+        validate_core(raw, limits)?;
         return Ok(raw.to_vec());
     }
     let Document {
@@ -466,20 +515,22 @@ pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
         presets,
         replacements,
     } = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
-    if schema_version != AUTHOR_VERSION {
-        return Err(format!("unsupported authoring schema {schema_version:?}"));
-    }
-    let mut composer = Composer::new(world_id, core, limits)?;
+    let core_schema = match schema_version.as_str() {
+        AUTHOR_VERSION => EXPERIMENTAL_SCHEMA_VERSION,
+        AUTHOR_VERSION_1 => EXPERIMENTAL_SCHEMA_VERSION_1,
+        _ => return Err(format!("unsupported authoring schema {schema_version:?}")),
+    };
+    let mut composer = Composer::new(world_id, core, limits.clone(), core_schema)?;
     let mut instances = BTreeSet::new();
     for preset in presets {
-        if preset.kind != "spatial" {
-            return Err(format!("unknown preset kind {:?}", preset.kind));
+        check_id(preset.id())?;
+        if !instances.insert(preset.id().to_owned()) {
+            return Err(format!("duplicate preset instance {:?}", preset.id()));
         }
-        check_id(&preset.id)?;
-        if !instances.insert(preset.id.clone()) {
-            return Err(format!("duplicate preset instance {:?}", preset.id));
+        match preset {
+            Preset::Spatial(spec) => lower_spatial(&mut composer, spec)?,
+            Preset::Discoveries(spec) => lower_discoveries(&mut composer, spec)?,
         }
-        lower_spatial(&mut composer, preset)?;
     }
     for replacement in replacements {
         composer.replace(replacement)?;
@@ -524,7 +575,6 @@ fn call_visible(predicate: &str, entity: &str) -> Value {
 
 fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
     let Spatial {
-        kind: _,
         id,
         player,
         rooms,
@@ -753,4 +803,291 @@ fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
         }),
     )?;
     Ok(())
+}
+
+// A bounded proof slice: ten distinct authored acts (including an 8-of-10
+// threshold) keep the generated predicate DAG within default depth/budgets.
+// The flags are the ONLY persisted discovery state. Counts and domain
+// membership are pure projections, never duplicate mutable counters.
+const MAX_DISCOVERY_ACTS: usize = 10;
+
+fn pred_call(name: &str) -> Value {
+    json!({"op": "call_pred", "name": name})
+}
+
+fn seen_flag(state: &str, prop: &str) -> Value {
+    json!({"op": "prop_eq", "entity": state, "prop": prop, "value": true})
+}
+
+fn threshold_id(owner: &str, group: &str, prefix: usize, need: usize, total: usize) -> String {
+    if prefix == total {
+        format!("{owner}_{group}_at_least_{need}")
+    } else {
+        format!("{owner}_{group}_prefix_{prefix}_{need}")
+    }
+}
+
+// Acyclic prefix predicates. The two guarded branches are mutually exclusive,
+// so at runtime only one recursive branch can be evaluated per level.
+// Every generated declaration is metered by Composer::add.
+fn lower_thresholds(
+    c: &mut Composer,
+    owner: &str,
+    group: &str,
+    atoms: &[Value],
+) -> LowerResult<Vec<String>> {
+    let total = atoms.len();
+    let mut public = Vec::with_capacity(total);
+    for prefix in 1..=total {
+        for need in 1..=prefix {
+            let id = threshold_id(owner, group, prefix, need, total);
+            let expr = if need == prefix {
+                json!({"op": "and", "items": &atoms[..prefix]})
+            } else if need == 1 {
+                json!({"op": "or", "items": &atoms[..prefix]})
+            } else {
+                let yes = threshold_id(owner, group, prefix - 1, need - 1, total);
+                let no = threshold_id(owner, group, prefix - 1, need, total);
+                let last = &atoms[prefix - 1];
+                json!({"op": "or", "items": [
+                    both(last.clone(), pred_call(&yes)),
+                    both(json!({"op": "not", "item": last}), pred_call(&no))
+                ]})
+            };
+            c.add(owner, "predicates", &id, json!({"expr": expr}))?;
+            if prefix == total {
+                public.push(id);
+            }
+        }
+    }
+    Ok(public)
+}
+
+fn count_section(predicates: &[String], label: &str, limits: &Limits) -> LowerResult<Value> {
+    let mut variants = BoundedList::new();
+    for (i, id) in predicates.iter().enumerate().rev() {
+        variants.push(
+            json!({
+                "when": pred_call(id),
+                "text": format!("{label}: {} / {}", i + 1, predicates.len())
+            }),
+            limits,
+        )?;
+    }
+    Ok(json!({
+        "kind": "text", "variants": variants.finish(),
+        "fallback": format!("{label}: 0 / {}", predicates.len())
+    }))
+}
+
+fn lower_discoveries(c: &mut Composer, spec: Discoveries) -> LowerResult<()> {
+    let Discoveries {
+        id,
+        acts,
+        show_progress,
+    } = spec;
+    if acts.is_empty()
+        || acts.len() > MAX_DISCOVERY_ACTS
+        || acts.len() > c.limits.max_props_per_kind
+    {
+        return Err(format!(
+            "discoveries requires 1..={MAX_DISCOVERY_ACTS} distinct acts"
+        ));
+    }
+    let state = format!("{id}_state");
+    let kind = format!("{id}_discovery_kind");
+    check_id(&state)?;
+    check_id(&kind)?;
+    let mut props = Map::new();
+    let mut act_atoms = Vec::with_capacity(acts.len());
+    let mut domains: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+
+    for act in acts {
+        check_id(&act.id)?;
+        check_id(&act.domain)?;
+        let prop = format!("seen_{}", act.id);
+        check_id(&prop)?;
+        if props
+            .insert(prop.clone(), json!({"type": "bool", "default": false}))
+            .is_some()
+        {
+            return Err(format!("duplicate discovery act {:?}", act.id));
+        }
+        let atom = seen_flag(&state, &prop);
+        let unseen = format!("{id}_unseen_{}", act.id);
+        c.add(
+            &id,
+            "predicates",
+            &unseen,
+            json!({"expr": {"op": "not", "item": atom}}),
+        )?;
+        act_atoms.push(atom.clone());
+        domains.entry(act.domain).or_default().push(atom);
+    }
+    c.add(&id, "kinds", &kind, json!({"properties": props}))?;
+    c.add(&id, "entities", &state, json!({"id": state, "kind": kind}))?;
+    let mut domain_atoms = Vec::with_capacity(domains.len());
+    for (domain, members) in domains {
+        let name = format!("{id}_domain_{domain}_seen");
+        c.add(
+            &id,
+            "predicates",
+            &name,
+            json!({"expr": {"op": "or", "items": members}}),
+        )?;
+        domain_atoms.push(pred_call(&name));
+    }
+    let act_thresholds = lower_thresholds(c, &id, "acts", &act_atoms)?;
+    let domain_thresholds = lower_thresholds(c, &id, "domains", &domain_atoms)?;
+    if show_progress {
+        let view_id = format!("{id}_progress");
+        let acts = count_section(&act_thresholds, "Discoveries", &c.limits)?;
+        let domains = count_section(&domain_thresholds, "Domains", &c.limits)?;
+        c.add(
+            &id,
+            "views",
+            &view_id,
+            json!({"id": view_id, "title": "Curiosity", "sections": [acts, domains]}),
+        )?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    //! Each limit is exercised alone, with explicit `Limits`, and the *reason* of the rejection is
+    //! asserted. A control with the limit just relaxed proves nothing else was rejecting.
+
+    use super::*;
+
+    const SOURCE: &str = include_str!("../../../fixtures/authoring/spatial_workshop.json");
+
+    /// Nodes as the lowering accountant counts them: every value, not object keys.
+    fn count_nodes(v: &Value) -> usize {
+        1 + match v {
+            Value::Array(items) => items.iter().map(count_nodes).sum(),
+            Value::Object(map) => map.values().map(count_nodes).sum(),
+            _ => 0,
+        }
+    }
+
+    fn lenient() -> Limits {
+        Limits::workshop_experimental()
+    }
+
+    fn emit(raw: &str, limits: &Limits) -> LowerResult<Vec<u8>> {
+        emit_core(raw.as_bytes(), limits)
+    }
+
+    #[test]
+    fn explicit_exp1_authoring_keeps_shared_blocks_and_validates_admission() {
+        let source = include_bytes!("../../../fixtures/second_pint/secret.json");
+        let core = emit_core(source, &Limits::default()).unwrap();
+        let lowered: Value = serde_json::from_slice(&core).unwrap();
+        assert_eq!(lowered["schema_version"], EXPERIMENTAL_SCHEMA_VERSION_1);
+        assert_eq!(lowered["blocks"].as_object().unwrap().len(), 3);
+        assert_eq!(emit_core(&core, &Limits::default()).unwrap(), core);
+
+        let tight = Limits {
+            max_blocks: 2,
+            ..Limits::default()
+        };
+        assert_eq!(
+            emit_core(source, &tight).unwrap_err(),
+            "core.blocks count limit exceeded"
+        );
+
+        let mut old: Value = serde_json::from_slice(source).unwrap();
+        old["schema_version"] = json!(AUTHOR_VERSION);
+        let err = emit_core(&serde_json::to_vec(&old).unwrap(), &Limits::default()).unwrap_err();
+        assert!(err.contains("unknown core fragment section"), "{err}");
+    }
+
+    #[test]
+    fn input_node_overflow_is_rejected_by_the_parser_not_by_expansion() {
+        let limits = Limits {
+            max_json_nodes: 10,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &limits).unwrap_err();
+        assert_eq!(err, "JSON node count exceeds limit 10");
+        assert!(!err.contains("lowered"), "{err}");
+        // Control: with the node limit relaxed the same input lowers.
+        assert!(emit(SOURCE, &lenient()).is_ok());
+    }
+
+    #[test]
+    fn generated_node_overflow_happens_after_a_small_input_parses() {
+        let input: Value = serde_json::from_str(SOURCE).unwrap();
+        let output: Value = serde_json::from_slice(&emit(SOURCE, &lenient()).unwrap()).unwrap();
+        let (n_in, n_out) = (count_nodes(&input), count_nodes(&output));
+        assert!(
+            n_in < n_out,
+            "expansion must grow the document ({n_in} vs {n_out})"
+        );
+
+        // Between the two: the input is admitted, the expansion is not.
+        let limit = n_in + (n_out - n_in) / 2;
+        let tight = Limits {
+            max_json_nodes: limit,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &tight).unwrap_err();
+        assert_eq!(err, "lowered JSON node limit exceeded");
+
+        // Controls: the input alone fits that limit, and relaxing it to the generated size succeeds,
+        // so the generated node count (not the input) is what was rejected.
+        assert!(n_in <= limit);
+        let relaxed = Limits {
+            max_json_nodes: n_out,
+            ..lenient()
+        };
+        assert!(emit(SOURCE, &relaxed).is_ok());
+    }
+
+    #[test]
+    fn generated_byte_overflow_is_distinct_from_the_input_byte_limit() {
+        let input_len = SOURCE.len();
+        let out_len = emit(SOURCE, &lenient()).unwrap().len();
+        assert!(input_len < out_len);
+        let tight = Limits {
+            max_source_bytes: input_len + (out_len - input_len) / 2,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &tight).unwrap_err();
+        assert_eq!(err, "lowered JSON byte limit exceeded");
+        // The input itself was admitted by the parser (otherwise the message would name the payload).
+        assert!(input_len <= tight.max_source_bytes);
+    }
+
+    #[test]
+    fn entity_overflow_is_reported_by_the_spatial_preflight() {
+        // The fixture adds 3 rooms + 3 exits + 1 player = 7 entities to 1 existing one.
+        let exact = Limits {
+            max_entities: 8,
+            ..lenient()
+        };
+        assert!(emit(SOURCE, &exact).is_ok(), "8 entities must fit exactly");
+        let one_short = Limits {
+            max_entities: 7,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &one_short).unwrap_err();
+        assert_eq!(err, "spatial entity count limit exceeded");
+        // The node and byte limits were not what failed.
+        assert!(one_short.max_json_nodes >= 700_000);
+    }
+
+    #[test]
+    fn entity_overflow_is_rejected_before_any_expansion_is_built() {
+        // 7,000 exits is far more than 256 entities; the preflight must refuse it for that reason,
+        // not because the expansion ran out of nodes first.
+        let mut doc: Value = serde_json::from_str(SOURCE).unwrap();
+        let exits: Vec<Value> = (0..7_000)
+            .map(|n| json!({"id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault"}))
+            .collect();
+        doc["presets"][0]["exits"] = json!(exits);
+        let err = emit_core(&serde_json::to_vec(&doc).unwrap(), &lenient()).unwrap_err();
+        assert_eq!(err, "spatial entity count limit exceeded");
+    }
 }

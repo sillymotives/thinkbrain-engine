@@ -1,0 +1,13 @@
+world	bytes_in	result	obs_ok	obs_bytes	obs_min_evals	step_min_evals	committed	obs_us	step_us	snap_bytes	snap_us	restore_us	restored	obs_hash	compile_peak_B	world_heap_B	session_heap_B	profile	max_entities
+direct-4500	994023	ok	true	265	1	1	true	0.5	1708.2	349975	2263.6	7409.2	true	103db572d7a56eb6	22589016	4888077	4409282	workshop-experimental	100000
+scoped-4500	994663	ok	false	0	9008	1	true	NaN	1696.8	349975	2242.6	6781.6	true	0000000000000000	22605560	4892353	4409282	workshop-experimental	100000
+scan-4500	994209	ok	false	0	4500	1	true	NaN	1698.6	349973	2216.8	6609.9	true	0000000000000000	22591523	4888568	4409282	workshop-experimental	100000
+direct-4800	1060499	ok	true	265	1	1	true	0.5	1792.6	373275	2469.4	7308.7	true	b7c0503371a14c97	23826438	5134651	4703866	workshop-experimental	100000
+scoped-4800	1061139	ok	false	0	9608	1	true	NaN	1588.5	373275	2262.2	6263.0	true	0000000000000000	23842982	5138927	4703866	workshop-experimental	100000
+scan-4800	1060685	ok	false	0	4800	1	true	NaN	1800.4	373273	2235.7	6594.4	true	0000000000000000	23828945	5135142	4703866	workshop-experimental	100000
+direct-5000	1104357	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2104073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scoped-5000	1104997	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2104073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scan-5000	1104543	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2104073 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+direct-5200	1148675	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2183273 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scoped-5200	1149315	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2183273 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000
+scan-5200	1148861	rejected:Some(LimitExceeded):worst-case expanded snapshot size (2183273 bytes) exceeds max_snapshot_bytes (2097152)	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	workshop-experimental	100000

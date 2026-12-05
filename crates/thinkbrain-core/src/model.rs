@@ -1,5 +1,6 @@
 //! Opaque compiled world model and typed declarative ASTs for ADR-002.
 
+use crate::profile::ProfileMismatch;
 use crate::rng::DecimalI64;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,6 +8,14 @@ use std::fmt;
 
 /// Experimental schema version for Stage 2.
 pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
+
+/// Experimental schema version 1 (prototype, `exp/rules-shared-proto`): adds named effect `blocks`,
+/// the `call` / `first_match` effects and `emit.select` with bounded integer expressions. Worlds of
+/// this schema carry a different execution-profile identity (it adds `max_effect_depth`).
+pub const EXPERIMENTAL_SCHEMA_VERSION_1: &str = "thinkbrain-core-exp-1";
+
+/// Default `max_effect_depth` given to an exp-1 world compiled under limits that do not set one.
+pub const DEFAULT_MAX_EFFECT_DEPTH: usize = 8;
 
 /// Maximum UTF-8 byte length permitted for a declarative `MediaCue`'s accessible `alt_text`.
 pub const MAX_CUE_ALT_TEXT_BYTES: usize = 512;
@@ -26,6 +35,11 @@ pub struct Limits {
     pub max_triggers: usize,
     pub max_views: usize,
     pub max_endings: usize,
+    /// Admission limit on named effect blocks (exp-1 worlds only; does not affect identity).
+    pub max_blocks: usize,
+    /// Effect-container nesting bound (`call`, `first_match`, `choose_weighted`). `None` for exp-0
+    /// identity; an exp-1 world is compiled with `Some(..)` (default [`DEFAULT_MAX_EFFECT_DEPTH`]).
+    pub max_effect_depth: Option<usize>,
     pub max_predicate_depth: usize,
     pub max_predicate_evals_step: usize,
     pub max_effect_steps: usize,
@@ -41,33 +55,10 @@ pub struct Limits {
 }
 
 impl Default for Limits {
+    /// Conservative defaults: the trust boundary for hostile input (256 KiB, 20,000 JSON nodes).
+    /// Larger admission is an explicit choice, see [`Limits::workshop_experimental`].
     fn default() -> Self {
-        Self {
-            max_source_bytes: 256 * 1024,
-            max_json_depth: 32,
-            max_json_nodes: 20_000,
-            max_kinds: 32,
-            max_props_per_kind: 32,
-            max_entities: 256,
-            max_relations: 64,
-            max_mutable_edges: 2_048,
-            max_actions: 64,
-            max_triggers: 64,
-            max_views: 32,
-            max_endings: 32,
-            max_predicate_depth: 32,
-            max_predicate_evals_step: 2_000,
-            max_effect_steps: 256,
-            max_rng_samples_step: 64,
-            max_media_cues_step: 16,
-            max_narrative_bytes: 16 * 1024,
-            max_predicate_evals_observe: 4_000,
-            max_candidates_per_action: 256,
-            max_affordances_total: 64,
-            max_observe_bytes: 32 * 1024,
-            max_snapshot_bytes: 2 * 1024 * 1024,
-            max_snapshot_nodes: 131_072,
-        }
+        Self::conservative()
     }
 }
 
@@ -86,6 +77,7 @@ pub enum DiagnosticCode {
     OutOfBounds,
     CircularPredicate,
     CircularScope,
+    CircularBlock,
     InvalidTemplate,
     ImmutableMutation,
     CardinalityViolation,
@@ -283,6 +275,39 @@ impl PropType {
             (Self::Text { .. }, Self::Text { .. }) => true,
             (Self::Enum { values: a, .. }, Self::Enum { values: b, .. }) => a == b,
             _ => false,
+        }
+    }
+
+    /// Narrow the literal-validation bounds to the intersection with `other`, so that a literal
+    /// accepted for a reference that may resolve to any of several kinds is valid for every one of
+    /// them, independent of the order the kinds are visited. Other fields keep `self`'s values
+    /// (they are not used to validate literals). Both must already be `compatible_for_copy`.
+    pub(crate) fn narrow_bounds(&mut self, other: &Self) {
+        match (self, other) {
+            (
+                Self::Int { min, max, .. },
+                Self::Int {
+                    min: omin,
+                    max: omax,
+                    ..
+                },
+            ) => {
+                *min = match (*min, *omin) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    (a, b) => a.or(b),
+                };
+                *max = match (*max, *omax) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                };
+            }
+            (
+                Self::Text { max_bytes, .. },
+                Self::Text {
+                    max_bytes: omax, ..
+                },
+            ) => *max_bytes = (*max_bytes).min(*omax),
+            _ => {}
         }
     }
 
@@ -502,8 +527,46 @@ pub(crate) struct WeightedOption {
     pub(crate) effects: Vec<Effect>,
 }
 
+/// Bounded integer expression (exp-1). One pure typed evaluator; `Int` is the only type for now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) enum Expr {
+    Int(i64),
+    Prop { entity: EntityRefExpr, prop: String },
+    Sub(Box<Expr>, Box<Expr>),
+    Rem(Box<Expr>, Box<Expr>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct FirstMatchArm {
+    pub(crate) when: PredExpr,
+    pub(crate) effects: Vec<Effect>,
+}
+
+/// Named, parameterised, acyclic effect block (exp-1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct BlockDef {
+    pub(crate) name: String,
+    pub(crate) params: BTreeMap<String, String>,
+    pub(crate) effects: Vec<Effect>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) enum Effect {
+    /// exp-1: run a named block inline in the same provisional transaction.
+    Call {
+        block: String,
+        args: BTreeMap<String, EntityRefExpr>,
+    },
+    /// exp-1: ordered conditional group. At most one arm runs; an absent `else` is a no-op.
+    FirstMatch {
+        arms: Vec<FirstMatchArm>,
+        otherwise: Vec<Effect>,
+    },
+    /// exp-1: emit exactly one of `texts`, chosen by a zero-based integer expression.
+    EmitSelect {
+        index: Expr,
+        texts: Vec<Template>,
+    },
     SetProp {
         entity: EntityRefExpr,
         prop: String,
@@ -636,6 +699,9 @@ pub(crate) struct WorldData {
     pub(crate) initial_mutable_edges: Vec<RelEdge>,
     pub(crate) immutable_edges: Vec<RelEdge>,
     pub(crate) predicates: BTreeMap<String, PredDef>,
+    /// exp-1 only. Skipped when empty so exp-0 world digests are byte-identical.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) blocks: BTreeMap<String, BlockDef>,
     pub(crate) actions: Vec<ActionDef>,
     pub(crate) triggers: Vec<TriggerDef>,
     pub(crate) views: Vec<ViewDef>,
@@ -668,6 +734,24 @@ impl CompiledWorld {
 
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    /// Execution-profile identity this world was compiled under (excludes admission-only limits).
+    pub fn execution_profile_id(&self) -> String {
+        self.limits.execution_profile_id()
+    }
+
+    /// Refuse, rather than substitute, if the world's execution profile is not `expected`.
+    pub fn require_execution_profile(&self, expected: &str) -> Result<(), ProfileMismatch> {
+        let found = self.execution_profile_id();
+        if found == expected {
+            Ok(())
+        } else {
+            Err(ProfileMismatch {
+                expected: expected.to_owned(),
+                found,
+            })
+        }
     }
 
     pub fn entity_count(&self) -> usize {

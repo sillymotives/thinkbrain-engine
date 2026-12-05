@@ -1,0 +1,1352 @@
+{
+ "schema_version": "thinkbrain-core-exp-1",
+ "world_id": "dance_fixture",
+ "kinds": {
+  "Actor": {
+   "properties": {
+    "has_key": {
+     "type": "bool",
+     "default": false
+    },
+    "key_given": {
+     "type": "bool",
+     "default": false
+    },
+    "duel_open": {
+     "type": "bool",
+     "default": false
+    },
+    "duel_won": {
+     "type": "bool",
+     "default": false
+    },
+    "defeated": {
+     "type": "bool",
+     "default": false
+    },
+    "hostile": {
+     "type": "bool",
+     "default": true
+    },
+    "seen_dance": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_jig": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_boogie": {
+     "type": "bool",
+     "default": false
+    },
+    "sword": {
+     "type": "bool",
+     "default": false
+    },
+    "dead": {
+     "type": "bool",
+     "default": false
+    },
+    "score": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 3,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "coins": {
+     "type": "int",
+     "default": 1,
+     "min": 0,
+     "max": 99,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "drinks": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 9,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    }
+   }
+  },
+  "Room": {
+   "properties": {}
+  }
+ },
+ "relations": {
+  "located_in": {
+   "from_kinds": [
+    "Actor"
+   ],
+   "to_kinds": [
+    "Room"
+   ],
+   "cardinality": "many_to_one",
+   "mutable": true
+  }
+ },
+ "entities": [
+  {
+   "id": "player",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "bartender",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "tavern",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "root_cellar",
+   "kind": "Room",
+   "props": {}
+  }
+ ],
+ "initial_relations": [
+  {
+   "rel": "located_in",
+   "from": "player",
+   "to": "tavern"
+  },
+  {
+   "rel": "located_in",
+   "from": "bartender",
+   "to": "tavern"
+  }
+ ],
+ "blocks": {
+  "dance_victory": {
+   "params": {},
+   "effects": [
+    {
+     "op": "emit",
+     "text": "Your final flourish strikes the tavern floor like an official verdict."
+    },
+    {
+     "op": "emit",
+     "text": "The bartender counters with a surprisingly graceful shuffle."
+    },
+    {
+     "op": "emit",
+     "text": "His knees make a noise no knee should make."
+    },
+    {
+     "op": "emit",
+     "text": "He drops onto the nearest stool and raises both hands."
+    },
+    {
+     "op": "emit",
+     "text": "Bartender: \"Fine. FINE. You win. On points and public humiliation.\""
+    },
+    {
+     "op": "first_match",
+     "arms": [
+      {
+       "when": {
+        "op": "or",
+        "items": [
+         {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "has_key",
+          "value": true
+         },
+         {
+          "op": "prop_eq",
+          "entity": "bartender",
+          "prop": "key_given",
+          "value": true
+         }
+        ]
+       },
+       "effects": [
+        {
+         "op": "emit",
+         "text": "Bartender: \"You already have my key. I have nothing left to surrender but dignity.\""
+        }
+       ]
+      }
+     ],
+     "else": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "has_key",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The defeated bartender slides the old cellar key across the bar."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Take it. Never tell anyone how you got it.\""
+      }
+     ]
+    },
+    {
+     "op": "set_prop",
+     "entity": "bartender",
+     "prop": "defeated",
+     "value": true
+    },
+    {
+     "op": "set_prop",
+     "entity": "bartender",
+     "prop": "hostile",
+     "value": false
+    },
+    {
+     "op": "set_prop",
+     "entity": "bartender",
+     "prop": "key_given",
+     "value": true
+    },
+    {
+     "op": "set_prop",
+     "entity": "bartender",
+     "prop": "duel_won",
+     "value": true
+    }
+   ]
+  }
+ },
+ "actions": [
+  {
+   "id": "challenge",
+   "category": "dance",
+   "label": "Challenge the bartender to a dance-off",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "not",
+      "item": {
+       "op": "rel_has",
+       "rel": "located_in",
+       "from": "player",
+       "to": "tavern"
+      }
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You challenge the bartender to a dance-off."
+      },
+      {
+       "op": "emit",
+       "text": "He is not here. Your footwork fails to reach him."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "bartender",
+      "prop": "duel_won",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You challenge the bartender to another dance-off."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"No. One public humiliation is quite enough.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "bartender",
+      "prop": "defeated",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Bartender: \"I already surrendered. My remaining dignity is not a wager.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "bartender",
+      "prop": "duel_open",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Bartender: \"We are already duelling. A dance, a jig, and a boogie.\""
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Three different moves. Repetition is not a strategy.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "duel_open",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You challenge the bartender to a dance-off. He accepts with alarming solemnity."
+      },
+      {
+       "op": "emit",
+       "text": "He draws a white glove and throws it onto the floor."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Three different moves: dance, jig, and boogie. Any order.\""
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "or",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "player",
+            "prop": "has_key",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "key_given",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Bartender: \"You already have my key. Win, and you take what is left of my dignity. Lose, and I tell everybody.\""
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "Bartender: \"Win, and you get the cellar key. Lose, and I tell everybody.\""
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dance",
+   "category": "dance",
+   "label": "Dance",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_won",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You consider an encore. The bartender flinches."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "defeated",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a victory dance by the ruined chair."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "bartender",
+         "prop": "seen_dance",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "seen_dance",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "bartender",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_dance",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_jig",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_boogie",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "dance_victory",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "You sweep across the tavern floor with misplaced confidence."
+        },
+        {
+         "op": "emit",
+         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
+        },
+        {
+         "op": "emit",
+         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You repeat your dance."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "tavern"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a dance between the bar stools."
+      },
+      {
+       "op": "emit",
+       "text": "The bartender watches until he is certain it will not become contagious."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You dance on the cold cellar floor. Your footsteps echo between the casks."
+      },
+      {
+       "op": "emit",
+       "text": "Even the damp stone has better timing."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jig",
+   "category": "dance",
+   "label": "Jig",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_won",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You consider an encore. The bartender flinches."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "defeated",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a victory dance by the ruined chair."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "bartender",
+         "prop": "seen_jig",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "seen_jig",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "bartender",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_dance",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_jig",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_boogie",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "dance_victory",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "Your jig rattles every glass on the bar."
+        },
+        {
+         "op": "emit",
+         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
+        },
+        {
+         "op": "emit",
+         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You repeat your jig."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "tavern"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a jig between the bar stools."
+      },
+      {
+       "op": "emit",
+       "text": "The bartender watches until he is certain it will not become contagious."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You jig on the cold cellar floor. Your footsteps echo between the casks."
+      },
+      {
+       "op": "emit",
+       "text": "Even the damp stone has better timing."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "boogie",
+   "category": "dance",
+   "label": "Boogie",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_won",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You consider an encore. The bartender flinches."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "defeated",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a victory dance by the ruined chair."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "bartender",
+         "prop": "seen_boogie",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "seen_boogie",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "bartender",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_dance",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_jig",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "seen_boogie",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "dance_victory",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "You boogie with such conviction that the chairs lose confidence."
+        },
+        {
+         "op": "emit",
+         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
+        },
+        {
+         "op": "emit",
+         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You repeat your boogie."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "tavern"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You perform a boogie between the bar stools."
+      },
+      {
+       "op": "emit",
+       "text": "The bartender watches until he is certain it will not become contagious."
+      },
+      {
+       "op": "emit",
+       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You boogie on the cold cellar floor. Your footsteps echo between the casks."
+      },
+      {
+       "op": "emit",
+       "text": "Even the damp stone has better timing."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "take_sword",
+   "category": "misc",
+   "label": "Take the sword",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "sword",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You take the sword."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fight",
+   "category": "misc",
+   "label": "Fight the bartender",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "sword",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "defeated",
+       "value": true
+      },
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "hostile",
+       "value": false
+      },
+      {
+       "op": "set_prop",
+       "entity": "bartender",
+       "prop": "key_given",
+       "value": true
+      },
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "has_key",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The bartender surrenders to the sword and hands over the key."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "tavern"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "bartender",
+        "prop": "duel_won",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Bartender: \"We settled this with dancing.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "dead",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The bartender swings a towel. You lose the fight."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buy_drink",
+   "category": "misc",
+   "label": "Buy a drink",
+   "params": {},
+   "allow_when": {
+    "op": "and",
+    "items": [
+     {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "tavern"
+     },
+     {
+      "op": "prop_cmp",
+      "entity": "player",
+      "prop": "coins",
+      "cmp": "gte",
+      "value": 1
+     }
+    ]
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "coins",
+       "delta": -1
+      },
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "drinks",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "or",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "player",
+            "prop": "has_key",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "bartender",
+            "prop": "key_given",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Bartender: \"You already have my cellar key. Drink up.\""
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "set_prop",
+         "entity": "player",
+         "prop": "has_key",
+         "value": true
+        },
+        {
+         "op": "set_prop",
+         "entity": "bartender",
+         "prop": "key_given",
+         "value": true
+        },
+        {
+         "op": "emit",
+         "text": "The bartender slides the old cellar key across the bar with your drink."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_north",
+   "category": "misc",
+   "label": "Go north",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "tavern"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "root_cellar"
+      },
+      {
+       "op": "emit",
+       "text": "You climb the stairs north."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_south",
+   "category": "misc",
+   "label": "Go south",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "root_cellar"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "tavern"
+      },
+      {
+       "op": "emit",
+       "text": "You climb the stairs south."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "triggers": [],
+ "views": [],
+ "endings": [
+  {
+   "id": "dead",
+   "when": {
+    "op": "prop_eq",
+    "entity": "player",
+    "prop": "dead",
+    "value": true
+   },
+   "text": "You lose."
+  },
+  {
+   "id": "two_drinks",
+   "when": {
+    "op": "prop_cmp",
+    "entity": "player",
+    "prop": "drinks",
+    "cmp": "gte",
+    "value": 2
+   },
+   "text": "You lose."
+  }
+ ]
+}

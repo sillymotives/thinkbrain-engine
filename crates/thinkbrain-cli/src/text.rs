@@ -1,0 +1,395 @@
+//! Optional, narrow creator-side text adapter. Exact authored phrases only.
+//! The player-facing resolver sees observations, never debug state.
+
+use crate::presentation;
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::{self, BufRead, Read, Write};
+use std::process::ExitCode;
+use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
+
+// Experimental creator-side admission bounds; not a qualified Reader policy.
+pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
+const MAX_ALIAS_NODES: usize = 65_536;
+const MAX_ROUTES: usize = 1024;
+const MAX_INPUT_BYTES: usize = 256;
+const MAX_REFERENCES: usize = 16;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AliasFile {
+    schema_version: String,
+    world_id: String,
+    routes: Vec<RouteSource>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RouteSource {
+    phrase: String,
+    action_id: String,
+    #[serde(default)]
+    bindings: BTreeMap<String, String>,
+    #[serde(default)]
+    requires_visible: Vec<String>,
+}
+
+struct Route {
+    event: Event,
+    required: BTreeSet<String>,
+}
+
+pub(crate) struct Adapter {
+    world_id: String,
+    routes: BTreeMap<String, Vec<Route>>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Resolution {
+    Unknown,
+    Ambiguous,
+    Event(Event),
+}
+
+fn normalise(text: &str) -> Option<String> {
+    if text.len() > MAX_INPUT_BYTES || text.chars().any(|c| c.is_control() && c != '\t') {
+        return None;
+    }
+    let result = text
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if result.is_empty() || result.len() > MAX_INPUT_BYTES {
+        None
+    } else {
+        Some(result)
+    }
+}
+
+impl Adapter {
+    // Called only with already compiled, strictly validated Core JSON.
+    // Raw declarations are used for creator validation, not runtime resolution.
+    pub(crate) fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
+        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
+            .map_err(|e| e.to_string())?;
+        let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+        let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        if source.schema_version != "thinkbrain-text-exp-0"
+            || world["world_id"].as_str() != Some(source.world_id.as_str())
+            || source.routes.len() > MAX_ROUTES
+        {
+            return Err("invalid alias schema, world identity or route count".to_owned());
+        }
+        let entities = world["entities"]
+            .as_array()
+            .ok_or_else(|| "missing world entities".to_owned())?;
+        let actions = world["actions"]
+            .as_array()
+            .ok_or_else(|| "missing world actions".to_owned())?;
+        let entity_kind = |id: &str| {
+            entities
+                .iter()
+                .find(|entity| entity["id"].as_str() == Some(id))
+                .and_then(|entity| entity["kind"].as_str())
+        };
+
+        let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
+        for route in source.routes {
+            let phrase = normalise(&route.phrase)
+                .filter(|p| p != "q" && p != "quit" && !p.bytes().all(|b| b.is_ascii_digit()))
+                .ok_or_else(|| "invalid or reserved alias phrase".to_owned())?;
+            let action = actions
+                .iter()
+                .find(|a| a["id"].as_str() == Some(route.action_id.as_str()))
+                .ok_or_else(|| "alias references an unknown action".to_owned())?;
+            let params = action.get("params").and_then(Value::as_object);
+            if route.bindings.len() > MAX_REFERENCES
+                || route.requires_visible.len() > MAX_REFERENCES
+                || route.bindings.len() != params.map_or(0, |p| p.len())
+            {
+                return Err("alias binding count mismatch or limit".to_owned());
+            }
+            let mut required = BTreeSet::new();
+            for (param, entity) in &route.bindings {
+                let definition = params
+                    .and_then(|p| p.get(param))
+                    .ok_or_else(|| "unknown alias parameter".to_owned())?;
+                let expected = definition
+                    .as_str()
+                    .or_else(|| definition.get("kind").and_then(Value::as_str));
+                if expected.is_none() || expected != entity_kind(entity) {
+                    return Err("alias binding kind mismatch".to_owned());
+                }
+                required.insert(entity.clone());
+            }
+            for entity in route.requires_visible {
+                if entity_kind(&entity).is_none() {
+                    return Err("alias visibility reference is unknown".to_owned());
+                }
+                required.insert(entity);
+            }
+            if required.len() > MAX_REFERENCES {
+                return Err("alias visibility reference limit exceeded".to_owned());
+            }
+            routes.entry(phrase).or_default().push(Route {
+                event: Event::PlayerAction {
+                    action_id: route.action_id,
+                    bindings: route.bindings,
+                },
+                required,
+            });
+        }
+        Ok(Self {
+            world_id: source.world_id,
+            routes,
+        })
+    }
+
+    fn resolve(&self, input: &str, observation: &Observation) -> Resolution {
+        if observation.ended.is_some() || observation.world_id != self.world_id {
+            return Resolution::Unknown;
+        }
+        let Some(phrase) = normalise(input) else {
+            return Resolution::Unknown;
+        };
+        let Some(routes) = self.routes.get(&phrase) else {
+            return Resolution::Unknown;
+        };
+        let mut visible = BTreeSet::new();
+        for affordance in &observation.affordances {
+            visible.extend(affordance.bindings.values().map(String::as_str));
+        }
+        for view in &observation.views {
+            for section in &view.sections {
+                if let ObservedSection::EntityList { items, .. } = section {
+                    visible.extend(items.iter().map(|item| item.entity_id.as_str()));
+                }
+            }
+        }
+        let mut found: Option<&Event> = None;
+        for route in routes {
+            if !route
+                .required
+                .iter()
+                .all(|id| visible.contains(id.as_str()))
+            {
+                continue;
+            }
+            if let Some(previous) = found {
+                if previous != &route.event {
+                    return Resolution::Ambiguous;
+                }
+            } else {
+                found = Some(&route.event);
+            }
+        }
+        found.map_or(Resolution::Unknown, |event| {
+            Resolution::Event(event.clone())
+        })
+    }
+}
+
+pub(crate) fn play(
+    input: &mut impl BufRead,
+    out: &mut impl Write,
+    session: &mut Session,
+    adapter: &Adapter,
+) -> io::Result<ExitCode> {
+    loop {
+        let Ok(obs) = session.observe() else {
+            writeln!(out, "Observation could not be displayed.")?;
+            return Ok(ExitCode::FAILURE);
+        };
+        presentation::observation(out, &obs)?;
+        if obs.ended.is_some() {
+            return Ok(ExitCode::SUCCESS);
+        }
+        loop {
+            write!(out, "Type a command, an advertised number, or q: ")?;
+            out.flush()?;
+            // Bound allocation before reading. End this playtest on an oversized
+            // line, rather than treating its unread suffix as a second command.
+            let mut bytes = Vec::new();
+            if (&mut *input)
+                .take((MAX_INPUT_BYTES + 2) as u64)
+                .read_until(b'\n', &mut bytes)?
+                == 0
+            {
+                writeln!(out, "\nEnd of input.")?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            if bytes.last() == Some(&b'\n') {
+                bytes.pop();
+                if bytes.last() == Some(&b'\r') {
+                    bytes.pop();
+                }
+            }
+            if bytes.len() > MAX_INPUT_BYTES {
+                writeln!(out, "Command too long. Leaving the playtest.")?;
+                return Ok(ExitCode::FAILURE);
+            }
+            let Ok(line) = std::str::from_utf8(&bytes) else {
+                writeln!(out, "Command not understood.")?;
+                continue;
+            };
+            let choice = line.trim();
+            if choice.eq_ignore_ascii_case("q") || choice.eq_ignore_ascii_case("quit") {
+                writeln!(out, "Leaving the adventure.")?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let resolved = if let Ok(number) = choice.parse::<usize>() {
+                number
+                    .checked_sub(1)
+                    .and_then(|index| obs.affordances.get(index))
+                    .map_or(Resolution::Unknown, |affordance| {
+                        Resolution::Event(Event::PlayerAction {
+                            action_id: affordance.action_id.clone(),
+                            bindings: affordance.bindings.clone(),
+                        })
+                    })
+            } else {
+                adapter.resolve(line, &obs)
+            };
+            match resolved {
+                Resolution::Unknown => writeln!(out, "Command not understood.")?,
+                Resolution::Ambiguous => writeln!(out, "Be more specific.")?,
+                Resolution::Event(event) => {
+                    presentation::outcome(out, &session.step(event))?;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn fixture_core() -> Vec<u8> {
+        crate::author::emit_core(
+            include_bytes!("../../../fixtures/authoring/curiosity_workshop.json"),
+            &thinkbrain_core::Limits::default(),
+        )
+        .unwrap()
+    }
+
+    fn route(phrase: &str, action_id: &str, target: &str) -> Value {
+        json!({
+            "phrase": phrase,
+            "action_id": action_id,
+            "bindings": {"target": target}
+        })
+    }
+
+    fn sidecar(routes: Vec<Value>) -> Vec<u8> {
+        serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": routes
+        }))
+        .unwrap()
+    }
+
+    fn ordinary_routes(count: usize) -> Vec<Value> {
+        (0..count)
+            .map(|i| {
+                route(
+                    &format!("sample bartender {i}"),
+                    "drink_bartender",
+                    "bartender",
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn expanded_route_boundary_and_last_phrase_resolution() {
+        let core = fixture_core();
+        let bytes = sidecar(ordinary_routes(MAX_ROUTES));
+        assert!(bytes.len() > 64 * 1024);
+        let adapter = Adapter::compile(&core, &bytes).unwrap();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let session = Session::new(world, 42);
+        let observation = session.observe().unwrap();
+        for index in [0, 127, 128, MAX_ROUTES - 1] {
+            assert_eq!(
+                adapter.resolve(&format!("sample bartender {index}"), &observation),
+                Resolution::Event(Event::PlayerAction {
+                    action_id: "drink_bartender".to_owned(),
+                    bindings: [("target".to_owned(), "bartender".to_owned())]
+                        .into_iter()
+                        .collect(),
+                })
+            );
+        }
+        assert_eq!(
+            adapter.resolve(&format!("sample bartender {MAX_ROUTES}"), &observation),
+            Resolution::Unknown
+        );
+        let over = sidecar(ordinary_routes(MAX_ROUTES + 1));
+        assert!(
+            Adapter::compile(&core, &over)
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
+    }
+
+    #[test]
+    fn dense_same_phrase_deduplicates_and_never_reveals_hidden_targets() {
+        let core = fixture_core();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let session = Session::new(world, 42);
+        let observation = session.observe().unwrap();
+        let mut routes = vec![route("dense", "drink_bartender", "bartender"); MAX_ROUTES - 1];
+        routes.push(route("dense", "look_hidden", "hidden_item"));
+        let adapter = Adapter::compile(&core, &sidecar(routes.clone())).unwrap();
+        assert!(matches!(
+            adapter.resolve("dense", &observation),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+        ));
+        routes[MAX_ROUTES - 1] = route("dense", "lick_wall", "wall");
+        let adapter = Adapter::compile(&core, &sidecar(routes)).unwrap();
+        assert_eq!(
+            adapter.resolve("dense", &observation),
+            Resolution::Ambiguous
+        );
+        let hidden = vec![route("dense", "look_hidden", "hidden_item"); MAX_ROUTES];
+        let adapter = Adapter::compile(&core, &sidecar(hidden)).unwrap();
+        assert_eq!(adapter.resolve("dense", &observation), Resolution::Unknown);
+    }
+
+    #[test]
+    fn expanded_admission_still_fails_closed_on_bytes_and_nodes() {
+        let core = fixture_core();
+        let mut bytes = sidecar(ordinary_routes(1));
+        bytes.resize(MAX_ALIAS_BYTES, b' ');
+        assert!(Adapter::compile(&core, &bytes).is_ok());
+        bytes.push(b' ');
+        assert!(
+            Adapter::compile(&core, &bytes)
+                .err()
+                .unwrap()
+                .contains("JSON payload size")
+        );
+
+        let bytes = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": [],
+            "invalid": vec![0; MAX_ALIAS_NODES + 1]
+        }))
+        .unwrap();
+        assert!(bytes.len() < MAX_ALIAS_BYTES);
+        assert!(
+            Adapter::compile(&core, &bytes)
+                .err()
+                .unwrap()
+                .contains("JSON node count")
+        );
+    }
+}

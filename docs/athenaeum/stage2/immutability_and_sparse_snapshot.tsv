@@ -1,0 +1,7 @@
+world	dense_slots	possible_deviation_slots	current_deviation_slots	writable_prop_names	consults	dense_snapshot_B	sparse_snapshot_estimate_B
+im-direct-255	510	0	0		20	20283	430
+im-direct-1000	2000	0	0		20	78144	430
+im-direct-4000	8000	0	0		20	311144	430
+im-cast-255	1275	510	40	location,mood	20	139151	1350
+im-cast-1000	5000	2000	40	location,mood	20	544182	1350
+im-cast-4000	20000	8000	40	location,mood	20	2175182	1350

@@ -3,8 +3,10 @@
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Output};
-use thinkbrain_core::{Event, Session, StepOutcome, compile_world_bytes};
+use std::process::{Command, Output, Stdio};
+use thinkbrain_core::{
+    Event, Session, StepOutcome, compile_world_bytes, compile_world_bytes_with_limits,
+};
 
 const SOURCE: &str = include_str!("../../../fixtures/authoring/spatial_workshop.json");
 const HANDWRITTEN: &str = include_str!("../../../fixtures/authoring/spatial_workshop_core.json");
@@ -29,6 +31,10 @@ impl Drop for InputFile {
 }
 
 fn compile_input(raw: &[u8]) -> Output {
+    compile_input_with(raw, &[])
+}
+
+fn temp_input(raw: &[u8]) -> InputFile {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let (path, mut file) = loop {
@@ -49,10 +55,16 @@ fn compile_input(raw: &[u8]) -> Output {
     };
     file.write_all(raw).unwrap();
     drop(file);
+    path
+}
+
+fn compile_input_with(raw: &[u8], extra: &[&str]) -> Output {
+    let path = temp_input(raw);
     cli()
         .arg("compile")
         .arg(&path.0)
         .arg("--emit-core")
+        .args(extra)
         .output()
         .unwrap()
 }
@@ -240,17 +252,148 @@ fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     );
     rejected(&serde_json::to_vec(&bad).unwrap());
 
-    // Input remains small enough to parse, but generated per-exit rule/visibility
-    // declarations exceed the bounded node count before the expansion is emitted.
-    let mut bad = original;
-    let exits: Vec<Value> = (0..200)
-        .map(|n| {
-            json!({
-                "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
-                "allow_when": {"op": "and", "items": vec![json!({"op": "true"}); 40]}
-            })
-        })
-        .collect();
-    bad["presets"][0]["exits"] = json!(exits);
-    rejected(&serde_json::to_vec(&bad).unwrap());
+    // The generated-node and entity limits are exercised, each with its own explicit limits and
+    // an assertion on the specific rejection reason, in `author::tests` (not here, where a
+    // rejection for some unrelated reason would also pass).
+}
+
+fn padded(raw: &str, to: usize) -> Vec<u8> {
+    let mut v = raw.as_bytes().to_vec();
+    assert!(v.len() < to);
+    v.resize(to, b' ');
+    v
+}
+
+#[test]
+fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
+    let defaults = thinkbrain_core::Limits::default();
+    assert_eq!(defaults.max_source_bytes, 256 * 1024);
+    assert_eq!(defaults.max_json_nodes, 20_000);
+    let workshop = thinkbrain_core::Limits::workshop_experimental();
+    let over_conservative = padded(HANDWRITTEN, defaults.max_source_bytes + 1);
+    assert!(over_conservative.len() <= workshop.max_source_bytes);
+
+    // Default: refused for the byte limit, and the refusal names that limit.
+    let refused = compile_input(&over_conservative);
+    assert!(!refused.status.success());
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("exceeds limit 262144"), "{stderr}");
+    let explicit = compile_input_with(&over_conservative, &["--admission", "conservative"]);
+    assert!(!explicit.status.success());
+
+    // Explicit workshop admission accepts the same bytes, and the output is the same world.
+    let accepted = compile_input_with(
+        &over_conservative,
+        &["--admission", "workshop-experimental"],
+    );
+    assert!(
+        accepted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    let baseline = compile_input(HANDWRITTEN.as_bytes());
+    assert!(baseline.status.success());
+    assert_eq!(accepted.stdout.len(), over_conservative.len());
+    // The raw bypass returns the bytes unchanged, so the padded output is only loadable under the
+    // same explicit admission. Under the conservative default it is refused for size.
+    assert!(compile_world_bytes(&accepted.stdout).is_err());
+    let a = compile_world_bytes_with_limits(&accepted.stdout, workshop.clone()).unwrap();
+    let b = compile_world_bytes(&baseline.stdout).unwrap();
+    assert_eq!(a.world_digest(), b.world_digest());
+    assert_eq!(a.execution_profile_id(), b.execution_profile_id());
+
+    // Beyond even the workshop ceiling is still refused.
+    let too_big = padded(HANDWRITTEN, workshop.max_source_bytes + 1);
+    let r = compile_input_with(&too_big, &["--admission", "workshop-experimental"]);
+    assert!(!r.status.success());
+    assert!(String::from_utf8_lossy(&r.stderr).contains("exceeds limit 10485760"));
+}
+
+#[test]
+fn unsupported_admission_profile_is_refused_not_substituted() {
+    let out = compile_input_with(HANDWRITTEN.as_bytes(), &["--admission", "huge"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("unsupported admission profile"), "{stderr}");
+    assert!(stderr.contains("not substituted"), "{stderr}");
+    let missing = compile_input_with(HANDWRITTEN.as_bytes(), &["--admission"]);
+    assert_eq!(missing.status.code(), Some(2));
+    let twice = compile_input_with(
+        HANDWRITTEN.as_bytes(),
+        &[
+            "--admission",
+            "conservative",
+            "--admission",
+            "workshop-experimental",
+        ],
+    );
+    assert_eq!(twice.status.code(), Some(2));
+}
+
+#[test]
+fn raw_exp1_and_text_player_share_the_selected_admission() {
+    let source = include_str!("../../../fixtures/rules_shared/dance.json");
+    let original = compile_input(source.as_bytes());
+    assert!(
+        original.status.success(),
+        "{}",
+        String::from_utf8_lossy(&original.stderr)
+    );
+    assert_eq!(original.stdout, source.as_bytes());
+
+    let padded = padded(
+        source,
+        thinkbrain_core::Limits::default().max_source_bytes + 1,
+    );
+    rejected(&padded);
+    let workshop = compile_input_with(&padded, &["--admission", "workshop-experimental"]);
+    assert!(workshop.status.success());
+    assert_eq!(workshop.stdout, padded);
+
+    let world = temp_input(&padded);
+    let aliases = temp_input(
+        &serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "dance_fixture",
+            "routes": [
+                {"phrase": "challenge bartender to dance-off", "action_id": "challenge"},
+                {"phrase": "dance with bartender", "action_id": "dance"},
+                {"phrase": "dance a jig", "action_id": "jig"},
+                {"phrase": "boogie", "action_id": "boogie"}
+            ]
+        }))
+        .unwrap(),
+    );
+    let play = |extra: &[&str]| {
+        let mut child = cli()
+            .arg("play-text")
+            .arg(&world.0)
+            .arg("--aliases")
+            .arg(&aliases.0)
+            .args(extra)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // A rejected preparation can close stdin before the write.
+        let _ = child.stdin.take().unwrap().write_all(
+            b"challenge bartender to dance-off\ndance with bartender\ndance a jig\nboogie\nq\n",
+        );
+        child.wait_with_output().unwrap()
+    };
+    let default = play(&[]);
+    assert!(!default.status.success());
+    assert!(default.stdout.is_empty());
+    let accepted = play(&["--admission", "workshop-experimental"]);
+    assert!(
+        accepted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    let transcript = String::from_utf8(accepted.stdout).unwrap();
+    assert_eq!(transcript.matches("Committed step ").count(), 4);
+    assert!(transcript.contains("The defeated bartender slides the old cellar key"));
+    assert!(!transcript.contains("Command not understood."));
 }
