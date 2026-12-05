@@ -67,7 +67,7 @@ Verified against the pinned base before adopting (`eval.rs:149` `resolve_entity_
   whole step (same `TxAbort` path), including mutation, RNG draws and emitted text.
 - No loops, recursion or scripts. Blocks form a DAG.
 
-### 2.2 Ordered conditional group (only if sharing plain lists proves insufficient)
+### 2.2 Ordered conditional group (`first_match`)
 ```
 { "op": "first_match", "arms": [ { "when": <Pred>, "effects": [...] }... ], "else": [ ... ] }
 ```

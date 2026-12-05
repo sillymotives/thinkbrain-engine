@@ -1,0 +1,78 @@
+# Shared-rules prototype: results (exp-1, isolated experiment)
+
+Branch `exp/rules-shared-proto`, based on `exp/rules-shared` `cf8b4032` (Revision 2 design).
+Authorised by KAI-017 as an isolated experiment. **No production port, merge, release or format
+freeze.** Evidence harness only; nothing here is a qualified limit.
+
+## What is built
+* Named effect blocks with entity-typed parameters; `call`, `first_match`, bounded integer `Expr`
+  (`int`, `prop`, `sub`, `rem`) and `emit.select`.
+* Iterative effect executor on an explicit heap stack (`call` / `first_match` / `choose_weighted`
+  are frames; `call` owns a fresh lexical scope, the others inherit). Replaces the recursion.
+* Schema `thinkbrain-core-exp-1`; `max_effect_depth` (execution-profile field, exp-1 identity
+  prefix `thinkbrain/execution-profile/exp-1`); `max_blocks` (admission only, no identity effect).
+* Static analysis: cycle detection over **all** blocks incl. unused; combined nesting depth for every
+  block body and every action-rule and trigger root, computed once per block (DAG not expanded;
+  each body tree is still walked). Runtime frame depth is also checked.
+* Write-set analysis (`experimental_writable_slots`) walks blocks, `first_match` arms and
+  weighted options (the regression Kai named).
+
+## Deviation to decide (flagged)
+The prototype compiler accepts **both** exp-0 and exp-1 (exp-1-only constructs are refused in an
+exp-0 world), so the pinned exp-0 equivalence evidence stays runnable. KAI-017 / Revision 2 say
+exp-0 is refused by name on the new compiler. That is a one-line change at the schema check, left
+open for Kai. exp-0 worlds keep the exp-0 identity and byte-identical digests.
+
+## KAI-017 acceptance conditions -> tests (`tests/shared_rules.rs`, 18 tests)
+1. Depth: `depth_bound_is_static_and_covers_roots_and_unused_blocks`,
+   `nested_first_match_and_weighted_count_toward_depth`, `max_blocks_is_an_admission_limit`.
+2. Lexical isolation: `shadowing_callee_param_does_not_leak_to_caller` (caller still sees E1),
+   `first_match_and_choose_weighted_inherit_the_lexical_frame`,
+   `reject_in_call_uses_callee_bindings_against_committed_state_and_unwinds` (frame entry does not
+   taint; a prior mutation does, scrubbing the player text; snapshot byte-identical after).
+3. Costs/errors: `select_arithmetic_edges` (negative rem, `MIN rem 1`, `MIN - 1`, index -1, 2^32,
+   2^53+1 canonical string), `literal_and_shape_rejections`,
+   `tight_budget_never_reports_a_later_error_before_an_earlier_charge`,
+   `effect_step_budget_counts_call_and_first_match_as_one_each`.
+4. `first_match_rules`, `first_match_tests_arms_against_provisional_state`.
+5. `trigger_called_block_failing_after_mutations_rolls_everything_back` (mutation, RNG draw and
+   emission all rolled back; snapshot byte-identical). No claim that firing alone sets taint.
+Also: `exp0_worlds_reject_exp1_constructs`, `exp1_identity_differs_from_exp0`, cycles and diamond.
+
+**Not run:** native-vs-wasm32 agreement. All arithmetic is checked `i64` with `usize::try_from`
+for indexing, so the 2^32 case is tested natively, but wasm32/Android execution did not happen.
+
+## Secret measurement (same capacity-class limits for both; Linux x86-64, single machine)
+Transformer: `docs/rules-shared/proto/dedupe.py` (evidence only). It replaces every
+parameter-free effect element that is >= 200 B and repeated >= 2 times by a `call` to a
+zero-parameter block: 14 blocks.
+
+| | exp-0 original | exp-1 shared | change |
+|---|---|---|---|
+| author bytes (compact) | 183,582 | 151,856 | -17.3% |
+| JSON values | 20,592 | 17,980 | -12.7% |
+| compile time | ~5.2 ms | ~4.5 ms | within noise of load |
+| mean step | 38.5 us | 24.9 us | not claimed as a speedup |
+| mean observe | 27.4 us | 27.0 us | same |
+| max snapshot | 8,151 B | 8,151 B | identical |
+| peak RSS (bench process) | 13.5 MB | 13.5 MB | same |
+
+The earlier ~39% estimate does not hold for this first, element-level transformer: **17.3%**.
+The remaining duplication is mostly guard rules (`when` predicates) and per-room variants, which
+need either `call_pred` sharing (the separate baseline) or parameterised blocks; that baseline is
+**not measured here**.
+
+**Differential equivalence (semantic projection = observations, events, step outcomes with
+diagnostics, props/rels debug dump, snapshots and restore round-trips; world digest and
+execution-profile id excluded):**
+* Secret: 400 seeds x 60 steps = 2,967 committed steps over every action and exit: 400/400 identical.
+  Plus 40 seeds x 300 steps: 40/40 identical.
+* `errant_record` and `the_relay_tape` (non-Secret, 1 block each): 60/60 identical each. On these
+  small worlds sharing made the author file **larger** (+1.3%, +0.6%): a single block costs more
+  than it saves. Sharing is a large-world tool.
+
+## Gates
+fmt clean; clippy `-D warnings` clean (default and `athenaeum-instrument`); 99 tests pass in the
+workspace (18 new), 82 with `athenaeum-instrument`; the 28 pinned exp-0 trace hashes unchanged.
+Not done: capacity profile is not on this branch (it lives on `exp/capacity`); the harness sets
+the same limits explicitly in `examples/rules_trace.rs` / `rules_bench.rs`.

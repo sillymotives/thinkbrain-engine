@@ -22,8 +22,19 @@ impl Xs {
 }
 
 pub fn run_trace(raw: &[u8], seed: u64, steps: usize, overrides: &[(String, usize)]) -> String {
+    run_trace_with(raw, seed, steps, overrides, Limits::workshop_experimental())
+}
+
+/// Same trace under caller-chosen base limits (evidence harness for the shared-rules prototype).
+pub fn run_trace_with(
+    raw: &[u8],
+    seed: u64,
+    steps: usize,
+    overrides: &[(String, usize)],
+    base: Limits,
+) -> String {
     let mut out = String::new();
-    let mut l = Limits::workshop_experimental();
+    let mut l = base;
     for (k, v) in overrides {
         let v = *v;
         match k.as_str() {
