@@ -95,7 +95,10 @@ fn complete_treasure_route_and_principal_deaths() {
     assert!(!win.contains("Command not understood."));
     for (script, needle) in [
         ("drink\nnorth\ntake coin\nsouth\ndrink\n", "A second drink"),
-        ("drink\nnorth\nuse key\nnorth\n", "The cave is black as a grave."),
+        (
+            "drink\nnorth\nuse key\nnorth\n",
+            "The cave is black as a grave.",
+        ),
         (
             "drink\nnorth\ntake torch\nuse key\nnorth\nuse torch\n",
             "smoke and darkness",
@@ -170,7 +173,10 @@ fn curiosity_reveal_and_both_endings() {
     let prefix = play(&format!("{CURIOSITY}look\nq\n"));
     assert!(!prefix.contains("statistically interesting"));
     let reveal = play(&format!("{CURIOSITY}west\nspeak kai\nspeak kai\nq\n"));
-    contains_all(&reveal, &["statistically interesting", "Observe. Advise when asked."]);
+    contains_all(
+        &reveal,
+        &["statistically interesting", "Observe. Advise when asked."],
+    );
     assert!(!reveal.contains("Command not understood."));
     for (choice, expected) in [
         ("leave", "You leave with the relic."),
@@ -181,7 +187,11 @@ fn curiosity_reveal_and_both_endings() {
         ));
         contains_all(
             &text,
-            &[expected, "You can: leave or leave with kai.", "The adventure has ended."],
+            &[
+                expected,
+                "You can: leave or leave with kai.",
+                "The adventure has ended.",
+            ],
         );
         assert!(!text.contains("Command not understood."));
     }
