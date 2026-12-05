@@ -12,6 +12,7 @@ staging="$project/app/build/qualification-jni"
 mkdir -p "$staging"
 
 cargo run --locked --release -p thinkbrain-platform-probe > "$out/native.json"
+cargo run --locked --release -p thinkbrain-platform-probe --bin exp1 > "$out/exp1-native.json"
 bash tools/m2a/android-build.sh "$ndk" "$out/native"
 for entry in \
     "arm64-v8a:aarch64-linux-android" \
@@ -34,4 +35,5 @@ mkdir -p "$out/apks"
 cp "$project/app/build/outputs/apk/debug/"*.apk "$out/apks/"
 python3 tools/m2b/check-apks.py "$out/apks" "$staging" "$toolbin/llvm-readelf" \
     "${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}/build-tools/36.0.0"
-(cd "$out" && sha256sum native.json apks/*.apk > SHA256SUMS)
+git rev-parse HEAD > "$out/build-commit.txt"
+(cd "$out" && sha256sum native.json exp1-native.json build-commit.txt apks/*.apk > SHA256SUMS)

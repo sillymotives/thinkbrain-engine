@@ -5,6 +5,8 @@
 
 extern uint32_t tb_m2a_probe_run(void);
 extern int32_t tb_m2a_probe_byte(uint32_t index);
+extern uint32_t tb_m3_exp1_probe_run(void);
+extern int32_t tb_m3_exp1_probe_byte(uint32_t index);
 
 static jbyteArray fail(JNIEnv *env) {
     jclass cls = (*env)->FindClass(env, "java/lang/IllegalStateException");
@@ -14,11 +16,9 @@ static jbyteArray fail(JNIEnv *env) {
     return NULL;
 }
 
-JNIEXPORT jbyteArray JNICALL
-Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
-    JNIEnv *env, jclass unused) {
-    (void)unused;
-    const uint32_t length = tb_m2a_probe_run();
+static jbyteArray read_report(JNIEnv *env, uint32_t (*run)(void),
+                              int32_t (*byte_at)(uint32_t)) {
+    const uint32_t length = run();
     if (length == 0 || length > 32u * 1024u * 1024u) {
         return fail(env);
     }
@@ -35,7 +35,7 @@ Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
             count = sizeof buffer;
         }
         for (uint32_t i = 0; i < count; ++i) {
-            int32_t value = tb_m2a_probe_byte(offset + i);
+            int32_t value = byte_at(offset + i);
             if (value < 0 || value > 255) {
                 return fail(env);
             }
@@ -47,8 +47,22 @@ Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
         }
         offset += count;
     }
-    if (tb_m2a_probe_byte(length) != -1) {
+    if (byte_at(length) != -1) {
         return fail(env);
     }
     return result;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
+    JNIEnv *env, jclass unused) {
+    (void)unused;
+    return read_report(env, tb_m2a_probe_run, tb_m2a_probe_byte);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runExp1Report(
+    JNIEnv *env, jclass unused) {
+    (void)unused;
+    return read_report(env, tb_m3_exp1_probe_run, tb_m3_exp1_probe_byte);
 }

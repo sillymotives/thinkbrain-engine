@@ -1,0 +1,122 @@
+diff --git a/tools/m2b/android-device.sh b/tools/m2b/android-device.sh
+index f9fb13a..91dfc29 100644
+--- a/tools/m2b/android-device.sh
++++ b/tools/m2b/android-device.sh
+@@ -52,6 +52,16 @@ if ! grep -Fxq 'LANDFALL_PASS' "$out/instrumentation.txt" ||
+ fi
+ adb exec-out run-as "$pkg" cat files/landfall-report.json > "$out/report.json"
+ adb exec-out run-as "$pkg" cat files/landfall-evidence.json > "$out/host-evidence.json"
++adb exec-out run-as "$pkg" cat files/landfall-exp1-report.json > "$out/exp1-report.json"
++if [[ -n "${EXP1_REFERENCE:-}" ]]; then
++    # Test-only exp-1 overlay: the device report must be byte-identical to the native one.
++    python3 - "$EXP1_REFERENCE" "$out/exp1-report.json" <<'PY'
++import pathlib, sys
++ref = pathlib.Path(sys.argv[1]).read_bytes()
++assert ref.endswith(b"\n"), "unexpected exp-1 reference framing"
++assert pathlib.Path(sys.argv[2]).read_bytes() == ref[:-1], "Android exp-1 report differs from native"
++PY
++fi
+ python3 - "$reference" "$out" "$apk" "$mode" <<'PY'
+ import hashlib
+ import json
+diff --git a/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/NativeProbe.java b/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/NativeProbe.java
+index 0e97145..41776b7 100644
+--- a/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/NativeProbe.java
++++ b/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/NativeProbe.java
+@@ -9,4 +9,6 @@ final class NativeProbe {
+     private NativeProbe() {}
+ 
+     static native byte[] runReport();
++
++    static native byte[] runExp1Report();
+ }
+diff --git a/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/ProbeInstrumentation.kt b/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/ProbeInstrumentation.kt
+index 80417b1..36471a4 100644
+--- a/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/ProbeInstrumentation.kt
++++ b/tools/m2b/android/app/src/main/java/com/sillymotives/thinkbrain/qualification/ProbeInstrumentation.kt
+@@ -67,6 +67,15 @@ class ProbeInstrumentation : Instrumentation() {
+             check(parsed.getJSONArray("signed").getString(0) == "-9223372036854775808")
+             check(parsed.getJSONArray("signed").getString(4) == "9223372036854775807")
+             reportFile.writeBytes(report)
++            val exp1Started = SystemClock.elapsedRealtimeNanos()
++            val exp1 = NativeProbe.runExp1Report()
++            val exp1Ms = (SystemClock.elapsedRealtimeNanos() - exp1Started) / 1_000_000.0
++            val exp1Parsed = JSONObject(exp1.toString(Charsets.UTF_8))
++            check(exp1Parsed.getString("probe") == "m3-exp1-overlay")
++            check(exp1Parsed.getString("profile") ==
++                "afef11d8c902fd8b8d4e458d5b71bca6f136b99471284ad1a7711d4ed9df6c36")
++            check(exp1Parsed.getJSONArray("traces").length() == 2)
++            File(targetContext.filesDir, "landfall-exp1-report.json").writeBytes(exp1)
+             evidenceFile.writeText(JSONObject()
+                 .put("native_load_and_replay_ms", elapsedMs)
+                 .put("report_bytes", report.size)
+@@ -79,6 +88,8 @@ class ProbeInstrumentation : Instrumentation() {
+                 .put("wifi_radio_state", wifiState)
+                 .put("internet_permission", false)
+                 .put("fixture_seed_runs", 12)
++                .put("exp1_report_bytes", exp1.size)
++                .put("exp1_replay_ms", exp1Ms)
+                 .toString())
+             result.putString("stream", "\nLANDFALL_PASS\n")
+             finish(Activity.RESULT_OK, result)
+diff --git a/tools/m2b/android/qualification_jni.c b/tools/m2b/android/qualification_jni.c
+index 188cba3..564e982 100644
+--- a/tools/m2b/android/qualification_jni.c
++++ b/tools/m2b/android/qualification_jni.c
+@@ -5,6 +5,8 @@
+ 
+ extern uint32_t tb_m2a_probe_run(void);
+ extern int32_t tb_m2a_probe_byte(uint32_t index);
++extern uint32_t tb_m3_exp1_probe_run(void);
++extern int32_t tb_m3_exp1_probe_byte(uint32_t index);
+ 
+ static jbyteArray fail(JNIEnv *env) {
+     jclass cls = (*env)->FindClass(env, "java/lang/IllegalStateException");
+@@ -14,11 +16,9 @@ static jbyteArray fail(JNIEnv *env) {
+     return NULL;
+ }
+ 
+-JNIEXPORT jbyteArray JNICALL
+-Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
+-    JNIEnv *env, jclass unused) {
+-    (void)unused;
+-    const uint32_t length = tb_m2a_probe_run();
++static jbyteArray read_report(JNIEnv *env, uint32_t (*run)(void),
++                              int32_t (*byte_at)(uint32_t)) {
++    const uint32_t length = run();
+     if (length == 0 || length > 32u * 1024u * 1024u) {
+         return fail(env);
+     }
+@@ -35,7 +35,7 @@ Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
+             count = sizeof buffer;
+         }
+         for (uint32_t i = 0; i < count; ++i) {
+-            int32_t value = tb_m2a_probe_byte(offset + i);
++            int32_t value = byte_at(offset + i);
+             if (value < 0 || value > 255) {
+                 return fail(env);
+             }
+@@ -47,8 +47,22 @@ Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
+         }
+         offset += count;
+     }
+-    if (tb_m2a_probe_byte(length) != -1) {
++    if (byte_at(length) != -1) {
+         return fail(env);
+     }
+     return result;
+ }
++
++JNIEXPORT jbyteArray JNICALL
++Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runReport(
++    JNIEnv *env, jclass unused) {
++    (void)unused;
++    return read_report(env, tb_m2a_probe_run, tb_m2a_probe_byte);
++}
++
++JNIEXPORT jbyteArray JNICALL
++Java_com_sillymotives_thinkbrain_qualification_NativeProbe_runExp1Report(
++    JNIEnv *env, jclass unused) {
++    (void)unused;
++    return read_report(env, tb_m3_exp1_probe_run, tb_m3_exp1_probe_byte);
++}

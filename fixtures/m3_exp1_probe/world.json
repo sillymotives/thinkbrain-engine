@@ -1,0 +1,704 @@
+{
+ "actions": [
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "tick",
+   "label": "Tick",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "delta": 1,
+       "entity": "hero",
+       "op": "adjust_int",
+       "prop": "n"
+      },
+      {
+       "args": {
+        "x": "hero"
+       },
+       "block": "chain1",
+       "op": "call"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "arm: three"
+          }
+         ],
+         "when": {
+          "entity": "hero",
+          "op": "prop_eq",
+          "prop": "n",
+          "value": 3
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "arm: five"
+          }
+         ],
+         "when": {
+          "entity": "hero",
+          "op": "prop_eq",
+          "prop": "n",
+          "value": 5
+         }
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "arm: else {hero.n}"
+        }
+       ],
+       "op": "first_match"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_min",
+   "label": "Euclid",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "lo"
+           }
+          },
+          {
+           "int": 3
+          }
+         ]
+        },
+        "texts": [
+         "min mod3 = 0",
+         "min mod3 = 1",
+         "min mod3 = 2"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_sub_ok",
+   "label": "Max minus",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "sub": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "hi"
+           }
+          },
+          {
+           "int": 9223372036854775806
+          }
+         ]
+        },
+        "texts": [
+         "max-(max-1) = 0",
+         "max-(max-1) = 1",
+         "max-(max-1) = 2"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_sub_overflow",
+   "label": "Overflow",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "hero",
+       "op": "set_prop",
+       "prop": "flag",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "sub": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "lo"
+           }
+          },
+          {
+           "int": 1
+          }
+         ]
+        },
+        "texts": [
+         "unreachable"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_zero",
+   "label": "Div zero",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "hero",
+       "op": "set_prop",
+       "prop": "mark",
+       "value": 7
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "n"
+           }
+          },
+          {
+           "sub": [
+            {
+             "prop": {
+              "entity": "hero",
+              "prop": "n"
+             }
+            },
+            {
+             "prop": {
+              "entity": "hero",
+              "prop": "n"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        "texts": [
+         "unreachable"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_index_range",
+   "label": "Index",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "hero",
+       "op": "set_prop",
+       "prop": "flag",
+       "value": true
+      },
+      {
+       "args": {
+        "x": "foil"
+       },
+       "block": "boom",
+       "op": "call"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "roll",
+   "label": "Roll",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "choose_weighted",
+       "options": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "roll: a"
+          }
+         ],
+         "weight": 1
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "roll: b"
+          },
+          {
+           "delta": 1,
+           "entity": "foil",
+           "op": "adjust_int",
+           "prop": "mark"
+          }
+         ],
+         "weight": 2
+        },
+        {
+         "effects": [
+          {
+           "args": {
+            "x": "foil"
+           },
+           "block": "leaf",
+           "op": "call"
+          }
+         ],
+         "weight": 3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_large",
+   "label": "Large exact remainder",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "int": "9007199254740993"
+          },
+          {
+           "int": 6
+          }
+         ]
+        },
+        "texts": [
+         "large mod6 = 0",
+         "large mod6 = 1",
+         "large mod6 = 2",
+         "large mod6 = 3",
+         "large mod6 = 4",
+         "large mod6 = 5"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_min6",
+   "label": "Minimum remainder six",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "lo"
+           }
+          },
+          {
+           "int": 6
+          }
+         ]
+        },
+        "texts": [
+         "min mod6 = 0",
+         "min mod6 = 1",
+         "min mod6 = 2",
+         "min mod6 = 3",
+         "min mod6 = 4",
+         "min mod6 = 5"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_index_wide",
+   "label": "Wide index",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "hero",
+       "op": "set_prop",
+       "prop": "flag",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "sub": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "zero"
+           }
+          },
+          {
+           "int": -4294967296
+          }
+         ]
+        },
+        "texts": [
+         "unreachable"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "blocks": {
+  "boom": {
+   "effects": [
+    {
+     "op": "emit",
+     "select": {
+      "index": {
+       "sub": [
+        {
+         "prop": {
+          "entity": "$x",
+          "prop": "zero"
+         }
+        },
+        {
+         "int": 1
+        }
+       ]
+      },
+      "texts": [
+       "unreachable"
+      ]
+     }
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain1": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain2",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain2": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain3",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain3": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain4",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain4": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain5",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain5": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain6",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain6": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "chain7",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "chain7": {
+   "effects": [
+    {
+     "args": {
+      "x": "$x"
+     },
+     "block": "leaf",
+     "op": "call"
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  },
+  "leaf": {
+   "effects": [
+    {
+     "op": "emit",
+     "select": {
+      "index": {
+       "rem": [
+        {
+         "prop": {
+          "entity": "$x",
+          "prop": "n"
+         }
+        },
+        {
+         "int": 3
+        }
+       ]
+      },
+      "texts": [
+       "leaf: zero {$x.n}",
+       "leaf: one {$x.n}",
+       "leaf: two {$x.n}"
+      ]
+     }
+    }
+   ],
+   "params": {
+    "x": "Actor"
+   }
+  }
+ },
+ "endings": [],
+ "entities": [
+  {
+   "id": "hero",
+   "kind": "Actor"
+  },
+  {
+   "id": "foil",
+   "kind": "Actor"
+  }
+ ],
+ "initial_relations": [],
+ "kinds": {
+  "Actor": {
+   "properties": {
+    "flag": {
+     "default": false,
+     "type": "bool"
+    },
+    "hi": {
+     "default": 9223372036854775807,
+     "max": 9223372036854775807,
+     "min": -9223372036854775808,
+     "overflow_policy": "clamp",
+     "type": "int",
+     "underflow_policy": "clamp"
+    },
+    "lo": {
+     "default": -9223372036854775808,
+     "max": 9223372036854775807,
+     "min": -9223372036854775808,
+     "overflow_policy": "clamp",
+     "type": "int",
+     "underflow_policy": "clamp"
+    },
+    "mark": {
+     "default": 0,
+     "max": 100,
+     "min": 0,
+     "overflow_policy": "clamp",
+     "type": "int",
+     "underflow_policy": "clamp"
+    },
+    "n": {
+     "default": 0,
+     "max": 1000,
+     "min": 0,
+     "overflow_policy": "clamp",
+     "type": "int",
+     "underflow_policy": "clamp"
+    },
+    "zero": {
+     "default": 0,
+     "max": 10,
+     "min": 0,
+     "overflow_policy": "clamp",
+     "type": "int",
+     "underflow_policy": "clamp"
+    }
+   }
+  }
+ },
+ "relations": {},
+ "schema_version": "thinkbrain-core-exp-1",
+ "triggers": [],
+ "views": [],
+ "world_id": "m3_exp1_platform_probe"
+}
