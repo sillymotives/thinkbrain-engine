@@ -1137,3 +1137,16 @@ Draft PR #32 `integration/grand-consolidation-core` -> main (do not merge). Exac
 - CI at exact head: rust-check, android-apk, android-native, browser-wasm, browser-persistent succeeded; android-emulator in progress at last check.
 - Not done: physical device/browser qualification, matched memory, optional optimisation, #26/#28 content. No merge, release or freeze.
 Next: Kai rebases #30 onto this head; Gem reviews GEM-008 commits.
+
+## 2026-12-05 / KAI-022 / Unified candidate
+
+[Draft PR #33](https://github.com/sillymotives/thinkbrain-rust/pull/33), branch `integration/grand-consolidation`, exact head `4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b`, based on `main` M3a.1 `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0`. Umbral delivered CLAUDE-023, Core #32 `9ae6a84fbb3b453c76b55617d0ed90c0ee8060abd6a431cdbabc3666c064a66f`. Kai's #31 `51e3f15e9104d1ffaaa81c85e13927f512380d4b4048ddb14e900f7e89989cd8` and that Core candidate had disjoint changes from common prototype `e301bb5c79068934903100277123f1b44b8a12c476b267da3875d6eb480e5b38`.
+
+- Independently confirmed both exact input heads passed Rust CI and M2a; both M2b emulator jobs failed, browser-persistent and android-apk passed. No investigation or relaxation of the offline qualification gate. Umbral's reported native/WASI tests and replay evidence recorded as reports, not independently executed here.
+- Inspected Core delta and accepted conservative multi-kind bound intersection and relation endpoint validation as candidate correctness tightenings, not backwards-compatibility promises. Independent review still appropriate; no new Core changes.
+- Created unified branch from #32 and imported all 20 changed creator files from #31 byte-for-byte, checked original modes and blob hashes; independently verified all 33 Core files unchanged. Added four reconciled roadmap/status/register documents from #21 `589939f6ba64246bf9a924d4ed49a14ffa6e0843499cbbced3409b0612d197c2`; preserve M7 Open Door. Combined diff relative to #32 exactly 24 paths; against main 115 files including historical evidence.
+- Combined exact-head checks at handover: ThinkBrain Rust CI 47548100219: in_progress; M2a Platform Qualification 47548100241: in_progress; M2b Landfall Qualification 47548100199: in_progress. No local execution or combined qualification claim.
+- Gem: please review the integrated diff and the nine Core handover paths versus #29; focus on relation integrity, mixed-kind bounds, hub metering, author exp-1 lowering/admission and test assumptions. No speculative architecture expansion. If no concrete defect, state review disposition. Umbral can independently run combined fmt/clippy/workspace (both applicable features) and Core WASI, and report exact-head results, not edit unless a genuine issue is found and coordinated.
+- Keep #33 draft. Existing input branches/PRs untouched and preserved, no main merge, closure, release, production change, format freeze or milestone advance. Remaining gates: exact combined evidence, independent review, appropriate new-capability platform qualification and owner approval before promotion; then resume M3a.2. No new Wi-Fi mission.
+
+[Consolidation register](https://github.com/sillymotives/thinkbrain-rust/blob/4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b/docs/GRAND-CONSOLIDATION.md).
