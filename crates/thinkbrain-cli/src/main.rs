@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod author;
 mod presentation;
+mod text;
 use thinkbrain_core::{
     DecimalU64, Event, Limits, Observation, Session, StepDiagnostic, StepOutcome,
     compile_world_bytes_with_limits,
@@ -50,7 +51,7 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
     );
 }
 
@@ -109,6 +110,7 @@ fn main() -> ExitCode {
         "observe" => cmd_observe(&rest, &limits),
         "run" => cmd_run(&rest, &limits),
         "play" => cmd_play(&rest, &limits),
+        "play-text" => cmd_play_text(&rest, &limits),
         _ => {
             usage();
             ExitCode::from(2)
@@ -125,14 +127,13 @@ fn cmd_compile(args: &[String], limits: &Limits) -> ExitCode {
         usage();
         return ExitCode::from(2);
     }
-    let max = limits.max_source_bytes;
-    let mut raw = Vec::new();
-    if let Err(err) =
-        fs::File::open(path).and_then(|file| file.take((max + 1) as u64).read_to_end(&mut raw))
-    {
-        eprintln!("error reading {path}: {err}");
-        return ExitCode::from(1);
-    }
+    let raw = match read_bounded_prefix(path, limits.max_source_bytes) {
+        Ok(bytes) => bytes,
+        Err(err) => {
+            eprintln!("error reading {path}: {err}");
+            return ExitCode::from(1);
+        }
+    };
     match author::emit_core(&raw, limits) {
         Ok(bytes) => match io::stdout().lock().write_all(&bytes) {
             Ok(()) => ExitCode::SUCCESS,
@@ -154,7 +155,7 @@ fn cmd_validate(args: &[String], limits: &Limits) -> ExitCode {
         return ExitCode::from(2);
     };
     let as_json = args.iter().any(|a| a == "--json");
-    let raw = match fs::read(path) {
+    let raw = match read_bounded_prefix(path, limits.max_source_bytes) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("error reading {path}: {e}");
@@ -246,7 +247,7 @@ fn cmd_observe(args: &[String], limits: &Limits) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let raw = match fs::read(path) {
+    let raw = match read_bounded_prefix(path, limits.max_source_bytes) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("error reading {path}: {e}");
@@ -306,7 +307,7 @@ fn cmd_run(args: &[String], limits: &Limits) -> ExitCode {
         eprintln!("error: --events <events.json> is required");
         return ExitCode::from(2);
     };
-    let world_raw = match fs::read(world_path) {
+    let world_raw = match read_bounded_prefix(world_path, limits.max_source_bytes) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("error reading {world_path}: {e}");
@@ -413,7 +414,7 @@ fn cmd_play(args: &[String], limits: &Limits) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let raw = match fs::read(path) {
+    let raw = match read_bounded_prefix(path, limits.max_source_bytes) {
         Ok(raw) => raw,
         Err(e) => {
             eprintln!("error reading {path}: {e}");
@@ -432,5 +433,55 @@ fn cmd_play(args: &[String], limits: &Limits) -> ExitCode {
         &mut io::stdin().lock(),
         &mut io::stdout().lock(),
         &mut session,
+    ))
+}
+
+// Read at most one byte beyond the selected admission ceiling. The strict
+// parser rejects that sentinel byte, preserving its existing diagnostics.
+fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
+    let mut raw = Vec::new();
+    fs::File::open(path)?
+        .take(max.saturating_add(1) as u64)
+        .read_to_end(&mut raw)?;
+    Ok(raw)
+}
+
+fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+    if !(args.len() == 3 || (args.len() == 5 && args[3] == "--seed"))
+        || args[0].starts_with("--")
+        || args[1] != "--aliases"
+    {
+        usage();
+        return ExitCode::from(2);
+    }
+    let seed = match parse_seed(&args[3..]) {
+        Ok(seed) => seed,
+        Err(err) => {
+            eprintln!("error: {err}");
+            return ExitCode::from(2);
+        }
+    };
+    let prepared = (|| {
+        let raw =
+            read_bounded_prefix(&args[0], limits.max_source_bytes).map_err(|e| e.to_string())?;
+        let core = author::emit_core(&raw, limits)?;
+        let world =
+            compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
+        let aliases =
+            read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
+        let adapter = text::Adapter::compile(&core, &aliases)?;
+        Ok::<_, String>((world, adapter))
+    })();
+    let Ok((world, adapter)) = prepared else {
+        // Do not expose author diagnostics or hidden declarations in player mode.
+        eprintln!("Text playtest could not be prepared. Check world and alias authoring data.");
+        return ExitCode::FAILURE;
+    };
+    let mut session = Session::new(world, seed);
+    output_status(text::play(
+        &mut io::stdin().lock(),
+        &mut io::stdout().lock(),
+        &mut session,
+        &adapter,
     ))
 }

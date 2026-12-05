@@ -1,0 +1,266 @@
+{
+  "schema": "last-orders-inventory-exp-0",
+  "reference": {
+    "repository": "sillymotives/The-Secret-That-Wasn-t",
+    "commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+    "source_blobs": {
+      "data/story.json": "b3691cf0353601ea16a9f7171aea444b2c68fb92",
+      "game/thinkbrain_runtime.py": "fa0ba2fe61e4ea6d2a49be99d3bed32b867ca19c",
+      "game/interactions.py": "c420fd5b64a4db56952e48591afd49c89680502f",
+      "game/world_consistency.py": "dbccbe0326dc7f45cd2abc85f87206ff39ac6b14"
+    }
+  },
+  "notes": [
+    "Source inventory only, not executable world IR.",
+    "Room items are literal source labels; runtime placement and takeability have additional rules.",
+    "Room targets are the explicit ROOM_TARGETS table, not an exhaustive inventory of dynamic targets.",
+    "Absent item/character definitions are retained here for future slices, not made reachable in the pilot."
+  ],
+  "rooms": {
+    "tavern": {
+      "name": "The End Tavern",
+      "description": "You stand inside a crooked inn with a low ceiling, low beams, and a brass bar glimmering beneath a single lamp. The room smells of smoke, damp stone, and faded memories. A heavy wooden door leads east into a forest path, and stone stairs descend north into the cellar below.",
+      "exits": {
+        "east": "forest_path",
+        "north": "root_cellar"
+      },
+      "items": []
+    },
+    "root_cellar": {
+      "name": "The Lantern Cellar",
+      "description": "A cold cellar full of dust and old casks. Torch brackets line the stone wall, and a locked iron door waits to the east. The stairs climb south back to the tavern.",
+      "exits": {
+        "south": "tavern",
+        "east": "cave_entrance"
+      },
+      "items": [
+        "torch"
+      ]
+    },
+    "cave_entrance": {
+      "name": "The Cave Mouth",
+      "description": "The tunnel bends east into a grim cave mouth. Everything smells of wet stone and old blood. A shallow stone basin crouches beneath one wall, bone-dry except for dust, its rim scored by something large. The cellar lies west, while a thin trail of pale light leads north and deeper into the dark.",
+      "exits": {
+        "west": "root_cellar",
+        "north": "cave_chamber"
+      },
+      "items": []
+    },
+    "cave_chamber": {
+      "name": "The Beast Den",
+      "description": "The cave is full of jagged stone, shattered bones, and glowing eyes in the dark. The floor is slick with old gore, and something in the shadows is breathing.",
+      "exits": {
+        "south": "cave_entrance"
+      },
+      "items": [
+        "sword"
+      ]
+    },
+    "forest_path": {
+      "name": "Forest Path",
+      "description": "A narrow path winds through pine and dead grass. The air smells of rain and distant thunder. Beyond the trees, the path ends in a small glade with something glinting in the dirt.",
+      "exits": {
+        "west": "tavern"
+      },
+      "items": [
+        "hidden treasure"
+      ]
+    }
+  },
+  "items": {
+    "old_key": {
+      "name": "old key",
+      "description": "A rusted iron key. It smells of damp stone.",
+      "aliases": [
+        "key",
+        "cellar key"
+      ]
+    },
+    "torch": {
+      "name": "torch",
+      "description": "A rough timber torch. It burns with a steady orange flame.",
+      "aliases": [
+        "light"
+      ]
+    },
+    "cellar_coin": {
+      "name": "coin",
+      "description": "A lucky little piece of metal.",
+      "aliases": [
+        "coin"
+      ]
+    },
+    "sword": {
+      "name": "sword",
+      "description": "A heavy iron sword with an honest blade.",
+      "aliases": [
+        "blade",
+        "cave sword"
+      ]
+    },
+    "hidden_treasure": {
+      "name": "hidden treasure",
+      "description": "A gleaming relic, old as memory itself.",
+      "aliases": [
+        "treasure",
+        "secret treasure"
+      ]
+    },
+    "crumpled_map": {
+      "name": "crumpled map",
+      "description": "A cheaply drawn map. Someone has aggressively erased a section marked 'TREASURE'.",
+      "aliases": [
+        "map"
+      ]
+    },
+    "beast_drink": {
+      "name": "beast drink",
+      "description": "A drink prepared for creatures with broader shoulders than you.",
+      "aliases": [
+        "beast ale",
+        "cave drink",
+        "monster drink"
+      ]
+    },
+    "impossible_drink": {
+      "name": "Impossible Drink",
+      "description": "Reality gave up somewhere inside the glass.",
+      "aliases": [
+        "impossible",
+        "the impossible drink"
+      ]
+    },
+    "bartender_boot": {
+      "name": "bartender's left boot",
+      "description": "A large battered tavern boot acquired through geometrically suspicious methods.",
+      "aliases": [
+        "boot",
+        "left boot",
+        "bartender's boot"
+      ]
+    },
+    "raider_ledger": {
+      "name": "Colin's expense ledger",
+      "description": "A battered notebook full of figures, incident notes, and one captain's increasingly indefensible decisions.",
+      "aliases": [
+        "ledger",
+        "notebook",
+        "expense ledger",
+        "raider ledger",
+        "colin's ledger",
+        "colin ledger"
+      ]
+    }
+  },
+  "characters": {
+    "bartender": {
+      "name": "bartender",
+      "description": "A burly barkeep with a mug and finite patience.",
+      "aliases": [
+        "barkeep",
+        "innkeeper"
+      ]
+    },
+    "beasts": {
+      "name": "cave beasts",
+      "description": "Two cave beasts with glowing eyes and poor social calibration.",
+      "aliases": [
+        "beast",
+        "beasts",
+        "creature",
+        "creatures",
+        "cave beast"
+      ]
+    },
+    "raiders": {
+      "name": "raiders",
+      "description": "Three raiders armed with picnic cutlery and confidence.",
+      "aliases": [
+        "raider",
+        "bandit",
+        "bandits"
+      ]
+    },
+    "kai": {
+      "name": "Kai",
+      "description": "A wandering dragon with papers, opinions, and excellent timing.",
+      "aliases": [
+        "dragon",
+        "the dragon",
+        "kai the dragon"
+      ]
+    },
+    "kairos": {
+      "name": "Kairos",
+      "description": "An immense eagle-and-lion gryphon with obsidian-and-bronze plumage, tawny fur, and golden eyes.",
+      "aliases": [
+        "gryphon",
+        "the gryphon",
+        "griffin",
+        "the griffin",
+        "bird-cat",
+        "the bird-cat",
+        "other kai",
+        "the other kai",
+        "feathered kai",
+        "the feathered kai"
+      ]
+    }
+  },
+  "room_targets": {
+    "tavern": [
+      "bartender",
+      "bartender face",
+      "mug",
+      "bar",
+      "chair",
+      "wall",
+      "floor",
+      "sign",
+      "trophies",
+      "lantern",
+      "door",
+      "stairs"
+    ],
+    "root_cellar": [
+      "wall",
+      "torch",
+      "torch bracket",
+      "cask",
+      "cellar door",
+      "stairs",
+      "damp stone",
+      "floor"
+    ],
+    "cave_entrance": [
+      "wall",
+      "darkness",
+      "glowing eyes",
+      "stone",
+      "floor"
+    ],
+    "cave_chamber": [
+      "wall",
+      "beast den",
+      "bones",
+      "sword",
+      "stone",
+      "darkness",
+      "torch",
+      "floor"
+    ],
+    "forest_path": [
+      "forest",
+      "tree",
+      "path",
+      "grass",
+      "hidden treasure",
+      "raiders",
+      "spoon",
+      "fork",
+      "mud",
+      "bush",
+      "floor"
+    ]
+  }
+}

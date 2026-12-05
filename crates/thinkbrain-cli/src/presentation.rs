@@ -65,7 +65,7 @@ pub(crate) fn observation(out: &mut impl Write, obs: &Observation) -> io::Result
     Ok(())
 }
 
-fn outcome(out: &mut impl Write, result: &StepOutcome) -> io::Result<()> {
+pub(crate) fn outcome(out: &mut impl Write, result: &StepOutcome) -> io::Result<()> {
     match result {
         StepOutcome::Committed { step, .. } => {
             writeln!(out, "\nCommitted step {}.", step.0)?;
