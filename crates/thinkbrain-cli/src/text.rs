@@ -72,7 +72,8 @@ impl Adapter {
     // Called only with already compiled, strictly validated Core JSON.
     // Raw declarations are used for creator validation, not runtime resolution.
     pub(crate) fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
-        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES).map_err(|e| e.to_string())?;
+        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
+            .map_err(|e| e.to_string())?;
         let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
         if source.schema_version != "thinkbrain-text-exp-0"
@@ -294,7 +295,13 @@ mod capacity_tests {
 
     fn ordinary_routes(count: usize) -> Vec<Value> {
         (0..count)
-            .map(|i| route(&format!("sample bartender {i}"), "drink_bartender", "bartender"))
+            .map(|i| {
+                route(
+                    &format!("sample bartender {i}"),
+                    "drink_bartender",
+                    "bartender",
+                )
+            })
             .collect()
     }
 
@@ -385,4 +392,3 @@ mod capacity_tests {
         );
     }
 }
-
