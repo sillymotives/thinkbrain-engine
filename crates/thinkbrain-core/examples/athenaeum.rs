@@ -1,5 +1,5 @@
 // Athenaeum stage-1 measurement harness (evidence only; NOT part of Core behaviour).
-// Usage: athenaeum <world.json> <conservative|workshop-experimental> [max_entities=<n>]
+// Usage: athenaeum <world.json> <conservative|workshop-experimental> [max_entities=<n>] [max_snapshot_bytes=<n>]
 // The optional third argument raises ONLY the max_entities admission cap, inside this harness, to
 // let the experiment scale past the conservative 256-entity wall. No execution budget is changed,
 // and no Core code is changed. The harness uses an exact counting allocator (unsafe, example only;
@@ -99,22 +99,27 @@ fn median(mut v: Vec<f64>) -> f64 {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    if a.len() != 3 && a.len() != 4 {
+    if a.len() < 3 {
         eprintln!("usage: athenaeum <world.json> <conservative|workshop-experimental>");
         std::process::exit(2)
     }
     let raw = std::fs::read(&a[1]).unwrap();
     let mut base = select(&a[2]);
-    if let Some(v) = a.get(3) {
-        match v
+    for v in a.iter().skip(3) {
+        if let Some(n) = v
             .strip_prefix("max_entities=")
             .and_then(|x| x.parse::<usize>().ok())
         {
-            Some(n) => base.max_entities = n,
-            None => {
-                eprintln!("unsupported override {v:?}");
-                std::process::exit(2)
-            }
+            base.max_entities = n;
+        } else if let Some(n) = v
+            .strip_prefix("max_snapshot_bytes=")
+            .and_then(|x| x.parse::<usize>().ok())
+        {
+            // ANALYSIS ONLY: a persistence parameter, which is part of the execution-profile identity.
+            base.max_snapshot_bytes = n;
+        } else {
+            eprintln!("unsupported override {v:?}");
+            std::process::exit(2)
         }
     }
     let name = std::path::Path::new(&a[1])

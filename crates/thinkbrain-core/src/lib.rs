@@ -5,6 +5,8 @@
 pub mod compiler;
 mod compiler_expr;
 mod eval;
+#[cfg(feature = "athenaeum-instrument")]
+mod experiment;
 pub mod json_strict;
 pub mod model;
 pub mod profile;

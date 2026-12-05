@@ -18,3 +18,7 @@ athenaeum-instrument = []
 [[example]]
 name = "clone_cost"
 required-features = ["athenaeum-instrument"]
+
+[[example]]
+name = "immutability"
+required-features = ["athenaeum-instrument"]

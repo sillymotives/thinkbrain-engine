@@ -28,11 +28,17 @@ fn main() {
     let seed: u64 = a[2].parse().unwrap();
     let steps: usize = a[3].parse().unwrap();
     let mut l = Limits::workshop_experimental();
-    l.max_entities = a.get(4).and_then(|x| x.parse().ok()).unwrap_or(l.max_entities);
+    l.max_entities = a
+        .get(4)
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(l.max_entities);
     let w = match compile_world_bytes_with_limits(&raw, l) {
         Ok(w) => w,
         Err(e) => {
-            println!("COMPILE_ERR {:?}", e.diagnostics.first().map(|d| d.message.clone()));
+            println!(
+                "COMPILE_ERR {:?}",
+                e.diagnostics.first().map(|d| d.message.clone())
+            );
             return;
         }
     };
@@ -55,7 +61,10 @@ fn main() {
         .map(|v| {
             v.iter()
                 .map(|a| {
-                    let params: Vec<String> = a["params"].as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+                    let params: Vec<String> = a["params"]
+                        .as_object()
+                        .map(|o| o.keys().cloned().collect())
+                        .unwrap_or_default();
                     (a["id"].as_str().unwrap_or("").to_string(), params)
                 })
                 .collect()
@@ -72,7 +81,10 @@ fn main() {
         let ev = match (&obs, pick) {
             (Ok(o), 0..=5) if !o.affordances.is_empty() => {
                 let f = &o.affordances[rng.below(o.affordances.len())];
-                Event::PlayerAction { action_id: f.action_id.clone(), bindings: f.bindings.clone() }
+                Event::PlayerAction {
+                    action_id: f.action_id.clone(),
+                    bindings: f.bindings.clone(),
+                }
             }
             _ if !actions.is_empty() && pick != 9 => {
                 let (aid, params) = &actions[rng.below(actions.len())];
@@ -80,9 +92,15 @@ fn main() {
                 for p in params {
                     b.insert(p.clone(), all_ids[rng.below(all_ids.len())].clone());
                 }
-                Event::PlayerAction { action_id: aid.clone(), bindings: b }
+                Event::PlayerAction {
+                    action_id: aid.clone(),
+                    bindings: b,
+                }
             }
-            _ => Event::PlayerAction { action_id: "no_such_action".into(), bindings: BTreeMap::new() },
+            _ => Event::PlayerAction {
+                action_id: "no_such_action".into(),
+                bindings: BTreeMap::new(),
+            },
         };
         println!("EV {}", serde_json::to_string(&ev).unwrap());
         let r = s.step_with_diagnostics(ev);
@@ -95,11 +113,20 @@ fn main() {
             let again = t.export_snapshot_json().unwrap();
             println!("RESTORE ok={ok} roundtrip_equal={}", again == snap);
             // restored session must behave like the original from here on
-            let o2 = t.observe().map(|o| serde_json::to_string(&o).unwrap()).map_err(|e| format!("{e:?}"));
-            let o1 = s.observe().map(|o| serde_json::to_string(&o).unwrap()).map_err(|e| format!("{e:?}"));
+            let o2 = t
+                .observe()
+                .map(|o| serde_json::to_string(&o).unwrap())
+                .map_err(|e| format!("{e:?}"));
+            let o1 = s
+                .observe()
+                .map(|o| serde_json::to_string(&o).unwrap())
+                .map_err(|e| format!("{e:?}"));
             println!("RESTORED_OBS_EQUAL {}", o1 == o2);
         }
     }
-    println!("DEBUG {}", serde_json::to_string(&s.inspect_debug()).unwrap());
+    println!(
+        "DEBUG {}",
+        serde_json::to_string(&s.inspect_debug()).unwrap()
+    );
     println!("SNAP_FINAL {}", s.export_snapshot_json().unwrap());
 }

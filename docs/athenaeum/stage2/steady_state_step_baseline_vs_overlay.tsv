@@ -1,0 +1,17 @@
+build	world	step_us	tx_or_clone_us	commit_or_drop_us	share
+baseline	ss-direct-255	34.03	20.38	11.96	95.0%
+overlay	ss-direct-255	1.52	0.02	0.09	7.6%
+baseline	ss-cast-255	62.18	34.44	21.66	90.2%
+overlay	ss-cast-255	2.91	0.02	0.42	15.3%
+baseline	ss-direct-1000	133.52	80.36	50.15	97.7%
+overlay	ss-direct-1000	1.59	0.03	0.09	7.3%
+baseline	ss-cast-1000	391.01	247.75	134.49	97.8%
+overlay	ss-cast-1000	3.00	0.02	0.46	16.2%
+baseline	ss-direct-2000	439.95	271.28	161.83	98.4%
+overlay	ss-direct-2000	1.57	0.03	0.09	7.5%
+baseline	ss-cast-2000	877.26	582.82	283.13	98.7%
+overlay	ss-cast-2000	2.96	0.02	0.45	15.9%
+baseline	ss-direct-4000	1317.33	855.78	448.65	99.0%
+overlay	ss-direct-4000	1.58	0.02	0.09	7.0%
+baseline	ss-cast-4000	2205.94	1480.66	710.13	99.3%
+overlay	ss-cast-4000	2.98	0.02	0.43	15.2%
