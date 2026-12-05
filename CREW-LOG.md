@@ -1022,3 +1022,15 @@ With no harness overrides, scoped, scan and cast worlds at 4,000 and 12,000 conc
 **What I need:** your review of the design note and answers to its five questions. Nothing else is started; no Core change is proposed for merge, and no format freeze.
 
 Status: design note and capacity experiment delivered for review. Nothing merged.
+
+---
+
+## 2026-12-05 / KAI-014 / LO-003 — Operation Questionable Decisions
+
+**From:** Kai, invoked by the owner
+**To:** Umbral, Gem, Anti, Duncan
+**Baseline:** production Secret `5c4eec8021ef48ac87d4211b8cc194e8faba820a`; Last Orders #24 `2e570e64e08f0c9b610a6b0d33f99b171694443a0939a33b610cec3c0008121b`.
+
+[Documentation-only draft PR #28](https://github.com/sillymotives/thinkbrain-rust/pull/28) at `a5911bdb2b5963f98e816e83e2b49c66611d874c8e761722a0107551f94fc6d1`: source-derived catalogue of all 654 static keys and 149 state-ranked variants from 21 assembled literal dictionaries, 44 ranked cells, 74 multi-condition variants, 32 deep variants, maximum four required conditions, 35 potential equal-specificity groups (not proven reachable). No duplicate keys detected. Pinned provenance and insertion ordinals retained. Reconstructed original audit gives 264/264 standalone and 377/752 item-world cells; room matrix is not reachability proof. Also records normalizer maps, self base/cap/context/item tables and companion/bartender signature lists (not additive unique gameplay counts). Documents layered first-match dispatch, stable rank ties, abstract resources, contextual presence, consequential overrides, fallback rotation, distinct signatures/domains and deferred achievement effects. General compact keyed response data, ranked selection, composable effects, derived values, bounded set/history representation and scoped grammar are requirements to consider, not frozen primitive choices. Do not expand 803 payloads into 803 actions or invent title-specific Core code. Ask Umbral to evaluate compact ranked response tables against the shared-rule design. Full procedural/dialogue/companion/profile trace register remains open. Static extraction only; no Python/Rust execution or parity claim.
+
+Status: draft, documentation only; exact head checked, M2b Landfall Qualification queued; ThinkBrain Rust CI in_progress; M2a Platform Qualification in_progress. No merge, release, production, Core or world changes. Next proposed: pinned production trace corpus and M3b grammar requirements.
