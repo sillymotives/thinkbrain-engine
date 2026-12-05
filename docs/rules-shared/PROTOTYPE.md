@@ -116,3 +116,54 @@ Not done (said plainly):
   ordering, PR #15 integration): separate from this PR and untouched.
 Gates: fmt, clippy -D warnings (default and instrument features), 109 workspace tests / 96 with
 `athenaeum-instrument` pass natively.
+
+## KAI-019 acceptance fixtures (exp-1)
+
+Two narrowly scoped fixtures built from the pinned production reference bundles (production repo
+`sillymotives/The-Secret-That-Wasn-t` @ `5c4eec80`). Core was not widened: both use only the existing
+exp-1 surface (`call`, `first_match`, `emit.select`, `Expr`).
+
+| Fixture | Source | Authored bytes | Nodes | Tests |
+|---|---|---|---|---|
+| `fixtures/rules_shared/dance.json` (LO #24, keyless dance-duel route) | `gen_dance.py` | 15,640 | 1,779 | 13 |
+| `fixtures/rules_shared/thirst.json` (LO #27, wrong-place drink obsession) | `gen_thirst.py` | 7,979 | 823 | 4 |
+
+Tests: `crates/thinkbrain-core/tests/oracle_fixtures.rs` (17). Generators and outputs are both committed.
+
+- **LO #24**: one shared block `dance_victory` (call from the all-three-seen path) awards the key via
+  `first_match` on `or(has_key, key_given)`; the sword route closes the duel. All six dance orders, exact
+  victory and partial-score prose, repeats and rematch, challenge away from the tavern, completed duel not
+  repeatable, key already owned, and a stale-open-duel guard (snapshot edit) are checked against expected text and state.
+- **LO #27**: a single `attempts` counter (int 0..100000). `emit.select` index `rem[sub[attempts,1], 6]` picks the
+  opening and `rem 7` the thought; milestones are `prop_eq` arms in one `first_match`. Every attempt 1..1002 in
+  four non-tavern rooms is checked against the production strings, with 42 phase combinations; milestones
+  50/100 are checked with and without the drink (possession dropped by snapshot edit).
+
+### Not representable / not mirrored (reported, not worked around)
+- Parser aliases and `dance with bartender` (host/parser concern, not world data).
+- The door/key-use route, notable-event ledger and readiness side effects, tags, and profile/ledger integration.
+- Commerce, sword and fight prose is marked NON-ORACLE: it exists so the routes close correctly, not as production text.
+- Art-line whitespace is taken from the doc copy of the bundle.
+- No required production helper data was found missing for these two routes.
+- The bundles are static, source-derived expectations, not executed traces. This is **not** a claim of complete
+  Python parity.
+
+### `call_pred`-only baseline (Secret, `fixtures/rules_shared/callpred_baseline.py`)
+Authoring-only transform: identical parameter-free subtrees of at least 60 bytes occurring at least twice become zero-parameter
+predicates plus `call_pred`. Same byte (compact JSON) and node (every JSON value) definitions throughout. 120 seeds x 60 steps, projection identical to the original for both rewritten variants.
+
+| Variant | Bytes | vs original | JSON nodes | mean step us | compile us |
+|---|---|---|---|---|---|
+| original | 183,582 | - | 20,592 | 39.3 | 6,920 |
+| call_pred only | 179,169 | -2.4% | 19,945 | 36.7 | 5,011 |
+| blocks only (exp-1) | 151,856 | -17.3% | 17,980 | 24.6 | 4,434 |
+| call_pred + blocks | 147,443 | -19.7% | 17,333 | 20.3 | 4,213 |
+
+Snapshot size is the same in every variant (max 8,151 bytes). Timings are single-run native release numbers on
+one machine, indicative only. Matched-profile memory was not measured here.
+
+### Platforms
+Native and wasm32-wasip1 (Node 22 WASI runner, one test thread) both pass `oracle_fixtures`. Android and browser were not run
+and are not claimed. The WASI `predicate_dependencies` failure, also present at base `cf8b4032`, is not an engine abort: the test
+spawns a 256 KiB-stack thread, and wasip1 has no thread support (`Os 58 Unsupported`). It needs a `cfg` gate or a
+non-thread variant; this was not changed in PR #29.

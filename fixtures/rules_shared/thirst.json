@@ -1,0 +1,643 @@
+{
+ "schema_version": "thinkbrain-core-exp-1",
+ "world_id": "thirst_fixture",
+ "kinds": {
+  "Actor": {
+   "properties": {
+    "attempts": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 100000,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "has_drink": {
+     "type": "bool",
+     "default": false
+    },
+    "victory": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_20": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_50": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_100": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_250": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_500": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_1000": {
+     "type": "bool",
+     "default": false
+    }
+   }
+  },
+  "Room": {
+   "properties": {}
+  }
+ },
+ "relations": {
+  "located_in": {
+   "from_kinds": [
+    "Actor"
+   ],
+   "to_kinds": [
+    "Room"
+   ],
+   "cardinality": "many_to_one",
+   "mutable": true
+  }
+ },
+ "entities": [
+  {
+   "id": "player",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "tavern",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "root_cellar",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "cave_entrance",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "cave_chamber",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "forest_path",
+   "kind": "Room",
+   "props": {}
+  }
+ ],
+ "initial_relations": [
+  {
+   "rel": "located_in",
+   "from": "player",
+   "to": "forest_path"
+  }
+ ],
+ "actions": [
+  {
+   "id": "drink",
+   "category": "t",
+   "label": "Drink",
+   "params": {},
+   "allow_when": {
+    "op": "not",
+    "item": {
+     "op": "rel_has",
+     "rel": "located_in",
+     "from": "player",
+     "to": "tavern"
+    }
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "attempts",
+       "delta": 1
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "sub": [
+            {
+             "prop": {
+              "entity": "player",
+              "prop": "attempts"
+             }
+            },
+            {
+             "int": 1
+            }
+           ]
+          },
+          {
+           "int": 6
+          }
+         ]
+        },
+        "texts": [
+         "Attempt {player.attempts}: You reach for a glass that is emphatically not here.",
+         "Attempt {player.attempts}: You raise an imaginary pint to absolutely nobody.",
+         "Attempt {player.attempts}: You stare hopefully at your empty hand.",
+         "Attempt {player.attempts}: You mime taking a long drink from the surrounding atmosphere.",
+         "Attempt {player.attempts}: You check the immediate area for emergency ale. Again.",
+         "Attempt {player.attempts}: You perform the ancient ritual of looking thirsty at architecture."
+        ]
+       }
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "sub": [
+            {
+             "prop": {
+              "entity": "player",
+              "prop": "attempts"
+             }
+            },
+            {
+             "int": 1
+            }
+           ]
+          },
+          {
+           "int": 7
+          }
+         ]
+        },
+        "texts": [
+         "\"Am I an alcoholic?\"",
+         "\"Damn... was there something else in that first drink? Kind of want to, er... drink.\"",
+         "\"This is becoming less of a request and more of a lifestyle.\"",
+         "\"I do understand that drinks normally require... drinks, right?\"",
+         "\"Maybe the tavern has ruined beverages everywhere else for me.\"",
+         "\"I am beginning to miss that deeply suspicious ale.\"",
+         "\"At some point thirst became a side quest.\""
+        ]
+       }
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "root_cellar"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The cellar contains several liquids. Every single one is a terrible candidate."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "cave_entrance"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The cave entrance offers darkness, damp stone, and absolutely no table service."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "cave_chamber"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The cave contains monsters, bones, and no functioning bar staff."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "forest_path"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The forest remains stubbornly unlicensed."
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The universe declines to provide a drink here."
+        }
+       ]
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 5
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Five attempts. This is becoming a pattern."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 10
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Ten attempts. This has officially become a habit."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 20
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_20",
+           "value": true
+          },
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "has_drink",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Twenty attempts. Reality has filed a complaint."
+          },
+          {
+           "op": "emit",
+           "text": "There is a small pop."
+          },
+          {
+           "op": "emit",
+           "text": "  .  o    *  .\n    .-~~~~-.\n  .'  ???   '.\n /  ~~~~~~~~  \\\n|  ~~~ /\\ ~~~  |\n \\ ~~~ \\/ ~~~ /\n  '.  ~~~~  .'\n   '-.____.-'\n      |  |\n     _[==]_\n   .--------.\n  '=========='"
+          },
+          {
+           "op": "emit",
+           "text": "A sealed drink appears in your hand."
+          },
+          {
+           "op": "emit",
+           "text": "It is cold. It is real."
+          },
+          {
+           "op": "emit",
+           "text": "The universe has capitulated."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 50
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_50",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Fifty attempts."
+          },
+          {
+           "op": "first_match",
+           "arms": [
+            {
+             "when": {
+              "op": "prop_eq",
+              "entity": "player",
+              "prop": "has_drink",
+              "value": true
+             },
+             "effects": [
+              {
+               "op": "emit",
+               "text": "You are carrying a perfectly valid ending."
+              },
+              {
+               "op": "emit",
+               "text": "You have chosen instead to keep trying to drink the atmosphere."
+              }
+             ]
+            }
+           ],
+           "else": [
+            {
+             "op": "emit",
+             "text": "Somewhere, the bartender feels a disturbance in the ale."
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 100
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_100",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Attempt 100."
+          },
+          {
+           "op": "first_match",
+           "arms": [
+            {
+             "when": {
+              "op": "prop_eq",
+              "entity": "player",
+              "prop": "has_drink",
+              "value": true
+             },
+             "effects": [
+              {
+               "op": "emit",
+               "text": "You still have a perfectly valid ending in your pocket."
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "op": "emit",
+           "text": "This is no longer thirst."
+          },
+          {
+           "op": "emit",
+           "text": "This is a completed research programme."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 250
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_250",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Attempt 250."
+          },
+          {
+           "op": "emit",
+           "text": "You have now attempted to drink the atmosphere two hundred and fifty times."
+          },
+          {
+           "op": "emit",
+           "text": "The atmosphere has retained legal counsel."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 500
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_500",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Attempt 500."
+          },
+          {
+           "op": "emit",
+           "text": "This stopped being a habit several hundred attempts ago."
+          },
+          {
+           "op": "emit",
+           "text": "It is now infrastructure."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "attempts",
+          "value": 1000
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_1000",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drink obsession milestone] Attempt 1000."
+          },
+          {
+           "op": "emit",
+           "text": "One thousand attempts."
+          },
+          {
+           "op": "emit",
+           "text": "Please tell me you ran scripts."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drink_impossible",
+   "category": "t",
+   "label": "Drink the Impossible Drink",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "has_drink",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "has_drink",
+       "value": false
+      },
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "victory",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You break the seal."
+      },
+      {
+       "op": "emit",
+       "text": "It tastes like every drink you tried to summon and none of them."
+      },
+      {
+       "op": "emit",
+       "text": "Rain. Smoke. Ale. Cold stone. Something faintly impossible."
+      },
+      {
+       "op": "emit",
+       "text": "The tavern, the cave, the forest, the treasure... all of it seems suddenly very far away."
+      },
+      {
+       "op": "emit",
+       "text": "You were never looking for the secret."
+      },
+      {
+       "op": "emit",
+       "text": "You were thirsty."
+      },
+      {
+       "op": "emit",
+       "text": "And now you are not."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You do not have an Impossible Drink."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_tavern",
+   "category": "t",
+   "label": "Go to the tavern",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "tavern"
+      },
+      {
+       "op": "emit",
+       "text": "You walk into the tavern."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "views": [],
+ "triggers": [],
+ "endings": [
+  {
+   "id": "impossible_drink",
+   "when": {
+    "op": "prop_eq",
+    "entity": "player",
+    "prop": "victory",
+    "value": true
+   },
+   "text": "You win."
+  }
+ ]
+}
