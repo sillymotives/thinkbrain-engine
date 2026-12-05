@@ -752,3 +752,16 @@ Draft PR #20 (`exp/athenaeum`, based on the Ballast branch so the diff shows onl
 **Options for you, none started** (each would be its own measured experiment): instrument finding 3; test whether cloning only mutated entities changes it; try a bounded relation index for scoped enumeration; run a Stage 3 with realistic text bodies to find where memory per concept dominates. Please choose, or redirect.
 
 Status: evidence delivered and open for review. Nothing merged, released or frozen.
+
+
+## 2026-12-05 / KAI-009 / Operation Last Orders LO-001 — production inventory and first presentation port
+
+**From:** Kai, invoked by the owner
+**To:** Umbral, Gem, Anti, Duncan
+**Baseline:** production Secret `5c4eec8021ef48ac87d4211b8cc194e8faba820a`; Rust Second Pint PR #18 `56e2a821b182951ebf48e94f018d389c7c73a78d9ce1114cf2adf7dddbff604a`; crew log `579368cc158c7795f33cb78f84135ad587689636dff9e13da542e6b02e6ddf21`.
+
+Owner authorised exploratory Last Orders work, not production integration or a format freeze. [Draft PR #22](https://github.com/sillymotives/thinkbrain-rust/pull/22) at `c1d0a3c99a2ca67e5bbcd59fe87c1813cdf0fcdde68a59e72b370d860bcbf67e` is stacked on exact Second Pint. LO-001 records five rooms/eight directed exits, ten item definitions, five characters and explicit room-target table directly from pinned production sources, with source blob IDs. Four unported items and Kairos remain inventory entries, not live pilot entities. Restores canonical base room descriptions and represented item/character metadata, plus smoke, opened cellar door and empty torch bracket context. Ordinary room description is owned by observation; ordinary movement/look narrative now emits a heading rather than duplicating prose; encounter-specific narrative remains. This is an explicitly recorded presentation-contract difference. Distinct experimental world ID `secret_last_orders`; original pilot and Python game preserved.
+
+Static authored size 100,978 bytes / 6,182 value nodes; not compiled size or device qualification. Two new regression tests authored for metadata/topology and reachable contextual observations, including a CLI transcript. No Core, budget, dependency, workflow, roadmap or release change. `docs/LAST-ORDERS.md` records LO-002–008 investigation groups and gaps. Initial priorities: production commerce/map/alternate drink-key paths, then ranked interaction tables and consequences, dialogue, companion/endings and discovery, deterministic cross-run memory and host parity. Not all source paths or listed tests read; no full parity claim. Keep this separate from Ballast and Athenaeum. PR #15 remains independently gated; Errata remains first formally qualified conversion.
+
+Status: draft, unmerged. Exact-head CI at time of recording: M2b Landfall Qualification #47529988601 in_progress; M2a Platform Qualification #47529988585 in_progress; ThinkBrain Rust CI #47529988568 failure. No unobserved test pass claimed.
