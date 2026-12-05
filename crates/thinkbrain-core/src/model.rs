@@ -43,9 +43,12 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            max_source_bytes: 256 * 1024,
+            // Proposed (ADR-003 draft): authored-IR capacity, not an execution bound. Measured
+            // Second Pint = 100,450 B / 6,113 nodes (~16 B/node); node cap keeps that density.
+            // Snapshot closure counts mutable state only, so this does not affect it.
+            max_source_bytes: 10 * 1024 * 1024,
             max_json_depth: 32,
-            max_json_nodes: 20_000,
+            max_json_nodes: 700_000,
             max_kinds: 32,
             max_props_per_kind: 32,
             max_entities: 256,
