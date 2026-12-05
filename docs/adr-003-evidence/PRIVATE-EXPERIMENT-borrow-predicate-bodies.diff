@@ -1,0 +1,35 @@
+--- a/crates/thinkbrain-core/src/compiler.rs	2026-12-05 09:31:38.718133087 +0000
++++ b/crates/thinkbrain-core/src/compiler.rs	2026-12-05 09:31:42.026913440 +0000
+@@ -1253,13 +1253,13 @@
+     (mut_edges, imm_edges)
+ }
+ 
+-fn parse_pred_signatures(
+-    raw: Option<&JsonVal>,
++fn parse_pred_signatures<'a>(
++    raw: Option<&'a JsonVal>,
+     kinds: &BTreeMap<String, KindDef>,
+     diags: &mut Vec<CompileDiagnostic>,
+ ) -> (
+     BTreeMap<String, BTreeMap<String, String>>,
+-    BTreeMap<String, JsonVal>,
++    BTreeMap<String, &'a JsonVal>,
+ ) {
+     let mut sigs = BTreeMap::new();
+     let mut bodies = BTreeMap::new();
+@@ -1342,13 +1342,13 @@
+             continue;
+         };
+         sigs.insert(name.clone(), params);
+-        bodies.insert(name.clone(), expr.clone());
++        bodies.insert(name.clone(), expr);
+     }
+     (sigs, bodies)
+ }
+ 
+ fn parse_pred_bodies(
+-    raw_bodies: &BTreeMap<String, JsonVal>,
++    raw_bodies: &BTreeMap<String, &JsonVal>,
+     sigs: &BTreeMap<String, BTreeMap<String, String>>,
+     ctx: &mut CompileCtx<'_>,
+ ) -> BTreeMap<String, PredDef> {
