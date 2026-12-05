@@ -94,7 +94,37 @@ impl ExecutionBudgets {
     }
 }
 
+impl ExecutionBudgets {
+    /// **Experimental capacity budgets** for large authored worlds: roughly 16x the conservative
+    /// ceilings on every counted budget, depth unchanged. These are generous experimental
+    /// ceilings, NOT measured or qualified limits, and they give a different execution-profile
+    /// identity from the conservative one, so a snapshot made under one is refused by the other.
+    pub const fn capacity_experimental() -> Self {
+        Self {
+            max_mutable_edges: 65_536,
+            max_predicate_depth: 32,
+            max_predicate_evals_step: 32_000,
+            max_effect_steps: 4_096,
+            max_rng_samples_step: 256,
+            max_media_cues_step: 64,
+            max_narrative_bytes: 256 * 1024,
+            max_predicate_evals_observe: 256_000,
+            max_candidates_per_action: 4_096,
+            max_affordances_total: 512,
+            max_observe_bytes: 512 * 1024,
+        }
+    }
+}
+
 impl PersistenceParameters {
+    pub const fn capacity_experimental() -> Self {
+        Self {
+            max_json_depth: 32,
+            max_snapshot_bytes: 64 * 1024 * 1024,
+            max_snapshot_nodes: 4 * 1024 * 1024,
+        }
+    }
+
     pub const fn conservative() -> Self {
         Self {
             max_json_depth: 32,
@@ -105,6 +135,14 @@ impl PersistenceParameters {
 }
 
 impl ExecutionProfile {
+    /// Experimental capacity profile (see [`ExecutionBudgets::capacity_experimental`]).
+    pub const fn capacity_experimental() -> Self {
+        Self {
+            budgets: ExecutionBudgets::capacity_experimental(),
+            persistence: PersistenceParameters::capacity_experimental(),
+        }
+    }
+
     pub const fn conservative() -> Self {
         Self {
             budgets: ExecutionBudgets::conservative(),
@@ -203,6 +241,26 @@ impl AdmissionLimits {
     }
 }
 
+impl AdmissionLimits {
+    /// **Experimental capacity admission**: the workshop source and node ceilings plus structural
+    /// caps raised for large authored worlds. For creator experiments only; not a qualified Reader
+    /// profile and never a default.
+    pub const fn capacity_experimental() -> Self {
+        Self {
+            max_source_bytes: WORKSHOP_EXPERIMENTAL_MAX_SOURCE_BYTES,
+            max_json_nodes: WORKSHOP_EXPERIMENTAL_MAX_JSON_NODES,
+            max_kinds: 128,
+            max_props_per_kind: 128,
+            max_entities: 16_384,
+            max_relations: 256,
+            max_actions: 1_024,
+            max_triggers: 512,
+            max_views: 64,
+            max_endings: 128,
+        }
+    }
+}
+
 impl Limits {
     /// Compose limits from an execution profile and an admission policy.
     pub const fn from_parts(profile: ExecutionProfile, admission: AdmissionLimits) -> Self {
@@ -250,6 +308,16 @@ impl Limits {
         Self::from_parts(
             ExecutionProfile::conservative(),
             AdmissionLimits::workshop_experimental(),
+        )
+    }
+
+    /// **Experimental capacity limits**: raised execution budgets AND raised structural admission,
+    /// for authored worlds far larger than the conservative profile allows (Secret-scale and up).
+    /// Changes the execution-profile identity. Not qualified; never a default.
+    pub const fn capacity_experimental() -> Self {
+        Self::from_parts(
+            ExecutionProfile::capacity_experimental(),
+            AdmissionLimits::capacity_experimental(),
         )
     }
 

@@ -50,7 +50,7 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n\nAny command accepts --admission <conservative|workshop-experimental|capacity-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  capacity-experimental also raises the structural caps and the execution budgets (and therefore\n  the execution-profile identity) for large authored worlds.\n  Neither is a qualified Reader profile. Execution budgets are identical under conservative and\n  workshop-experimental."
     );
 }
 
@@ -75,9 +75,10 @@ fn select_admission(args: &[String]) -> Result<(Limits, Vec<String>), String> {
             limits = match name.as_str() {
                 "conservative" => Limits::conservative(),
                 "workshop-experimental" => Limits::workshop_experimental(),
+                "capacity-experimental" => Limits::capacity_experimental(),
                 other => {
                     return Err(format!(
-                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
+                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative, workshop-experimental or capacity-experimental"
                     ));
                 }
             };

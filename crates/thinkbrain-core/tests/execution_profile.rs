@@ -568,3 +568,24 @@ fn snapshot_closure_accounts_for_the_profile_header() {
         "{worst_bytes} < {exported_len}"
     );
 }
+
+// ---- experimental capacity profile (exp/capacity) --------------------------------------------
+
+#[test]
+fn capacity_profile_is_a_distinct_identity_and_raises_every_ceiling() {
+    let c = Limits::capacity_experimental();
+    let d = Limits::default();
+    // The conservative identity is untouched; the capacity profile is a different identity.
+    assert_ne!(c.execution_profile_id(), d.execution_profile_id());
+    assert_eq!(Limits::from_parts(c.execution_profile(), c.admission()), c);
+    // Nothing is lowered, and each structural and counted ceiling is at least the conservative one.
+    assert!(c.max_entities >= d.max_entities && c.max_props_per_kind >= d.max_props_per_kind);
+    assert!(c.max_actions >= d.max_actions && c.max_triggers >= d.max_triggers);
+    assert!(c.max_predicate_evals_step >= d.max_predicate_evals_step);
+    assert!(c.max_predicate_evals_observe >= d.max_predicate_evals_observe);
+    assert!(c.max_affordances_total >= d.max_affordances_total);
+    assert!(c.max_snapshot_bytes >= d.max_snapshot_bytes);
+    // Depth limits are deliberately unchanged.
+    assert_eq!(c.max_predicate_depth, d.max_predicate_depth);
+    assert_eq!(c.max_json_depth, d.max_json_depth);
+}

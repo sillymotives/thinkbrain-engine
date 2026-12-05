@@ -59,6 +59,7 @@ fn select(name: &str) -> Limits {
     match name {
         "conservative" => Limits::conservative(),
         "workshop-experimental" => Limits::workshop_experimental(),
+        "capacity-experimental" => Limits::capacity_experimental(),
         other => {
             eprintln!("unsupported profile {other:?}");
             std::process::exit(2)

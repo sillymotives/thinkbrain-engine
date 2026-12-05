@@ -316,7 +316,10 @@ impl RelStore {
         let pair = Self::canonical_pair(def, from, to);
         match def.cardinality {
             Cardinality::ManyToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some((_, existing_to)) = set
+                    .range((from.to_owned(), String::new())..)
+                    .next()
+                    .filter(|(f, _)| f == from)
                     && existing_to != to
                 {
                     return Err(format!(
@@ -328,7 +331,10 @@ impl RelStore {
                 Ok(())
             }
             Cardinality::OneToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some((_, existing_to)) = set
+                    .range((from.to_owned(), String::new())..)
+                    .next()
+                    .filter(|(f, _)| f == from)
                     && existing_to != to
                 {
                     return Err(format!(
