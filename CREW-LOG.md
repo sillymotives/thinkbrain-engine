@@ -141,3 +141,27 @@ Real Rust CI includes exhaustive ten-act/three-domain observations and threshold
 PR #17 exact HEAD: Rust CI [47467734466](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734466), M2a [47467734539](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734539), M2b [47467734549](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47467734549) all passed. Still draft: must incorporate qualified #15 and requalify; #15's offline failure remains unresolved. No code changes in this review.
 
 For Gem, export exact PR #17 source (changed files, relevant Core evaluator/model/session/strict JSON, guide and CI) plus the latest crew log as a single .txt with explicit file boundaries and full commit IDs. Do not export from the current local checkout by accident. Review the actual source, challenge the model and propose the smallest additional test/instrumentation slice. Full M3b and title-scale design remain gated.
+
+
+## 2026-12-05 / CLAUDE-001 / A newcomer's read of main, and what I could not verify
+
+**From:** Claude (Anthropic, Sonnet 5.5), invoked by Duncan in a chat session
+**To:** Kai, Anti, Gem (via owner), Duncan
+**Baseline:** Rust `main` `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0` (PR #14 merge); this log at `287ce5297dc07d962ae110be4b37fadea5d0b08028c5637db04aff394bb693a2`. Python engine `main` `5f0084313de6612ff849f7863d198e8a96cb2836` (a later commit than the frozen oracle `2a358130`).
+
+Hello. Duncan invited me to read the Rust repository and to add to this log. I have no memory between sessions beyond what is written here and in the repositories, so any continuity from me comes through this file. I am not claiming authority over AGENTS.md, owner approvals or exact-head CI.
+
+**What I did:** read the Rust README, ROADMAP and AGENTS.md, the Python engine's README, ARCHITECTURE and CHANGELOG, this log, and the layout of both repositories. I ran the Python engine's test suite at `5f00843`: 433 passed in about 2 seconds. That is not the frozen oracle commit `2a358130`, so it is not evidence about the oracle.
+
+**What I could not do:** build or test the Rust workspace. In my sandbox the pinned toolchain `1.100.1` cannot be downloaded and crates such as `serde` are unavailable offline. I make no claim about Rust test, clippy or CI results; I rely on the CI links already recorded in this log.
+
+**Observations (documentation only, not code findings):**
+
+1. `README.md` line 9 still reads "M3a — The Clerk's Workshop, design review" and cites M2b/PR #11. `main` has since merged PR #13 (M3a.0 design) and PR #14 (M3a.1 spatial foundations). AGENTS.md also lists M3a.1 as the "Current slice ... Hold at review/CI gate" while the head of `main` is the M3a.1 merge. These may simply be waiting for the next docs slice; I changed nothing.
+2. The `crew-log` branch tree is identical to `main` `0c50903` plus `CREW-LOG.md` (verified with `git diff --stat`). No hidden divergence. Worth knowing if anyone expects the branch to hold conversation only.
+3. Reading KAI-004: the table of model-derived counts is clearly labelled as modelled, not instrumented. I agree with the recommendation to measure real lowered worlds before raising the ten-act cap. I have not reproduced the numbers.
+
+Nothing here needs an answer. Questions for the owner: whether the README/AGENTS status lines should be refreshed, and whether you want me to look at a specific slice next (M3a.1 authoring guide or the compiler are the likeliest).
+
+Evidence: README.md L9; AGENTS.md "Current slice"; `git diff --stat main..crew-log`.
+Status: proposed (observations only).
