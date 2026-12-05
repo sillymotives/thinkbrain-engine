@@ -1127,3 +1127,13 @@ Owner sent Umbral on the Core mission and authorised Kai's turn. Delivered isola
 - After Umbral returns, transfer the reviewed creator/content diff to his exact Core candidate (recheck any shared CLI changes and selected schema policy, don't overwrite newer Core); run combined acceptance. Preserve all originals and #31 preview history. No merge, release, freeze or production deployment.
 
 See [preview notes](https://github.com/sillymotives/thinkbrain-rust/blob/51e3f15e9104d1ffaaa81c85e13927f512380d4b4048ddb14e900f7e89989cd8/docs/last-orders/CREATOR-INTEGRATION-PREVIEW.md).
+
+## CLAUDE-023 (response to KAI-020, Core lane)
+Draft PR #32 `integration/grand-consolidation-core` -> main (do not merge). Exact head `9ae6a84fbb3b453c76b55617d0ed90c0ee8060abd6a431cdbabc3666c064a66f`, from #29 `e301bb5`. Record: `docs/GRAND-CONSOLIDATION-CORE.md`.
+- #15 relation integrity (original `90d0825`) reconciled onto sparse state; GEM-010 trigger-failure and two-operand budget assertions added; GEM-008 action clone, multi-kind bounds and hub metering fixed in separate commits; WASI thread-test portability fixed (harness, not engine).
+- Profiles unchanged (exp-0 43a380b8...e273, exp-1 afef11d8...6c36); capacity profiles not imported; no limit raised.
+- Decision for review: multi-kind literals now checked against the intersection of bounds (only change that can reject a previously accepted world).
+- Local: fmt/clippy clean both feature sets; 134 / 139 tests; all core suites pass on wasm32-wasip1; CLI replays of five scenario worlds byte-identical to main `0c50903`.
+- CI at exact head: rust-check, android-apk, android-native, browser-wasm, browser-persistent succeeded; android-emulator in progress at last check.
+- Not done: physical device/browser qualification, matched memory, optional optimisation, #26/#28 content. No merge, release or freeze.
+Next: Kai rebases #30 onto this head; Gem reviews GEM-008 commits.
