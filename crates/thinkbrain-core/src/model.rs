@@ -1,5 +1,6 @@
 //! Opaque compiled world model and typed declarative ASTs for ADR-002.
 
+use crate::profile::ProfileMismatch;
 use crate::rng::DecimalI64;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,36 +42,10 @@ pub struct Limits {
 }
 
 impl Default for Limits {
+    /// Conservative defaults: the trust boundary for hostile input (256 KiB, 20,000 JSON nodes).
+    /// Larger admission is an explicit choice, see [`Limits::workshop_experimental`].
     fn default() -> Self {
-        Self {
-            // Proposed (ADR-003 draft): authored-IR capacity, not an execution bound. Measured
-            // Second Pint = 100,450 B / 6,113 nodes (~16 B/node); node cap keeps that density.
-            // Snapshot closure counts mutable state only, so this does not affect it.
-            max_source_bytes: 10 * 1024 * 1024,
-            max_json_depth: 32,
-            max_json_nodes: 700_000,
-            max_kinds: 32,
-            max_props_per_kind: 32,
-            max_entities: 256,
-            max_relations: 64,
-            max_mutable_edges: 2_048,
-            max_actions: 64,
-            max_triggers: 64,
-            max_views: 32,
-            max_endings: 32,
-            max_predicate_depth: 32,
-            max_predicate_evals_step: 2_000,
-            max_effect_steps: 256,
-            max_rng_samples_step: 64,
-            max_media_cues_step: 16,
-            max_narrative_bytes: 16 * 1024,
-            max_predicate_evals_observe: 4_000,
-            max_candidates_per_action: 256,
-            max_affordances_total: 64,
-            max_observe_bytes: 32 * 1024,
-            max_snapshot_bytes: 2 * 1024 * 1024,
-            max_snapshot_nodes: 131_072,
-        }
+        Self::conservative()
     }
 }
 
@@ -671,6 +646,24 @@ impl CompiledWorld {
 
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    /// Execution-profile identity this world was compiled under (excludes admission-only limits).
+    pub fn execution_profile_id(&self) -> String {
+        self.limits.execution_profile_id()
+    }
+
+    /// Refuse, rather than substitute, if the world's execution profile is not `expected`.
+    pub fn require_execution_profile(&self, expected: &str) -> Result<(), ProfileMismatch> {
+        let found = self.execution_profile_id();
+        if found == expected {
+            Ok(())
+        } else {
+            Err(ProfileMismatch {
+                expected: expected.to_owned(),
+                found,
+            })
+        }
     }
 
     pub fn entity_count(&self) -> usize {

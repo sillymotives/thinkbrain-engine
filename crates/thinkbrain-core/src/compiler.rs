@@ -8,6 +8,7 @@ use crate::model::{
     Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value,
     ViewDef, ViewSectionDef, WorldData,
 };
+use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::RelStore;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -255,9 +256,10 @@ fn check_snapshot_closure(
     // Mathematically conservative upper bound on pretty-printed JSON bytes and JSON AST nodes
     // for the largest reachable valid snapshot of this world.
     // Envelope covers root object + top-level keys (`snapshot_schema_version`, `world_id`,
-    // `world_digest`, `step`, `rng_seed`, `rng_state`, `ended`, `props`, `rels`) + formatting.
-    let mut worst_bytes: usize = 1024;
-    let mut worst_nodes: usize = 16;
+    // `world_digest`, `execution_profile_id`, `step`, `rng_seed`, `rng_state`, `ended`, `props`,
+    // `rels`) + formatting. The profile-identity line is accounted explicitly (one string node).
+    let mut worst_bytes: usize = 1024usize.saturating_add(PROFILE_ID_FIELD_WORST_BYTES);
+    let mut worst_nodes: usize = 16 + 1;
 
     for (eid, edef) in entities {
         // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
