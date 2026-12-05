@@ -1,12 +1,13 @@
 // ADR-003 measurement probe v2 (evidence harness; NOT part of Core).
-// Usage: probe <parse|compile|observe> <world.json>
+// Usage: probe <parse|compile|observe> <world.json> <conservative|workshop-experimental>
+// The profile is a REQUIRED argument: this harness never relies on Limits::default().
 // Emits one TSV line. Heap figures come from an exact counting allocator (live bytes);
 // rss_hwm_kib is the OS high-water mark for the whole process (includes allocator slack).
 // The counting allocator needs `unsafe`; `#![forbid(unsafe_code)]` applies to the core crate only.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
-use thinkbrain_core::{compile_world_bytes, parse_strict_json, Limits, Session};
+use thinkbrain_core::{compile_world_bytes_with_limits, parse_strict_json, Limits, Session};
 
 struct Counting;
 static CUR: AtomicUsize = AtomicUsize::new(0);
@@ -35,10 +36,19 @@ fn status_kib(key: &str) -> u64 {
         .and_then(|l| l.split_whitespace().nth(1)?.parse().ok()).unwrap_or(0)
 }
 
+fn select(name: &str) -> Limits {
+    match name {
+        "conservative" => Limits::conservative(),
+        "workshop-experimental" => Limits::workshop_experimental(),
+        other => { eprintln!("unsupported profile {other:?} (refused, not substituted)"); std::process::exit(2) }
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    if a.len() != 4 { eprintln!("usage: probe <parse|compile|observe> <world.json> <conservative|workshop-experimental>"); std::process::exit(2) }
     let raw = std::fs::read(&a[2]).unwrap();
-    let l = Limits::default();
+    let l = select(&a[3]);
     let base = CUR.load(Relaxed);               // raw bytes are live and counted in the baseline
     PEAK.store(base, Relaxed);
     let t = Instant::now();
@@ -50,7 +60,7 @@ fn main() {
                 Err(e) => { result = format!("rejected:{}", e.to_string().replace('\t', " ")); retained_after_op = CUR.load(Relaxed) - base; digest = "-".into(); }
             }
         }
-        _ => match compile_world_bytes(&raw) {
+        _ => match compile_world_bytes_with_limits(&raw, l.clone()) {
             Ok(w) => {
                 let mut r = "ok".to_string();
                 digest = w.world_digest().to_string();

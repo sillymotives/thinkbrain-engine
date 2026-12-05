@@ -5,7 +5,7 @@ man = {r[0]: (int(r[1]), int(r[2])) for r in csv.reader(open(sys.argv[2]), delim
 rows = list(csv.reader(open(sys.argv[1]), delimiter="\t"))[1:]
 R = collections.defaultdict(list)
 for r in rows:
-    f, mode, rep, _m, nb, result, dig, peak, ret, ms, hwm, rss, sha = r
+    f, mode, rep, _m, nb, result, dig, peak, ret, ms, hwm, rss, sha = r[:13]  # 14th column (profile) is informational
     R[(f, mode)].append(dict(result=result, dig=dig, peak=int(peak), ret=int(ret), ms=float(ms), hwm=int(hwm), sha=sha))
 def med(f, mode, k): return st.median(x[k] for x in R[(f, mode)])
 def rng(f, mode, k): v = [x[k] for x in R[(f, mode)]]; return min(v), max(v)

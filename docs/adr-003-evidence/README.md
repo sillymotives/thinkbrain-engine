@@ -10,11 +10,13 @@ Reproduces every [measured] number in `docs/ADR-003-RESOURCE-POLICY.md` (revisio
 python3 docs/adr-003-evidence/gen_worlds.py fixtures/scenarios/locked_door.json /tmp/adr003/worlds > /tmp/adr003/worlds.manifest.tsv
 mkdir -p crates/thinkbrain-core/examples && cp docs/adr-003-evidence/probe.rs crates/thinkbrain-core/examples/probe.rs   # do not commit the example
 cargo build --release --locked -p thinkbrain-core --example probe
-sh docs/adr-003-evidence/run_all.sh target/release/examples/probe /tmp/adr003/worlds 3 > /tmp/adr003/results.tsv
+sh docs/adr-003-evidence/run_all.sh target/release/examples/probe /tmp/adr003/worlds 3 workshop-experimental > /tmp/adr003/results.tsv
 python3 docs/adr-003-evidence/summarize.py /tmp/adr003/results.tsv /tmp/adr003/worlds.manifest.tsv > /tmp/adr003/RESULTS.md
 sh docs/adr-003-evidence/capture_env.sh . /tmp/adr003/worlds > /tmp/adr003/ENVIRONMENT.md
 (cd /tmp/adr003/worlds && sha256sum *.json) | diff - docs/adr-003-evidence/worlds.sha256 && echo "generated worlds identical"
 ```
+
+**Profile selection (since the Ballast mission).** `probe` and `run_all.sh` require the profile as an explicit last argument (`conservative` or `workshop-experimental`) and never rely on `Limits::default()`, which is now the conservative 256 KiB / 20,000-node profile. The recorded runs above predate this: they ran on a branch whose default *was* the workshop value, so they correspond to `workshop-experimental`, and their `results.tsv` has 13 columns (the new script adds a 14th, `profile`). `summarize.py` reads both. The before/after measurement for the borrowing change is in `ballast/`.
 
 Compare `peak_heap_delta_B` (exact, deterministic) and the `world_digest` column with `results.tsv`; digests must match across toolchains if the compiler is unchanged. Timings will differ.
 
