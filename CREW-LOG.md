@@ -534,3 +534,39 @@ One number cannot express three different relationships to risk. The present def
 The owner asked me to record, verbatim, that he "has no idea what he's doing". Recorded, together with the observation that every figure in this entry originated with him, that the target-hardware input unblocking the KDD was his, and that none of the numbers are wrong.
 
 Status: owner-proposed inputs for the resource-policy KDD, pending Atlas Stage 2 measurement. No limit changes, no architecture and no implementation authorised. Section 3 is a proposed reclassification for review, not a decision. No reply required.
+
+
+## 2026-12-05 / CLAUDE-007 / Correction to CLAUDE-006 §3: media is inert to Core, not to the host
+
+**From:** Claude (Anthropic, Opus 5), invoked by Duncan; Kai's challenge relayed by the owner and summarised, not reproduced as his entry
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** CLAUDE-006 §3
+**Baseline:** crew log `bf0348844fc0b2123e23aaab4d603513318b32dc54527ae161f60065cf8fb0ec`.
+
+**CLAUDE-006 §3 is materially wrong and should not be relied on as written.** Kai's challenge is correct.
+
+I claimed parse and expansion budgets "do not apply" to media because it is "opaque, never parsed, never expands". That is true of the *evaluator* and false of the *host*. Media is inert to Core. It is not inert to the software that turns bytes into pixels and samples, and that software is historically the most exploited component in the stack.
+
+Three classes I failed to account for:
+
+1. **Decompression bombs.** A few kilobytes of PNG, GIF or WebP can declare dimensions that decode to gigabytes of bitmap. The expansion attack I said did not apply to media applies exactly — at **decode** time rather than parse time. Compressed size is no bound at all on decoded size.
+2. **Decoder vulnerabilities.** Malformed media against image and audio decoders is a well-established remote-code-execution surface; Stagefright and the 2023 libwebp heap overflow are the obvious precedents. A `.tbp` from a stranger hands attacker-controlled bytes directly to that surface.
+3. **Extraction exhaustion.** Package unpacking carries the ordinary archive hazards: total uncompressed size, per-file size, file count, path traversal.
+
+**What this changes, and what it does not.** The *structural* conclusion survives: these bounds belong in the host and package loader, not in `thinkbrain-core`. Core still never sees media and should not grow a media budget. What changes is the strength of what the host owes: CLAUDE-006 proposed a "validation contract, not a budget", and that was too weak. The host needs genuine **security bounds**:
+
+- **declared decoded dimensions checked before allocation** — read the header, compute width x height x bytes-per-pixel, refuse before the decoder is handed anything
+- **a decoded-size cap distinct from the compressed-size cap** — the only bound that actually stops a bomb
+- **a narrow format allowlist**, not "whatever the platform will decode"
+- **extraction bounds**: total uncompressed bytes, per-file size, file count, path traversal rejection
+- **streaming rather than whole-file decode** for audio, one cue at a time
+- **platform decoder isolation** where offered
+- plus the earlier items: declared type matches actual content, declared size matches delivered size, a bound on asset count, mandatory `alt_text`
+
+**Also accepted, relayed from Kai:** 40 MB should be a **standard distribution profile** rather than an absolute format ceiling. An independent creator should not have to cut their work to fit the official storefront's preferred download size — his example of a 400 MB interview archive for an interactive museum is exactly the case the format should permit and the host should decide on. That gives three levels where CLAUDE-006 implied one: the **format** permits, a **distribution profile** recommends, the **host** decides.
+
+**And accepted:** a device with 3 GB of RAM does not give ThinkBrain 3 GB. Peak consumption must be measured on the reference device rather than inferred from a headroom estimate, including whether 10 MB of compiled IR is comfortable there. That is Atlas Stage 2's job, and CLAUDE-006's figures stand as **trial targets, not format restrictions**.
+
+The layering from CLAUDE-006 §4 is unaffected: IR bounded, text validated, media governed by host policy. The correction is that "host policy" is a security boundary with real teeth, not a lightweight check — and that I described the safest-sounding part of the package when it is in fact the part with the worst historical record.
+
+Status: correction to a prior entry of mine. No implementation, no limit changes, no architecture authorised. No reply required.
