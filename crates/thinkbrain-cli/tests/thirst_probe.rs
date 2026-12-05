@@ -214,10 +214,8 @@ fn restored_phase_boundaries_never_soft_lock_drink() {
     for opening in 0..6 {
         for thought in 0..7 {
             let mut edited = initial.clone();
-            edited["props"]["player"]["opening_phase"] =
-                serde_json::json!(opening.to_string());
-            edited["props"]["player"]["thought_phase"] =
-                serde_json::json!(thought.to_string());
+            edited["props"]["player"]["opening_phase"] = serde_json::json!(opening.to_string());
+            edited["props"]["player"]["thought_phase"] = serde_json::json!(thought.to_string());
             session
                 .restore_snapshot_bytes(&serde_json::to_vec(&edited).unwrap())
                 .unwrap();
