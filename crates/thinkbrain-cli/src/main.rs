@@ -11,7 +11,8 @@ use std::process::ExitCode;
 mod author;
 mod presentation;
 use thinkbrain_core::{
-    DecimalU64, Event, Observation, Session, StepDiagnostic, StepOutcome, compile_world_bytes,
+    DecimalU64, Event, Limits, Observation, Session, StepDiagnostic, StepOutcome,
+    compile_world_bytes_with_limits,
 };
 
 #[derive(Serialize)]
@@ -49,8 +50,44 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]"
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
     );
+}
+
+/// Pull `--admission <name>` out of the arguments and return the selected limits plus the rest.
+///
+/// The choice is explicit and defaults to the conservative profile. An unknown name is refused;
+/// it is never mapped to some other profile.
+fn select_admission(args: &[String]) -> Result<(Limits, Vec<String>), String> {
+    let mut limits = Limits::conservative();
+    let mut rest = Vec::with_capacity(args.len());
+    let mut seen = false;
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--admission" {
+            if seen {
+                return Err("--admission given more than once".to_owned());
+            }
+            seen = true;
+            let Some(name) = args.get(i + 1) else {
+                return Err("--admission requires a profile name".to_owned());
+            };
+            limits = match name.as_str() {
+                "conservative" => Limits::conservative(),
+                "workshop-experimental" => Limits::workshop_experimental(),
+                other => {
+                    return Err(format!(
+                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
+                    ));
+                }
+            };
+            i += 2;
+        } else {
+            rest.push(args[i].clone());
+            i += 1;
+        }
+    }
+    Ok((limits, rest))
 }
 
 fn main() -> ExitCode {
@@ -59,12 +96,19 @@ fn main() -> ExitCode {
         usage();
         return ExitCode::from(2);
     };
+    let (limits, rest) = match select_admission(&args[1..]) {
+        Ok(v) => v,
+        Err(msg) => {
+            eprintln!("{msg}");
+            return ExitCode::from(2);
+        }
+    };
     match cmd {
-        "compile" => cmd_compile(&args[1..]),
-        "validate" => cmd_validate(&args[1..]),
-        "observe" => cmd_observe(&args[1..]),
-        "run" => cmd_run(&args[1..]),
-        "play" => cmd_play(&args[1..]),
+        "compile" => cmd_compile(&rest, &limits),
+        "validate" => cmd_validate(&rest, &limits),
+        "observe" => cmd_observe(&rest, &limits),
+        "run" => cmd_run(&rest, &limits),
+        "play" => cmd_play(&rest, &limits),
         _ => {
             usage();
             ExitCode::from(2)
@@ -72,7 +116,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn cmd_compile(args: &[String]) -> ExitCode {
+fn cmd_compile(args: &[String], limits: &Limits) -> ExitCode {
     let [path, flag] = args else {
         usage();
         return ExitCode::from(2);
@@ -81,7 +125,7 @@ fn cmd_compile(args: &[String]) -> ExitCode {
         usage();
         return ExitCode::from(2);
     }
-    let max = thinkbrain_core::Limits::default().max_source_bytes;
+    let max = limits.max_source_bytes;
     let mut raw = Vec::new();
     if let Err(err) =
         fs::File::open(path).and_then(|file| file.take((max + 1) as u64).read_to_end(&mut raw))
@@ -89,7 +133,7 @@ fn cmd_compile(args: &[String]) -> ExitCode {
         eprintln!("error reading {path}: {err}");
         return ExitCode::from(1);
     }
-    match author::emit_core(&raw) {
+    match author::emit_core(&raw, limits) {
         Ok(bytes) => match io::stdout().lock().write_all(&bytes) {
             Ok(()) => ExitCode::SUCCESS,
             Err(err) => {
@@ -104,7 +148,7 @@ fn cmd_compile(args: &[String]) -> ExitCode {
     }
 }
 
-fn cmd_validate(args: &[String]) -> ExitCode {
+fn cmd_validate(args: &[String], limits: &Limits) -> ExitCode {
     let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
@@ -117,7 +161,7 @@ fn cmd_validate(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    match compile_world_bytes(&raw) {
+    match compile_world_bytes_with_limits(&raw, limits.clone()) {
         Ok(world) => {
             let out = ValidateOutput {
                 valid: true,
@@ -189,7 +233,7 @@ fn parse_seed(args: &[String]) -> Result<u64, String> {
     Ok(0)
 }
 
-fn cmd_observe(args: &[String]) -> ExitCode {
+fn cmd_observe(args: &[String], limits: &Limits) -> ExitCode {
     let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
@@ -209,7 +253,7 @@ fn cmd_observe(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let world = match compile_world_bytes(&raw) {
+    let world = match compile_world_bytes_with_limits(&raw, limits.clone()) {
         Ok(w) => w,
         Err(e) => {
             eprintln!("compile failed: {e}");
@@ -241,7 +285,7 @@ fn cmd_observe(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn cmd_run(args: &[String]) -> ExitCode {
+fn cmd_run(args: &[String], limits: &Limits) -> ExitCode {
     let Some(world_path) = args.first() else {
         usage();
         return ExitCode::from(2);
@@ -269,7 +313,7 @@ fn cmd_run(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let world = match compile_world_bytes(&world_raw) {
+    let world = match compile_world_bytes_with_limits(&world_raw, limits.clone()) {
         Ok(w) => w,
         Err(e) => {
             eprintln!("compile failed: {e}");
@@ -353,7 +397,7 @@ fn output_status(result: io::Result<ExitCode>) -> ExitCode {
     }
 }
 
-fn cmd_play(args: &[String]) -> ExitCode {
+fn cmd_play(args: &[String], limits: &Limits) -> ExitCode {
     let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
@@ -376,7 +420,7 @@ fn cmd_play(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let world = match compile_world_bytes(&raw) {
+    let world = match compile_world_bytes_with_limits(&raw, limits.clone()) {
         Ok(world) => world,
         Err(_) => {
             eprintln!("World could not be compiled. Use validate for author diagnostics.");

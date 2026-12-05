@@ -29,3 +29,7 @@ Input is strictly parsed before typed deserialization. Generation checks entity 
 The fixture has a raw gate-switch action, conditional description, guarded exit, reverse exit and hidden exit. `spatial_workshop_core.json` is the explicit equivalent Core JSON. Tests compare compiled digest, deterministic bytes, observations, refusal rollback, committed replay, snapshot/restore, raw bypass, two composed instances, owner-checked replacements and malformed/over-budget input. No records, dialogue, free-text adapter or full Errata yet. Keep the M2 probe corpus unchanged.
 
 Pending separate reviewed changes: CI prose-only classification, bounded history prototype, visibility-safe text adapter, and full-world measured capacity. A user-requested non-game knowledge exploration objective (candidate KDD-07) is reserved for separate design review before the TBP format freeze; no query subsystem or knowledge schema is introduced here.
+
+## Admission profile (experimental)
+
+Every command reads, expands and validates under one explicit admission profile, selected with `--admission` (default `conservative`: 256 KiB, 20,000 JSON nodes). `--admission workshop-experimental` admits up to 10 MiB / 700,000 JSON nodes for creator experiments only; it is not a qualified Reader profile, and execution budgets are identical under both. An unknown profile name is refused, never substituted. Note that the raw-core bypass returns bytes unchanged, so a document admitted only under `workshop-experimental` must be loaded with the same flag.

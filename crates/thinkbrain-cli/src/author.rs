@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 use thinkbrain_core::{
-    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes, parse_strict_json,
+    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes_with_limits, parse_strict_json,
 };
 
 const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
@@ -424,25 +424,26 @@ impl Composer {
         // Account for root depth and check actual emitted bytes independently.
         measure(&self.core, &self.limits)?;
         let bytes = serde_json::to_vec(&self.core).map_err(|e| e.to_string())?;
-        validate_core(&bytes)?;
+        validate_core(&bytes, &self.limits)?;
         Ok(bytes)
     }
 }
 
-fn validate_core(bytes: &[u8]) -> LowerResult<()> {
-    compile_world_bytes(bytes).map(|_| ()).map_err(|error| {
-        error
-            .diagnostics
-            .iter()
-            .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
-            .collect::<Vec<_>>()
-            .join("\n")
-    })
+fn validate_core(bytes: &[u8], limits: &Limits) -> LowerResult<()> {
+    compile_world_bytes_with_limits(bytes, limits.clone())
+        .map(|_| ())
+        .map_err(|error| {
+            error
+                .diagnostics
+                .iter()
+                .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
 }
 
 /// Raw core worlds are a supported bypass; author documents lower once, offline.
-pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
-    let limits = Limits::default();
+pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
     let parsed = parse_strict_json(
         raw,
         limits.max_source_bytes,
@@ -456,7 +457,7 @@ pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
         .and_then(thinkbrain_core::JsonVal::as_str)
         == Some(EXPERIMENTAL_SCHEMA_VERSION)
     {
-        validate_core(raw)?;
+        validate_core(raw, limits)?;
         return Ok(raw.to_vec());
     }
     let Document {
@@ -469,7 +470,7 @@ pub fn emit_core(raw: &[u8]) -> LowerResult<Vec<u8>> {
     if schema_version != AUTHOR_VERSION {
         return Err(format!("unsupported authoring schema {schema_version:?}"));
     }
-    let mut composer = Composer::new(world_id, core, limits)?;
+    let mut composer = Composer::new(world_id, core, limits.clone())?;
     let mut instances = BTreeSet::new();
     for preset in presets {
         if preset.kind != "spatial" {
@@ -753,4 +754,119 @@ fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
         }),
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    //! Each limit is exercised alone, with explicit `Limits`, and the *reason* of the rejection is
+    //! asserted. A control with the limit just relaxed proves nothing else was rejecting.
+
+    use super::*;
+
+    const SOURCE: &str = include_str!("../../../fixtures/authoring/spatial_workshop.json");
+
+    /// Nodes as the lowering accountant counts them: every value, not object keys.
+    fn count_nodes(v: &Value) -> usize {
+        1 + match v {
+            Value::Array(items) => items.iter().map(count_nodes).sum(),
+            Value::Object(map) => map.values().map(count_nodes).sum(),
+            _ => 0,
+        }
+    }
+
+    fn lenient() -> Limits {
+        Limits::workshop_experimental()
+    }
+
+    fn emit(raw: &str, limits: &Limits) -> LowerResult<Vec<u8>> {
+        emit_core(raw.as_bytes(), limits)
+    }
+
+    #[test]
+    fn input_node_overflow_is_rejected_by_the_parser_not_by_expansion() {
+        let limits = Limits {
+            max_json_nodes: 10,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &limits).unwrap_err();
+        assert_eq!(err, "JSON node count exceeds limit 10");
+        assert!(!err.contains("lowered"), "{err}");
+        // Control: with the node limit relaxed the same input lowers.
+        assert!(emit(SOURCE, &lenient()).is_ok());
+    }
+
+    #[test]
+    fn generated_node_overflow_happens_after_a_small_input_parses() {
+        let input: Value = serde_json::from_str(SOURCE).unwrap();
+        let output: Value = serde_json::from_slice(&emit(SOURCE, &lenient()).unwrap()).unwrap();
+        let (n_in, n_out) = (count_nodes(&input), count_nodes(&output));
+        assert!(
+            n_in < n_out,
+            "expansion must grow the document ({n_in} vs {n_out})"
+        );
+
+        // Between the two: the input is admitted, the expansion is not.
+        let limit = n_in + (n_out - n_in) / 2;
+        let tight = Limits {
+            max_json_nodes: limit,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &tight).unwrap_err();
+        assert_eq!(err, "lowered JSON node limit exceeded");
+
+        // Controls: the input alone fits that limit, and relaxing it to the generated size succeeds,
+        // so the generated node count (not the input) is what was rejected.
+        assert!(n_in <= limit);
+        let relaxed = Limits {
+            max_json_nodes: n_out,
+            ..lenient()
+        };
+        assert!(emit(SOURCE, &relaxed).is_ok());
+    }
+
+    #[test]
+    fn generated_byte_overflow_is_distinct_from_the_input_byte_limit() {
+        let input_len = SOURCE.len();
+        let out_len = emit(SOURCE, &lenient()).unwrap().len();
+        assert!(input_len < out_len);
+        let tight = Limits {
+            max_source_bytes: input_len + (out_len - input_len) / 2,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &tight).unwrap_err();
+        assert_eq!(err, "lowered JSON byte limit exceeded");
+        // The input itself was admitted by the parser (otherwise the message would name the payload).
+        assert!(input_len <= tight.max_source_bytes);
+    }
+
+    #[test]
+    fn entity_overflow_is_reported_by_the_spatial_preflight() {
+        // The fixture adds 3 rooms + 3 exits + 1 player = 7 entities to 1 existing one.
+        let exact = Limits {
+            max_entities: 8,
+            ..lenient()
+        };
+        assert!(emit(SOURCE, &exact).is_ok(), "8 entities must fit exactly");
+        let one_short = Limits {
+            max_entities: 7,
+            ..lenient()
+        };
+        let err = emit(SOURCE, &one_short).unwrap_err();
+        assert_eq!(err, "spatial entity count limit exceeded");
+        // The node and byte limits were not what failed.
+        assert!(one_short.max_json_nodes >= 700_000);
+    }
+
+    #[test]
+    fn entity_overflow_is_rejected_before_any_expansion_is_built() {
+        // 7,000 exits is far more than 256 entities; the preflight must refuse it for that reason,
+        // not because the expansion ran out of nodes first.
+        let mut doc: Value = serde_json::from_str(SOURCE).unwrap();
+        let exits: Vec<Value> = (0..7_000)
+            .map(|n| json!({"id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault"}))
+            .collect();
+        doc["presets"][0]["exits"] = json!(exits);
+        let err = emit_core(&serde_json::to_vec(&doc).unwrap(), &lenient()).unwrap_err();
+        assert_eq!(err, "spatial entity count limit exceeded");
+    }
 }

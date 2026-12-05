@@ -4,7 +4,9 @@ use serde_json::{Value, json};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output};
-use thinkbrain_core::{Event, Session, StepOutcome, compile_world_bytes};
+use thinkbrain_core::{
+    Event, Session, StepOutcome, compile_world_bytes, compile_world_bytes_with_limits,
+};
 
 const SOURCE: &str = include_str!("../../../fixtures/authoring/spatial_workshop.json");
 const HANDWRITTEN: &str = include_str!("../../../fixtures/authoring/spatial_workshop_core.json");
@@ -29,6 +31,10 @@ impl Drop for InputFile {
 }
 
 fn compile_input(raw: &[u8]) -> Output {
+    compile_input_with(raw, &[])
+}
+
+fn compile_input_with(raw: &[u8], extra: &[&str]) -> Output {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let (path, mut file) = loop {
@@ -53,6 +59,7 @@ fn compile_input(raw: &[u8]) -> Output {
         .arg("compile")
         .arg(&path.0)
         .arg("--emit-core")
+        .args(extra)
         .output()
         .unwrap()
 }
@@ -240,20 +247,81 @@ fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     );
     rejected(&serde_json::to_vec(&bad).unwrap());
 
-    // Input remains small enough to parse, but generated per-exit rule/visibility
-    // declarations exceed the bounded node count before the expansion is emitted.
-    let mut bad = original;
-    // Scaled from the original 200 exits at the former 20,000-node cap, so the ratio of source
-    // nodes to generated nodes (and thus the intent of this case) is unchanged.
-    let exit_count = 200 * thinkbrain_core::Limits::default().max_json_nodes / 20_000;
-    let exits: Vec<Value> = (0..exit_count)
-        .map(|n| {
-            json!({
-                "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
-                "allow_when": {"op": "and", "items": vec![json!({"op": "true"}); 40]}
-            })
-        })
-        .collect();
-    bad["presets"][0]["exits"] = json!(exits);
-    rejected(&serde_json::to_vec(&bad).unwrap());
+    // The generated-node and entity limits are exercised, each with its own explicit limits and
+    // an assertion on the specific rejection reason, in `author::tests` (not here, where a
+    // rejection for some unrelated reason would also pass).
+}
+
+fn padded(raw: &str, to: usize) -> Vec<u8> {
+    let mut v = raw.as_bytes().to_vec();
+    assert!(v.len() < to);
+    v.resize(to, b' ');
+    v
+}
+
+#[test]
+fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
+    let defaults = thinkbrain_core::Limits::default();
+    assert_eq!(defaults.max_source_bytes, 256 * 1024);
+    assert_eq!(defaults.max_json_nodes, 20_000);
+    let workshop = thinkbrain_core::Limits::workshop_experimental();
+    let over_conservative = padded(HANDWRITTEN, defaults.max_source_bytes + 1);
+    assert!(over_conservative.len() <= workshop.max_source_bytes);
+
+    // Default: refused for the byte limit, and the refusal names that limit.
+    let refused = compile_input(&over_conservative);
+    assert!(!refused.status.success());
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("exceeds limit 262144"), "{stderr}");
+    let explicit = compile_input_with(&over_conservative, &["--admission", "conservative"]);
+    assert!(!explicit.status.success());
+
+    // Explicit workshop admission accepts the same bytes, and the output is the same world.
+    let accepted = compile_input_with(
+        &over_conservative,
+        &["--admission", "workshop-experimental"],
+    );
+    assert!(
+        accepted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    let baseline = compile_input(HANDWRITTEN.as_bytes());
+    assert!(baseline.status.success());
+    assert_eq!(accepted.stdout.len(), over_conservative.len());
+    // The raw bypass returns the bytes unchanged, so the padded output is only loadable under the
+    // same explicit admission. Under the conservative default it is refused for size.
+    assert!(compile_world_bytes(&accepted.stdout).is_err());
+    let a = compile_world_bytes_with_limits(&accepted.stdout, workshop.clone()).unwrap();
+    let b = compile_world_bytes(&baseline.stdout).unwrap();
+    assert_eq!(a.world_digest(), b.world_digest());
+    assert_eq!(a.execution_profile_id(), b.execution_profile_id());
+
+    // Beyond even the workshop ceiling is still refused.
+    let too_big = padded(HANDWRITTEN, workshop.max_source_bytes + 1);
+    let r = compile_input_with(&too_big, &["--admission", "workshop-experimental"]);
+    assert!(!r.status.success());
+    assert!(String::from_utf8_lossy(&r.stderr).contains("exceeds limit 10485760"));
+}
+
+#[test]
+fn unsupported_admission_profile_is_refused_not_substituted() {
+    let out = compile_input_with(HANDWRITTEN.as_bytes(), &["--admission", "huge"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("unsupported admission profile"), "{stderr}");
+    assert!(stderr.contains("not substituted"), "{stderr}");
+    let missing = compile_input_with(HANDWRITTEN.as_bytes(), &["--admission"]);
+    assert_eq!(missing.status.code(), Some(2));
+    let twice = compile_input_with(
+        HANDWRITTEN.as_bytes(),
+        &[
+            "--admission",
+            "conservative",
+            "--admission",
+            "workshop-experimental",
+        ],
+    );
+    assert_eq!(twice.status.code(), Some(2));
 }
