@@ -19,6 +19,9 @@ for i in range(NA):
 for i in range(NA):
     for j in ((i * 3) % NB, (i * 7 + 2) % NB):
         init.append({"rel": "owns", "from": a(i), "to": b(j)})
+for i in range(NA):
+    init.append({"rel": "link", "from": a(i), "to": a((i * 2 + 1) % NA)})
+    init.append({"rel": "link", "from": a(i), "to": b((i * 5) % NB)})
 def act(id, params, label, extra=None):
     d = {"id": id, "label": label, "params": params, "allow_when": L("true"), "discover_when": L("true"),
          "rules": [{"effects": [L("emit", text=label)]}]}
@@ -37,6 +40,9 @@ acts = [
   act("mutable_scope", {"c": {"kind": "A", "scope": {"op": "rel_from", "rel": "at", "source": "reader"}}}, "Mutable {$c.name}"),
   act("and_scope", {"c": {"kind": "A", "scope": {"op": "and", "items": [
       {"op": "rel_to", "rel": "peer", "target": focus}, {"op": "prop_eq", "prop": "tag", "value": "even"}]}}}, "And {$c.name}"),
+  act("linked_a", {"c": {"kind": "A", "scope": {"op": "rel_from", "rel": "link", "source": focus}}}, "LinkedA {$c.name}"),
+  act("linked_b", {"x": {"kind": "B", "scope": {"op": "rel_from", "rel": "link", "source": focus}}}, "LinkedB {$x.name}"),
+  act("linkers_a", {"c": {"kind": "A", "scope": {"op": "rel_to", "rel": "link", "target": "a005"}}}, "LinkersA {$c.name}"),
   act("no_anchor", {"c": {"kind": "A", "scope": {"op": "rel_to", "rel": "parent", "target": {"rel_target": "parent", "of": "a000"}}}}, "NoAnchor {$c.name}"),
 ]
 secs = [{"kind": "entity_list", "title": t, "entity_kind": k, "filter": f, "label": "{$self.name}"} for t, k, f in [
@@ -44,6 +50,8 @@ secs = [{"kind": "entity_list", "title": t, "entity_kind": k, "filter": f, "labe
   ("parent", "A", L("rel_has", rel="parent", **{"from": focus}, to="$self")),
   ("peers_a", "A", L("rel_has", rel="peer", **{"from": "$self"}, to=focus)),
   ("peers_b", "A", L("rel_has", rel="peer", **{"from": focus}, to="$self")),
+  ("linked_b", "B", L("rel_has", rel="link", **{"from": focus}, to="$self")),
+  ("linked_a", "A", L("rel_has", rel="link", **{"from": focus}, to="$self")),
   ("owned", "B", L("rel_has", rel="owns", **{"from": focus}, to="$self")),
   ("owners3", "A", L("rel_has", rel="owns", **{"from": "$self"}, to="b003")),
   ("mutable", "A", L("rel_has", rel="at", **{"from": "reader"}, to="$self")),
@@ -59,6 +67,7 @@ w = {
     "parent": {"from_kinds": ["A"], "to_kinds": ["A"], "cardinality": "many_to_one", "mutable": False},
     "peer": {"from_kinds": ["A"], "to_kinds": ["A"], "cardinality": "many_to_many", "symmetric": True, "mutable": False},
     "owns": {"from_kinds": ["A"], "to_kinds": ["B"], "cardinality": "many_to_many", "mutable": False},
+    "link": {"from_kinds": ["A"], "to_kinds": ["A", "B"], "cardinality": "many_to_many", "mutable": False},
     "at": {"from_kinds": ["Reader"], "to_kinds": ["A"], "cardinality": "many_to_one", "mutable": True}},
   "initial_relations": init, "actions": acts,
   "views": [{"id": "v", "title": "V", "sections": secs}],
