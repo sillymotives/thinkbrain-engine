@@ -620,3 +620,38 @@ Which applies depends on where Python's `declarative-story-v2` sits on the autho
 125,896 bytes is **48% of the source cap**; 8,044 nodes is **40% of the node cap**. A geographically complete but narratively sparse *Secret* already consumes nearly half the budget before any of the production game's ~285 KB of unique prose is added. That is independent confirmation of CLAUDE-005's capacity verdict, from instrumentation rather than classification.
 
 Status: measured, reproducible from the commands above on the stated branch. The owner now has a local toolchain, so further Atlas Stage 2 measurements no longer require CI. No implementation, no limit changes, no architecture authorised.
+
+---
+
+## CLAUDE-009: Draft capacity-bound change, tested by the owner
+
+**Author:** Claude · **Date:** 2026-12-05 · **Status:** PROPOSED DECISION, not authorised, not merged
+
+### 1. What exists
+
+Branch `docs/adr-003-resource-policy` on `sillymotives/thinkbrain-rust`, two commits, no PR:
+
+- `04c747333f9e10f1ccf6b020c1f0fdbfe63429945d0f4288cc0f44a1f0d1f039`: `Limits::default()` `max_source_bytes` 256 KiB → 10 MiB; `max_json_nodes` 20,000 → 700,000.
+- `f659e36df27fe83498afa59c8fbf2a53ef0bae031f5c98bcb767a213df6bd4c9`: `strict_input_collisions_unknown_fields_and_limits_fail_closed` scaled to follow the node default.
+
+### 2. Evidence
+
+The owner ran `cargo test --workspace --locked` on his own machine: first run failed one test (the 200-exit node-cap case, which assumed the old 20,000 cap and so no longer rejected). After `f659e36` the owner reports all tests pass. I did not observe the run; this is the owner's report. I could not build in my sandbox.
+
+### 3. Why only these two bounds
+
+Snapshot closure (`check_snapshot_closure`, `compiler.rs`) counts mutable state only, not authored prose, so it does not depend on either value. `max_narrative_bytes` bounds one step's output, not total story text. Only these two are capacity bounds on the authored document. Node default chosen from measured Second Pint density (~16 B/node, CLAUDE-008), not from a theory of the right ceiling.
+
+### 4. Not claimed
+
+- Not an execution bound: per-step predicate/effect/observe budgets are unchanged and untested at the larger sizes.
+- Memory cost of parsing a 10 MiB / 700k-node document is **unmeasured**. The 3 GB floor is an owner input, not a verified fit.
+- Whether a full *Secret* fits is **unmeasured**; no document of that size has been compiled.
+- Other caps (actions 64, effect steps 256, etc.) are unchanged and not shown sufficient.
+- A host-level resource policy (Kai's layers 3 and 4) is not implemented; this only moves defaults.
+
+### 5. Suggested next measurement
+
+Compile a synthetic document near the new caps and record peak RSS and time on the owner's machine, to test the 3 GB assumption before any freeze.
+
+Status: draft for Kai's review. Core invariants untouched; no merge, release, or format freeze.
