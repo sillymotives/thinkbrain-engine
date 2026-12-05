@@ -205,3 +205,47 @@ fn actual_text_route_consumes_the_awarded_drink() {
     assert!(!text.contains("Command not understood."));
     assert!(!text.contains("Observation could not be displayed."));
 }
+
+#[test]
+fn restored_phase_boundaries_never_soft_lock_drink() {
+    let world = compile_world_bytes(&core()).unwrap();
+    let mut session = Session::new(world, 42);
+    let initial = snapshot(&session);
+    for opening in 0..6 {
+        for thought in 0..7 {
+            let mut edited = initial.clone();
+            edited["props"]["player"]["opening_phase"] =
+                serde_json::json!(opening.to_string());
+            edited["props"]["player"]["thought_phase"] =
+                serde_json::json!(thought.to_string());
+            session
+                .restore_snapshot_bytes(&serde_json::to_vec(&edited).unwrap())
+                .unwrap();
+            let lines = committed(&mut session, "drink");
+            assert_eq!(lines[0], format!("Attempt 1: {}", OPENINGS[opening]));
+            assert_eq!(lines[1], THOUGHTS[thought]);
+            let state = snapshot(&session);
+            assert_eq!(state["props"]["player"]["failed_drink_attempts"], "1");
+            assert_eq!(
+                state["props"]["player"]["opening_phase"],
+                ((opening + 1) % 6).to_string()
+            );
+            assert_eq!(
+                state["props"]["player"]["thought_phase"],
+                ((thought + 1) % 7).to_string()
+            );
+        }
+    }
+
+    for (prop, sentinel) in [("opening_phase", "6"), ("thought_phase", "7")] {
+        let mut edited = initial.clone();
+        edited["props"]["player"][prop] = serde_json::json!(sentinel);
+        let before = session.export_snapshot_json().unwrap();
+        assert!(
+            session
+                .restore_snapshot_bytes(&serde_json::to_vec(&edited).unwrap())
+                .is_err()
+        );
+        assert_eq!(before, session.export_snapshot_json().unwrap());
+    }
+}
