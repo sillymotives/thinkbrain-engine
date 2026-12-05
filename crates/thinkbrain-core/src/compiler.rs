@@ -1255,14 +1255,16 @@ fn parse_initial_relations(
     (mut_edges, imm_edges)
 }
 
-fn parse_pred_signatures(
-    raw: Option<&JsonVal>,
+/// Predicate name -> (param name -> kind).
+type PredSigs = BTreeMap<String, BTreeMap<String, String>>;
+/// Predicate name -> its raw `expr`, borrowed from the parsed document (never cloned).
+type PredBodies<'a> = BTreeMap<String, &'a JsonVal>;
+
+fn parse_pred_signatures<'a>(
+    raw: Option<&'a JsonVal>,
     kinds: &BTreeMap<String, KindDef>,
     diags: &mut Vec<CompileDiagnostic>,
-) -> (
-    BTreeMap<String, BTreeMap<String, String>>,
-    BTreeMap<String, JsonVal>,
-) {
+) -> (PredSigs, PredBodies<'a>) {
     let mut sigs = BTreeMap::new();
     let mut bodies = BTreeMap::new();
     let Some(pval) = raw else {
@@ -1344,13 +1346,13 @@ fn parse_pred_signatures(
             continue;
         };
         sigs.insert(name.clone(), params);
-        bodies.insert(name.clone(), expr.clone());
+        bodies.insert(name.clone(), expr);
     }
     (sigs, bodies)
 }
 
 fn parse_pred_bodies(
-    raw_bodies: &BTreeMap<String, JsonVal>,
+    raw_bodies: &BTreeMap<String, &JsonVal>,
     sigs: &BTreeMap<String, BTreeMap<String, String>>,
     ctx: &mut CompileCtx<'_>,
 ) -> BTreeMap<String, PredDef> {
@@ -1390,22 +1392,38 @@ fn parse_pred_bodies(
     out
 }
 
-fn has_cycle(
-    node: &str,
-    deps: &BTreeMap<String, BTreeSet<String>>,
+/// Three-colour cycle detection (0 = unvisited, 1 = on the current path, 2 = finished) from `root`.
+///
+/// Iterative: the path lives in a heap `Vec` bounded by the number of distinct predicates (each
+/// is pushed at most once, when its colour changes from 0 to 1), so a long acyclic chain can no
+/// longer exhaust the native stack. Neighbour order, early return and the colours left behind on
+/// a detected cycle are identical to the former recursive version, so diagnostics are unchanged.
+fn has_cycle<'a>(
+    root: &'a str,
+    deps: &'a BTreeMap<String, BTreeSet<String>>,
     color: &mut BTreeMap<String, u8>,
 ) -> bool {
-    color.insert(node.to_owned(), 1);
-    if let Some(neighbors) = deps.get(node) {
-        for next in neighbors {
-            match color.get(next).copied().unwrap_or(0) {
+    type Neighbors<'a> = Option<std::collections::btree_set::Iter<'a, String>>;
+    let mut path: Vec<(&'a str, Neighbors<'a>)> = Vec::new();
+    color.insert(root.to_owned(), 1);
+    path.push((root, deps.get(root).map(BTreeSet::iter)));
+    while let Some((node, neighbors)) = path.last_mut() {
+        match neighbors.as_mut().and_then(Iterator::next) {
+            Some(next) => match color.get(next.as_str()).copied().unwrap_or(0) {
                 1 => return true,
-                0 if has_cycle(next, deps, color) => return true,
+                0 => {
+                    color.insert(next.clone(), 1);
+                    path.push((next.as_str(), deps.get(next).map(BTreeSet::iter)));
+                }
                 _ => {}
+            },
+            None => {
+                let finished = *node;
+                color.insert(finished.to_owned(), 2);
+                path.pop();
             }
         }
     }
-    color.insert(node.to_owned(), 2);
     false
 }
 
@@ -2221,4 +2239,120 @@ fn parse_endings(
         });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The former recursive implementation, kept verbatim as the oracle for equivalence.
+    fn has_cycle_recursive(
+        node: &str,
+        deps: &BTreeMap<String, BTreeSet<String>>,
+        color: &mut BTreeMap<String, u8>,
+    ) -> bool {
+        color.insert(node.to_owned(), 1);
+        if let Some(neighbors) = deps.get(node) {
+            for next in neighbors {
+                match color.get(next).copied().unwrap_or(0) {
+                    1 => return true,
+                    0 if has_cycle_recursive(next, deps, color) => return true,
+                    _ => {}
+                }
+            }
+        }
+        color.insert(node.to_owned(), 2);
+        false
+    }
+
+    fn graph(edges: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
+        edges
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.iter().map(|s| (*s).to_owned()).collect()))
+            .collect()
+    }
+
+    type Deps = BTreeMap<String, BTreeSet<String>>;
+    type CycleCheck = fn(&str, &Deps, &mut BTreeMap<String, u8>) -> bool;
+
+    /// Drive a detector exactly as `parse_pred_bodies` does and return the roots that reported a
+    /// cycle plus the final colour map.
+    fn drive(
+        deps: &BTreeMap<String, BTreeSet<String>>,
+        detect: CycleCheck,
+    ) -> (Vec<String>, BTreeMap<String, u8>) {
+        let mut color = BTreeMap::new();
+        let mut reported = Vec::new();
+        for name in deps.keys() {
+            if color.get(name).copied().unwrap_or(0) == 0 && detect(name, deps, &mut color) {
+                reported.push(name.clone());
+            }
+        }
+        (reported, color)
+    }
+
+    #[test]
+    fn iterative_cycle_check_matches_the_recursive_oracle_on_small_graphs() {
+        // A shared dependency (diamond) is not a cycle.
+        let diamond = graph(&[("a", &["b", "c"]), ("b", &["d"]), ("c", &["d"]), ("d", &[])]);
+        assert!(drive(&diamond, has_cycle).0.is_empty());
+        assert_eq!(drive(&graph(&[("a", &["a"])]), has_cycle).0, ["a"]);
+        assert_eq!(
+            drive(&graph(&[("a", &["b"]), ("b", &["a"])]), has_cycle).0,
+            ["a"]
+        );
+        // Edge to a name with no entry in the map (its body failed to parse) is a leaf.
+        assert!(drive(&graph(&[("a", &["ghost"])]), has_cycle).0.is_empty());
+    }
+
+    #[test]
+    fn iterative_cycle_check_matches_the_recursive_oracle_on_random_graphs() {
+        // Deterministic xorshift; no external RNG.
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = move || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for case in 0..3_000 {
+            let n = 1 + (next() % 12) as usize;
+            let names: Vec<String> = (0..n + 2).map(|i| format!("p{i:02}")).collect();
+            let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for name in names.iter().take(n) {
+                let mut set = BTreeSet::new();
+                for _ in 0..(next() % 4) {
+                    // Targets include two names that never get an entry.
+                    set.insert(names[(next() % (n as u64 + 2)) as usize].clone());
+                }
+                deps.insert(name.clone(), set);
+            }
+            let old = drive(&deps, has_cycle_recursive);
+            let new = drive(&deps, has_cycle);
+            assert_eq!(old, new, "case {case}: {deps:?}");
+        }
+    }
+
+    #[test]
+    fn predicate_bodies_are_borrowed_from_the_parsed_tree_not_cloned() {
+        let tree = parse_strict_json(
+            br#"{"p":{"params":{},"expr":{"op":"true"}},"q":{"expr":{"op":"false"}}}"#,
+            1024,
+            8,
+            64,
+        )
+        .unwrap();
+        let kinds = BTreeMap::new();
+        let mut diags = Vec::new();
+        let (sigs, bodies) = parse_pred_signatures(Some(&tree), &kinds, &mut diags);
+        assert!(diags.is_empty(), "{diags:?}");
+        assert_eq!(sigs.len(), 2);
+        for name in ["p", "q"] {
+            let original = tree.as_obj().unwrap()[name].as_obj().unwrap()["expr"].clone();
+            assert_eq!(*bodies[name], original, "same content");
+            // Same address as the node inside `tree`: borrowed, not a deep copy.
+            let inside = &tree.as_obj().unwrap()[name].as_obj().unwrap()["expr"];
+            assert!(std::ptr::eq(bodies[name], inside), "{name} was cloned");
+        }
+    }
 }
