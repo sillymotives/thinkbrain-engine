@@ -88,13 +88,24 @@ fn thousand_attempts_match_independent_rotation_and_milestone_oracle() {
             "The cellar contains several liquids. Every single one is a terrible candidate."
         );
         assert_eq!(
-            lines.iter().any(|line| line.contains("[Drink obsession milestone]")),
+            lines
+                .iter()
+                .any(|line| line.contains("[Drink obsession milestone]")),
             [5, 10, 20, 50, 100, 250, 500, 1000].contains(&n)
         );
         let state = snapshot(&session);
-        assert_eq!(state["props"]["player"]["failed_drink_attempts"], n.to_string());
-        assert_eq!(state["props"]["player"]["opening_phase"], (n % 6).to_string());
-        assert_eq!(state["props"]["player"]["thought_phase"], (n % 7).to_string());
+        assert_eq!(
+            state["props"]["player"]["failed_drink_attempts"],
+            n.to_string()
+        );
+        assert_eq!(
+            state["props"]["player"]["opening_phase"],
+            (n % 6).to_string()
+        );
+        assert_eq!(
+            state["props"]["player"]["thought_phase"],
+            (n % 7).to_string()
+        );
         assert_eq!(owns(&state), n >= 20);
         assert!(state["ended"].is_null());
         if [5, 6, 7, 10, 19, 20, 21, 42, 50, 100, 250, 500, 1000, 1002].contains(&n) {
@@ -167,10 +178,20 @@ fn actual_text_route_consumes_the_awarded_drink() {
         .stdin
         .take()
         .unwrap()
-        .write_all(format!("drink impossible\n{}drink impossible\n", "drink\n".repeat(20)).as_bytes())
+        .write_all(
+            format!(
+                "drink impossible\n{}drink impossible\n",
+                "drink\n".repeat(20)
+            )
+            .as_bytes(),
+        )
         .unwrap();
     let output = child.wait_with_output().unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let text = String::from_utf8(output.stdout).unwrap();
     for expected in [
         "You do not have an Impossible Drink.",
