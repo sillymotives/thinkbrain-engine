@@ -532,10 +532,9 @@ impl Session {
                         }
                     }
                     if max_depth.is_some_and(|m| stack.len() > m) {
-                        return Err(TxAbort::EngineRefusal {
-                            debug_code: "effect_depth_exceeded".to_owned(),
-                            debug_detail: format!("effect nesting exceeds {max_depth:?}"),
-                        });
+                        return Err(TxAbort::BudgetExceeded(format!(
+                            "effect nesting depth budget ({max_depth:?}) exceeded"
+                        )));
                     }
                     scopes.push(new_scope);
                     stack.push(Frame {
@@ -568,10 +567,9 @@ impl Session {
                     });
                     if let Some(effs) = chosen {
                         if max_depth.is_some_and(|m| stack.len() > m) {
-                            return Err(TxAbort::EngineRefusal {
-                                debug_code: "effect_depth_exceeded".to_owned(),
-                                debug_detail: format!("effect nesting exceeds {max_depth:?}"),
-                            });
+                            return Err(TxAbort::BudgetExceeded(format!(
+                                "effect nesting depth budget ({max_depth:?}) exceeded"
+                            )));
                         }
                         stack.push(Frame {
                             effects: effs,
@@ -962,10 +960,9 @@ impl Session {
                         let w = u64::from(opt.weight);
                         if pick < w {
                             if max_depth.is_some_and(|m| stack.len() > m) {
-                                return Err(TxAbort::EngineRefusal {
-                                    debug_code: "effect_depth_exceeded".to_owned(),
-                                    debug_detail: format!("effect nesting exceeds {max_depth:?}"),
-                                });
+                                return Err(TxAbort::BudgetExceeded(format!(
+                                    "effect nesting depth budget ({max_depth:?}) exceeded"
+                                )));
                             }
                             stack.push(Frame {
                                 effects: &opt.effects,

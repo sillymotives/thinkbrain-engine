@@ -328,6 +328,19 @@ fn select_arithmetic_edges() {
             .unwrap_err()
             .contains("select_index_out_of_range")
     );
+    // MIN rem 6 (2^63 = 2 mod 6, so MIN = 4) and exact 2^53+1 remainder (= 3), no narrowing
+    assert_eq!(
+        sel(json!({ "rem": [{ "int": "-9223372036854775808" }, i(6)] })).unwrap(),
+        "t4"
+    );
+    assert_eq!(
+        sel(json!({ "rem": [{ "int": "9007199254740993" }, i(6)] })).unwrap(),
+        "t3"
+    );
+    assert_eq!(
+        sel(json!({ "rem": [{ "int": "9223372036854775807" }, i(6)] })).unwrap(),
+        "t1"
+    );
     // property read, then rem by a runtime zero fails closed
     assert!(
         sel(json!({ "rem": [i(1), { "prop": { "entity": "e1", "prop": "v" } }] }))
@@ -406,15 +419,6 @@ fn depth_bound_is_static_and_covers_roots_and_unused_blocks() {
         )
         .is_err()
     );
-}
-
-#[test]
-fn nested_first_match_and_weighted_count_toward_depth() {
-    let mut fx = json!([{ "op": "emit", "text": "leaf" }]);
-    for _ in 0..9 {
-        fx = json!([{ "op": "first_match", "arms": [ { "when": { "op": "true" }, "effects": fx } ] }]);
-    }
-    assert!(compile(&world(json!({}), fx, json!([])), Limits::default()).is_err());
 }
 
 #[test]
@@ -551,5 +555,457 @@ fn effect_step_budget_counts_call_and_first_match_as_one_each() {
             ok,
             "cap {cap}: {o:?}"
         );
+    }
+}
+
+// ======================= KAI-018 follow-ups =================================================
+
+fn wide() -> Limits {
+    // JSON depth headroom so the *effect* depth diagnostic is what fires, not the parser's.
+    Limits {
+        max_json_depth: 160,
+        ..Limits::workshop_experimental()
+    }
+}
+
+fn wrap(inner: J, level: usize) -> J {
+    // one container level per call; alternates first_match / choose_weighted
+    if level.is_multiple_of(2) {
+        json!([{ "op": "first_match", "arms": [ { "when": { "op": "true" }, "effects": inner } ] }])
+    } else {
+        json!([{ "op": "choose_weighted", "options": [ { "weight": 1, "effects": inner } ] }])
+    }
+}
+
+fn nest(n: usize, leaf: J) -> J {
+    let mut fx = leaf;
+    for i in 0..n {
+        fx = wrap(fx, i);
+    }
+    fx
+}
+
+fn codes(r: Result<thinkbrain_core::CompiledWorld, Vec<String>>) -> Vec<String> {
+    r.expect_err("expected compile failure")
+}
+
+#[test]
+fn mixed_nesting_depth_is_exact_at_limit_and_limit_plus_one() {
+    let leaf = json!([{ "op": "emit", "text": "leaf" }]);
+    // pure containers in a rule: 8 ok, 9 refused with LimitExceeded at the rule path
+    assert!(compile(&world(json!({}), nest(8, leaf.clone()), json!([])), wide()).is_ok());
+    let e = codes(compile(
+        &world(json!({}), nest(9, leaf.clone()), json!([])),
+        wide(),
+    ));
+    assert!(
+        e.iter()
+            .any(|d| d == "LimitExceeded@$.actions[0].rules[0].effects"),
+        "{e:?}"
+    );
+    // block of depth 4 called from a root already nested 3 deep: 3 + 1 (call) + 4 = 8 ok
+    let blocks = json!({ "deep": { "params": {}, "effects": nest(4, leaf.clone()) } });
+    let call = json!([{ "op": "call", "block": "deep", "args": {} }]);
+    assert!(
+        compile(
+            &world(blocks.clone(), nest(3, call.clone()), json!([])),
+            wide()
+        )
+        .is_ok()
+    );
+    let e = codes(compile(
+        &world(blocks.clone(), nest(4, call.clone()), json!([])),
+        wide(),
+    ));
+    assert!(
+        e.iter()
+            .any(|d| d == "LimitExceeded@$.actions[0].rules[0].effects"),
+        "{e:?}"
+    );
+    // the same through a trigger root
+    let trig = |fx: J| {
+        json!([{ "id": "t", "activation": "becomes_true",
+        "when": { "op": "prop_eq", "entity": "e1", "prop": "flag", "value": true }, "effects": fx }])
+    };
+    let plain = json!([{ "op": "emit", "text": "x" }]);
+    assert!(
+        compile(
+            &world(blocks.clone(), plain.clone(), trig(nest(3, call.clone()))),
+            wide()
+        )
+        .is_ok()
+    );
+    let e = codes(compile(&world(blocks, plain, trig(nest(4, call))), wide()));
+    assert!(
+        e.iter().any(|d| d == "LimitExceeded@$.triggers[0].effects"),
+        "{e:?}"
+    );
+    // an over-deep expression is a LimitExceeded too (aligned with the other depth codes)
+    let mut ex = json!({ "int": 1 });
+    for _ in 0..40 {
+        ex = json!({ "sub": [ex, { "int": 0 }] });
+    }
+    let e = codes(compile(&select_world(ex), wide().tap_depth(32)));
+    assert!(e.iter().any(|d| d.starts_with("LimitExceeded@")), "{e:?}");
+}
+
+trait TapDepth {
+    fn tap_depth(self, d: usize) -> Self;
+}
+impl TapDepth for Limits {
+    fn tap_depth(mut self, d: usize) -> Self {
+        self.max_predicate_depth = d;
+        self
+    }
+}
+
+#[test]
+fn long_caller_first_chain_compiles_linearly_and_runs_on_the_heap_stack() {
+    let n = 3_000usize;
+    let mut m = serde_json::Map::new();
+    for i in 0..n {
+        // names sort caller-first: b0000 calls b0001 calls ...
+        let effects = if i + 1 == n {
+            json!([{ "op": "emit", "text": "bottom" }])
+        } else {
+            json!([{ "op": "call", "block": format!("b{:04}", i + 1), "args": {} }])
+        };
+        m.insert(
+            format!("b{i:04}"),
+            json!({ "params": {}, "effects": effects }),
+        );
+    }
+    let blocks = J::Object(m);
+    let root = json!([{ "op": "call", "block": "b0000", "args": {} }]);
+    let w = world(blocks, root, json!([]));
+    let big = |d: usize| Limits {
+        max_blocks: 5_000,
+        max_effect_depth: Some(d),
+        max_effect_steps: 10_000,
+        ..Limits::workshop_experimental()
+    };
+    // over the default bound: rejected, and quickly (the quadratic retain loop took seconds here)
+    let t = std::time::Instant::now();
+    let e = codes(compile(
+        &w,
+        Limits {
+            max_blocks: 5_000,
+            ..Limits::workshop_experimental()
+        },
+    ));
+    assert!(
+        e.iter().any(|d| d.starts_with("LimitExceeded@$.blocks.")),
+        "{e:?}"
+    );
+    assert!(
+        t.elapsed().as_secs() < 5,
+        "analysis too slow: {:?}",
+        t.elapsed()
+    );
+    // within a raised bound it runs 3,000 frames deep without native recursion
+    let c = compile(&w, big(4_000)).expect("compiles");
+    let mut s = Session::new(c, 7);
+    assert_eq!(narrative(&go(&mut s).0), vec!["bottom".to_owned()]);
+}
+
+#[test]
+fn dense_diamond_compiles_without_expansion_and_exhausts_the_effect_budget() {
+    // 20 layers of two blocks, each calling both blocks of the next layer: 2^20 leaf visits.
+    let layers = 20usize;
+    let mut m = serde_json::Map::new();
+    for l in 0..layers {
+        for side in ["a", "b"] {
+            let effects = if l + 1 == layers {
+                json!([{ "op": "emit", "text": "x" }])
+            } else {
+                json!([{ "op": "call", "block": format!("l{:02}a", l + 1), "args": {} },
+                       { "op": "call", "block": format!("l{:02}b", l + 1), "args": {} }])
+            };
+            m.insert(
+                format!("l{l:02}{side}"),
+                json!({ "params": {}, "effects": effects }),
+            );
+        }
+    }
+    let lim = Limits {
+        max_effect_depth: Some(32),
+        max_blocks: 64,
+        ..Limits::workshop_experimental()
+    };
+    let w = world(
+        J::Object(m),
+        json!([{ "op": "call", "block": "l00a", "args": {} }]),
+        json!([]),
+    );
+    let t = std::time::Instant::now();
+    let c = compile(&w, lim).expect("analysis does not expand the DAG");
+    assert!(t.elapsed().as_secs() < 2);
+    let mut s = Session::new(c, 7);
+    let before = s.export_snapshot_json().unwrap();
+    let (o, _) = go(&mut s);
+    assert!(matches!(o, StepOutcome::BudgetExceeded { .. }), "{o:?}");
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+}
+
+#[test]
+fn exp0_world_cannot_acquire_exp1_profile_identity() {
+    let mut w = world(json!({}), json!([{ "op": "emit", "text": "x" }]), json!([]));
+    w.as_object_mut().unwrap().remove("blocks");
+    w["schema_version"] = json!("thinkbrain-core-exp-0");
+    let l = Limits {
+        max_effect_depth: Some(8),
+        ..Limits::default()
+    };
+    let e = codes(compile(&w, l));
+    assert!(
+        e.iter().any(|d| d.starts_with("UnsupportedSchemaVersion@")),
+        "{e:?}"
+    );
+    // and an exp-0 world compiled normally keeps the exp-0 identity
+    let c = compile(&w, Limits::default()).unwrap();
+    assert_eq!(
+        c.execution_profile_id(),
+        Limits::default().execution_profile_id()
+    );
+}
+
+/// Computed independently (Python hashlib) from the documented canonical form + exp-1 prefix.
+const EXP1_CONSERVATIVE_PROFILE_ID: &str =
+    "afef11d8c902fd8b8d4e458d5b71bca6f136b99471284ad1a7711d4ed9df6c36";
+
+#[test]
+fn exp1_conservative_profile_identity_is_pinned() {
+    let c = compile(
+        &world(json!({}), json!([{ "op": "emit", "text": "x" }]), json!([])),
+        Limits::default(),
+    )
+    .unwrap();
+    assert_eq!(c.execution_profile_id(), EXP1_CONSERVATIVE_PROFILE_ID);
+}
+
+// ---- metering boundaries -----------------------------------------------------------------
+
+/// Smallest `max_predicate_evals_step` under which the action commits.
+fn min_pred_budget(w: &J) -> usize {
+    for n in 0..400usize {
+        let l = Limits {
+            max_predicate_evals_step: n,
+            ..Limits::default()
+        };
+        let Ok(c) = compile(w, l) else { continue };
+        match go(&mut Session::new(c, 7)).0 {
+            StepOutcome::Committed { .. } => return n,
+            StepOutcome::BudgetExceeded { .. } => {}
+            other => panic!("n={n}: {other:?}"),
+        }
+    }
+    panic!("never committed");
+}
+
+#[test]
+fn expression_and_call_charges_are_exact() {
+    let base = min_pred_budget(&world(
+        json!({}),
+        json!([{ "op": "emit", "text": "t0" }]),
+        json!([]),
+    ));
+    // select (1) + nodes of rem[sub[0,1],6] (rem, sub, 0, 1, 6 = 5) = 6 extra evaluations
+    let expr = json!({ "rem": [{ "sub": [{ "int": 0 }, { "int": 1 }] }, { "int": 6 }] });
+    assert_eq!(min_pred_budget(&select_world(expr)), base + 6);
+    // call with two arguments costs two evaluations, and an empty-args call costs none
+    let b2 = json!({ "b": { "params": { "p": "Thing", "q": "Thing" }, "effects": [] } });
+    let call2 = json!([{ "op": "call", "block": "b", "args": { "p": "e1", "q": "e2" } },
+                       { "op": "emit", "text": "t0" }]);
+    assert_eq!(min_pred_budget(&world(b2, call2, json!([]))), base + 2);
+    let b0 = json!({ "b": { "params": {}, "effects": [] } });
+    let call0 = json!([{ "op": "call", "block": "b", "args": {} }, { "op": "emit", "text": "t0" }]);
+    assert_eq!(min_pred_budget(&world(b0, call0, json!([]))), base);
+    // first_match charges every arm tested: two false arms then a true arm = 3 arm predicates
+    let fm = |n_false: usize| {
+        let mut arms: Vec<J> = (0..n_false)
+            .map(|_| json!({ "when": { "op": "false" }, "effects": [] }))
+            .collect();
+        arms.push(json!({ "when": { "op": "true" }, "effects": [{ "op": "emit", "text": "t0" }] }));
+        world(
+            json!({}),
+            json!([{ "op": "first_match", "arms": arms }]),
+            json!([]),
+        )
+    };
+    assert_eq!(min_pred_budget(&fm(2)), base + 3);
+}
+
+fn with_gadget(mut w: J) -> J {
+    w["kinds"]["Gadget"] =
+        json!({ "properties": { "name": { "type": "text", "max_bytes": 32, "default": "" } } });
+    w["relations"]["link"] = json!({ "from_kinds": ["Thing"], "to_kinds": ["Thing", "Gadget"],
+        "cardinality": "many_to_one", "mutable": true });
+    w["entities"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "id": "g1", "kind": "Gadget", "props": { "name": "G1" } }));
+    w["initial_relations"] = json!([{ "rel": "link", "from": "e1", "to": "g1" }]);
+    w
+}
+
+#[test]
+fn runtime_kind_mismatch_and_sorted_argument_order() {
+    // "link" may point at a Gadget, so an argument typed Thing passes compile but fails at runtime.
+    let mismatch = json!({ "op": "rel_target_placeholder" });
+    let _ = mismatch;
+    let link = json!({ "rel_target": "link", "of": "e1" });
+    let absent = json!({ "rel_target": "owner", "of": "e1" });
+    let blocks = json!({ "b": { "params": { "a": "Thing", "b": "Thing" }, "effects": [] } });
+    // a = absent, b = mismatch: sorted order reaches `a` first
+    let w1 = with_gadget(world(
+        blocks.clone(),
+        json!([{ "op": "call", "block": "b", "args": { "a": absent, "b": link } }]),
+        json!([]),
+    ));
+    let (o, d) = go(&mut session(&w1));
+    assert!(matches!(o, StepOutcome::Refused(_)));
+    assert!(d.unwrap().contains("absent_relation_target"));
+    // a = mismatch, b = absent: `a` fails first, with the other code
+    let w2 = with_gadget(world(
+        blocks,
+        json!([{ "op": "call", "block": "b", "args": { "a": link, "b": absent } }]),
+        json!([]),
+    ));
+    let (o, d) = go(&mut session(&w2));
+    assert!(matches!(o, StepOutcome::Refused(_)));
+    assert!(d.unwrap().contains("call_arg_kind_mismatch"));
+}
+
+#[test]
+fn operand_failure_order_is_left_to_right() {
+    let absent_v =
+        json!({ "prop": { "entity": { "rel_target": "owner", "of": "e1" }, "prop": "v" } });
+    let zero_v = json!({ "prop": { "entity": "e1", "prop": "v" } }); // v defaults to 0
+    // lhs absent target is reported before rhs zero divisor
+    let (_, d) = go(&mut session(&select_world(
+        json!({ "rem": [absent_v.clone(), zero_v.clone()] }),
+    )));
+    assert!(d.unwrap().contains("absent_relation_target"));
+    // lhs fine, rhs zero divisor
+    let (_, d) = go(&mut session(&select_world(
+        json!({ "rem": [{ "int": 1 }, zero_v.clone()] }),
+    )));
+    assert!(d.unwrap().contains("expr_rem_divisor"));
+    // lhs overflow before rhs absent target
+    let ovf = json!({ "sub": [{ "int": "-9223372036854775808" }, { "int": 1 }] });
+    let (_, d) = go(&mut session(&select_world(
+        json!({ "sub": [ovf, absent_v] }),
+    )));
+    assert!(d.unwrap().contains("expr_overflow"));
+}
+
+#[test]
+fn select_charges_only_the_selected_template() {
+    let long = "z".repeat(200);
+    let mk = |idx: i64, second: &str| {
+        world(
+            json!({}),
+            json!([{ "op": "emit", "select": { "index": { "int": idx },
+            "texts": ["ok", second] } }]),
+            json!([]),
+        )
+    };
+    let tight = Limits {
+        max_narrative_bytes: 16,
+        ..Limits::default()
+    };
+    // an unselected oversized template does not count against the narrative budget
+    let c = compile(&mk(0, &long), tight.clone()).unwrap();
+    assert_eq!(
+        narrative(&go(&mut Session::new(c, 7)).0),
+        vec!["ok".to_owned()]
+    );
+    // selecting it does
+    let c = compile(&mk(1, &long), tight).unwrap();
+    assert!(matches!(
+        go(&mut Session::new(c, 7)).0,
+        StepOutcome::BudgetExceeded { .. }
+    ));
+    // an unselected template that would fail (absent relation target) does not fail the step
+    let w = mk(0, "{rel_target(owner, e1).name}");
+    assert_eq!(narrative(&go(&mut session(&w)).0), vec!["ok".to_owned()]);
+    // selecting it fails closed
+    let w = mk(1, "{rel_target(owner, e1).name}");
+    assert!(matches!(go(&mut session(&w)).0, StepOutcome::Refused(_)));
+}
+
+#[test]
+fn no_match_first_match_does_not_taint_a_later_reject() {
+    let w = world(
+        json!({}),
+        json!([
+            { "op": "first_match", "arms": [ { "when": { "op": "false" }, "effects": [] } ] },
+            { "op": "reject", "code": "plain", "text": "plain refusal" }
+        ]),
+        json!([]),
+    );
+    let (o, d) = go(&mut session(&w));
+    match o {
+        StepOutcome::Refused(r) => assert_eq!(r.message, "plain refusal"),
+        other => panic!("{other:?}"),
+    }
+    assert!(d.unwrap().contains("plain"));
+}
+
+#[test]
+fn trigger_call_arguments_resolve_against_post_action_state() {
+    let blocks = json!({ "note": { "params": { "t": "Thing" },
+        "effects": [ { "op": "emit", "text": "trig {$t.name}" } ] } });
+    let triggers = json!([{ "id": "t", "activation": "becomes_true",
+        "when": { "op": "rel_has", "rel": "owner", "from": "e1", "to": "e2" },
+        "effects": [ { "op": "call", "block": "note",
+            "args": { "t": { "rel_target": "owner", "of": "e1" } } } ] }]);
+    // the action creates the relation; the trigger's rel_target argument must already see it
+    let effects = json!([ { "op": "set_rel", "rel": "owner", "from": "e1", "to": "e2" } ]);
+    let mut s = session(&world(blocks, effects, triggers));
+    assert_eq!(narrative(&go(&mut s).0), vec!["trig E2".to_owned()]);
+}
+
+#[cfg(feature = "athenaeum-instrument")]
+mod write_sets {
+    use super::*;
+    fn slots(effects: J, blocks: J) -> std::collections::BTreeSet<(String, String)> {
+        session(&world(blocks, effects, json!([]))).experimental_writable_slots()
+    }
+    fn has(s: &std::collections::BTreeSet<(String, String)>, p: &str) -> bool {
+        s.contains(&("Thing".to_owned(), p.to_owned()))
+    }
+    #[test]
+    fn property_written_only_through_a_block_is_writable() {
+        let blocks = json!({ "b": { "params": { "t": "Thing" }, "effects": [
+            { "op": "set_prop", "entity": "$t", "prop": "flag", "value": true } ] } });
+        let s = slots(
+            json!([{ "op": "call", "block": "b", "args": { "t": "$x" } }]),
+            blocks,
+        );
+        assert!(has(&s, "flag") && !has(&s, "v") && !has(&s, "name"));
+    }
+    #[test]
+    fn property_written_only_in_a_first_match_arm_or_else_is_writable() {
+        let fx = json!([{ "op": "first_match", "arms": [ { "when": { "op": "true" },
+            "effects": [ { "op": "adjust_int", "entity": "$x", "prop": "v", "delta": 1 } ] } ],
+            "else": [ set_name("$x", "n") ] }]);
+        let s = slots(fx, json!({}));
+        assert!(has(&s, "v") && has(&s, "name") && !has(&s, "flag"));
+    }
+    #[test]
+    fn property_written_only_in_a_weighted_branch_is_writable() {
+        let fx = json!([{ "op": "choose_weighted", "options": [
+            { "weight": 1, "effects": [ { "op": "set_prop", "entity": "$x", "prop": "flag", "value": true } ] } ] }]);
+        let s = slots(fx, json!({}));
+        assert!(has(&s, "flag") && !has(&s, "v"));
+    }
+    #[test]
+    fn a_block_nested_in_a_branch_is_found() {
+        let blocks = json!({ "b": { "params": { "t": "Thing" }, "effects": [
+            { "op": "adjust_int", "entity": "$t", "prop": "v", "delta": 1 } ] } });
+        let fx = json!([{ "op": "first_match", "arms": [ { "when": { "op": "true" },
+            "effects": [ { "op": "call", "block": "b", "args": { "t": "e2" } } ] } ] }]);
+        assert!(has(&slots(fx, blocks), "v"));
     }
 }

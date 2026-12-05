@@ -1919,7 +1919,7 @@ impl<'a> CompileCtx<'a> {
     ) -> Option<Expr> {
         if depth >= self.max_expr_depth {
             self.err(
-                DiagnosticCode::OutOfBounds,
+                DiagnosticCode::LimitExceeded,
                 path,
                 "expression nesting exceeds max_predicate_depth",
             );

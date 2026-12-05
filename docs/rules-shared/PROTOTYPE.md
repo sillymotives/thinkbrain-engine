@@ -76,3 +76,43 @@ fmt clean; clippy `-D warnings` clean (default and `athenaeum-instrument`); 99 t
 workspace (18 new), 82 with `athenaeum-instrument`; the 28 pinned exp-0 trace hashes unchanged.
 Not done: capacity profile is not on this branch (it lives on `exp/capacity`); the harness sets
 the same limits explicitly in `examples/rules_trace.rs` / `rules_bench.rs`.
+
+## KAI-018 / GEM-009 follow-ups (second commit)
+Done:
+* **Compiler graph scaling:** the repeated `retain` pass is replaced by a callee-first Kahn
+  traversal with an explicit incomplete-traversal error. Tests: a 3,000-block caller-first chain
+  (rejected fast at the default bound; compiles and runs 3,000 frames deep on the heap stack when
+  the bound is raised) and a 20-layer dense diamond (2^20 leaf visits: compiles without expansion,
+  then exhausts the effect budget with a byte-identical rollback). The worst-case expanded-work DP is
+  **dropped as a requirement** (DESIGN section 4): runtime ticks are mandatory and sufficient.
+* **Schema/profile gate:** an exp-0 world with explicit `max_effect_depth` is refused
+  (`UnsupportedSchemaVersion`); exp-0 keeps the exp-0 identity. The exp-1 conservative identity is
+  pinned (`afef11d8...6c36`), computed independently with Python `hashlib`. Dual acceptance stays
+  a prototype-only oracle convenience, not a compatibility commitment.
+* **Tests:** exact mixed nesting (first_match + choose_weighted + call, rule and trigger roots, at
+  the limit and limit+1, JSON-depth headroom so the effect diagnostic is what fires, exact
+  `LimitExceeded@path`); exact charge accounting (select + each expression node, per call argument,
+  per tested arm) via minimum-budget search; runtime kind mismatch with sorted multi-argument
+  order; two-operand failure order; `MIN rem 6`, exact `2^53+1` remainder; unselected select
+  templates neither charged nor evaluated; no-match `first_match` then an untainted reject; trigger
+  argument resolving the post-action relation; scrubbed trigger failure asserting the diagnostic;
+  feature-gated write-set regressions (block only, first_match arm/else only, weighted only, block
+  nested in a branch).
+* **Codes:** runtime effect-depth guard is now `BudgetExceeded`; expression depth at compile time is
+  `LimitExceeded`; DESIGN diagnostic names synced to the code.
+* **wasm32:** `thinkbrain-core` tests built for `wasm32-wasip1` and run under Node 22's WASI
+  (32-bit `usize`; not a browser, not Android). shared_rules 28/28, baseline_equivalence (28 pinned
+  hashes), execution_profile, m1a, m1b, negative_and_invariants, scenarios_qualification and lib all
+  pass. **`predicate_dependencies` aborts (`unreachable`) on wasm32 and does so identically at the
+  pre-prototype base `cf8b4032`**, so it is a pre-existing wasm32 issue, not caused by this PR, and
+  is not investigated here.
+
+Not done (said plainly):
+* Authored exp-1 fixtures for #24 and #27 against the production oracle: that oracle is not
+  available in this workspace. dedupe.py remains the only evidence, and is scoped as such.
+* The call_pred-only baseline and consistent authored-vs-lowered size/node/memory comparison.
+* Android execution; browser (JS) execution.
+* GEM-008 baseline findings (ActionDef clone per step, hub-node billing, multi-kind bound
+  ordering, PR #15 integration): separate from this PR and untouched.
+Gates: fmt, clippy -D warnings (default and instrument features), 109 workspace tests / 96 with
+`athenaeum-instrument` pass natively.

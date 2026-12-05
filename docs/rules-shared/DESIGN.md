@@ -90,13 +90,13 @@ Expr := { "int": n } | { "prop": { entity, prop } } | { "sub": [Expr, Expr] }
   2^53). Noncanonical strings and non-integers are compile errors. The domain is not narrowed to JS safe
   integers anywhere. `sub` is checked; overflow is a typed failure (`expr_overflow`).
 - `rem` requires a divisor that is a literal greater than zero (compile-time rejection otherwise) or, if
-  dynamic, a value checked greater than zero at run time (`expr_divisor`). It is computed with
+  dynamic, a value checked greater than zero at run time (`expr_rem_divisor`). It is computed with
   `i64::checked_rem_euclid` (no panic path) and the result is always in `0..divisor`. **Negative
   dividends are valid**: `(0 - 1) rem 6` is `5`, not a failure.
 - `select` requires a non-empty `texts` list. The `i64` index is converted with `usize::try_from` (never
   `as usize`, which truncates on wasm32) and then looked up with `.get(i)`; this runtime bounds check is
   kept **even when** `rem(_, n)` with `n == texts.len()` proves the bound at compile time
-  (`select_out_of_range` on failure). No default branch, no wrap, no clamping. Full `i64` semantics are
+  (`select_index_out_of_range` on failure). No default branch, no wrap, no clamping. Full `i64` semantics are
   kept until that conversion.
 - `select` may not be combined with `text`, `variants` or `fallback` on the same `emit` (compile error),
   and every `select` template is validated against the enclosing lexical parameter scope.
@@ -136,10 +136,12 @@ Expr := { "int": n } | { "prop": { entity, prop } } | { "sub": [Expr, Expr] }
 ## 4. Compiler bounds
 - Block graph: deterministic order (names sorted), iterative 3-colour cycle detection reusing the
   existing `has_cycle` approach, run over **all** blocks including unused ones (KAI-013).
-- Worst-case expansion per block is computed by dynamic programming over the DAG with saturating
-  arithmetic (sum along a sequence, max across `first_match` arms), O(blocks + calls), never by
-  materialising copies. It is used to reject excessive depth and to keep the compiler linear; it is
-  not a new admission cap on rule size (run-time ticks still enforce `max_effect_steps`).
+- **Revised (KAI-018 / prototype):** the prototype computes combined nesting depth only. It does *not*
+  compute a worst-case expanded-work bound, and that DP is dropped as a requirement: a runtime bound
+  is mandatory and sufficient, since every effect, argument and tested arm ticks `max_effect_steps` /
+  `max_predicate_evals_step` and a diamond DAG exhausts them (tested). The analysis is a callee-first
+  Kahn traversal (each block and edge once, ordered-map `log n` factors acknowledged) plus one walk of
+  every body tree, so it is O(blocks + edges + body nodes) map operations, never an expansion.
 - The static pass also computes the maximum **combined** effect nesting (calls plus `first_match` plus
   `choose_weighted` levels along any path) over ALL blocks, including unused ones, and rejects any world
   whose bound exceeds `max_effect_depth`. Memoised, saturating, no expansion.

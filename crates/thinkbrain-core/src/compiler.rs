@@ -94,6 +94,15 @@ pub fn compile_world_bytes_with_limits(
     if exp1 && limits.max_effect_depth.is_none() {
         limits.max_effect_depth = Some(DEFAULT_MAX_EFFECT_DEPTH);
     }
+    if !exp1 && limits.max_effect_depth.is_some() {
+        // An exp-0 world must never acquire the exp-1 profile identity or depth pass.
+        diags.push(diag(
+            DiagnosticCode::UnsupportedSchemaVersion,
+            "$.schema_version",
+            "max_effect_depth is an exp-1 profile field; refused for an exp-0 world",
+        ));
+        return Err(CompileError { diagnostics: diags });
+    }
 
     for key in root.keys() {
         if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) || (key == "blocks" && !exp1) {
@@ -1681,22 +1690,41 @@ fn analyze_blocks(
     if cyclic {
         return;
     }
-    // Resolve block depths callee-first (the graph is acyclic here).
-    let mut depth: BTreeMap<String, usize> = BTreeMap::new();
-    let mut pending: Vec<&String> = blocks.keys().collect();
-    while !pending.is_empty() {
-        let before = pending.len();
-        pending.retain(|name| {
-            if deps[*name].iter().all(|c| depth.contains_key(c)) {
-                depth.insert((*name).clone(), seq_depth(&blocks[*name].effects, &depth));
-                false
-            } else {
-                true
-            }
-        });
-        if pending.len() == before {
-            break;
+    // Resolve block depths callee-first with Kahn's algorithm: every block and edge is visited
+    // once (O(blocks + edges) map operations, each O(log blocks) in the ordered maps); the seed
+    // queue and the caller lists are in sorted name order, so the traversal is deterministic.
+    let mut remaining: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut callers: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (name, callees) in &deps {
+        remaining.insert(name.as_str(), callees.len());
+        for c in callees {
+            callers.entry(c.as_str()).or_default().push(name.as_str());
         }
+    }
+    let mut queue: std::collections::VecDeque<&str> = remaining
+        .iter()
+        .filter(|(_, n)| **n == 0)
+        .map(|(k, _)| *k)
+        .collect();
+    let mut depth: BTreeMap<String, usize> = BTreeMap::new();
+    while let Some(name) = queue.pop_front() {
+        depth.insert(name.to_owned(), seq_depth(&blocks[name].effects, &depth));
+        for caller in callers.get(name).into_iter().flatten() {
+            if let Some(n) = remaining.get_mut(caller) {
+                *n -= 1;
+                if *n == 0 {
+                    queue.push_back(caller);
+                }
+            }
+        }
+    }
+    if depth.len() != blocks.len() {
+        ctx.err(
+            DiagnosticCode::CircularBlock,
+            "$.blocks",
+            "block graph traversal did not reach every block (unexpected cycle)",
+        );
+        return;
     }
     for (name, d) in &depth {
         if *d > max_depth {
