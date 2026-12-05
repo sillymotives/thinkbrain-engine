@@ -15,7 +15,8 @@ apk="$(realpath "$1")"
 reference="$(realpath "$2")"
 # This qualification-only branch always requires both references. Never pass
 # an exp-1 run without comparing it to a native report.
-exp1_reference="$(realpath "${EXP1_REFERENCE:-$(dirname "$reference")/exp1-native.json"}")"
+exp1_reference="${EXP1_REFERENCE:-$(dirname "$reference")/exp1-native.json}"
+exp1_reference="$(realpath "$exp1_reference")"
 test -s "$reference"
 test -s "$exp1_reference"
 out="$(realpath -m "$3")"
