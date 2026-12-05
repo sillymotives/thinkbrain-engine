@@ -1,6 +1,6 @@
 {
   "schema_version": "thinkbrain-text-exp-0",
-  "world_id": "secret_second_pint",
+  "world_id": "secret_last_orders",
   "routes": [
     {
       "phrase": "north",

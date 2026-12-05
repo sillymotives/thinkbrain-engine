@@ -234,3 +234,152 @@ fn deterministic_replay_through_restore_includes_wandering() {
     assert_eq!(state["props"]["player"]["kai_introduced"], true);
     assert_eq!(state["props"]["player"]["kai_moves"], "3");
 }
+
+fn production_inventory() -> serde_json::Value {
+    serde_json::from_str(include_str!(
+        "../../../fixtures/last_orders/production_inventory.json"
+    ))
+    .unwrap()
+}
+
+fn room_text(session: &Session) -> String {
+    let observation = session.observe().unwrap();
+    let view = observation
+        .views
+        .iter()
+        .find(|view| view.id == "scene")
+        .unwrap();
+    view.sections
+        .iter()
+        .filter_map(|section| match section {
+            thinkbrain_core::ObservedSection::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn last_orders_production_metadata_and_topology() {
+    let inventory = production_inventory();
+    let authored: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(fixture("secret.json")).unwrap()).unwrap();
+    assert_eq!(authored["world_id"], "secret_last_orders");
+    let entities = authored["core"]["entities"].as_array().unwrap();
+    let edges = authored["core"]["initial_relations"].as_array().unwrap();
+    let session = Session::new(compile_world_bytes(&core()).unwrap(), 42);
+    let snapshot: serde_json::Value =
+        serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
+    for (kind, group, count) in [
+        ("Room", "rooms", 5),
+        ("Item", "items", 6),
+        ("Character", "characters", 4),
+    ] {
+        let mut seen = 0;
+        for entity in entities.iter().filter(|entity| entity["kind"] == kind) {
+            let id = entity["id"].as_str().unwrap();
+            for prop in ["name", "description"] {
+                assert_eq!(
+                    snapshot["props"][id][prop], inventory[group][id][prop],
+                    "{kind} {id}.{prop}"
+                );
+            }
+            seen += 1;
+        }
+        assert_eq!(seen, count);
+    }
+    assert_eq!(inventory["items"].as_object().unwrap().len(), 10);
+    assert_eq!(inventory["characters"].as_object().unwrap().len(), 5);
+    let mut exit_count = 0;
+    for (room, spec) in inventory["rooms"].as_object().unwrap() {
+        for (direction, destination) in spec["exits"].as_object().unwrap() {
+            let matches: Vec<_> = entities
+                .iter()
+                .filter(|entity| {
+                    entity["kind"] == "Exit"
+                        && entity["props"]["name"] == direction.as_str()
+                        && edges.iter().any(|edge| {
+                            edge["rel"] == "exit_from"
+                                && edge["from"] == entity["id"]
+                                && edge["to"] == room.as_str()
+                        })
+                        && edges.iter().any(|edge| {
+                            edge["rel"] == "exit_to"
+                                && edge["from"] == entity["id"]
+                                && edge["to"] == *destination
+                        })
+                })
+                .collect();
+            assert_eq!(matches.len(), 1, "{room} {direction}");
+            exit_count += 1;
+        }
+    }
+    assert_eq!(exit_count, 8);
+    assert_eq!(
+        entities.iter().filter(|entity| entity["kind"] == "Exit").count(),
+        exit_count
+    );
+}
+
+#[test]
+fn last_orders_observation_owns_contextual_room_prose() {
+    let inventory = production_inventory();
+    let world = compile_world_bytes(&core()).unwrap();
+    let mut session = Session::new(world, 42);
+    let tavern = inventory["rooms"]["tavern"]["description"]
+        .as_str()
+        .unwrap();
+    let cellar = inventory["rooms"]["root_cellar"]["description"]
+        .as_str()
+        .unwrap();
+    assert!(room_text(&session).contains(tavern));
+    for e in [
+        event("drink", &[]),
+        event("move", &[("exit", "tavern_north")]),
+    ] {
+        assert!(matches!(session.step(e), StepOutcome::Committed { .. }));
+    }
+    assert!(room_text(&session).contains(cellar));
+    assert!(matches!(
+        session.step(event("take", &[("item", "torch")])),
+        StepOutcome::Committed { .. }
+    ));
+    assert!(room_text(&session).contains("One torch bracket is conspicuously empty."));
+    assert!(matches!(
+        session.step(event("use_key", &[("item", "old_key")])),
+        StepOutcome::Committed { .. }
+    ));
+    assert!(
+        room_text(&session).contains(
+            inventory["rooms"]["cave_entrance"]["description"]
+                .as_str()
+                .unwrap()
+        )
+    );
+    assert!(matches!(
+        session.step(event("move", &[("exit", "mouth_west")])),
+        StepOutcome::Committed { .. }
+    ));
+    let text = room_text(&session);
+    assert!(text.contains("the iron door stands open to the east"));
+    assert!(text.contains("One torch bracket is conspicuously empty."));
+    assert!(!text.contains("a locked iron door waits"));
+    assert!(matches!(
+        session.step(event("move", &[("exit", "cellar_south")])),
+        StepOutcome::Committed { .. }
+    ));
+    assert!(matches!(
+        session.step(event("use_on", &[("item", "torch"), ("target", "bartender")])),
+        StepOutcome::Committed { .. }
+    ));
+    assert!(
+        room_text(&session)
+            .contains("Smoke hangs under the rafters and the room smells strongly of hot wool.")
+    );
+    let transcript = play("drink\nnorth\ntake torch\nuse key\nwest\nsouth\nq\n");
+    contains_all(
+        &transcript,
+        &["the iron door stands open to the east", "One torch bracket is conspicuously empty."],
+    );
+    assert!(!transcript.contains("Command not understood."));
+}
