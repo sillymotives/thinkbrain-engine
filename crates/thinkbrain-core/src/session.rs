@@ -159,7 +159,7 @@ impl Session {
             };
         };
 
-        if let Err(detail) = self.validate_bindings(&action, &bindings) {
+        if let Err(detail) = self.validate_bindings(action, &bindings) {
             return StepReport {
                 outcome: StepOutcome::Refused(unavailable_player_refusal()),
                 diagnostic: Some(StepDiagnostic {
@@ -242,7 +242,7 @@ impl Session {
         let mut tainted = false;
 
         let tx_res = self.run_transaction(
-            &action,
+            action,
             &bindings,
             &mut provisional,
             &mut narrative,
