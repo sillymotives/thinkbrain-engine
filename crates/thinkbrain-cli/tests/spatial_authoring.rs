@@ -243,7 +243,10 @@ fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     // Input remains small enough to parse, but generated per-exit rule/visibility
     // declarations exceed the bounded node count before the expansion is emitted.
     let mut bad = original;
-    let exits: Vec<Value> = (0..200)
+    // Scaled from the original 200 exits at the former 20,000-node cap, so the ratio of source
+    // nodes to generated nodes (and thus the intent of this case) is unchanged.
+    let exit_count = 200 * thinkbrain_core::Limits::default().max_json_nodes / 20_000;
+    let exits: Vec<Value> = (0..exit_count)
         .map(|n| {
             json!({
                 "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
