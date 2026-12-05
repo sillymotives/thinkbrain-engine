@@ -3,7 +3,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
-use thinkbrain_core::{EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes, parse_strict_json};
+use thinkbrain_core::{
+    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes, parse_strict_json,
+};
 
 const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
 const MAPS: &[&str] = &["kinds", "relations", "predicates"];
@@ -177,12 +179,7 @@ impl Usage {
 }
 
 fn measure(value: &Value, limits: &Limits) -> LowerResult<Usage> {
-    fn visit(
-        v: &Value,
-        depth: usize,
-        nodes: &mut usize,
-        limits: &Limits,
-    ) -> LowerResult<()> {
+    fn visit(v: &Value, depth: usize, nodes: &mut usize, limits: &Limits) -> LowerResult<()> {
         if depth > limits.max_json_depth {
             return Err(String::from("lowered JSON depth limit exceeded"));
         }
@@ -316,7 +313,10 @@ impl Composer {
                 }
             }
         }
-        raw.insert("schema_version".to_owned(), json!(EXPERIMENTAL_SCHEMA_VERSION));
+        raw.insert(
+            "schema_version".to_owned(),
+            json!(EXPERIMENTAL_SCHEMA_VERSION),
+        );
         raw.insert("world_id".to_owned(), json!(world_id));
         let core = Value::Object(raw);
         let usage = measure(&core, &limits)?;
@@ -388,7 +388,9 @@ impl Composer {
         } = replacement;
         let key = (section.clone(), id.clone());
         if self.owners.get(&key) != Some(&owner) {
-            return Err(format!("no generated declaration {section}.{id} owned by {owner}"));
+            return Err(format!(
+                "no generated declaration {section}.{id} owned by {owner}"
+            ));
         }
         if !declaration.is_object() {
             return Err(String::from("replacement declaration must be an object"));
@@ -400,19 +402,18 @@ impl Composer {
             if declaration.get("id").and_then(Value::as_str) != Some(id.as_str()) {
                 return Err(String::from("replacement must preserve declaration id"));
             }
-            collection
-                .as_array_mut()
-                .and_then(|items| {
-                    items
-                        .iter_mut()
-                        .find(|v| v.get("id").and_then(Value::as_str) == Some(id.as_str()))
-                })
+            collection.as_array_mut().and_then(|items| {
+                items
+                    .iter_mut()
+                    .find(|v| v.get("id").and_then(Value::as_str) == Some(id.as_str()))
+            })
         }
         .ok_or_else(|| String::from("internal replacement target missing"))?;
-        self.usage = self
-            .usage
-            .without(measure(target, &self.limits)?)?
-            .grow(measure(&declaration, &self.limits)?, 0, &self.limits)?;
+        self.usage = self.usage.without(measure(target, &self.limits)?)?.grow(
+            measure(&declaration, &self.limits)?,
+            0,
+            &self.limits,
+        )?;
         *target = declaration;
         // Removing the ownership entry also rejects repeat replacements.
         self.owners.remove(&key);
@@ -589,7 +590,12 @@ fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
     }
 
     let name = json!({"type": "text", "max_bytes": 64, "default": ""});
-    c.add(&id, "kinds", &actor_kind, json!({"properties": {"name": name}}))?;
+    c.add(
+        &id,
+        "kinds",
+        &actor_kind,
+        json!({"properties": {"name": name}}),
+    )?;
     c.add(
         &id,
         "kinds",
@@ -599,10 +605,30 @@ fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
             "summary": {"type": "text", "max_bytes": 1024, "default": ""}
         }}),
     )?;
-    c.add(&id, "kinds", &exit_kind, json!({"properties": {"name": name}}))?;
-    c.add(&id, "relations", &location, relation(&actor_kind, &room_kind, true))?;
-    c.add(&id, "relations", &from, relation(&exit_kind, &room_kind, false))?;
-    c.add(&id, "relations", &to, relation(&exit_kind, &room_kind, false))?;
+    c.add(
+        &id,
+        "kinds",
+        &exit_kind,
+        json!({"properties": {"name": name}}),
+    )?;
+    c.add(
+        &id,
+        "relations",
+        &location,
+        relation(&actor_kind, &room_kind, true),
+    )?;
+    c.add(
+        &id,
+        "relations",
+        &from,
+        relation(&exit_kind, &room_kind, false),
+    )?;
+    c.add(
+        &id,
+        "relations",
+        &to,
+        relation(&exit_kind, &room_kind, false),
+    )?;
     c.add(
         &id,
         "entities",
@@ -648,10 +674,7 @@ fn lower_spatial(c: &mut Composer, spec: Spatial) -> LowerResult<()> {
         c.edge(&to, &exit_id, &room_id(&exit.to))?;
         // Preserve every supplied predicate for compiler validation, including
         // a literal false. No hidden exits are advertised by the view or action.
-        visibility.push(
-            both(equal("$exit", &exit_id), exit.discover_when),
-            &limits,
-        )?;
+        visibility.push(both(equal("$exit", &exit_id), exit.discover_when), &limits)?;
         rules.push(
             json!({
                 "when": both(

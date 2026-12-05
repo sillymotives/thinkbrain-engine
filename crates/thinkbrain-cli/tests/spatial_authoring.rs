@@ -49,7 +49,12 @@ fn compile_input(raw: &[u8]) -> Output {
     };
     file.write_all(raw).unwrap();
     drop(file);
-    cli().arg("compile").arg(&path.0).arg("--emit-core").output().unwrap()
+    cli()
+        .arg("compile")
+        .arg(&path.0)
+        .arg("--emit-core")
+        .output()
+        .unwrap()
 }
 
 fn emit(raw: &[u8]) -> Vec<u8> {
@@ -184,15 +189,26 @@ fn composed_instances_and_raw_fragments_remain_independent() {
         StepOutcome::Committed { .. }
     ));
     let obs = session.observe().unwrap();
-    assert!(serde_json::to_string(&obs.views[0]).unwrap().contains("Vault"));
-    assert!(serde_json::to_string(&obs.views[1]).unwrap().contains("gate is raised"));
+    assert!(
+        serde_json::to_string(&obs.views[0])
+            .unwrap()
+            .contains("Vault")
+    );
+    assert!(
+        serde_json::to_string(&obs.views[1])
+            .unwrap()
+            .contains("gate is raised")
+    );
 }
 
 #[test]
 fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     let original: Value = serde_json::from_str(SOURCE).unwrap();
     rejected(br#"{"schema_version":"thinkbrain-author-exp-0","schema_version":"thinkbrain-author-exp-0"}"#);
-    rejected(&vec![b' '; thinkbrain_core::Limits::default().max_source_bytes + 1]);
+    rejected(&vec![
+        b' ';
+        thinkbrain_core::Limits::default().max_source_bytes + 1
+    ]);
 
     let mut bad = original.clone();
     bad["presets"][0]["unknown"] = json!(true);
@@ -217,19 +233,23 @@ fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     bad["presets"][0]["exits"][0]["discover_when"] = json!({"op": "unknown"});
     rejected(&serde_json::to_vec(&bad).unwrap());
     let mut bad = original.clone();
-    bad["presets"][0]["rooms"] = json!((0..256)
-        .map(|n| json!({"id": format!("r{n}"), "name": "Room", "description": "Room"}))
-        .collect::<Vec<_>>());
+    bad["presets"][0]["rooms"] = json!(
+        (0..256)
+            .map(|n| json!({"id": format!("r{n}"), "name": "Room", "description": "Room"}))
+            .collect::<Vec<_>>()
+    );
     rejected(&serde_json::to_vec(&bad).unwrap());
 
     // Input remains small enough to parse, but generated per-exit rule/visibility
     // declarations exceed the bounded node count before the expansion is emitted.
     let mut bad = original;
     let exits: Vec<Value> = (0..200)
-        .map(|n| json!({
-            "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
-            "allow_when": {"op": "and", "items": vec![json!({"op": "true"}); 40]}
-        }))
+        .map(|n| {
+            json!({
+                "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
+                "allow_when": {"op": "and", "items": vec![json!({"op": "true"}); 40]}
+            })
+        })
         .collect();
     bad["presets"][0]["exits"] = json!(exits);
     rejected(&serde_json::to_vec(&bad).unwrap());

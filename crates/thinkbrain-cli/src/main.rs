@@ -83,8 +83,8 @@ fn cmd_compile(args: &[String]) -> ExitCode {
     }
     let max = thinkbrain_core::Limits::default().max_source_bytes;
     let mut raw = Vec::new();
-    if let Err(err) = fs::File::open(path)
-        .and_then(|file| file.take((max + 1) as u64).read_to_end(&mut raw))
+    if let Err(err) =
+        fs::File::open(path).and_then(|file| file.take((max + 1) as u64).read_to_end(&mut raw))
     {
         eprintln!("error reading {path}: {err}");
         return ExitCode::from(1);
