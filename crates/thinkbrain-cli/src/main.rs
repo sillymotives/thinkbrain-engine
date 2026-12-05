@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod author;
 mod presentation;
+mod text;
 use thinkbrain_core::{
     DecimalU64, Event, Observation, Session, StepDiagnostic, StepOutcome, compile_world_bytes,
 };
@@ -49,7 +50,7 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]"
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]"
     );
 }
 
@@ -65,6 +66,7 @@ fn main() -> ExitCode {
         "observe" => cmd_observe(&args[1..]),
         "run" => cmd_run(&args[1..]),
         "play" => cmd_play(&args[1..]),
+        "play-text" => cmd_play_text(&args[1..]),
         _ => {
             usage();
             ExitCode::from(2)
@@ -388,5 +390,56 @@ fn cmd_play(args: &[String]) -> ExitCode {
         &mut io::stdin().lock(),
         &mut io::stdout().lock(),
         &mut session,
+    ))
+}
+
+
+fn read_bounded_file(path: &str, max: usize) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(path)?
+        .take((max + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > max {
+        return Err(io::Error::other("input size limit exceeded"));
+    }
+    Ok(bytes)
+}
+
+fn cmd_play_text(args: &[String]) -> ExitCode {
+    if !(args.len() == 3 || (args.len() == 5 && args[3] == "--seed"))
+        || args[0].starts_with("--")
+        || args[1] != "--aliases"
+    {
+        usage();
+        return ExitCode::from(2);
+    }
+    let seed = match parse_seed(&args[3..]) {
+        Ok(seed) => seed,
+        Err(err) => {
+            eprintln!("error: {err}");
+            return ExitCode::from(2);
+        }
+    };
+    let prepared = (|| {
+        let raw = read_bounded_file(&args[0], thinkbrain_core::Limits::default().max_source_bytes)
+            .map_err(|e| e.to_string())?;
+        let core = author::emit_core(&raw)?;
+        let world = compile_world_bytes(&core).map_err(|e| e.to_string())?;
+        let aliases = read_bounded_file(&args[2], text::MAX_ALIAS_BYTES)
+            .map_err(|e| e.to_string())?;
+        let adapter = text::Adapter::compile(&core, &aliases)?;
+        Ok::<_, String>((world, adapter))
+    })();
+    let Ok((world, adapter)) = prepared else {
+        // Do not expose author diagnostics or hidden declarations in player mode.
+        eprintln!("Text playtest could not be prepared. Check world and alias authoring data.");
+        return ExitCode::FAILURE;
+    };
+    let mut session = Session::new(world, seed);
+    output_status(text::play(
+        &mut io::stdin().lock(),
+        &mut io::stdout().lock(),
+        &mut session,
+        &adapter,
     ))
 }
