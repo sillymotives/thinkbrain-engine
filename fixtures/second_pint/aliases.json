@@ -116,15 +116,24 @@
     },
     {
       "phrase": "turn back",
-      "action_id": "retreat"
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
     },
     {
       "phrase": "go back",
-      "action_id": "retreat"
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
     },
     {
       "phrase": "retreat",
-      "action_id": "retreat"
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
     },
     {
       "phrase": "drink",
@@ -596,6 +605,74 @@
     {
       "phrase": "leave with kai",
       "action_id": "leave_with_kai"
+    },
+    {
+      "phrase": "buy map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "buy the map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase the map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "buy crumpled map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase crumpled map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "m",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "use map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "use crumpled map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "buy chai",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy chai latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase chai",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase chai latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy chi latte",
+      "action_id": "drink_chai"
     }
   ]
 }

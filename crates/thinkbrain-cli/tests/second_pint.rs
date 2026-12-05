@@ -272,7 +272,7 @@ fn last_orders_production_metadata_and_topology() {
         serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
     for (kind, group, count) in [
         ("Room", "rooms", 5),
-        ("Item", "items", 6),
+        ("Item", "items", 7),
         ("Character", "characters", 4),
     ] {
         let mut seen = 0;
@@ -391,4 +391,139 @@ fn last_orders_observation_owns_contextual_room_prose() {
         ],
     );
     assert!(!transcript.contains("Command not understood."));
+}
+
+fn committed_lines(session: &mut Session, action: &str, bindings: &[(&str, &str)]) -> String {
+    match session.step(event(action, bindings)) {
+        StepOutcome::Committed { narrative, .. } => narrative.join("\n"),
+        outcome => panic!("expected committed {action}: {outcome:?}"),
+    }
+}
+
+fn last_orders_session() -> Session {
+    Session::new(compile_world_bytes(&core()).unwrap(), 42)
+}
+
+fn saved_state(session: &Session) -> serde_json::Value {
+    serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap()
+}
+
+fn assert_refusal(session: &mut Session, action: &str, text: &str) {
+    let before = session.export_snapshot_json().unwrap();
+    assert!(matches!(
+        session.step(event(action, &[])),
+        StepOutcome::Refused(r) if r.message.contains(text)
+    ));
+    assert_eq!(before, session.export_snapshot_json().unwrap());
+}
+
+#[test]
+fn last_orders_map_purchase_is_atomic_and_spoiler_safe() {
+    let mut session = last_orders_session();
+    assert_refusal(&mut session, "read_map", "You do not have a map");
+    assert_refusal(&mut session, "buy_map", "Buy a drink first");
+    committed_lines(&mut session, "drink", &[]);
+    assert_refusal(&mut session, "buy_map", "Maps remain tragically non-charitable");
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    assert_refusal(&mut session, "buy_map", "There is nobody here selling maps");
+    committed_lines(&mut session, "take", &[("item", "cellar_coin")]);
+    let arrival = committed_lines(&mut session, "move", &[("exit", "cellar_south")]);
+    assert!(arrival.contains("...or a map."));
+    assert_eq!(saved_state(&session)["props"]["player"]["map_offer_made"], true);
+    let purchase = committed_lines(&mut session, "buy_map", &[]);
+    assert!(purchase.contains("badly folded map"));
+    let snapshot = saved_state(&session);
+    assert_eq!(snapshot["props"]["player"]["coins"], "0");
+    assert!(
+        snapshot["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["crumpled_map", "player"]))
+    );
+    assert_refusal(&mut session, "buy_map", "already bought the map");
+    assert_refusal(&mut session, "drink", "no coin");
+    let early = committed_lines(&mut session, "read_map", &[]);
+    contains_all(&early, &["Crumpled Map:", "[Tavern]", "[Root Cellar]", "[?]"]);
+    for hidden in ["Cave Entrance", "Cave Chamber", "Forest Path", "Treasure"] {
+        assert!(!early.contains(hidden), "{early}");
+    }
+    let after = saved_state(&session);
+    for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+        assert_eq!(snapshot[field], after[field], "{field}");
+    }
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut session, "take", &[("item", "torch")]);
+    committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+    let deeper = committed_lines(&mut session, "read_map", &[]);
+    assert!(deeper.contains("[Cave Entrance]"));
+    assert!(!deeper.contains("Cave Chamber"));
+    assert!(!deeper.contains("Treasure"));
+}
+
+#[test]
+fn last_orders_bribe_once_and_three_coin_economy() {
+    let mut session = last_orders_session();
+    committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
+    let before = session.export_snapshot_json().unwrap();
+    let first = committed_lines(&mut session, "move", &[("exit", "forest_west")]);
+    assert!(first.contains("fuck off professionally"));
+    assert!(!first.contains("...or a map."));
+    let paid = session.export_snapshot_json().unwrap();
+    session.restore_snapshot_bytes(before.as_bytes()).unwrap();
+    assert_eq!(
+        first,
+        committed_lines(&mut session, "move", &[("exit", "forest_west")])
+    );
+    assert_eq!(paid, session.export_snapshot_json().unwrap());
+    session.restore_snapshot_bytes(paid.as_bytes()).unwrap();
+    assert_eq!(saved_state(&session)["props"]["player"]["coins"], "2");
+    committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
+    let repeat = committed_lines(&mut session, "move", &[("exit", "forest_west")]);
+    assert!(!repeat.contains("fuck off professionally"));
+    assert_eq!(saved_state(&session)["props"]["player"]["coins"], "2");
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut session, "take", &[("item", "cellar_coin")]);
+    assert_eq!(saved_state(&session)["props"]["player"]["coins"], "3");
+    committed_lines(&mut session, "move", &[("exit", "cellar_south")]);
+    let drink = committed_lines(&mut session, "drink", &[]);
+    assert!(drink.contains("...or a map."));
+    assert_eq!(saved_state(&session)["props"]["player"]["coins"], "2");
+    committed_lines(&mut session, "buy_map", &[]);
+    let end = committed_lines(&mut session, "drink_chai", &[]);
+    assert!(end.contains("Chai does not exempt you from the sign."));
+    let state = saved_state(&session);
+    assert_eq!(state["props"]["player"]["coins"], "0");
+    assert_eq!(state["ended"], "second_drink");
+}
+
+#[test]
+fn last_orders_chai_and_retreat_aliases() {
+    let transcript = play("buy chai latte\neast\nturn back\nbuy map\nmap\nq\n");
+    contains_all(
+        &transcript,
+        &[
+            "Fine. We diversify.",
+            "One drink, one favour.",
+            "fuck off professionally",
+            "...or a map.",
+            "badly folded map",
+            "Crumpled Map:",
+            "[Forest Path]",
+        ],
+    );
+    assert!(!transcript.contains("Command not understood."));
+    let mut session = last_orders_session();
+    committed_lines(&mut session, "drink_chai", &[]);
+    let state = saved_state(&session);
+    assert_eq!(state["props"]["player"]["drinks_bought"], "1");
+    assert_eq!(state["props"]["player"]["coins"], "0");
+    assert!(
+        state["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["old_key", "player"]))
+    );
+    assert_refusal(&mut session, "drink_chai", "no coin");
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    assert_refusal(&mut session, "drink_chai", "nobody here making chai lattes");
 }
