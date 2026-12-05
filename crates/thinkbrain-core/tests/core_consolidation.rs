@@ -80,3 +80,92 @@ fn multi_kind_literal_bounds_do_not_depend_on_kind_name_order() {
         .unwrap_or_else(|e| panic!("({lo},{hi}) 4-byte text must compile: {e:?}"));
     }
 }
+
+// ---- GEM-008 #2: indexed observation is billed the same however large the hub ----------------
+
+fn hub_world(noise: usize) -> J {
+    let mut entities = vec![json!({ "id": "hub", "kind": "Hub" })];
+    let mut rels = Vec::new();
+    for i in 0..3 {
+        entities.push(json!({ "id": format!("a{i}"), "kind": "Wanted" }));
+        rels.push(json!({ "rel": "tag", "from": format!("a{i}"), "to": "hub" }));
+    }
+    for i in 0..noise {
+        entities.push(json!({ "id": format!("n{i:04}"), "kind": "Noise" }));
+        rels.push(json!({ "rel": "tag", "from": format!("n{i:04}"), "to": "hub" }));
+    }
+    json!({
+        "schema_version": "thinkbrain-core-exp-0",
+        "world_id": "hub",
+        "kinds": { "Hub": {}, "Wanted": {}, "Noise": {} },
+        "relations": { "tag": { "from_kinds": ["Wanted", "Noise"], "to_kinds": ["Hub"],
+                                 "cardinality": "many_to_one", "mutable": false } },
+        "entities": entities,
+        "initial_relations": rels,
+        "actions": [],
+        "triggers": [],
+        "views": [ { "id": "v", "title": "V", "sections": [ { "kind": "entity_list",
+            "title": "Wanted", "entity_kind": "Wanted",
+            "filter": { "op": "rel_has", "rel": "tag", "from": "$self", "to": "hub" },
+            "label": "item" } ] } ],
+        "endings": []
+    })
+}
+
+/// Smallest observation predicate budget under which `observe()` succeeds, and its listing.
+fn min_observe_budget(w: &J) -> (usize, usize) {
+    min_observe_budget_mode(w, false)
+}
+
+#[allow(unused_variables)]
+fn set_work_based(s: &mut Session, on: bool) {
+    #[cfg(feature = "athenaeum-instrument")]
+    s.experimental_set_work_based_observe_charge(on);
+}
+
+fn min_observe_budget_mode(w: &J, work_based: bool) -> (usize, usize) {
+    for n in 0..4000usize {
+        let l = Limits {
+            max_predicate_evals_observe: n,
+            max_entities: 4096,
+            max_json_nodes: 10_000_000,
+            ..Limits::default()
+        };
+        let Ok(c) = compile(w, l) else { continue };
+        let mut sess = Session::new(c, 1);
+        set_work_based(&mut sess, work_based);
+        if let Ok(o) = sess.observe() {
+            let items = format!("{:?}", o.views).matches("entity_id").count();
+            return (n, items);
+        }
+    }
+    panic!("never observable");
+}
+
+#[test]
+fn hub_degree_does_not_change_observation_cost_or_result() {
+    let (small_budget, small_items) = min_observe_budget(&hub_world(2));
+    let (big_budget, big_items) = min_observe_budget(&hub_world(300));
+    assert_eq!(small_items, 3);
+    assert_eq!(big_items, 3);
+    // Billed as the scan bills it: |Wanted| evaluations, independent of the hub's other edges.
+    assert_eq!(
+        small_budget, big_budget,
+        "observation cost must not depend on neighbours of other kinds"
+    );
+}
+
+#[cfg(feature = "athenaeum-instrument")]
+#[test]
+fn work_based_mode_bounds_hub_work_and_bills_each_neighbour_once() {
+    // Experimental work-based billing: a hub with 300 neighbours of another kind must not cost
+    // more than the 3-candidate scan, and a hit is billed once (not neighbour + evaluation).
+    let (small, _) = min_observe_budget_mode(&hub_world(2), true);
+    let (big, items) = min_observe_budget_mode(&hub_world(300), true);
+    assert_eq!(items, 3);
+    assert_eq!(small, big, "hub degree must not inflate work-based cost");
+    assert!(
+        big <= 4,
+        "bounded by the scan (3 candidates) plus the probe: {big}"
+    );
+}

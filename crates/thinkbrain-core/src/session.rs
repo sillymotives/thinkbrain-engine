@@ -1121,7 +1121,6 @@ impl Session {
                                     self.charge_neighbour(&mut budget)?;
                                     continue;
                                 };
-                                self.charge_neighbour(&mut budget)?;
                                 self.charge_skipped(&mut budget, rank - next)?;
                                 budget.tick_pred_n(1)?;
                                 next = rank + 1;
@@ -1314,7 +1313,6 @@ impl Session {
                         self.charge_neighbour(budget)?;
                         continue;
                     };
-                    self.charge_neighbour(budget)?;
                     self.charge_skipped(budget, rank - next)?;
                     budget.tick_pred_n(1)?;
                     next = rank + 1;
@@ -1368,6 +1366,21 @@ impl Session {
                 survivors: Box::new(std::iter::empty()),
             });
         };
+        // A hub whose degree exceeds the number of candidates is never cheaper to walk than the
+        // scan, and the default mode bills the scan's cost: the surplus neighbours of other kinds
+        // would be unmetered work. Probe at most |kind| + 1 neighbours (bounded by the scan size)
+        // and use the scan when the hub is larger. Hits are unique, so degree <= |kind| bounds the
+        // walk by the work the scan is already billed for.
+        let bound = ids.len();
+        let degree_ok = self
+            .index
+            .neighbours(&self.immutable_rels, rdef, &anchor_id, candidate_is_from)?
+            .take(bound.saturating_add(1))
+            .count()
+            <= bound;
+        if !degree_ok {
+            return None;
+        }
         let nb =
             self.index
                 .neighbours(&self.immutable_rels, rdef, &anchor_id, candidate_is_from)?;
@@ -1391,8 +1404,9 @@ impl Session {
         }
     }
 
-    /// Work-based mode only: every neighbour inspected costs one evaluation, hit or miss, so a hub
-    /// with many neighbours of another kind is not free. The default mode charges the scan's cost.
+    /// Work-based mode only: a neighbour that is not a candidate (a miss) costs one evaluation so a
+    /// hub with many neighbours of another kind is not free. A hit is billed once, by the
+    /// evaluation tick it already pays. The default mode charges the scan's cost.
     fn charge_neighbour(&self, budget: &mut ObserveBudget) -> Result<(), ObserveError> {
         if self.index.work_based_charge {
             budget.tick_pred_n(1)
