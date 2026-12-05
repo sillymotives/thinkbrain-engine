@@ -256,7 +256,10 @@
             }
           ]
         }
-      ]
+      ],
+      "discover_when": {
+        "op": "true"
+      }
     },
     {
       "id": "map_move",
