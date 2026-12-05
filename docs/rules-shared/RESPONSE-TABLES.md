@@ -33,8 +33,8 @@ statement below about prose is therefore open.
    matching compactly?" is **yes for the ranking, no for the keyed dispatch**: choosing which of the 44
    cells applies from a 654-row key space is what a `first_match` ladder would repeat.
 5. **Immutable, indexable world data.** The table is world data that never changes in a session, so it is
-   not per-session state, is not cloned per transaction, and is indexed once in the compiled world (see
-   Decision 5 in CLAUDE-013: indexes belong in `CompiledWorld`, not in each session). Lookup cost is
+   not per-session state and is not cloned per transaction. Indexing it once in the compiled world, not in
+   each session, is the still-OPEN Decision 5 of CLAUDE-013 (it is not decided). Lookup cost is
    charged per inspected row under the same transaction accounting; the index must not skip charges that
    the visibility rules require, and the lookup happens only after the target is in scope, so a table can
    never reveal a hidden entity.
