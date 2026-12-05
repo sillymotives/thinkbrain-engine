@@ -22,3 +22,7 @@ required-features = ["athenaeum-instrument"]
 [[example]]
 name = "immutability"
 required-features = ["athenaeum-instrument"]
+
+[[example]]
+name = "index_bench"
+required-features = ["athenaeum-instrument"]

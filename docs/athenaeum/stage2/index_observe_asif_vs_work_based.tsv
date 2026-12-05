@@ -1,0 +1,9 @@
+world	asif_ok	asif_obs_us	asif_min_evals	work_ok	work_obs_us	work_min_evals	same_obs_when_both_ok
+ib-scoped-255	true	2.6	518	true	2.6	14	true
+ib-scoped-1000	true	2.7	2008	true	2.8	14	true
+ib-scoped-2000	false	-	4008	true	2.8	14	true
+ib-scoped-4000	false	-	8008	true	2.9	14	true
+ib-scan-255	true	1.9	255	true	1.9	5	true
+ib-scan-1000	true	2.1	1000	true	2.1	5	true
+ib-scan-2000	true	2.1	2000	true	2.2	5	true
+ib-scan-4000	true	2.1	4000	true	2.2	5	true
