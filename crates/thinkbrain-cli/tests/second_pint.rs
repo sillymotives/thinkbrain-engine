@@ -423,13 +423,20 @@ fn last_orders_map_purchase_is_atomic_and_spoiler_safe() {
     assert_refusal(&mut session, "read_map", "You do not have a map");
     assert_refusal(&mut session, "buy_map", "Buy a drink first");
     committed_lines(&mut session, "drink", &[]);
-    assert_refusal(&mut session, "buy_map", "Maps remain tragically non-charitable");
+    assert_refusal(
+        &mut session,
+        "buy_map",
+        "Maps remain tragically non-charitable",
+    );
     committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
     assert_refusal(&mut session, "buy_map", "There is nobody here selling maps");
     committed_lines(&mut session, "take", &[("item", "cellar_coin")]);
     let arrival = committed_lines(&mut session, "move", &[("exit", "cellar_south")]);
     assert!(arrival.contains("...or a map."));
-    assert_eq!(saved_state(&session)["props"]["player"]["map_offer_made"], true);
+    assert_eq!(
+        saved_state(&session)["props"]["player"]["map_offer_made"],
+        true
+    );
     let purchase = committed_lines(&mut session, "buy_map", &[]);
     assert!(purchase.contains("badly folded map"));
     let snapshot = saved_state(&session);
@@ -443,7 +450,10 @@ fn last_orders_map_purchase_is_atomic_and_spoiler_safe() {
     assert_refusal(&mut session, "buy_map", "already bought the map");
     assert_refusal(&mut session, "drink", "no coin");
     let early = committed_lines(&mut session, "read_map", &[]);
-    contains_all(&early, &["Crumpled Map:", "[Tavern]", "[Root Cellar]", "[?]"]);
+    contains_all(
+        &early,
+        &["Crumpled Map:", "[Tavern]", "[Root Cellar]", "[?]"],
+    );
     for hidden in ["Cave Entrance", "Cave Chamber", "Forest Path", "Treasure"] {
         assert!(!early.contains(hidden), "{early}");
     }
