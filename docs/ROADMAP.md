@@ -56,7 +56,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 
 ### M2 — Thin Android & Browser WASM Platform Qualification
 - **M2a — Sea Trials:** Internal cross-target replay probe, measured browser WASM transfer/startup/offline in-memory execution and Android shared-library builds/ELF alignment. See [M2a qualification](M2A-QUALIFICATION.md). Hold at its own review gate.
-- **M2b — Landfall:** Thin Android host binding, real APK measurements, actual host execution and device qualification; browser offline asset lifecycle. See [M2b qualification](M2B-QUALIFICATION.md). M2a evidence alone does not close M2; physical ARM64 device evidence and owner approval remain required.
+- **M2b — Landfall:** Thin Android host binding, real APK measurements, actual host execution and device qualification; browser offline asset lifecycle. See [M2b qualification](M2B-QUALIFICATION.md). M2 closed via [PR #11](https://github.com/sillymotives/thinkbrain-rust/pull/11), with both physical ARM64 evidence and owner approval, and all post-merge workflows green.
 - Run immediately after M1—**before** substantial *Errata* conversion—to surface cross-platform ABI, packaging, and size constraints early.
 - Compile `thinkbrain-core` for Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`, verifying 16 KiB ELF page alignment and thin UniFFI/JNI bindings) and browser WASM (verifying lossless `DecimalU64` and `DecimalI64` across JavaScript).
 - Execute the M1 micro-scenarios offline in both host environments.
@@ -64,6 +64,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 - **Recorded M2/M3 follow-ups (deferred from M1b):** Align `DecimalU64` snapshot restore parsing with `DecimalI64` canonical strictness (rejecting leading zeros) before v1.0 freeze; use separate Rust save storage namespaces on Android/web hosts so prototype saves remain untouched without migration code; evaluate parameter-independent guard hoisting in `observe()` where justified by larger worlds.
 
 ### M3 — Authoring Lowering Presets, External Text Adapter & Full *The Errata Clerk*
+- **Active design review:** [M3a — The Clerk's Workshop](M3A-CLERKS-WORKSHOP.md). Proposed M3a.1–3 composition/spatial, records/deductions, dialogue; M3b text adapter; M3c full conversion; M3d independent authoring. Keep each slice separately gated.
 - Build composable, optional **compile-time lowering presets above the core** (`spatial`, `records`, `dialogue`), inspectable via `thinkbrain compile --emit-core` so authors can mix, override, or bypass presets without adding runtime subsystems.
 - Build the optional external natural-language text adapter (`thinkbrain-text`, strictly outside `thinkbrain-core`), resolving player text against compiled aliases and visible/scoped entities into typed `Event::PlayerAction` with explicit ambiguity clarification.
 - Convert full 12-room / 5-record / 4-ending *The Errata Clerk* (preserving all intentional gameplay, writing, and endings) and verify parity against frozen Python reference `2a358130`.
