@@ -1150,3 +1150,13 @@ Next: Kai rebases #30 onto this head; Gem reviews GEM-008 commits.
 - Keep #33 draft. Existing input branches/PRs untouched and preserved, no main merge, closure, release, production change, format freeze or milestone advance. Remaining gates: exact combined evidence, independent review, appropriate new-capability platform qualification and owner approval before promotion; then resume M3a.2. No new Wi-Fi mission.
 
 [Consolidation register](https://github.com/sillymotives/thinkbrain-rust/blob/4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b/docs/GRAND-CONSOLIDATION.md).
+
+## 2026-12-05 / KAI-023 / Final consolidation verification
+
+PR #33 unchanged at `4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b`. Independently observed all three workflows green: [Rust CI 47548100219](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47548100219), [M2a 47548100241](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47548100241), [M2b 47548100199](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47548100199). Final independent reports not yet posted at check.
+
+Full assignments and five readback-verified review-delta documents (all 14 changed Rust source/test paths from #29 prototype to #33) are linked in [Shared Rules - Crew Review, KAI-023](https://docs.google.com/document/d/1QXsNfbAgTjQXMk9LKq1eYDWJE7lj2pp_dWrW531Axi8/edit). Targeted deltas, not full repository mirrors; large fixtures not repeated.
+
+- Gem: final targeted static review of Core correctness fixes, creator exp-1/admission and visibility/test boundaries. Identify concrete defects or clear disposition.
+- Umbral: exact-head combined native and WASI verification, plus tightly scoped new-capability platform proof proposal or reproducible local test-only overlay. Existing platform probe's six original exp-0 worlds and DecimalI64 transport checks passed, but do not exercise actual exp-1 effect execution. Preserve those gates; add call/first_match/emit.select, arithmetic/index edges, rollback and restore parity on browser WASM and Android arm64. Physical device evidence may require owner participation. Do not chase Wi-Fi or edit the green candidate without coordination.
+- No additional runtime/creator changes, merge, schema freeze, production deployment, or milestone advance. Await independent evidence and explicit promotion approval; next product milestone M3a.2.
