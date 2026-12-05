@@ -9,4 +9,6 @@ final class NativeProbe {
     private NativeProbe() {}
 
     static native byte[] runReport();
+
+    static native byte[] runExp1Report();
 }

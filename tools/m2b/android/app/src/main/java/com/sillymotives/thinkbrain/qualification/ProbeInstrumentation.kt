@@ -26,9 +26,11 @@ class ProbeInstrumentation : Instrumentation() {
         val result = Bundle()
         val reportFile = File(targetContext.filesDir, "landfall-report.json")
         val evidenceFile = File(targetContext.filesDir, "landfall-evidence.json")
+        val exp1ReportFile = File(targetContext.filesDir, "landfall-exp1-report.json")
         try {
             check(!reportFile.exists() || reportFile.delete())
             check(!evidenceFile.exists() || evidenceFile.delete())
+            check(!exp1ReportFile.exists() || exp1ReportFile.delete())
             @Suppress("DEPRECATION")
             val info = targetContext.packageManager.getPackageInfo(
                 targetContext.packageName, PackageManager.GET_PERMISSIONS
@@ -67,6 +69,15 @@ class ProbeInstrumentation : Instrumentation() {
             check(parsed.getJSONArray("signed").getString(0) == "-9223372036854775808")
             check(parsed.getJSONArray("signed").getString(4) == "9223372036854775807")
             reportFile.writeBytes(report)
+            val exp1Started = SystemClock.elapsedRealtimeNanos()
+            val exp1 = NativeProbe.runExp1Report()
+            val exp1Ms = (SystemClock.elapsedRealtimeNanos() - exp1Started) / 1_000_000.0
+            val exp1Parsed = JSONObject(exp1.toString(Charsets.UTF_8))
+            check(exp1Parsed.getString("probe") == "m3-exp1-overlay")
+            check(exp1Parsed.getString("profile") ==
+                "afef11d8c902fd8b8d4e458d5b71bca6f136b99471284ad1a7711d4ed9df6c36")
+            check(exp1Parsed.getJSONArray("traces").length() == 2)
+            exp1ReportFile.writeBytes(exp1)
             evidenceFile.writeText(JSONObject()
                 .put("native_load_and_replay_ms", elapsedMs)
                 .put("report_bytes", report.size)
@@ -79,6 +90,8 @@ class ProbeInstrumentation : Instrumentation() {
                 .put("wifi_radio_state", wifiState)
                 .put("internet_permission", false)
                 .put("fixture_seed_runs", 12)
+                .put("exp1_report_bytes", exp1.size)
+                .put("exp1_replay_ms", exp1Ms)
                 .toString())
             result.putString("stream", "\nLANDFALL_PASS\n")
             finish(Activity.RESULT_OK, result)

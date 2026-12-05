@@ -67,3 +67,18 @@ NODE_PATH="$TMP/pw/node_modules" node tools/m3/exp1-browser-probe.cjs \
 Single world, two seeds, 17 steps: it proves cross-platform byte agreement for the listed capabilities, not exhaustive
 exp-1 coverage and not Python parity. No new limits, profile, schema or format is introduced. Promotion decisions remain with
 the owner and Kai.
+
+## Follow-up qualification branch
+
+On `verify/exp1-android-qualification`, the Android patch above has been applied and the device script strengthened to require both native references, verify exp-1 report framing, byte parity, 20 events per seed, and record hashes. Do not apply the patch again. Added the default-run setting to preserve existing cargo run invocations and added three probe events: exact DecimalI64 2^53+1 rem 6 = 3, MIN rem 6 = 4, and a dynamic 2^32 out-of-range index (refused, not truncated to zero). The original 17-event results above belong only to `af1aa3c1e0004499f03f4d7c7d569fd50b6f604e41429878d9c0ef0bdbd325c8`. This 20-event corpus requires new exact-head results. No Core or creator changes.
+
+CI uses the existing M2a and M2b jobs, retaining original offline and permission gates and old report comparisons. The M2a browser job additionally runs the exp-1 report. M2b's Android artifact contains the original and new reference JSON, exact build commit, SHA256SUMS and debug APKs. The patched device script requires the exp-1 reference beside native.json (or EXP1_REFERENCE explicitly). For physical ARM64, fetch the exact qualification head in a separate worktree, download and verify the matching artifact, attach exactly one authorised device, and run:
+
+```bash
+(cd "$artifact" && sha256sum -c SHA256SUMS)
+test "$(cat "$artifact/build-commit.txt")" = "$(git rev-parse HEAD)"
+bash tools/m2b/android-device.sh "$artifact/apks/app-arm64-v8a-debug.apk" \
+    "$artifact/native.json" "$artifact/physical" physical-arm64
+```
+
+Do not uninstall or overwrite a differently signed package to work around an install failure without owner approval. No production Reader installation, no network settings changed in physical mode. The final evidence is the generated physical/evidence.json plus both device reports and instrumentation log. This branch is test infrastructure only; the green #33 candidate remains untouched. Do not claim the expanded proof or Android parity until actual execution succeeds.

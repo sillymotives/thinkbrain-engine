@@ -29,6 +29,8 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/m2a-browser/node_modules"
           node tools/m2a/browser-probe.cjs evidence/browser/probe.wasm evidence/browser/native.json evidence/browser/evidence.json
+          cargo run --locked --release -p thinkbrain-platform-probe --bin exp1 > evidence/browser/exp1-native.json
+          node tools/m3/exp1-browser-probe.cjs evidence/browser/probe.wasm evidence/browser/exp1-native.json evidence/browser/exp1-evidence.json
       - uses: actions/upload-artifact@v4
         with:
           name: m2a-browser-evidence

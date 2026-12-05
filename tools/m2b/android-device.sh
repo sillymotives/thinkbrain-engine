@@ -13,6 +13,11 @@ case "$mode" in
 esac
 apk="$(realpath "$1")"
 reference="$(realpath "$2")"
+# This qualification-only branch always requires both references. Never pass
+# an exp-1 run without comparing it to a native report.
+exp1_reference="$(realpath "${EXP1_REFERENCE:-$(dirname "$reference")/exp1-native.json"}")"
+test -s "$reference"
+test -s "$exp1_reference"
 out="$(realpath -m "$3")"
 pkg=com.sillymotives.thinkbrain.qualification
 mkdir -p "$out"
@@ -52,7 +57,8 @@ if ! grep -Fxq 'LANDFALL_PASS' "$out/instrumentation.txt" ||
 fi
 adb exec-out run-as "$pkg" cat files/landfall-report.json > "$out/report.json"
 adb exec-out run-as "$pkg" cat files/landfall-evidence.json > "$out/host-evidence.json"
-python3 - "$reference" "$out" "$apk" "$mode" <<'PY'
+adb exec-out run-as "$pkg" cat files/landfall-exp1-report.json > "$out/exp1-report.json"
+python3 - "$reference" "$out" "$apk" "$mode" "$exp1_reference" <<'PY'
 import hashlib
 import json
 import pathlib
@@ -66,6 +72,15 @@ evidence = json.loads((out / "host-evidence.json").read_text())
 assert evidence["fixture_seed_runs"] == 12 and evidence["report_bytes"] == len(report)
 assert evidence["mode"] == sys.argv[4], "instrumentation mode mismatch"
 assert evidence["internet_permission"] is False
+exp1_reference = pathlib.Path(sys.argv[5]).read_bytes()
+exp1 = (out / "exp1-report.json").read_bytes()
+assert exp1_reference.endswith(b"\n"), "unexpected exp-1 reference framing"
+assert exp1 == exp1_reference[:-1], "Android exp-1 report differs from native"
+assert evidence["exp1_report_bytes"] == len(exp1)
+parsed_exp1 = json.loads(exp1)
+assert parsed_exp1["probe"] == "m3-exp1-overlay"
+assert len(parsed_exp1["traces"]) == 2
+assert all(len(trace["steps"]) == 20 for trace in parsed_exp1["traces"])
 page_size = int((out / "page-size.txt").read_text().strip())
 if sys.argv[4] == "offline-emulator":
     assert evidence["airplane_mode"] and evidence["wifi_off"]
@@ -76,7 +91,12 @@ else:
 evidence.update({"identical_native_report": True,
                  "report_sha256": hashlib.sha256(report).hexdigest(),
                  "apk_sha256": hashlib.sha256(pathlib.Path(sys.argv[3]).read_bytes()).hexdigest(),
-                 "page_size": page_size})
+                 "page_size": page_size,
+                 "identical_exp1_native_report": True,
+                 "exp1_report_sha256": hashlib.sha256(exp1).hexdigest(),
+                 "exp1_reference_sha256": hashlib.sha256(exp1_reference).hexdigest(),
+                 "exp1_seed_runs": 2,
+                 "exp1_steps_per_run": 20})
 (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 print(json.dumps(evidence, indent=2))
 PY
