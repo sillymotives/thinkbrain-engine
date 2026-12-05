@@ -6,7 +6,7 @@ echo; echo "- captured (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "- kernel: $(uname -srvm)"
 echo "- cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //') x$(nproc)"
 echo "- MemTotal: $(grep MemTotal /proc/meminfo | awk '{print $2/1024 " MiB"}')"
-echo "- container/VM note: shared cloud sandbox; memory limits not isolated from other tenants"
+echo "- machine note: not recorded by this script (record by hand whether this is a shared cloud sandbox, a VM or a physical machine, and background load)"
 echo; echo '```'; rustc -vV; cargo -V; echo '```'
 echo; echo "- Cargo.lock sha256: $(sha256sum "$R/Cargo.lock" | cut -d' ' -f1)"
 echo; echo "## Core source hashes (sha256)"; echo '```'

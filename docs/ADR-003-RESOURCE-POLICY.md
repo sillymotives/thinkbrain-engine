@@ -2,16 +2,16 @@
 
 | | |
 | --- | --- |
-| **Status** | **PROPOSED (revision 2). Not accepted.** Nothing here binds Core. The capacity values on the branch are **experimental working values**, not decisions. |
+| **Status** | **PROPOSED (revision 2.1). Not accepted.** Nothing here binds Core. The capacity values on the branch are **experimental working values**, not decisions. |
 | **Drafted by** | Claude (independent architectural scrutiny), for Duncan (owner) and Kai (coordination) |
-| **Revision** | r1 2026-12-05 (first draft). **r2** 2026-12-05 after Kai's review and a read of the crew log. r2 supersedes r1; where r2 corrects r1 it says so (section 2.2). |
+| **Revision** | r1 2026-12-05 (first draft). **r2** 2026-12-05 after Kai's review and a read of the crew log. r2 supersedes r1; where r2 corrects r1 it says so (section 2.2). **r2.1** 2026-12-05 records the owner-desktop run on the pinned toolchain (section 4.2a) and a harness header fix; it changes no proposal. |
 | **Branch read** | `docs/adr-003-resource-policy` @ `f659e36df27fe83498afa59c8fbf2a53ef0bae031f5c98bcb767a213df6bd4c9`. The local ref and `origin` agree, and the 16 files used for measurement (core sources, manifests, lockfile, two fixtures) were compared byte-for-byte with that commit (16 of 16 identical). |
 | **Crew log read** | `crew-log` @ `7587b7778826ae193ce9d0c18e77e385f78a98b174c69306bd053d927fe0911e` (matches the head Kai gave). Fetched through the GitHub contents API, not `git`, because the device gave me no git. |
 | **Scope guard** | No merge, no production-default change, no Core extension, no release-commitment change. Every Core-touching item is marked **needs owner approval** and none is implemented. |
 
-**Evidence tags.** **[code]** read from source at the branch commit. **[measured]** produced by the harness in `docs/adr-003-evidence/` on an **x86_64 cloud sandbox with rustc 1.97.0, not the pinned 1.100.1 and not a reference device**. **[experiment]** produced by a private, uncommitted patch. **[reported]** stated by the owner, Kai or the crew log and not re-checked here. **[estimate]** arithmetic on measured values. **[open]** unknown.
+**Evidence tags.** **[code]** read from source at the branch commit. **[measured]** produced by the harness in `docs/adr-003-evidence/`: first on an **x86_64 cloud sandbox with rustc 1.97.0** (not pinned), then reproduced on **the owner's desktop with the pinned rustc 1.100.1** (section 4.2a). **Neither is a reference device.** **[experiment]** produced by a private, uncommitted patch. **[reported]** stated by the owner, Kai or the crew log and not re-checked here. **[estimate]** arithmetic on measured values. **[open]** unknown.
 
-> **Everything marked [measured] is preliminary evidence. None of it is qualification against the pinned toolchain or the target hardware.**
+> **Everything marked [measured] is preliminary evidence. The memory figures now reproduce exactly on the pinned toolchain (owner's desktop), but none of it is qualification against the target hardware (3 GB Android 8+ device, browser WASM).**
 
 ---
 
@@ -57,7 +57,7 @@ Read in full: CLAUDE-003 to CLAUDE-009, KAI-004, KAI-006, KAI-007 (with addendum
 
 | Item | Status |
 | --- | --- |
-| Memory cost of a 10 MiB / 700k-node document unmeasured | **Measured on a cloud sandbox** (section 4). **Still unmeasured** on the pinned toolchain, any reference device, and in browser WASM. |
+| Memory cost of a 10 MiB / 700k-node document unmeasured | **Measured** on a cloud sandbox and reproduced on the owner's desktop with the pinned toolchain (sections 4, 4.2a). **Still unmeasured** on any reference device and in browser WASM. |
 | Per-step budgets unchanged and untested at larger sizes | Partly addressed: the observation boundary is measured (M5). Step cost at size is **[open]**. |
 | Whether a full Secret fits | **[open]**; nothing here measures it. |
 | Other caps not shown sufficient | Unchanged. The structural caps (256 entities, 64 actions, 32 views…) were not raised, so a 10 MiB document is mostly narrative or variants. |
@@ -110,7 +110,16 @@ Read in full: CLAUDE-003 to CLAUDE-009, KAI-004, KAI-006, KAI-007 (with addendum
 
 ### 4.2 Method (details in `docs/adr-003-evidence/ENVIRONMENT.md`)
 
-x86_64 Linux sandbox, 2 vCPU Intel Xeon, ~8 GiB; rustc 1.97.0 (`2d8144b78`, 2026-07-07), LLVM 22.1.6; the workspace `[profile.release]` copied verbatim (`opt-level = "z"`, LTO, `codegen-units = 1`, `panic = "abort"`); `Limits::default()` as on the branch. **Metric: additional live heap above the post-read baseline**, from an exact counting allocator, so the raw input bytes and process baseline are excluded. This is the "additional peak memory during world loading and validation" Kai asked for. It was **identical across 3 repetitions of every case** (372 runs: 62 worlds × {parse, compile} × 3). OS RSS high-water marks are recorded separately and run ~9–17% higher (allocator slack, binary, raw input). Worlds are `locked_door.json` plus synthetic bulk; **stress cases, not authored worlds**. Fixture hashes are in `worlds.sha256`; compiled world digests are in `results.tsv`.
+**Cloud run:** x86_64 Linux sandbox, 2 vCPU Intel Xeon, ~8 GiB; rustc 1.97.0 (`2d8144b78`, 2026-07-07), LLVM 22.1.6; the workspace `[profile.release]` copied verbatim (`opt-level = "z"`, LTO, `codegen-units = 1`, `panic = "abort"`); `Limits::default()` as on the branch. **Metric: additional live heap above the post-read baseline**, from an exact counting allocator, so the raw input bytes and process baseline are excluded. This is the "additional peak memory during world loading and validation" Kai asked for. It was **identical across 3 repetitions of every case** (372 runs: 62 worlds × {parse, compile} × 3). OS RSS high-water marks are recorded separately and run ~9–17% higher (allocator slack, binary, raw input). Worlds are `locked_door.json` plus synthetic bulk; **stress cases, not authored worlds**. Fixture hashes are in `worlds.sha256`; compiled world digests are in `results.tsv`.
+
+### 4.2a Reproduction on the pinned toolchain (owner's desktop) **[measured]**
+
+Run by Duncan on 2026-12-05 from this branch at `3b096f0`: Intel Core i7-3630QM (8 threads), ~16 GB RAM, Linux 6.12, **rustc 1.100.1 (`20ddd0171`, 2026-11-25), LLVM 23.1.5**, built with `--locked` in the real workspace. Core sources and `Cargo.lock` hash are identical to the cloud run. Full record: `docs/adr-003-evidence/local-run/`.
+
+* **All 372 runs agree with the cloud run** on result, world digest, peak additional heap and retained heap (0 differences). Largest compile peak 495.4 MiB. The 62 generated fixtures are byte-identical. The heap figures are therefore **not an artefact of the rustc 1.97 build**; the tables in 4.3 stand as written.
+* **Time and RSS differ, as expected.** Compile was about 1.2-1.6x the cloud run on the largest worlds; worst case 1.03 s (many-small-predicates, 698k nodes). Largest RSS high-water 552 MiB for that case.
+* **Still not qualification.** It is a desktop, not the reference device; it covers parse and compile of one document, not the whole Reader process, step cost, snapshots or WASM (section 9).
+* **Harness defect found while checking.** `run_all.sh` wrote a header with one column fewer than the data, so labels from `bytes_in` onward were one column left of their data in `results.tsv`. Data and `summarize.py` (positional) were unaffected; the header is fixed in both result files and in the script.
 
 ### 4.3 Valid structures: additional peak heap (MiB) by node count
 
@@ -159,7 +168,7 @@ These describe the seven measured families only. They are **not a ceiling** and 
 * **M4. The clone.** For A and B, peak ≈ parse tree + retained world + one more copy of the predicate subtree. Removing the clone **[experiment]** gave: A 495.1 → **272.3** MiB, B 477.9 → **309.4** MiB, compiled digests identical, 23–42% faster; D (no predicates) unchanged at 318.9. With the clone gone the worst valid family is D at ~480 B/node, which would put the 128 MiB crossing near ~280k nodes **[estimate]**.
 * **M5. Admission does not imply playability.** The observation predicate budget is shared across **all** views. Measured boundary with never-matching variants: 3,900 variants → observation OK; 4,000 or more → `BudgetExceeded("observation predicate budget (4000)")`, whether packed in 1, 2, 4 or 10 views. Separately, a world whose variants do match can exceed `max_observe_bytes` (32 KiB) in a 10 MiB document. Compile accepted every one of these. **[measured]**
 * **M6. Retained memory.** After compile the live heap is 40–79 MiB at 698k nodes, vs 319–495 MiB at peak. OS RSS did not fall after compile in the probe (allocator behaviour); whole-process retained memory on a device is **[open]**.
-* **M7. Time is not the bottleneck here.** Worst compile 0.72 s on a shared 2-vCPU sandbox. A 2012 Ivy Bridge desktop (CLAUDE-008) or a phone will be slower; **[open]**.
+* **M7. Time is not the bottleneck here.** Worst compile 0.72 s on a shared 2-vCPU sandbox and 1.03 s on the owner's i7-3630QM desktop (4.2a). A phone will be slower; **[open]**.
 * **M8. Cost is nodes, and prose in long strings has few.** 10 MiB of long prose strings (35k nodes) peaked at **43 MiB** additional heap; 9.6 MB of tiny text variants (698k nodes) peaked at **319 MiB**; 4.9 MB of predicates (698k nodes) at **495 MiB**. Bytes alone predict none of this. A single byte cap and a single node cap cannot price prose and mechanics correctly.
 
 ---
@@ -273,7 +282,7 @@ Each candidate must be reproduced on the pinned toolchain and keep world digests
 
 ## 9. Not measured: required before any value leaves "experimental"
 
-On the **pinned toolchain (1.100.1)**; on the owner's desktop (2012 Ivy Bridge, per CLAUDE-008); on the **3 GB Android 8+ reference device** and in **browser WASM** (32-bit pointers will change the figures, direction unknown): whole-Reader-process baseline, retained and transient memory; compile and observe time; step cost at size; snapshot export/restore; cold start; low-memory-killer behaviour during compile and during rejection of a hostile document; authoring/lowering (CLI) memory and time; realistic authored worlds including Second Pint compiled and a preset-heavy world; the extra families listed in D4. Second Pint tests remain the owner's to run and report; I have not claimed any as passing.
+Parse and compile memory is now reproduced on the **pinned toolchain (1.100.1)** on the owner's desktop (4.2a); everything else in this list is not. Not yet done: the **3 GB Android 8+ reference device** and in **browser WASM** (32-bit pointers will change the figures, direction unknown): whole-Reader-process baseline, retained and transient memory; compile and observe time; step cost at size; snapshot export/restore; cold start; low-memory-killer behaviour during compile and during rejection of a hostile document; authoring/lowering (CLI) memory and time; realistic authored worlds including Second Pint compiled and a preset-heavy world; the extra families listed in D4. Second Pint tests remain the owner's to run and report; I have not claimed any as passing.
 
 ## 10. Open questions for owner and Kai
 
@@ -285,4 +294,4 @@ On the **pinned toolchain (1.100.1)**; on the owner's desktop (2012 Ivy Bridge, 
 
 ## 11. Reproduction
 
-`docs/adr-003-evidence/`: `README.md`, `ENVIRONMENT.md` (generated), `gen_worlds.py`, `probe.rs`, `run_all.sh`, `summarize.py`, `capture_env.sh`, `results.tsv`, `RESULTS.md`, `worlds.manifest.tsv`, `worlds.sha256`, and `PRIVATE-EXPERIMENT-borrow-predicate-bodies.diff` (an experiment, **not** a proposed patch and not applied).
+`docs/adr-003-evidence/`: `README.md`, `ENVIRONMENT.md` (generated), `gen_worlds.py`, `probe.rs`, `run_all.sh`, `summarize.py`, `capture_env.sh`, `results.tsv`, `RESULTS.md`, `worlds.manifest.tsv`, `worlds.sha256`, and `local-run/` (the owner-desktop run on rustc 1.100.1), and `PRIVATE-EXPERIMENT-borrow-predicate-bodies.diff` (an experiment, **not** a proposed patch and not applied).

@@ -1,4 +1,4 @@
-file	mode	rep	bytes_in	result	world_digest	peak_heap_delta_B	retained_heap_B	ms	rss_hwm_KiB	rss_KiB	file_sha256
+file	mode	rep	probe_mode	bytes_in	result	world_digest	peak_heap_delta_B	retained_heap_B	ms	rss_hwm_KiB	rss_KiB	file_sha256
 r_bytes_over_cap.json	parse	1	parse	10485761	rejected:JSON payload size 10485761 exceeds limit 10485760	-	179	58	0.0	12544	12548	ceccac58c15e7f95b29aa9fb13da590dc29fe81dd6d7184473e470c719b5afc2
 r_bytes_over_cap.json	parse	2	parse	10485761	rejected:JSON payload size 10485761 exceeds limit 10485760	-	179	58	0.0	12552	12556	ceccac58c15e7f95b29aa9fb13da590dc29fe81dd6d7184473e470c719b5afc2
 r_bytes_over_cap.json	parse	3	parse	10485761	rejected:JSON payload size 10485761 exceeds limit 10485760	-	179	58	0.0	12616	12620	ceccac58c15e7f95b29aa9fb13da590dc29fe81dd6d7184473e470c719b5afc2

@@ -1,7 +1,7 @@
 # ADR-003 evidence harness (experimental; not part of Core)
 
 Reproduces every [measured] number in `docs/ADR-003-RESOURCE-POLICY.md` (revision 2).
-**Preliminary evidence only**: the recorded run used rustc 1.97.0 on an x86_64 cloud sandbox, not the pinned 1.100.1 and not a reference device. See `ENVIRONMENT.md` (generated) for the exact environment, hashes, deviations from the pinned build and commands.
+**Preliminary evidence only**: the first recorded run used rustc 1.97.0 on an x86_64 cloud sandbox; it was reproduced exactly (memory, digests) on the owner's desktop with the pinned rustc 1.100.1 (`local-run/`). Neither is a reference device. See `ENVIRONMENT.md` (generated) for the exact environment, hashes, deviations from the pinned build and commands.
 
 ## Re-run on the pinned toolchain (recommended: owner's desktop, then the reference device)
 
@@ -25,7 +25,8 @@ Compare `peak_heap_delta_B` (exact, deterministic) and the `world_digest` column
 | `gen_worlds.py` | deterministic stress-world generator: 7 structure families × 7 node counts, named cases, rejected/hostile documents |
 | `probe.rs` | `parse`/`compile`/`observe` probe with an exact counting allocator (needs `unsafe` in the *example only*; the core keeps `forbid(unsafe_code)`) |
 | `run_all.sh`, `summarize.py`, `capture_env.sh` | runner, table generator, environment capture |
-| `results.tsv`, `RESULTS.md`, `worlds.manifest.tsv`, `worlds.sha256`, `ENVIRONMENT.md` | the recorded run (372 runs; fixture hashes; compiled world digests) |
+| `local-run/` | the owner-desktop run on the pinned toolchain, with its own README (caveats and header correction) |
+| `results.tsv`, `RESULTS.md`, `worlds.manifest.tsv`, `worlds.sha256`, `ENVIRONMENT.md` | the cloud run (372 runs; fixture hashes; compiled world digests) |
 | `PRIVATE-EXPERIMENT-borrow-predicate-bodies.diff` | **experiment, not a proposed patch, not applied.** Borrows predicate bodies instead of cloning them (`compiler.rs:1345`). Compiled digests were identical; peak fell 495→272 MiB (flat list) and 478→309 MiB (many small predicates). Any change to Core needs owner approval. |
 
 ## Limits of this harness
