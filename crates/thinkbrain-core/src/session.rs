@@ -871,6 +871,22 @@ impl Session {
                         (f, t)
                     };
                     let rdef = &self.world.data.relations[rel];
+                    let fkind = &self.world.data.entities[&fid].kind;
+                    let tkind = tid.as_ref().map(|id| &self.world.data.entities[id].kind);
+                    if !rdef.from_kinds.contains(fkind)
+                        || tkind.is_some_and(|kind| !rdef.to_kinds.contains(kind))
+                    {
+                        let detail = match (tid.as_deref(), tkind) {
+                            (Some(tid), Some(tkind)) => {
+                                format!("relation {rel:?} rejects ({fid}:{fkind}, {tid}:{tkind})")
+                            }
+                            _ => format!("relation {rel:?} rejects from ({fid}:{fkind})"),
+                        };
+                        return Err(TxAbort::EngineRefusal {
+                            debug_code: "relation_kind_mismatch".to_owned(),
+                            debug_detail: detail,
+                        });
+                    }
                     provisional.clear_edge(&self.state.mutable_rels, rdef, &fid, tid.as_deref());
                     *tainted = true;
                 }
