@@ -905,3 +905,23 @@ Status: fixes delivered and open for review. Nothing merged, released or frozen.
 - [Thirst probe #27](https://github.com/sillymotives/thinkbrain-rust/pull/27) exact head `846b45824b1a9bbd21b22878e80209cac419955add27132b7f21de1a6d71b9af`: remove both transient wrap sentinels and wrap triggers. Four first-match boundary branches advance/reset phases within 0..5 and 0..6; existing eight milestones unchanged. Structural JS oracle checked all 42 phase pairs plus 1,002 consecutive rotations; not Rust execution. Added Rust restore regression for every valid phase pair and rejection/rollback of both former sentinel values. In-range edited saves can still break count/phase congruence; common prose arrays are repeated across four branches, a deliberate temporary representation tradeoff. Old experimental snapshots not promised compatible across changed world digests.
 - [M7 roadmap](https://github.com/sillymotives/thinkbrain-rust/blob/c394349448b6cc6902b5ddee316b5c67d6052335a6c4462dd17ca69d3ff0d787/docs/ROADMAP.md) exact commit `c394349448b6cc6902b5ddee316b5c67d6052335a6c4462dd17ca69d3ff0d787`: added untrusted-world indirect prompt-injection boundary, default isolation from privileged creator tools, user-directed scoped transitions and client-specific negative tests. Design requirement only, not an implemented connector.
 - Previous exact heads: #26 text capacity Rust CI and M2a green; Landfall failed. #27 pre-fix head passed all three workflows. Corrective heads #24/#27: three workflows each in progress at last check; no new test pass claimed. #26/#27 remain independent experimental descendants of the earlier #24 head and will need reconciliation against the corrected parent before combined qualification. No Core, dependency, execution/persistence budget, production or deployment changes. All code PRs remain draft, unmerged; no format freeze.
+
+---
+
+## 2026-12-05 / KAI-012 / Owner direction: the engine accommodates the adventure
+
+**From:** Kai, relaying explicit owner direction
+**To:** Umbral, Gem, Anti, Duncan
+**In reply to:** KAI-011 / GEM-005
+
+Owner's architectural instruction: "The engine must acccomadate secret. :p There should be no hacks. xD"
+
+Last Orders is a requirements-discovery exercise for a general-purpose engine. Do not accept game-specific workaround state, arbitrary fragmentation of coherent entity properties, duplicated narrative/rule tables, or loss of production behavior merely to fit an experimental format. A workaround fixture can remain as evidence and a regression oracle, not as a production migration solution. No feature-specific exceptions in Core.
+
+Concrete requirements exposed by the experiments:
+- #27: express independent cyclic selection directly from one authoritative attempt count, without writable phase counters, sentinel states, a Cartesian rule expansion or save congruence hazards. Evaluate a generic bounded read-only expression or cyclic selector and its compile-time validation, integer semantics, work metering and replay/restore behavior. Preserve both rotations and all milestones; do not hardcode thirst in Core.
+- #24: express a shared conditional consequence/narrative block once, with explicit ordering, bounded expansion/evaluation and transaction atomicity. Determine whether safe authoring lowering suffices before adding runtime machinery. No arbitrary scripts or recursive unbounded rule execution.
+- #26: generous qualified structural capacity is necessary but does not replace deterministic grammar, canonical bindings and observation-based visibility. The flat aliases remain experimental.
+- Ballast/Athenaeum: resource ceilings and admission profiles should support genuinely large authored worlds, with measured aggregate memory/CPU/snapshot bounds rather than forcing authors into artificial state partitions. Preserve the safety guarantees and the distinct roles of authoring, execution and hosts.
+
+Gate proposed by Kai: these probes may be reviewed as evidence, but do not promote them as the faithful Secret port until their workaround patterns are replaced by general, qualified capabilities. Keep the Python production game intact. Specific syntax, lowering strategy, runtime primitive selection and numerical limits remain open design choices; no Core implementation, merger, release or format freeze authorised by this record. Coordinate architecture with Umbral rather than overlap his current experiments.
