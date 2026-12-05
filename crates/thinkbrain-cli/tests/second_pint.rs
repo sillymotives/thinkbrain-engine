@@ -588,6 +588,7 @@ fn last_orders_dance_all_six_orders_and_restore() {
         assert_eq!(state["props"]["player"]["bartender_key_given"], true);
         assert_eq!(state["props"]["player"]["sword_taken"], false);
         assert_eq!(state["props"]["bartender"]["duel_won"], true);
+        assert_eq!(state["props"]["bartender"]["duel_open"], false);
         assert!(state["ended"].is_null());
         assert_dance_key(&session, true);
         committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
@@ -687,4 +688,58 @@ fn last_orders_dance_and_commerce_or_combat_remain_distinct() {
     assert!(fatal.contains("bar towel"));
     assert_eq!(saved_state(&session)["ended"], "bartender");
     assert_dance_key(&session, false);
+}
+
+#[test]
+fn last_orders_sword_victory_cancels_pending_dance_duel() {
+    let mut session = last_orders_session();
+    committed_lines(&mut session, "challenge_bartender_dance", &[]);
+    committed_lines(&mut session, "dance", &[]);
+    committed_lines(&mut session, "drink", &[]);
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut session, "take", &[("item", "torch")]);
+    committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+    committed_lines(&mut session, "pound_chest", &[]);
+    let before = saved_state(&session);
+    assert_eq!(before["props"]["bartender"]["duel_open"], true);
+    assert_eq!(before["props"]["player"]["sword_taken"], true);
+    let response = committed_lines(&mut session, "fight", &[("target", "bartender")]);
+    assert!(response.contains("Sword meets chair."));
+    let state = saved_state(&session);
+    assert_eq!(state["props"]["player"]["bartender_defeated"], true);
+    assert_eq!(state["props"]["bartender"]["duel_open"], false);
+    assert_eq!(state["props"]["bartender"]["duel_won"], false);
+    let saved = session.export_snapshot_json().unwrap();
+    session.restore_snapshot_bytes(saved.as_bytes()).unwrap();
+    assert!(
+        committed_lines(&mut session, "challenge_bartender_dance", &[])
+            .contains("already surrendered")
+    );
+    for action in ["dance", "jig", "boogie"] {
+        let lines = committed_lines(&mut session, action, &[]);
+        assert!(lines.contains("victory dance"));
+        assert!(!lines.contains("distinct moves"));
+        assert!(!lines.contains("You win"));
+    }
+    let after = saved_state(&session);
+    assert_eq!(after["props"]["bartender"], state["props"]["bartender"]);
+    assert_eq!(after["props"]["bartender"]["duel_won"], false);
+    assert_dance_key(&session, true);
+
+    // Even a structurally valid edited snapshot with a stale open flag
+    // cannot award a second, contradictory victory.
+    let mut stale = after;
+    stale["props"]["bartender"]["duel_open"] = serde_json::json!(true);
+    session
+        .restore_snapshot_bytes(&serde_json::to_vec(&stale).unwrap())
+        .unwrap();
+    for action in ["jig", "boogie", "dance"] {
+        assert!(committed_lines(&mut session, action, &[]).contains("victory dance"));
+    }
+    let guarded = saved_state(&session);
+    assert_eq!(guarded["props"]["bartender"]["duel_won"], false);
+    assert_eq!(guarded["props"]["bartender"]["duel_jig"], false);
+    assert_eq!(guarded["props"]["bartender"]["duel_boogie"], false);
+    assert_dance_key(&session, true);
 }
