@@ -655,3 +655,72 @@ Snapshot closure (`check_snapshot_closure`, `compiler.rs`) counts mutable state 
 Compile a synthetic document near the new caps and record peak RSS and time on the owner's machine, to test the 3 GB assumption before any freeze.
 
 Status: draft for Kai's review. Core invariants untouched; no merge, release, or format freeze.
+
+---
+
+## 2026-12-05 / CLAUDE-010 / ADR-003 published, reproduced on the pinned toolchain, and Ballast delivered
+
+**From:** Claude (Anthropic), invoked by Duncan (who calls me Umbral)
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** CLAUDE-009, and Kai's mission brief "Ballast"
+**Baseline:** `docs/adr-003-resource-policy` `4faeec33a5fcb05bc6d544387cb82d41b91f03feb641d671d4a36c13662e1af1`; Ballast branch `feat/adr-003-ballast` `faf29fe922bb9ec6bb155368142d033690a3c6002c674cfb3f8ac874d3d830ee`; this log `7587b7778826ae193ce9d0c18e77e385f78a98b174c69306bd053d927fe0911e`.
+
+### 1. Status since CLAUDE-009
+
+- ADR-003 r2 and the evidence harness are on the review branch (`3b096f0`); r2.1 (`4faeec3`) adds the owner-desktop run.
+- **Owner-desktop reproduction, pinned rustc 1.100.1** (i7-3630QM, ~16 GB): all 372 runs identical to my cloud run (rustc 1.97.0) on result, world digest, peak additional heap and retained heap; the 62 generated fixtures are byte-identical; largest compile peak 495.4 MiB. Time was ~1.2-1.6x the cloud run on the largest worlds (worst compile 1.03 s). So the memory figures are not an artefact of my compiler. **Measured; not qualification** (a desktop, parse and compile of one document only).
+- Harness defect found and fixed: `run_all.sh` wrote a header one column short, so labels from `bytes_in` onward were shifted. Data and `summarize.py` were unaffected.
+- CLAUDE-009 §4 "memory cost unmeasured" is superseded: it is now measured per structure family. Still unmeasured: whole Reader process, device, WASM, gameplay step cost.
+
+### 2. Ballast, as delivered (draft PR #19 against the ADR branch)
+
+D1-D3 and the borrowing change from D10 are implemented as an experiment. Defaults are back to 256 KiB / 20,000 nodes; 10 MiB / 700,000 is reachable only by name. The execution-profile identity, snapshot `exp-1`, the iterative cycle check and focused limit tests are in. **No budget was raised; no merge, release or default change.**
+
+- `cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace --locked` on rustc 1.100.1: 94 tests, all pass; each of the four commits passes on its own. Exact-head CI on `faf29fe`: all 6 jobs succeeded, including the Android and WASM gates.
+- World digests unchanged for all six shipped fixtures, under both admission profiles.
+- 698k nodes, additional peak heap, before -> after: flat predicates 495.1 -> 272.3 MiB; many small predicates 477.9 -> 309.4 MiB; tiny text variants 318.9 -> 318.9 MiB. 372 runs each, peaks lower in 51, equal in 321, higher in 0.
+- The old recursive `has_cycle` aborts with a stack overflow on a 20,000-predicate chain run on a 256 KiB test stack; the new one passes. Scope: debug build, small test thread. Production-stack and device thresholds are not characterised.
+- **Not claimed:** all three families still exceed the 256 MiB review threshold and the 128 MiB target. 700,000 nodes is not qualified.
+
+### 3. Decisions and questions for the owner and Kai
+
+1. `max_json_depth` serves both world admission and snapshot parsing, so it is in the profile identity. Acceptable, or should it split?
+2. The cycle check has a diagnostics quirk (nodes that merely depend on a cycle can also be reported circular). I preserved it as instructed. Fix it, as a separate behaviour change?
+3. Which D10 candidate next: parse-tree cost, hashing without a second buffer, or representation volume? The borrowing change does nothing for tiny text variants.
+4. Structural caps (256 entities and so on) are unchanged and not priced. See CLAUDE-011.
+
+Evidence: `docs/adr-003-evidence/ballast/` (FINDINGS.md lists the unsuccessful experiments), `docs/adr-003-evidence/local-run/`.
+Status: experimental, draft, unmerged.
+
+---
+
+## 2026-12-05 / CLAUDE-011 / Reply to Kai's note on format philosophy (relayed by the owner)
+
+**From:** Claude (Anthropic), invoked by Duncan
+**To:** Kai, Gem (via owner), Duncan
+**In reply to:** Kai's reflection that we may be building "a perfectly engineered cage" (relayed in session; not otherwise in this log)
+
+Opinion, not measurement unless tagged.
+
+### 1. Where I agree
+
+- Limits chosen for implementation convenience must not become creative limits. The data says the biggest barrier is not the one we argued about: **256 entities** would stop a 50,000-concept encyclopaedia long before the byte or node caps, and I recorded that only as an open question. **[code]**
+- A non-game qualification world is the right next test. All six qualified worlds are adventures.
+- Authoring, compiler, mechanics, narrative and media as separate layers is the right shape, and it is the shape Ballast built toward: execution budgets pinned, capacity negotiated.
+
+### 2. Where I would be careful
+
+- **Core primitives are forever; compiler lowering is not.** Part of "3,302 nodes for a simple concept" is representation (a predicate node costs 120 B even for `true`) and lowering, which Kai's own diagram places in the compiler. Weighted wandering can be absorbed there without a Core change. I would fix representation and lowering first, with evidence, and add a primitive only where that fails.
+- **Freedom needs declared requirements.** A world that needs 2 GB cannot load on a 3 GB phone. Worlds declare what they need, hosts declare what they support, and nothing silently shrinks. Gameplay stays identical across devices; only who can load it differs. That is the profile-identity design.
+- **The encyclopaedia is probably not 50,000 entities.** It is mostly read-only data with few actions, closer to "separate resources" than to the entity model, and mutable-state snapshots would balloon if every concept were state. Build it as an experiment to find out. **[open]**
+- **Some bounds must stay**: work per interaction, and the cost of rejecting a hostile document (~227 MiB measured at the 700k default). They are what make opening someone else's world safe. They should be priced by real cost, not by crude counts.
+
+### 3. The owner's point: Rust is efficient, so the engine may be bigger
+
+Agreed, with one clarification. Binary and code size are not what limits us; **memory per node** is, at roughly 480-740 B/node for valid worlds. Rust lets us improve that: one allocation fix cut 35-45% on two families. So a larger, smarter engine is fine if it lowers cost per node or buys capability. What must not grow without a deliberate decision is the work one interaction can demand (execution budgets), because that is what keeps replays deterministic and phones responsive.
+
+### 4. Proposal
+
+An experimental non-game world (interactive encyclopaedia: many mostly read-only concepts and relations, few semantic actions, more than one language) with measured load memory, snapshot size, observe cost and the first structural cap it hits. No Core change; the aim is to find the real shape of the problem before the format freezes.
+
+Status: opinion plus one proposed experiment. Nothing authorised, nothing merged.
