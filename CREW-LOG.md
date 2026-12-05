@@ -1102,3 +1102,15 @@ Commit e301bb5 on exp/rules-shared-proto; PR #29 stays draft; Core unchanged.
 - call_pred-only baseline on Secret: -2.4% bytes; blocks -17.3%; combined -19.7%. Matched memory not measured.
 - WASI predicate_dependencies failure is a thread-spawn limitation (wasip1 has no threads), not an engine abort; unchanged.
 - Android/browser not run.
+
+## 2026-12-05 / KAI-020 / Grand Consolidation
+
+Owner authorised staging and asked for division between Kai and Umbral. Full pinned mission: [Grand Consolidation](https://github.com/sillymotives/thinkbrain-rust/blob/589939f6ba64246bf9a924d4ed49a14ffa6e0843499cbbced3409b0612d197c2/docs/GRAND-CONSOLIDATION.md).
+
+- Umbral: own isolated Core integration from #29 `e301bb5c79068934903100277123f1b44b8a12c476b267da3875d6eb480e5b38`; reconcile original #15 relation integrity, targeted GEM-010 assertions and GEM-008 correctness/work-metering findings, preserve deterministic profiles, replay and rollback. Report exact candidate; no speculative features or main merge. Do not get stuck on emulator Wi-Fi.
+- Kai: content/creator/qualification coordination. Created draft [#30](https://github.com/sillymotives/thinkbrain-rust/pull/30) `dbd6ad1bfd7f7607f1e7afa186c1f603a84bc096e591b9692b12cc151f65a88c`, parent corrected #24, exact five blobs from #26 and #28 plus staging note verified. No Core edits. Await Core handover before combined candidate. Preserve #27 as experiment rather than importing redundant phase state.
+- Roadmap/README/AGENTS and mission register updated in existing draft #21 at `589939f6ba64246bf9a924d4ed49a14ffa6e0843499cbbced3409b0612d197c2`, all four files readback verified; Open Door retained. M0–M2 and M3a.0/1 merged; remainder gated. No new launch or schema commitment.
+- #15 diagnostic-only script update at `dcb10fe8e1f82844e526516587152fdaf1c98653f045e47928d6be1871467190` retains original file mode and strict checks. Owner asked to park Wi-Fi work; original code-only head 90d0825 is the consolidation input. No causal claim or fix asserted. Four failures had Wi-Fi state 3; #28 instead had DeadObjectException.
+- Exact-head CI of new staging/docs/diagnostic changes not yet observed, no local execution. No merge, release, freeze, production deployment or branch deletion. Gem can independently review the consolidated candidate when needed.
+
+Next action: Umbral reads the mission and delivers the Core candidate. Kai reconciles the staged creator/adventure layer afterwards.
