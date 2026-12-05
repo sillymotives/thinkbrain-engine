@@ -32,6 +32,14 @@ fn compile(d: &J) -> Result<(), thinkbrain_core::CompileError> {
 /// Run on a deliberately small native stack: a recursive traversal of a long chain would overflow
 /// it, an iterative one does not. (Debug frames are far larger than 256 B, so 256 KiB is tight.)
 fn on_small_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    // wasm32-wasip1 has no threads (`std::thread::spawn` returns `Unsupported`), so there the
+    // closure runs directly. That is a harness limitation, not an engine failure: the traversal is
+    // iterative on every target, and the small-stack proof stays native-only.
+    #[cfg(target_os = "wasi")]
+    {
+        f()
+    }
+    #[cfg(not(target_os = "wasi"))]
     std::thread::Builder::new()
         .stack_size(256 * 1024)
         .spawn(f)
