@@ -1,0 +1,256 @@
+//! Exercise authoring through the real creator CLI and core replay contract.
+
+use serde_json::{Value, json};
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Output};
+use thinkbrain_core::{Event, Session, StepOutcome, compile_world_bytes};
+
+const SOURCE: &str = include_str!("../../../fixtures/authoring/spatial_workshop.json");
+const HANDWRITTEN: &str = include_str!("../../../fixtures/authoring/spatial_workshop_core.json");
+
+fn cli() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
+}
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/authoring")
+        .join(name)
+}
+
+// Local temp input only, with exclusive creation and cleanup even on failure.
+struct InputFile(PathBuf);
+
+impl Drop for InputFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn compile_input(raw: &[u8]) -> Output {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let (path, mut file) = loop {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "thinkbrain-author-test-{}-{n}.json",
+            std::process::id()
+        ));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(file) => break (InputFile(path), file),
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(err) => panic!("temp input: {err}"),
+        }
+    };
+    file.write_all(raw).unwrap();
+    drop(file);
+    cli()
+        .arg("compile")
+        .arg(&path.0)
+        .arg("--emit-core")
+        .output()
+        .unwrap()
+}
+
+fn emit(raw: &[u8]) -> Vec<u8> {
+    let result = compile_input(raw);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    result.stdout
+}
+
+fn rejected(raw: &[u8]) {
+    let result = compile_input(raw);
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty(), "partial core output");
+    assert!(!result.stderr.is_empty());
+}
+
+fn event(action: &str, exit: Option<&str>) -> Event {
+    Event::PlayerAction {
+        action_id: action.to_owned(),
+        bindings: exit
+            .map(|id| [("exit".to_owned(), id.to_owned())].into_iter().collect())
+            .unwrap_or_default(),
+    }
+}
+
+#[test]
+fn handwritten_core_and_lowering_have_identical_replay_and_snapshots() {
+    let bytes = emit(SOURCE.as_bytes());
+    assert_eq!(bytes, emit(SOURCE.as_bytes()));
+    let generated = compile_world_bytes(&bytes).unwrap();
+    let expected = compile_world_bytes(HANDWRITTEN.as_bytes()).unwrap();
+    assert_eq!(generated.world_digest(), expected.world_digest());
+    let mut a = Session::new(generated, 42);
+    let mut b = Session::new(expected, 42);
+    let start = a.observe().unwrap();
+    let visible = serde_json::to_string(&start).unwrap();
+    assert!(visible.contains("north gate"));
+    assert!(!visible.contains("secret hatch"));
+    assert!(!visible.contains("map_exit_hatch"));
+    assert!(!visible.contains("south passage"));
+    let baseline = a.export_snapshot_json().unwrap();
+    let blocked = event("map_move", Some("map_exit_north"));
+    let refusal = a.step(blocked.clone());
+    assert!(matches!(&refusal, StepOutcome::Refused(r) if r.message == "The gate is closed."));
+    assert_eq!(refusal, b.step(blocked));
+    assert_eq!(a.export_snapshot_json().unwrap(), baseline);
+    assert_eq!(a.observe().unwrap(), start);
+
+    let wrong_room = event("map_move", Some("map_exit_south"));
+    let wrong = a.step(wrong_room.clone());
+    assert!(matches!(wrong, StepOutcome::Refused(_)));
+    assert_eq!(wrong, b.step(wrong_room));
+    assert_eq!(a.export_snapshot_json().unwrap(), baseline);
+
+    let script = [
+        event("raise_gate", None),
+        event("map_move", Some("map_exit_north")),
+        event("map_move", Some("map_exit_south")),
+        // Explicit typed experimentation is still allowed; discovery is not eligibility.
+        event("map_move", Some("map_exit_hatch")),
+    ];
+    for (index, action) in script.into_iter().enumerate() {
+        let first = a.step(action.clone());
+        assert!(matches!(first, StepOutcome::Committed { .. }));
+        assert_eq!(first, b.step(action));
+        let observed = a.observe().unwrap();
+        assert_eq!(observed, b.observe().unwrap());
+        let rendered = serde_json::to_string(&observed).unwrap();
+        if index == 0 {
+            assert!(rendered.contains("The gate is raised."));
+        } else if index == 1 {
+            assert!(rendered.contains("Vault: A room of ledgers."));
+            assert!(!rendered.contains("north gate"));
+        } else if index == 3 {
+            assert!(rendered.contains("Annex: A secret annex."));
+        }
+        let snap = a.export_snapshot_json().unwrap();
+        assert_eq!(snap, b.export_snapshot_json().unwrap());
+        let mut restored = Session::new(compile_world_bytes(&bytes).unwrap(), 0);
+        restored.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+        assert_eq!(restored.observe().unwrap(), observed);
+        a = restored;
+    }
+}
+
+#[test]
+fn raw_bypass_and_whole_declaration_override_are_explicit() {
+    let output = cli()
+        .arg("compile")
+        .arg(fixture("spatial_workshop_core.json"))
+        .arg("--emit-core")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout, HANDWRITTEN.as_bytes());
+    let mut doc: Value = serde_json::from_str(SOURCE).unwrap();
+    doc["replacements"] = json!([{
+        "owner": "map", "section": "views", "id": "map_scene",
+        "declaration": {"id": "map_scene", "title": "Custom", "sections": [
+            {"kind": "text", "fallback": "A completely different authored view."}
+        ]}
+    }]);
+    let lowered = emit(&serde_json::to_vec(&doc).unwrap());
+    let session = Session::new(compile_world_bytes(&lowered).unwrap(), 42);
+    assert_eq!(session.observe().unwrap().views[0].title, "Custom");
+    doc["replacements"][0]["owner"] = json!("someone_else");
+    rejected(&serde_json::to_vec(&doc).unwrap());
+    doc["replacements"][0]["owner"] = json!("map");
+    let duplicate = doc["replacements"][0].clone();
+    doc["replacements"].as_array_mut().unwrap().push(duplicate);
+    rejected(&serde_json::to_vec(&doc).unwrap());
+}
+
+#[test]
+fn composed_instances_and_raw_fragments_remain_independent() {
+    let mut doc: Value = serde_json::from_str(SOURCE).unwrap();
+    let mut other = doc["presets"][0].clone();
+    other["id"] = json!("other");
+    doc["presets"].as_array_mut().unwrap().push(other);
+    let bytes = emit(&serde_json::to_vec(&doc).unwrap());
+    let mut session = Session::new(compile_world_bytes(&bytes).unwrap(), 42);
+    assert_eq!(session.observe().unwrap().views.len(), 2);
+    assert!(matches!(
+        session.step(event("raise_gate", None)),
+        StepOutcome::Committed { .. }
+    ));
+    assert!(matches!(
+        session.step(event("map_move", Some("map_exit_north"))),
+        StepOutcome::Committed { .. }
+    ));
+    let obs = session.observe().unwrap();
+    assert!(
+        serde_json::to_string(&obs.views[0])
+            .unwrap()
+            .contains("Vault")
+    );
+    assert!(
+        serde_json::to_string(&obs.views[1])
+            .unwrap()
+            .contains("gate is raised")
+    );
+}
+
+#[test]
+fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
+    let original: Value = serde_json::from_str(SOURCE).unwrap();
+    rejected(br#"{"schema_version":"thinkbrain-author-exp-0","schema_version":"thinkbrain-author-exp-0"}"#);
+    rejected(&vec![
+        b' ';
+        thinkbrain_core::Limits::default().max_source_bytes + 1
+    ]);
+
+    let mut bad = original.clone();
+    bad["presets"][0]["unknown"] = json!(true);
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    bad["presets"][0]["exits"][0]["to"] = json!("missing_room");
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    bad["presets"][0]["id"] = json!("Invalid ID");
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    let duplicate = bad["presets"][0].clone();
+    bad["presets"].as_array_mut().unwrap().push(duplicate);
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    bad["core"]["entities"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "map_player", "kind": "Switch"}));
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    bad["presets"][0]["exits"][0]["discover_when"] = json!({"op": "unknown"});
+    rejected(&serde_json::to_vec(&bad).unwrap());
+    let mut bad = original.clone();
+    bad["presets"][0]["rooms"] = json!(
+        (0..256)
+            .map(|n| json!({"id": format!("r{n}"), "name": "Room", "description": "Room"}))
+            .collect::<Vec<_>>()
+    );
+    rejected(&serde_json::to_vec(&bad).unwrap());
+
+    // Input remains small enough to parse, but generated per-exit rule/visibility
+    // declarations exceed the bounded node count before the expansion is emitted.
+    let mut bad = original;
+    let exits: Vec<Value> = (0..200)
+        .map(|n| {
+            json!({
+                "id": format!("e{n}"), "name": "way", "from": "hall", "to": "vault",
+                "allow_when": {"op": "and", "items": vec![json!({"op": "true"}); 40]}
+            })
+        })
+        .collect();
+    bad["presets"][0]["exits"] = json!(exits);
+    rejected(&serde_json::to_vec(&bad).unwrap());
+}

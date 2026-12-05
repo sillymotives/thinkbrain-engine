@@ -1,0 +1,464 @@
+{
+  "schema_version": "thinkbrain-core-exp-0",
+  "world_id": "spatial_workshop",
+  "kinds": {
+    "Switch": {
+      "properties": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      }
+    },
+    "map_actor_kind": {
+      "properties": {
+        "name": {
+          "type": "text",
+          "max_bytes": 64,
+          "default": ""
+        }
+      }
+    },
+    "map_room_kind": {
+      "properties": {
+        "name": {
+          "type": "text",
+          "max_bytes": 64,
+          "default": ""
+        },
+        "summary": {
+          "type": "text",
+          "max_bytes": 1024,
+          "default": ""
+        }
+      }
+    },
+    "map_exit_kind": {
+      "properties": {
+        "name": {
+          "type": "text",
+          "max_bytes": 64,
+          "default": ""
+        }
+      }
+    }
+  },
+  "relations": {
+    "map_location": {
+      "from_kinds": [
+        "map_actor_kind"
+      ],
+      "to_kinds": [
+        "map_room_kind"
+      ],
+      "cardinality": "many_to_one",
+      "mutable": true
+    },
+    "map_from": {
+      "from_kinds": [
+        "map_exit_kind"
+      ],
+      "to_kinds": [
+        "map_room_kind"
+      ],
+      "cardinality": "many_to_one",
+      "mutable": false
+    },
+    "map_to": {
+      "from_kinds": [
+        "map_exit_kind"
+      ],
+      "to_kinds": [
+        "map_room_kind"
+      ],
+      "cardinality": "many_to_one",
+      "mutable": false
+    }
+  },
+  "entities": [
+    {
+      "id": "gate",
+      "kind": "Switch"
+    },
+    {
+      "id": "map_player",
+      "kind": "map_actor_kind",
+      "props": {
+        "name": "Clerk"
+      }
+    },
+    {
+      "id": "map_room_hall",
+      "kind": "map_room_kind",
+      "props": {
+        "name": "Hall",
+        "summary": "A quiet hall."
+      }
+    },
+    {
+      "id": "map_room_vault",
+      "kind": "map_room_kind",
+      "props": {
+        "name": "Vault",
+        "summary": "A room of ledgers."
+      }
+    },
+    {
+      "id": "map_room_annex",
+      "kind": "map_room_kind",
+      "props": {
+        "name": "Annex",
+        "summary": "A secret annex."
+      }
+    },
+    {
+      "id": "map_exit_north",
+      "kind": "map_exit_kind",
+      "props": {
+        "name": "north gate"
+      }
+    },
+    {
+      "id": "map_exit_south",
+      "kind": "map_exit_kind",
+      "props": {
+        "name": "south passage"
+      }
+    },
+    {
+      "id": "map_exit_hatch",
+      "kind": "map_exit_kind",
+      "props": {
+        "name": "secret hatch"
+      }
+    }
+  ],
+  "initial_relations": [
+    {
+      "rel": "map_location",
+      "from": "map_player",
+      "to": "map_room_hall"
+    },
+    {
+      "rel": "map_from",
+      "from": "map_exit_north",
+      "to": "map_room_hall"
+    },
+    {
+      "rel": "map_to",
+      "from": "map_exit_north",
+      "to": "map_room_vault"
+    },
+    {
+      "rel": "map_from",
+      "from": "map_exit_south",
+      "to": "map_room_vault"
+    },
+    {
+      "rel": "map_to",
+      "from": "map_exit_south",
+      "to": "map_room_hall"
+    },
+    {
+      "rel": "map_from",
+      "from": "map_exit_hatch",
+      "to": "map_room_hall"
+    },
+    {
+      "rel": "map_to",
+      "from": "map_exit_hatch",
+      "to": "map_room_annex"
+    }
+  ],
+  "predicates": {
+    "map_visible": {
+      "params": {
+        "exit": "map_exit_kind"
+      },
+      "expr": {
+        "op": "or",
+        "items": [
+          {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_north"
+                }
+              },
+              {
+                "op": "true"
+              }
+            ]
+          },
+          {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_south"
+                }
+              },
+              {
+                "op": "true"
+              }
+            ]
+          },
+          {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_hatch"
+                }
+              },
+              {
+                "op": "false"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "raise_gate",
+      "category": "interact",
+      "label": "Raise the gate",
+      "allow_when": {
+        "op": "rel_has",
+        "rel": "map_location",
+        "from": "map_player",
+        "to": "map_room_hall"
+      },
+      "rules": [
+        {
+          "effects": [
+            {
+              "op": "set_prop",
+              "entity": "gate",
+              "prop": "open",
+              "value": true
+            },
+            {
+              "op": "emit",
+              "text": "The gate rises."
+            }
+          ]
+        }
+      ],
+      "discover_when": {
+        "op": "true"
+      }
+    },
+    {
+      "id": "map_move",
+      "category": "movement",
+      "label": "Go through {$exit.name}",
+      "params": {
+        "exit": {
+          "kind": "map_exit_kind",
+          "scope": {
+            "op": "rel_to",
+            "rel": "map_from",
+            "target": {
+              "rel_target": "map_location",
+              "of": "map_player"
+            }
+          }
+        }
+      },
+      "allow_when": {
+        "op": "same_rel_target",
+        "rel_a": "map_from",
+        "a": "$exit",
+        "rel_b": "map_location",
+        "b": "map_player"
+      },
+      "discover_when": {
+        "op": "call_pred",
+        "name": "map_visible",
+        "args": {
+          "exit": "$exit"
+        }
+      },
+      "rules": [
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_north"
+                }
+              },
+              {
+                "op": "not",
+                "item": {
+                  "op": "prop_eq",
+                  "entity": "gate",
+                  "prop": "open",
+                  "value": true
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "exit_blocked",
+              "text": "The gate is closed."
+            }
+          ]
+        },
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_south"
+                }
+              },
+              {
+                "op": "not",
+                "item": {
+                  "op": "true"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "exit_blocked",
+              "text": "That way is blocked."
+            }
+          ]
+        },
+        {
+          "when": {
+            "op": "and",
+            "items": [
+              {
+                "op": "not",
+                "item": {
+                  "op": "entity_neq",
+                  "a": "$exit",
+                  "b": "map_exit_hatch"
+                }
+              },
+              {
+                "op": "not",
+                "item": {
+                  "op": "true"
+                }
+              }
+            ]
+          },
+          "effects": [
+            {
+              "op": "reject",
+              "code": "exit_blocked",
+              "text": "That way is blocked."
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "op": "set_rel",
+              "rel": "map_location",
+              "from": "map_player",
+              "to": {
+                "rel_target": "map_to",
+                "of": "$exit"
+              }
+            },
+            {
+              "op": "emit",
+              "text": "You go through {$exit.name}."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "map_scene",
+      "title": "Current area",
+      "sections": [
+        {
+          "kind": "text",
+          "variants": [
+            {
+              "when": {
+                "op": "and",
+                "items": [
+                  {
+                    "op": "rel_has",
+                    "rel": "map_location",
+                    "from": "map_player",
+                    "to": "map_room_hall"
+                  },
+                  {
+                    "op": "prop_eq",
+                    "entity": "gate",
+                    "prop": "open",
+                    "value": true
+                  }
+                ]
+              },
+              "text": "The gate is raised."
+            }
+          ],
+          "fallback": "{rel_target(map_location, map_player).name}: {rel_target(map_location, map_player).summary}"
+        },
+        {
+          "kind": "entity_list",
+          "title": "Passages",
+          "entity_kind": "map_exit_kind",
+          "filter": {
+            "op": "and",
+            "items": [
+              {
+                "op": "same_rel_target",
+                "rel_a": "map_from",
+                "a": "$self",
+                "rel_b": "map_location",
+                "b": "map_player"
+              },
+              {
+                "op": "call_pred",
+                "name": "map_visible",
+                "args": {
+                  "exit": "$self"
+                }
+              }
+            ]
+          },
+          "label": "{$self.name}"
+        }
+      ]
+    }
+  ],
+  "triggers": [],
+  "endings": []
+}

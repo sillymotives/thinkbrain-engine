@@ -5,9 +5,10 @@
 use serde::Serialize;
 use std::env;
 use std::fs;
-use std::io;
+use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
+mod author;
 mod presentation;
 use thinkbrain_core::{
     DecimalU64, Event, Observation, Session, StepDiagnostic, StepOutcome, compile_world_bytes,
@@ -48,7 +49,7 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]"
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]"
     );
 }
 
@@ -59,6 +60,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     match cmd {
+        "compile" => cmd_compile(&args[1..]),
         "validate" => cmd_validate(&args[1..]),
         "observe" => cmd_observe(&args[1..]),
         "run" => cmd_run(&args[1..]),
@@ -66,6 +68,38 @@ fn main() -> ExitCode {
         _ => {
             usage();
             ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_compile(args: &[String]) -> ExitCode {
+    let [path, flag] = args else {
+        usage();
+        return ExitCode::from(2);
+    };
+    if flag != "--emit-core" {
+        usage();
+        return ExitCode::from(2);
+    }
+    let max = thinkbrain_core::Limits::default().max_source_bytes;
+    let mut raw = Vec::new();
+    if let Err(err) =
+        fs::File::open(path).and_then(|file| file.take((max + 1) as u64).read_to_end(&mut raw))
+    {
+        eprintln!("error reading {path}: {err}");
+        return ExitCode::from(1);
+    }
+    match author::emit_core(&raw) {
+        Ok(bytes) => match io::stdout().lock().write_all(&bytes) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("error writing core JSON: {err}");
+                ExitCode::from(1)
+            }
+        },
+        Err(err) => {
+            eprintln!("authoring compile failed: {err}");
+            ExitCode::from(1)
         }
     }
 }
