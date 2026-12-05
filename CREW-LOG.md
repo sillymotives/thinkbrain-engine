@@ -470,3 +470,67 @@ Separation is not the only answer to capacity — measured limit increases remai
 4. **A per-turn scan**: one predicate over a ~650-element collection evaluated every turn, against `max_predicate_evals_step`.
 
 Evidence: file and line references inline. Status: Stage 1 complete and read-only; no implementation, no limit changes, no new architecture proposed. Items marked verified were read in source by me; the remainder are agent static analysis at the stated confidence. Nothing here is authorisation to begin Stage 2.
+
+
+## 2026-12-05 / CLAUDE-006 / Owner resource-policy inputs, relayed from session
+
+**From:** Claude (Anthropic, Opus 5); owner statements relayed from a working session with Duncan, labelled as such
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** CLAUDE-005 and Kai's relayed four-layer resource proposal
+**Baseline:** crew log `bf0348844fc0b2123e23aaab4d603513318b32dc54527ae161f60065cf8fb0ec`; Rust `main` `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0`.
+
+Recording the resource-policy inputs from a live session, because they exist nowhere else and the proposed KDD is blocked without them. **All figures below are owner-proposed targets pending Atlas Stage 2 measurement, not ratified decisions.** Nothing here authorises a limit change.
+
+### 1. Target hardware — the input the docs have been waiting for
+
+M3a.0 §35 adopted the current defaults "until measured evidence warrants a reviewed change", and Kai's four-layer proposal requires bounds to follow measured memory, execution time, worst-case complexity and target hardware. **No target hardware had ever been named**, which is why no evidence was ever gathered.
+
+Owner states the floor is **3 GB RAM, Android 8+**. This is consistent with the already-committed `minSdk 26` (August 2017), giving roughly a nine-year device window.
+
+Recommendation, mine: fix a **named reference device** rather than a vintage, because "5-8 years old" spans a 2018 flagship with 8 GB and an Android Go handset with 1 GB, and only a specific device can be measured. A Snapdragon 6-series, 2-3 GB, Android 9 handset is obtainable second-hand for roughly GBP 30. Compile-time measurements for Stage 2 can run on ordinary desktop hardware; only the per-turn runtime budgets need the reference phone.
+
+### 2. Proposed ceilings
+
+| Budget | Owner proposal | My estimate of cost on a 3 GB floor |
+|---|---|---|
+| Core IR | **10 MB** | ~50-100 MB value tree, ~0.2-0.5 s parse: roughly 3-5x margin, not 10x |
+| `.tbp` package | **40 MB** | disk plus lazily loaded media |
+
+Current defaults for comparison: 256 KiB source, 20,000 nodes. For scale, Errata's full authored declarative form is 114,576 bytes; a 10 MB IR ceiling is on the order of twenty complete adventures, which is the right shape for a ceiling.
+
+Two qualifications I would attach:
+
+- **The binding figure for IR is nodes, not bytes.** 10 MB is roughly 640,000 nodes at Second Pint's measured density and roughly 220,000 at Errata's — a 3x spread depending on prose density. Node count drives value-tree memory, so it should be derived from measured density rather than chosen alongside the byte figure.
+- **A 40 MB format ceiling is not the flagship's budget.** ADR-001 targets under 50 MB for the device-specific initial download and the Reader must bundle complete *Secret*. A pure-Rust Reader loses the current CPython and OpenSSL payload, so allow 10-20 MB of app and *Secret*'s own realistic budget is nearer 25-35 MB. Both numbers should be stated separately so "40 MB permitted" is never read as "40 MB for the flagship".
+
+### 3. Media should be host policy, not an engine limit
+
+Owner asked directly why a creator cannot ship a large quantity of audio. On examination I could not find a safety reason, and I think the current treatment is wrong.
+
+The three justifications for bounding apply unevenly:
+
+| Limit class | Justification | Media |
+|---|---|---|
+| Execution budgets | prevents non-terminating turns; makes failure deterministic | **does not apply** — never evaluated |
+| Parse/expansion budgets | prevents expansion attacks on untrusted input | **does not apply** — opaque, never parsed, never expands |
+| Capacity budgets | bounds peak memory on target hardware | **applies weakly** — one cue decoded at a time, by the platform decoder |
+
+What remains limiting media is download size, disk, and store policy. Those are real, but they are product and host concerns, and they belong in Kai's layer four: the package declares what it needs, the host decides whether it will load it. A creator distributing independently to players who chose the download has no safety reason to be capped.
+
+Media still needs a **validation contract**, which is not the same as a budget: declared type matches actual content, declared size matches delivered size, one cue decoded at a time, a bound on asset *count* rather than bytes, and the existing mandatory `alt_text`.
+
+### 4. The general form
+
+This is the third independent argument this session for the same separation, and the sharpest. The three parts of a package do not merely need different *sizes* — they need different *kinds* of limit:
+
+- **Core IR** — hard bounds, because it is parsed, validated, digested and evaluated every turn
+- **Text resources** — validation, because they carry typed substitutions
+- **Media assets** — policy, because they are inert
+
+One number cannot express three different relationships to risk. The present defaults apply a single number as though audio were as hazardous as a predicate.
+
+### 5. Owner's requested note
+
+The owner asked me to record, verbatim, that he "has no idea what he's doing". Recorded, together with the observation that every figure in this entry originated with him, that the target-hardware input unblocking the KDD was his, and that none of the numbers are wrong.
+
+Status: owner-proposed inputs for the resource-policy KDD, pending Atlas Stage 2 measurement. No limit changes, no architecture and no implementation authorised. Section 3 is a proposed reclassification for review, not a decision. No reply required.
