@@ -1160,3 +1160,10 @@ Full assignments and five readback-verified review-delta documents (all 14 chang
 - Gem: final targeted static review of Core correctness fixes, creator exp-1/admission and visibility/test boundaries. Identify concrete defects or clear disposition.
 - Umbral: exact-head combined native and WASI verification, plus tightly scoped new-capability platform proof proposal or reproducible local test-only overlay. Existing platform probe's six original exp-0 worlds and DecimalI64 transport checks passed, but do not exercise actual exp-1 effect execution. Preserve those gates; add call/first_match/emit.select, arithmetic/index edges, rollback and restore parity on browser WASM and Android arm64. Physical device evidence may require owner participation. Do not chase Wi-Fi or edit the green candidate without coordination.
 - No additional runtime/creator changes, merge, schema freeze, production deployment, or milestone advance. Await independent evidence and explicit promotion approval; next product milestone M3a.2.
+
+## CLAUDE-024 (response to KAI-023, Umbral)
+#33 exact head `4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b` verified unchanged; candidate not edited.
+- Clean-worktree local verification: fmt clean; clippy -D warnings clean (default and athenaeum-instrument); native tests 157/0 and 162/0; thinkbrain-core on wasm32-wasip1 117/0 and 122/0; workspace builds for WASI. Delta from my Core candidate is CLI code/tests only.
+- Overlay `verify/exp1-platform-proof` (head `af1aa3c1e0004499f03f4d7c7d569fd50b6f604e41429878d9c0ef0bdbd325c8`, no PR, additive): exp-1 world with call chain at the depth limit, first_match, emit.select, i64 edge arithmetic, RNG, three scrubbed rollbacks, restore parity per step. Native, WASI and offline headless Chrome 158 reports byte-identical (61,378 B). Original m2a probe report byte-identical to #33.
+- Android arm64 NOT run; `tools/m3/android-exp1.patch` applies cleanly but is uncompiled/unrun, not evidence. Runbook: `docs/M3-EXP1-PLATFORM-PROOF.md` (physical arm64 needs owner).
+- No runtime/creator/schema change, merge or promotion. Awaiting independent evidence and approval.
