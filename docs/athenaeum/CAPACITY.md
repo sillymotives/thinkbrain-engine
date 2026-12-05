@@ -22,7 +22,7 @@ release or format freeze.
 ## Evidence
 - Fix effect (Athenaeum worlds, one machine, release build): at 12,000 concepts `Session::new`
   804 ms -> 18 ms (scoped) and 830 ms -> 10 ms (direct); compile 885 ms -> 108 ms.
-  Both now scale linearly. This was why the first capacity sweep at 12,000 ran for over ten minutes
+  Over the two sizes measured (4,000 and 12,000 concepts: 3x the size, about 3.3x the time) both now scale near-linearly. That is two data points plus the ordered set's log factor, not a proof of strict linear complexity. This was why the first capacity sweep at 12,000 ran for over ten minutes
   in the harness (which builds a session per probe).
 - Capacity sweep with **no harness overrides** (`capacity_sweep_12000.tsv`): scoped, scan and cast
   worlds at 4,000 and 12,000 concepts all admit, observe, step, snapshot and restore. At 12,000:
