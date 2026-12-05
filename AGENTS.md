@@ -2,7 +2,7 @@
 
 This file is the short continuation contract for human contributors and AI agents. Read [`README.md`](README.md) for the repository overview, [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) for product boundaries, [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) for the core runtime architecture, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the three-phase roadmap and active gates before making changes.
 
-## Current Baseline (Post-M2a / M2b Continuation)
+## Current Baseline (Post-M2 / M3a Design)
 
 - **Merged core baseline on `main`:** M1b PR #8 merged at `9746bf9317504393264b0f3e906917c2d60474072cb62c63b342dc2f08595470` (post-merge CI [#47150978874](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47150978874)). M1c is a CLI-only qualification slice; the core and its 37 baseline tests are unchanged.
 - **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core` and `thinkbrain-cli` with M1a primitives (`prop_cmp_prop`, `adjust_int_by_prop`, `rel_has_any`, declarative `ParamScope` + `discover_when: false` bypass, diegetic bound-refusal text, lossless `DecimalI64`) and M1b transactional `MediaCue` outputs, passing **37 automated unit, scenario, negative, security, and snapshot-closure tests** across **six qualified micro-worlds** (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, and *The Relay Tape*).
@@ -13,7 +13,8 @@ This file is the short continuation contract for human contributors and AI agent
   - Superseded ADR-002 draft branch: `docs/adr-002-world-core` (PR #4, `048bc2a676eadc85c2a56c06feeaf2e1b0a17b348174bcdd7c71ccae07e7e8e2`, included in PR #5).
 - **Merged M1c baseline:** PR #9 at `e5edde3b5533b582ae82f4ee91c22e9ab13b6d22916c3366b07e135d6b47d67a` (post-merge CI [#47154359063](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47154359063)), 42 passing tests and six worlds.
 - **Merged M2a baseline:** PR #10 at `c23416f4a2e439355a8ad505d753df18ba8d5047945e7d80b152979b8e2ab845` (post-merge CI [#47156368111](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47156368111) and [#47156368325](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47156368325)).
-- **Current slice:** **M2b** (Landfall): isolated internal JNI/APK and persistent browser offline qualification. See [M2b qualification](docs/M2B-QUALIFICATION.md). Physical device evidence and owner approval required to close M2. No M3 or Reader product repository yet.
+- **Merged M2b baseline:** PR #11 at `242b1ebb8a43b468b249ac526d06db1b8c61ab7edbddf6d00e4c8a248eb5bcc0` (post-merge CI [#47182242547](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47182242547), [#47182242456](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47182242456), [#47182242651](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47182242651)). [M2b evidence](docs/M2B-QUALIFICATION.md) records exact physical and emulator parity. M2 closed.
+- **Current slice:** **M3a.0** (The Clerk's Workshop): [lowering design and parity contract](docs/M3A-CLERKS-WORKSHOP.md), proposed for owner review; no implementation until approved. M3b-d, Reader, public ABI and release remain gated.
 - **Recorded M2/M3 follow-ups (do not implement speculatively early):**
   - Canonical `DecimalU64` restore symmetry (rejecting leading zeros like `"007"`, matching `DecimalI64`) before v1.0 format freeze.
   - Distinct Rust save storage namespaces on Android/web hosts so pre-release prototype saves remain untouched without migration code.

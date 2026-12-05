@@ -6,7 +6,7 @@
 
 ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-> **Current status (M2b — Landfall):** M2a merged at `c23416f4a2e4` ([PR #10](https://github.com/sillymotives/thinkbrain-rust/pull/10), [post-merge platform CI #47156368325](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47156368325)). See [M2a qualification](docs/M2A-QUALIFICATION.md) and [M2b qualification](docs/M2B-QUALIFICATION.md). The internal Android qualification app and WASM probe are not the Reader or public ABI.
+> **Current status (M3a — The Clerk's Workshop, design review):** M2b merged at `242b1ebb8a43b` ([PR #11](https://github.com/sillymotives/thinkbrain-rust/pull/11), [post-merge Landfall CI #47182242651](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47182242651)). See [qualification evidence](docs/M2B-QUALIFICATION.md) and the proposed [M3a lowering design](docs/M3A-CLERKS-WORKSHOP.md). The internal Android qualification app and WASM probe are not the Reader or public ABI.
 > **Experimental notice:** The current JSON schemas (`thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`) are **experimental and not yet frozen**. This private repository has not yet applied a public software release or authorized app-store distribution.
 
 ---
