@@ -83,5 +83,20 @@
   "kind": "player_action",
   "action_id": "tick",
   "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_rem_large",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_rem_min6",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_index_wide",
+  "bindings": {}
  }
 ]

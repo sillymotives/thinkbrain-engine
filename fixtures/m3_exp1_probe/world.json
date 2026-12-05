@@ -344,6 +344,136 @@
      ]
     }
    ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_large",
+   "label": "Large exact remainder",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "int": "9007199254740993"
+          },
+          {
+           "int": 6
+          }
+         ]
+        },
+        "texts": [
+         "large mod6 = 0",
+         "large mod6 = 1",
+         "large mod6 = 2",
+         "large mod6 = 3",
+         "large mod6 = 4",
+         "large mod6 = 5"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_rem_min6",
+   "label": "Minimum remainder six",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "lo"
+           }
+          },
+          {
+           "int": 6
+          }
+         ]
+        },
+        "texts": [
+         "min mod6 = 0",
+         "min mod6 = 1",
+         "min mod6 = 2",
+         "min mod6 = 3",
+         "min mod6 = 4",
+         "min mod6 = 5"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "category": "t",
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "edge_index_wide",
+   "label": "Wide index",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "hero",
+       "op": "set_prop",
+       "prop": "flag",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "sub": [
+          {
+           "prop": {
+            "entity": "hero",
+            "prop": "zero"
+           }
+          },
+          {
+           "int": -4294967296
+          }
+         ]
+        },
+        "texts": [
+         "unreachable"
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ],
  "blocks": {

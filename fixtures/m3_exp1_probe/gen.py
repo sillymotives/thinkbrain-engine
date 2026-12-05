@@ -70,11 +70,146 @@ world = {
   ],
   "triggers": [], "views": [], "endings": []
 }
+# Additional architecture-width cases: exact large literal, MIN rem 6, and a
+# dynamic 2^32 index that must not wrap to zero on wasm32/armv7.
+world["actions"].extend([
+ {
+  "id": "edge_rem_large",
+  "category": "t",
+  "label": "Large exact remainder",
+  "params": {},
+  "allow_when": {
+   "op": "true"
+  },
+  "discover_when": {
+   "op": "true"
+  },
+  "rules": [
+   {
+    "effects": [
+     {
+      "op": "emit",
+      "select": {
+       "index": {
+        "rem": [
+         {
+          "int": "9007199254740993"
+         },
+         {
+          "int": 6
+         }
+        ]
+       },
+       "texts": [
+        "large mod6 = 0",
+        "large mod6 = 1",
+        "large mod6 = 2",
+        "large mod6 = 3",
+        "large mod6 = 4",
+        "large mod6 = 5"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "edge_rem_min6",
+  "category": "t",
+  "label": "Minimum remainder six",
+  "params": {},
+  "allow_when": {
+   "op": "true"
+  },
+  "discover_when": {
+   "op": "true"
+  },
+  "rules": [
+   {
+    "effects": [
+     {
+      "op": "emit",
+      "select": {
+       "index": {
+        "rem": [
+         {
+          "prop": {
+           "entity": "hero",
+           "prop": "lo"
+          }
+         },
+         {
+          "int": 6
+         }
+        ]
+       },
+       "texts": [
+        "min mod6 = 0",
+        "min mod6 = 1",
+        "min mod6 = 2",
+        "min mod6 = 3",
+        "min mod6 = 4",
+        "min mod6 = 5"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "edge_index_wide",
+  "category": "t",
+  "label": "Wide index",
+  "params": {},
+  "allow_when": {
+   "op": "true"
+  },
+  "discover_when": {
+   "op": "true"
+  },
+  "rules": [
+   {
+    "effects": [
+     {
+      "op": "set_prop",
+      "entity": "hero",
+      "prop": "flag",
+      "value": True
+     },
+     {
+      "op": "emit",
+      "select": {
+       "index": {
+        "sub": [
+         {
+          "prop": {
+           "entity": "hero",
+           "prop": "zero"
+          }
+         },
+         {
+          "int": -4294967296
+         }
+        ]
+       },
+       "texts": [
+        "unreachable"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+])
 def ev(a): return {"kind": "player_action", "action_id": a, "bindings": {}}
 script = (["tick"] * 4 + ["edge_rem_min", "edge_sub_ok", "roll", "roll", "edge_sub_overflow",
-          "edge_rem_zero", "edge_index_range", "tick", "tick", "roll", "roll", "roll", "tick"])
+          "edge_rem_zero", "edge_index_range", "tick", "tick", "roll", "roll", "roll", "tick",
+          "edge_rem_large", "edge_rem_min6", "edge_index_wide"])
 d = os.path.dirname(os.path.abspath(__file__))
 json.dump(world, open(os.path.join(d, "world.json"), "w"), indent=1, sort_keys=True)
 json.dump([ev(a) for a in script], open(os.path.join(d, "events.json"), "w"), indent=1)
 open(os.path.join(d, "expect.txt"), "w").write(
-    "\n".join("R" if a in ("edge_sub_overflow", "edge_rem_zero", "edge_index_range") else "C" for a in script) + "\n")
+    "\n".join("R" if a in ("edge_sub_overflow", "edge_rem_zero", "edge_index_range", "edge_index_wide") else "C" for a in script) + "\n")

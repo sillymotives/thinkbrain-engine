@@ -99,9 +99,9 @@ async function main() {
         if (snapshot.rng_seed !== trace.seed || typeof snapshot.step !== "string") {
           throw new Error("snapshot integer boundary changed");
         }
-        if (trace.steps.length !== 17) throw new Error("missing steps");
+        if (trace.steps.length !== 20) throw new Error("missing steps");
         const refused = trace.steps.filter((x) => x.expect === "R");
-        if (refused.length !== 3 || refused.some((x) => x.outcome.status !== "refused" ||
+        if (refused.length !== 4 || refused.some((x) => x.outcome.status !== "refused" ||
             x.outcome.message !== "That action could not be completed.")) {
           throw new Error("rollback refusals changed");
         }
@@ -120,7 +120,7 @@ async function main() {
       offline: result.offline,
       offline_request_blocked: result.offline_request_blocked,
       identical_native_report: true,
-      seed_runs: 2, steps_per_run: 17,
+      seed_runs: 2, steps_per_run: 20,
     };
     fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n");
     console.log(JSON.stringify(evidence, null, 2));

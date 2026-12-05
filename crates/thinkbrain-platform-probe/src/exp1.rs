@@ -142,6 +142,8 @@ mod tests {
         // i64::MIN euclid 3 = 1 and MAX-(MAX-1) = 1 are the edge results every platform must agree on
         assert!(text(4).contains("min mod3 = 1"), "{}", text(4));
         assert!(text(5).contains("max-(max-1) = 1"), "{}", text(5));
+        assert!(text(17).contains("large mod6 = 3"), "{}", text(17));
+        assert!(text(18).contains("min mod6 = 4"), "{}", text(18));
     }
 
     #[test]
@@ -151,7 +153,12 @@ mod tests {
         let world = compile_world_bytes(WORLD).unwrap();
         let mut s = Session::new(world, 1);
         let mut causes = Vec::new();
-        for id in ["edge_sub_overflow", "edge_rem_zero", "edge_index_range"] {
+        for id in [
+            "edge_sub_overflow",
+            "edge_rem_zero",
+            "edge_index_range",
+            "edge_index_wide",
+        ] {
             let r = s.step_with_diagnostics(Event::PlayerAction {
                 action_id: id.to_owned(),
                 bindings: Default::default(),
@@ -165,6 +172,11 @@ mod tests {
             causes[2].contains("select_index_out_of_range"),
             "{}",
             causes[2]
+        );
+        assert!(
+            causes[3].contains("select_index_out_of_range"),
+            "{}",
+            causes[3]
         );
         // The world sits at the exact limit: one more nested block is refused at compile time.
         let mut w: Value = serde_json::from_slice(WORLD).unwrap();
