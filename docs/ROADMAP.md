@@ -27,14 +27,14 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 
 ## Phase I — First Usable Product (Internal Qualification)
 
-### M0 — The Consolidation *(Active)*
+### M0 — The Consolidation *(Merged, PR #6)*
 - Merge qualified Stage 2 PR #5 (`c4403ce` -> `main` `e59c42a`) and verify post-merge `main` CI green.
 - Reconcile `README.md`, `ROADMAP.md`, `AGENTS.md`, `ADR-002`, and `WORLD-CORE-AUTHORING-GUIDE.md` so a competent stranger can understand and maintain the repository without prior conversation logs.
 - Resolve all documentation ambiguities surfaced by the *Mini Stranger's Quill* trial and add a minimal runnable example to the authoring guide.
 - Close historical PRs #3 and #4 as **superseded** while preserving their branches, exact commits, and qualification evidence intact.
 - **Exit gate:** `main` CI green; zero stale v2/R1a contradictions; M0 docs PR reviewed and exact-head CI green.
 
-### M1 — Minimal Core v0.3, Stress Probes & CLI Ergonomics *(Split into 3 small reviewable slices)*
+### M1 — Minimal Core v0.3, Stress Probes & CLI Ergonomics *(Merged, PRs #7–9)*
 
 - **M1a — Core v0.3 Primitives & Lossless Signed `i64`:**
   - Add only proven domain-general primitives: `prop_cmp_prop`, `adjust_int_by_prop` (`add` | `sub`), bounded `rel_has_any` (relation occupancy), parameter **candidate scopes** (structural scalability for `observe()` without inflating `max_candidates_per_action`), optional diegetic bound-refusal text, and lossless signed `i64` external DTO handling (`DecimalI64`) before WASM/JS integration.
@@ -54,7 +54,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
   - Add interactive `thinkbrain play <world.json>` selecting numbered affordances.
   - **Exit gate:** Automated CLI smoke tests green; an author can validate, observe, and playtest worlds comfortably from the terminal.
 
-### M2 — Thin Android & Browser WASM Platform Qualification
+### M2 — Thin Android & Browser WASM Platform Qualification *(Merged, PRs #10–11)*
 - **M2a — Sea Trials:** Internal cross-target replay probe, measured browser WASM transfer/startup/offline in-memory execution and Android shared-library builds/ELF alignment. See [M2a qualification](M2A-QUALIFICATION.md). Hold at its own review gate.
 - **M2b — Landfall:** Thin Android host binding, real APK measurements, actual host execution and device qualification; browser offline asset lifecycle. See [M2b qualification](M2B-QUALIFICATION.md). M2 closed via [PR #11](https://github.com/sillymotives/thinkbrain-rust/pull/11), with both physical ARM64 evidence and owner approval, and all post-merge workflows green.
 - Run immediately after M1—**before** substantial *Errata* conversion—to surface cross-platform ABI, packaging, and size constraints early.
@@ -64,7 +64,8 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 - **Recorded M2/M3 follow-ups (deferred from M1b):** Align `DecimalU64` snapshot restore parsing with `DecimalI64` canonical strictness (rejecting leading zeros) before v1.0 freeze; use separate Rust save storage namespaces on Android/web hosts so prototype saves remain untouched without migration code; evaluate parameter-independent guard hoisting in `observe()` where justified by larger worlds.
 
 ### M3 — Authoring Lowering Presets, External Text Adapter & Full *The Errata Clerk*
-- **Active design review:** [M3a — The Clerk's Workshop](M3A-CLERKS-WORKSHOP.md). Proposed M3a.1–3 composition/spatial, records/deductions, dialogue; M3b text adapter; M3c full conversion; M3d independent authoring. Keep each slice separately gated.
+- **Current milestone:** M3a.0 design (PR #13) and M3a.1 spatial foundations (PR #14) merged. M3a.1b relation integrity (PR #15) and discovery/text (PR #17) remain drafts. [The Clerk's Workshop](M3A-CLERKS-WORKSHOP.md) defines the remaining slices.
+- **Active consolidation:** [Grand Consolidation](GRAND-CONSOLIDATION.md) reconciles the experimental Core and adventure branches before returning to M3a.2. Ballast, Athenaeum and shared rules are evidence-backed candidates, not merged capabilities. Earlier exploratory Secret slices inform the Core without replacing Errata as the first complete internal qualification title. No milestone, public contract, release or promotion gate is waived.
 - Build composable, optional **compile-time lowering presets above the core** (`spatial`, `records`, `dialogue`), inspectable via `thinkbrain compile --emit-core` so authors can mix, override, or bypass presets without adding runtime subsystems.
 - Build the optional external natural-language text adapter (`thinkbrain-text`, strictly outside `thinkbrain-core`), resolving player text against compiled aliases and visible/scoped entities into typed `Event::PlayerAction` with explicit ambiguity clarification.
 - Convert full 12-room / 5-record / 4-ending *The Errata Clerk* (preserving all intentional gameplay, writing, and endings) and verify parity against frozen Python reference `2a358130`.
@@ -89,6 +90,7 @@ Repository boundaries: keep engine/free tools in `thinkbrain-rust`; establish se
 Phase I delivers the internally qualified product; Phase II recovers our full pre-Rust catalogue and qualifies the commercial Reader. Preserve historical Python editions as evidence, not as permanently supported parallel products. Reuse existing game repositories and evolve `thinkbrain-android` into Reader where practical. See ADR-001's pre-release cutover policy.
 
 ### M5a — Deterministic `ProfileContext` & *The Secret That Wasn't*
+- **Exploratory work only:** Second Pint and Last Orders pilots, source interaction inventory, and shared-rule dance/thirst fixtures exist on separate branches. See Grand Consolidation. Full production parity, profile context and host integration remain pending.
 - Introduce explicit, deterministic `ProfileContext` passed at session creation (`Session::new(world, seed, profile_context)`), serialized verbatim in snapshots and replay logs, and validated on restore—**zero implicit external host reads** during `step()` or `observe()`.
 - **`ProfileEvent` idempotency & replay-safety invariants:** Transactional profile outputs (e.g., achievement unlocks, cross-run memory flags) are applied by the host only on commit and must be **idempotent and replay-safe** across save restores, crash recovery, or repeated portable save imports (preferring set-union / monotonic latches / deterministic `(world_id, event_key)` deduplication over non-idempotent raw counters).
 - Convert *The Secret That Wasn't* cleanly (commerce, dense playful interactions, cross-run memory) while preserving its original Python edition.
