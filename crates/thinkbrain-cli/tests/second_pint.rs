@@ -316,7 +316,10 @@ fn last_orders_production_metadata_and_topology() {
     }
     assert_eq!(exit_count, 8);
     assert_eq!(
-        entities.iter().filter(|entity| entity["kind"] == "Exit").count(),
+        entities
+            .iter()
+            .filter(|entity| entity["kind"] == "Exit")
+            .count(),
         exit_count
     );
 }
@@ -369,7 +372,10 @@ fn last_orders_observation_owns_contextual_room_prose() {
         StepOutcome::Committed { .. }
     ));
     assert!(matches!(
-        session.step(event("use_on", &[("item", "torch"), ("target", "bartender")])),
+        session.step(event(
+            "use_on",
+            &[("item", "torch"), ("target", "bartender")]
+        )),
         StepOutcome::Committed { .. }
     ));
     assert!(
@@ -379,7 +385,10 @@ fn last_orders_observation_owns_contextual_room_prose() {
     let transcript = play("drink\nnorth\ntake torch\nuse key\nwest\nsouth\nq\n");
     contains_all(
         &transcript,
-        &["the iron door stands open to the east", "One torch bracket is conspicuously empty."],
+        &[
+            "the iron door stands open to the east",
+            "One torch bracket is conspicuously empty.",
+        ],
     );
     assert!(!transcript.contains("Command not understood."));
 }
