@@ -182,13 +182,23 @@ impl Session {
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
         let profile_id = self.world.execution_profile_id();
         let props = self
-            .state
-            .props
+            .world
+            .data
+            .entities
             .iter()
-            .map(|(eid, pmap)| {
-                let inner = pmap
+            .map(|(eid, edef)| {
+                let inner = edef
+                    .initial_props
                     .iter()
-                    .map(|(pname, val)| (pname.as_str(), SnapshotValue(val)))
+                    .map(|(pname, base)| {
+                        let val = self
+                            .state
+                            .props
+                            .get(eid)
+                            .and_then(|m| m.get(pname))
+                            .unwrap_or(base);
+                        (pname.as_str(), SnapshotValue(val))
+                    })
                     .collect();
                 (eid.as_str(), inner)
             })
@@ -466,7 +476,7 @@ impl Session {
             rng_seed,
             rng_state,
             ended,
-            props: new_props,
+            props: WorldState::sparse_from_full(&self.world, new_props),
             mutable_rels: new_mutable_rels,
         };
         Ok(())

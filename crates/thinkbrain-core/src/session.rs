@@ -12,7 +12,7 @@ use crate::rng::{self, DecimalU64, MeteredRngError};
 use crate::state::{
     DebugInspection, Event, MediaCue, Observation, ObserveBudget, ObserveError, ObservedAffordance,
     ObservedEntityItem, ObservedPropertyEntry, ObservedSection, ObservedView, Refusal, RelStore,
-    StepBudget, StepDiagnostic, StepOutcome, StepReport, WorldState,
+    StepBudget, StepDiagnostic, StepOutcome, StepReport, Tx, WorldState,
 };
 use std::collections::BTreeMap;
 
@@ -158,6 +158,7 @@ impl Session {
         let committed_view = WorldView {
             world: &self.world,
             state: &self.state,
+            tx: None,
             immutable_rels: &self.immutable_rels,
         };
         match eval_pred(&committed_view, &action.allow_when, &bindings, &mut budget) {
@@ -216,7 +217,7 @@ impl Session {
 
         #[cfg(feature = "athenaeum-instrument")]
         let t_clone = std::time::Instant::now();
-        let mut provisional = self.state.clone();
+        let mut provisional = Tx::new(&self.state);
         #[cfg(feature = "athenaeum-instrument")]
         instrument::add(&instrument::CLONE_NS, t_clone.elapsed());
         let mut narrative: Vec<String> = Vec::new();
@@ -240,12 +241,7 @@ impl Session {
                 let ended = provisional.ended.clone();
                 #[cfg(feature = "athenaeum-instrument")]
                 let t_drop = std::time::Instant::now();
-                #[cfg(feature = "athenaeum-instrument")]
-                drop(std::mem::replace(&mut self.state, provisional));
-                #[cfg(not(feature = "athenaeum-instrument"))]
-                {
-                    self.state = provisional;
-                }
+                self.state.commit(&self.world, provisional);
                 #[cfg(feature = "athenaeum-instrument")]
                 instrument::add(&instrument::DROP_NS, t_drop.elapsed());
                 StepReport {
@@ -347,7 +343,7 @@ impl Session {
         &self,
         action: &ActionDef,
         bindings: &BTreeMap<String, String>,
-        provisional: &mut WorldState,
+        provisional: &mut Tx,
         narrative: &mut Vec<String>,
         media_cues: &mut Vec<MediaCue>,
         budget: &mut StepBudget,
@@ -359,7 +355,8 @@ impl Session {
                 Some(pred) => {
                     let pview = WorldView {
                         world: &self.world,
-                        state: provisional,
+                        state: &self.state,
+                        tx: Some(&*provisional),
                         immutable_rels: &self.immutable_rels,
                     };
                     eval_pred(&pview, pred, bindings, budget)?
@@ -395,13 +392,15 @@ impl Session {
             let cview = WorldView {
                 world: &self.world,
                 state: &self.state,
+                tx: None,
                 immutable_rels: &self.immutable_rels,
             };
             let was_true = eval_pred(&cview, &trigger.when, &empty_bindings, budget)?;
             if !was_true {
                 let pview = WorldView {
                     world: &self.world,
-                    state: provisional,
+                    state: &self.state,
+                    tx: Some(&*provisional),
                     immutable_rels: &self.immutable_rels,
                 };
                 let now_true = eval_pred(&pview, &trigger.when, &empty_bindings, budget)?;
@@ -423,7 +422,8 @@ impl Session {
         for ending in &self.world.data.endings {
             let pview = WorldView {
                 world: &self.world,
-                state: provisional,
+                state: &self.state,
+                tx: Some(&*provisional),
                 immutable_rels: &self.immutable_rels,
             };
             if eval_pred(&pview, &ending.when, &empty_bindings, budget)? {
@@ -442,7 +442,7 @@ impl Session {
         &self,
         effects: &[Effect],
         bindings: &BTreeMap<String, String>,
-        provisional: &mut WorldState,
+        provisional: &mut Tx,
         narrative: &mut Vec<String>,
         media_cues: &mut Vec<MediaCue>,
         budget: &mut StepBudget,
@@ -459,7 +459,8 @@ impl Session {
                     let eid = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         pview.resolve_entity_required(entity, bindings)?
@@ -478,9 +479,7 @@ impl Session {
                         });
                     }
                     *tainted = true;
-                    if let Some(m) = provisional.props.get_mut(&eid) {
-                        m.insert(prop.clone(), value.clone());
-                    }
+                    provisional.write_prop(&eid, &prop.clone(), value.clone());
                 }
                 Effect::CopyProp {
                     from_entity,
@@ -491,7 +490,8 @@ impl Session {
                     let (src_val, dst_id) = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         let sid = pview.resolve_entity_required(from_entity, bindings)?;
@@ -540,9 +540,7 @@ impl Session {
                         }
                     };
                     *tainted = true;
-                    if let Some(m) = provisional.props.get_mut(&dst_id) {
-                        m.insert(to_prop.clone(), final_val);
-                    }
+                    provisional.write_prop(&dst_id, &to_prop.clone(), final_val);
                 }
                 Effect::AdjustInt {
                     entity,
@@ -552,7 +550,8 @@ impl Session {
                     let (eid, cur) = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         let id = pview.resolve_entity_required(entity, bindings)?;
@@ -594,9 +593,7 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    if let Some(m) = provisional.props.get_mut(&eid) {
-                        m.insert(prop.clone(), Value::Int(next));
-                    }
+                    provisional.write_prop(&eid, &prop.clone(), Value::Int(next));
                 }
                 Effect::AdjustIntByProp {
                     entity,
@@ -608,7 +605,8 @@ impl Session {
                     let (eid, cur, rhs) = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         let id = pview.resolve_entity_required(entity, bindings)?;
@@ -663,15 +661,14 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    if let Some(m) = provisional.props.get_mut(&eid) {
-                        m.insert(prop.clone(), Value::Int(next));
-                    }
+                    provisional.write_prop(&eid, &prop.clone(), Value::Int(next));
                 }
                 Effect::SetRel { rel, from, to } => {
                     let (fid, tid) = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         (
@@ -690,13 +687,16 @@ impl Session {
                             ),
                         });
                     }
-                    if let Err(msg) = provisional.mutable_rels.set_edge(rdef, &fid, &tid) {
+                    if let Err(msg) =
+                        provisional.set_edge(&self.state.mutable_rels, rdef, &fid, &tid)
+                    {
                         return Err(TxAbort::EngineRefusal {
                             debug_code: "cardinality_violation".to_owned(),
                             debug_detail: msg,
                         });
                     }
-                    if provisional.mutable_rels.total_edges() > self.world.limits.max_mutable_edges
+                    if provisional.total_edges(&self.state.mutable_rels)
+                        > self.world.limits.max_mutable_edges
                     {
                         return Err(TxAbort::EngineRefusal {
                             debug_code: "mutable_edge_limit".to_owned(),
@@ -712,7 +712,8 @@ impl Session {
                     let (fid, tid) = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         let f = pview.resolve_entity_required(from, bindings)?;
@@ -723,9 +724,7 @@ impl Session {
                         (f, t)
                     };
                     let rdef = &self.world.data.relations[rel];
-                    provisional
-                        .mutable_rels
-                        .clear_edge(rdef, &fid, tid.as_deref());
+                    provisional.clear_edge(&self.state.mutable_rels, rdef, &fid, tid.as_deref());
                     *tainted = true;
                 }
                 Effect::RollInt {
@@ -737,7 +736,8 @@ impl Session {
                     let eid = {
                         let pview = WorldView {
                             world: &self.world,
-                            state: provisional,
+                            state: &self.state,
+                            tx: Some(&*provisional),
                             immutable_rels: &self.immutable_rels,
                         };
                         pview.resolve_entity_required(entity, bindings)?
@@ -788,9 +788,7 @@ impl Session {
                         *tainted,
                         budget,
                     )?;
-                    if let Some(m) = provisional.props.get_mut(&eid) {
-                        m.insert(prop.clone(), Value::Int(bounded));
-                    }
+                    provisional.write_prop(&eid, &prop.clone(), Value::Int(bounded));
                 }
                 Effect::ChooseWeighted { options } => {
                     let total: u128 = options.iter().map(|o| u128::from(o.weight)).sum();
@@ -831,7 +829,8 @@ impl Session {
                 Effect::Emit { text } => {
                     let pview = WorldView {
                         world: &self.world,
-                        state: provisional,
+                        state: &self.state,
+                        tx: Some(&*provisional),
                         immutable_rels: &self.immutable_rels,
                     };
                     let line = render_text_spec(&pview, text, bindings, budget)?;
@@ -848,7 +847,8 @@ impl Session {
                         .map_err(TxAbort::BudgetExceeded)?;
                     let pview = WorldView {
                         world: &self.world,
-                        state: provisional,
+                        state: &self.state,
+                        tx: Some(&*provisional),
                         immutable_rels: &self.immutable_rels,
                     };
                     let rendered = render_template(&pview, alt_text, bindings, budget)?;
@@ -880,6 +880,7 @@ impl Session {
                     let cview = WorldView {
                         world: &self.world,
                         state: &self.state,
+                        tx: None,
                         immutable_rels: &self.immutable_rels,
                     };
                     let message = render_text_spec(&cview, text, bindings, budget)?;
@@ -904,6 +905,7 @@ impl Session {
         let view = WorldView {
             world: &self.world,
             state: &self.state,
+            tx: None,
             immutable_rels: &self.immutable_rels,
         };
         let empty = BTreeMap::new();
@@ -1117,7 +1119,7 @@ impl Session {
             rng_seed: DecimalU64(self.state.rng_seed),
             rng_state: DecimalU64(self.state.rng_state),
             ended: self.state.ended.clone(),
-            props: self.state.props.clone(),
+            props: self.state.effective_props(&self.world),
             mutable_rels: self.state.mutable_rels.export_sorted(),
             immutable_rels: self.immutable_rels.export_sorted(),
         }

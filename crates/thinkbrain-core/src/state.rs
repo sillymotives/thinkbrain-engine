@@ -384,16 +384,85 @@ pub(crate) struct WorldState {
     pub(crate) rng_seed: u64,
     pub(crate) rng_state: u64,
     pub(crate) ended: Option<String>,
+    /// SPARSE: only properties whose current value differs from the world's initial value.
+    /// Effective value = this map, else `CompiledWorld` initial props (immutable world data).
     pub(crate) props: BTreeMap<String, BTreeMap<String, Value>>,
     pub(crate) mutable_rels: RelStore,
 }
 
+/// One transaction's provisional writes, layered over the committed `WorldState`.
+/// Cost to open is O(1); cost to commit or discard is proportional to what the step touched.
+#[derive(Debug)]
+pub(crate) struct Tx {
+    pub(crate) step: u64,
+    pub(crate) rng_state: u64,
+    pub(crate) ended: Option<String>,
+    pub(crate) props: BTreeMap<String, BTreeMap<String, Value>>,
+    /// Copy-on-write: only relations this transaction touched (full edge set of that relation).
+    pub(crate) rels: RelStore,
+}
+
+impl Tx {
+    pub(crate) fn new(base: &WorldState) -> Self {
+        Self {
+            step: base.step,
+            rng_state: base.rng_state,
+            ended: base.ended.clone(),
+            props: BTreeMap::new(),
+            rels: RelStore::default(),
+        }
+    }
+
+    pub(crate) fn write_prop(&mut self, entity: &str, prop: &str, value: Value) {
+        self.props
+            .entry(entity.to_owned())
+            .or_default()
+            .insert(prop.to_owned(), value);
+    }
+
+    fn touch_rel(&mut self, base: &RelStore, def: &RelDef) {
+        if !self.rels.edges.contains_key(&def.name) {
+            let set = base.edges.get(&def.name).cloned().unwrap_or_default();
+            self.rels.edges.insert(def.name.clone(), set);
+        }
+    }
+
+    pub(crate) fn set_edge(
+        &mut self,
+        base: &RelStore,
+        def: &RelDef,
+        from: &str,
+        to: &str,
+    ) -> Result<(), String> {
+        self.touch_rel(base, def);
+        self.rels.set_edge(def, from, to)
+    }
+
+    pub(crate) fn clear_edge(
+        &mut self,
+        base: &RelStore,
+        def: &RelDef,
+        from: &str,
+        to: Option<&str>,
+    ) {
+        self.touch_rel(base, def);
+        self.rels.clear_edge(def, from, to);
+    }
+
+    pub(crate) fn total_edges(&self, base: &RelStore) -> usize {
+        let untouched: usize = base
+            .edges
+            .iter()
+            .filter(|(k, _)| !self.rels.edges.contains_key(*k))
+            .map(|(_, v)| v.len())
+            .sum();
+        untouched + self.rels.total_edges()
+    }
+}
+
 impl WorldState {
     pub(crate) fn from_compiled(world: &CompiledWorld, seed: u64) -> Self {
-        let mut props = BTreeMap::new();
-        for (eid, edef) in &world.data.entities {
-            props.insert(eid.clone(), edef.initial_props.clone());
-        }
+        let props = BTreeMap::new();
         let mut mutable_rels = RelStore::default();
         for rel in world.data.relations.values() {
             if rel.mutable {
@@ -412,6 +481,95 @@ impl WorldState {
             ended: None,
             props,
             mutable_rels,
+        }
+    }
+
+    /// Effective value of a property: session deviation, else the world's immutable initial value.
+    pub(crate) fn prop<'a>(
+        &'a self,
+        world: &'a CompiledWorld,
+        entity: &str,
+        prop: &str,
+    ) -> Option<&'a Value> {
+        self.props
+            .get(entity)
+            .and_then(|m| m.get(prop))
+            .or_else(|| {
+                world
+                    .data
+                    .entities
+                    .get(entity)
+                    .and_then(|e| e.initial_props.get(prop))
+            })
+    }
+
+    /// Full (dense) property view: every entity, every property, in canonical order.
+    pub(crate) fn effective_props(
+        &self,
+        world: &CompiledWorld,
+    ) -> BTreeMap<String, BTreeMap<String, Value>> {
+        world
+            .data
+            .entities
+            .iter()
+            .map(|(eid, edef)| {
+                let m = edef
+                    .initial_props
+                    .iter()
+                    .map(|(p, base)| {
+                        let v = self.props.get(eid).and_then(|m| m.get(p)).unwrap_or(base);
+                        (p.clone(), v.clone())
+                    })
+                    .collect();
+                (eid.clone(), m)
+            })
+            .collect()
+    }
+
+    /// Canonical sparse form of a dense property map: drop every value equal to the initial one.
+    pub(crate) fn sparse_from_full(
+        world: &CompiledWorld,
+        full: BTreeMap<String, BTreeMap<String, Value>>,
+    ) -> BTreeMap<String, BTreeMap<String, Value>> {
+        let mut out = BTreeMap::new();
+        for (eid, m) in full {
+            let Some(edef) = world.data.entities.get(&eid) else {
+                continue;
+            };
+            let kept: BTreeMap<String, Value> = m
+                .into_iter()
+                .filter(|(p, v)| edef.initial_props.get(p) != Some(v))
+                .collect();
+            if !kept.is_empty() {
+                out.insert(eid, kept);
+            }
+        }
+        out
+    }
+
+    /// Commit a transaction. Keeps the sparse form canonical (a write equal to the initial
+    /// value removes the deviation), so equal effective states always have equal storage.
+    pub(crate) fn commit(&mut self, world: &CompiledWorld, tx: Tx) {
+        self.step = tx.step;
+        self.rng_state = tx.rng_state;
+        self.ended = tx.ended;
+        for (eid, writes) in tx.props {
+            let base = world.data.entities.get(&eid).map(|e| &e.initial_props);
+            for (p, v) in writes {
+                if base.and_then(|b| b.get(&p)) == Some(&v) {
+                    if let Some(m) = self.props.get_mut(&eid) {
+                        m.remove(&p);
+                        if m.is_empty() {
+                            self.props.remove(&eid);
+                        }
+                    }
+                } else {
+                    self.props.entry(eid.clone()).or_default().insert(p, v);
+                }
+            }
+        }
+        for (name, set) in tx.rels.edges {
+            self.mutable_rels.edges.insert(name, set);
         }
     }
 }
