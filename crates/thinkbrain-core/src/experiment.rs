@@ -29,6 +29,12 @@ fn collect(effects: &[Effect], out: &mut BTreeSet<String>) {
 }
 
 impl Session {
+    /// EXPERIMENT ONLY. Charge the observe predicate budget by work done through the index rather
+    /// than as if every candidate had been scanned. This changes which observations succeed.
+    pub fn experimental_set_work_based_observe_charge(&mut self, on: bool) {
+        self.index.work_based_charge = on;
+    }
+
     /// Property names any action rule or trigger can ever write (conservative: by name, not by kind).
     pub fn experimental_writable_prop_names(&self) -> BTreeSet<String> {
         let mut out = BTreeSet::new();

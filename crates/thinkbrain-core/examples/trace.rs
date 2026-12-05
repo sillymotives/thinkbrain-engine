@@ -1,5 +1,5 @@
 // Athenaeum stage 2: deterministic differential trace (evidence harness; NOT part of Core).
-// Usage: trace <world.json> <seed> <steps> [max_entities]
+// Usage: trace <world.json> <seed> <steps> [name=value ...]  (observe/entity limits only)
 // Drives a world with a seeded pseudo-random mix of advertised, valid-but-unadvertised and invalid
 // events, and prints every observation, step report (player outcome AND author diagnostic), periodic
 // snapshot (with restore round-trip) and the final debug inspection. Two builds are equivalent on a
@@ -28,10 +28,19 @@ fn main() {
     let seed: u64 = a[2].parse().unwrap();
     let steps: usize = a[3].parse().unwrap();
     let mut l = Limits::workshop_experimental();
-    l.max_entities = a
-        .get(4)
-        .and_then(|x| x.parse().ok())
-        .unwrap_or(l.max_entities);
+    for kv in a.iter().skip(4) {
+        let (k, v) = kv.split_once('=').expect("override must be name=value");
+        let v: usize = v.parse().unwrap();
+        match k {
+            "max_entities" => l.max_entities = v,
+            "max_predicate_evals_observe" => l.max_predicate_evals_observe = v,
+            "max_observe_bytes" => l.max_observe_bytes = v,
+            "max_affordances_total" => l.max_affordances_total = v,
+            "max_candidates_per_action" => l.max_candidates_per_action = v,
+            "max_predicate_depth" => l.max_predicate_depth = v,
+            other => panic!("unsupported override {other}"),
+        }
+    }
     let w = match compile_world_bytes_with_limits(&raw, l) {
         Ok(w) => w,
         Err(e) => {

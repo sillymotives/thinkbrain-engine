@@ -251,7 +251,10 @@ impl RelStore {
         if def.symmetric {
             set.iter().any(|(a, b)| a == from || b == from)
         } else {
-            set.iter().any(|(f, _)| f == from)
+            // Edges are ordered by (from, to): the first edge at or after (from, "") answers it.
+            set.range((from.to_owned(), String::new())..)
+                .next()
+                .is_some_and(|(f, _)| f == from)
         }
     }
 
@@ -268,7 +271,11 @@ impl RelStore {
 
     pub(crate) fn single_target(&self, def: &RelDef, from: &str) -> Option<&str> {
         let set = self.edges.get(&def.name)?;
-        set.iter().find(|(f, _)| f == from).map(|(_, t)| t.as_str())
+        // First edge in (from, to) order with this `from` is exactly what a full scan's `find` returns.
+        set.range((from.to_owned(), String::new())..)
+            .next()
+            .filter(|(f, _)| f == from)
+            .map(|(_, t)| t.as_str())
     }
 
     pub(crate) fn set_edge(&mut self, def: &RelDef, from: &str, to: &str) -> Result<(), String> {
@@ -692,6 +699,19 @@ impl ObserveBudget {
 
     pub(crate) fn tick_pred(&mut self) -> Result<(), ObserveError> {
         self.predicate_evals += 1;
+        if self.predicate_evals > self.max_predicate_evals {
+            return Err(ObserveError::BudgetExceeded(format!(
+                "observation predicate budget ({}) exceeded",
+                self.max_predicate_evals
+            )));
+        }
+        Ok(())
+    }
+
+    /// Charge `n` predicate evaluations at once. Identical to `n` calls of `tick_pred`: the same
+    /// error (same message) is returned if and only if the running total would pass the limit.
+    pub(crate) fn tick_pred_n(&mut self, n: usize) -> Result<(), ObserveError> {
+        self.predicate_evals = self.predicate_evals.saturating_add(n);
         if self.predicate_evals > self.max_predicate_evals {
             return Err(ObserveError::BudgetExceeded(format!(
                 "observation predicate budget ({}) exceeded",

@@ -4,6 +4,7 @@
 use crate::eval::{
     EvalError, WorldView, eval_param_scope, eval_pred, render_template, render_text_spec,
 };
+use crate::index::{ObserveIndex, entity_filter_shape};
 use crate::model::{
     ActionDef, ArithMode, BoundPolicy, CompiledWorld, Effect, MAX_CUE_ALT_TEXT_BYTES, PredExpr,
     PropType, Value, ViewSectionDef,
@@ -22,6 +23,12 @@ pub struct Session {
     pub(crate) world: CompiledWorld,
     pub(crate) immutable_rels: RelStore,
     pub(crate) state: WorldState,
+    pub(crate) index: ObserveIndex,
+}
+
+struct Indexed<'s> {
+    total: usize,
+    survivors: Vec<(&'s String, usize)>,
 }
 
 enum TxAbort {
@@ -86,10 +93,12 @@ impl Session {
             }
         }
         let state = WorldState::from_compiled(&world, seed);
+        let index = ObserveIndex::build(&world, &immutable_rels);
         Self {
             world,
             immutable_rels,
             state,
+            index,
         }
     }
 
@@ -934,19 +943,52 @@ impl Session {
                     } => {
                         budget.charge_bytes(title.len())?;
                         let mut items = Vec::new();
-                        for (eid, edef) in &self.world.data.entities {
-                            if &edef.kind != entity_kind {
-                                continue;
-                            }
-                            let mut b = BTreeMap::new();
-                            b.insert("self".to_owned(), eid.clone());
-                            if eval_pred(&view, filter, &b, &mut budget)? {
+                        let indexed =
+                            entity_filter_shape(filter).and_then(|(rel, anchor, from)| {
+                                self.indexed_candidates(
+                                    &view,
+                                    rel,
+                                    anchor,
+                                    from,
+                                    entity_kind,
+                                    &empty,
+                                    &budget,
+                                )
+                            });
+                        if let Some(ix) = indexed {
+                            // Same candidates, same order, same charges as the scan below: each
+                            // skipped candidate costs one predicate evaluation, charged in place.
+                            self.charge_probe(&mut budget)?;
+                            let mut next = 0usize;
+                            for (eid, rank) in ix.survivors {
+                                self.charge_skipped(&mut budget, rank - next)?;
+                                budget.tick_pred_n(1)?;
+                                next = rank + 1;
+                                let mut b = BTreeMap::new();
+                                b.insert("self".to_owned(), eid.clone());
                                 budget.charge_bytes(eid.len())?;
                                 let lbl = render_template(&view, label, &b, &mut budget)?;
                                 items.push(ObservedEntityItem {
                                     entity_id: eid.clone(),
                                     label: lbl,
                                 });
+                            }
+                            self.charge_skipped(&mut budget, ix.total - next)?;
+                        } else {
+                            for (eid, edef) in &self.world.data.entities {
+                                if &edef.kind != entity_kind {
+                                    continue;
+                                }
+                                let mut b = BTreeMap::new();
+                                b.insert("self".to_owned(), eid.clone());
+                                if eval_pred(&view, filter, &b, &mut budget)? {
+                                    budget.charge_bytes(eid.len())?;
+                                    let lbl = render_template(&view, label, &b, &mut budget)?;
+                                    items.push(ObservedEntityItem {
+                                        entity_id: eid.clone(),
+                                        label: lbl,
+                                    });
+                                }
                             }
                         }
                         sections.push(ObservedSection::EntityList {
@@ -1015,19 +1057,13 @@ impl Session {
             return Ok(());
         }
 
-        let param_list: Vec<(&String, Vec<&String>)> = action
+        let no_ids: &[String] = &[];
+        let param_list: Vec<(&String, &[String])> = action
             .param_eval_order
             .iter()
             .filter_map(|pname| {
                 let kind = action.params.get(pname)?;
-                let ids: Vec<&String> = self
-                    .world
-                    .data
-                    .entities
-                    .iter()
-                    .filter(|(_, e)| &e.kind == kind)
-                    .map(|(id, _)| id)
-                    .collect();
+                let ids = self.index.kind_ids.get(kind).map_or(no_ids, Vec::as_slice);
                 Some((pname, ids))
             })
             .collect();
@@ -1056,7 +1092,7 @@ impl Session {
         &self,
         view: &WorldView<'_>,
         action: &ActionDef,
-        params: &[(&String, Vec<&String>)],
+        params: &[(&String, &[String])],
         idx: usize,
         current: &mut BTreeMap<String, String>,
         steps: &mut usize,
@@ -1097,7 +1133,34 @@ impl Session {
 
         let (pname, candidates) = &params[idx];
         let scope = action.param_scopes.get(*pname);
-        for eid in candidates {
+        // Index-backed path for a single immutable-relation scope. Equivalent to the scan below.
+        if let Some(sc) = scope {
+            let (rel, anchor, cand_is_from) = match sc {
+                crate::model::ParamScope::RelTo { rel, target } => (Some(rel), Some(target), true),
+                crate::model::ParamScope::RelFrom { rel, source } => {
+                    (Some(rel), Some(source), false)
+                }
+                _ => (None, None, false),
+            };
+            if let (Some(rel), Some(anchor), Some(kind)) = (rel, anchor, action.params.get(*pname))
+                && let Some(ix) =
+                    self.indexed_candidates(view, rel, anchor, cand_is_from, kind, current, budget)
+            {
+                self.charge_probe(budget)?;
+                let mut next = 0usize;
+                for (eid, rank) in ix.survivors {
+                    self.charge_skipped(budget, rank - next)?;
+                    budget.tick_pred_n(1)?;
+                    next = rank + 1;
+                    current.insert((*pname).clone(), eid.clone());
+                    self.enumerate_rec(view, action, params, idx + 1, current, steps, budget, out)?;
+                }
+                self.charge_skipped(budget, ix.total - next)?;
+                current.remove(*pname);
+                return Ok(());
+            }
+        }
+        for eid in candidates.iter() {
             if let Some(sc) = scope
                 && !eval_param_scope(view, sc, eid, current, budget)?
             {
@@ -1108,6 +1171,66 @@ impl Session {
         }
         current.remove(*pname);
         Ok(())
+    }
+
+    /// Candidates of `kind` related to `anchor` through an immutable relation, found through the
+    /// index. `None` means "use the scan" (mutable or unindexed relation, depth limit below 1, or
+    /// no entities of that kind). Survivors are ascending by id with their rank in the kind list.
+    #[allow(clippy::too_many_arguments)]
+    fn indexed_candidates<'s>(
+        &'s self,
+        view: &WorldView<'_>,
+        rel: &str,
+        anchor: &crate::model::EntityRefExpr,
+        candidate_is_from: bool,
+        kind: &str,
+        bindings: &BTreeMap<String, String>,
+        budget: &ObserveBudget,
+    ) -> Option<Indexed<'s>> {
+        if budget.max_predicate_depth < 1 {
+            return None;
+        }
+        let rdef = self.world.data.relations.get(rel)?;
+        if rdef.mutable {
+            return None;
+        }
+        let ids = self.index.kind_ids.get(kind)?;
+        let Some(anchor_id) = view.resolve_entity_opt(anchor, bindings) else {
+            // Unresolvable anchor: every candidate evaluates to false (one tick each).
+            return Some(Indexed {
+                total: ids.len(),
+                survivors: Vec::new(),
+            });
+        };
+        let nb =
+            self.index
+                .neighbours(&self.immutable_rels, rdef, &anchor_id, candidate_is_from)?;
+        let survivors = nb
+            .into_iter()
+            .filter_map(|n| ids.binary_search(n).ok().map(|i| (&ids[i], i)))
+            .collect();
+        Some(Indexed {
+            total: ids.len(),
+            survivors,
+        })
+    }
+
+    /// Default: the budget is charged exactly as the scan would charge it. In the experimental
+    /// work-based mode skipped candidates are free and the index probe costs one evaluation.
+    fn charge_skipped(&self, budget: &mut ObserveBudget, n: usize) -> Result<(), ObserveError> {
+        if self.index.work_based_charge {
+            Ok(())
+        } else {
+            budget.tick_pred_n(n)
+        }
+    }
+
+    fn charge_probe(&self, budget: &mut ObserveBudget) -> Result<(), ObserveError> {
+        if self.index.work_based_charge {
+            budget.tick_pred_n(1)
+        } else {
+            Ok(())
+        }
     }
 
     /// Separate author/debug inspection API (explicitly distinct from `observe()`).
