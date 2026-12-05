@@ -167,7 +167,11 @@ impl Adapter {
         }
         let mut found: Option<&Event> = None;
         for route in routes {
-            if !route.required.iter().all(|id| visible.contains(id.as_str())) {
+            if !route
+                .required
+                .iter()
+                .all(|id| visible.contains(id.as_str()))
+            {
                 continue;
             }
             if let Some(previous) = found {
@@ -178,7 +182,9 @@ impl Adapter {
                 found = Some(&route.event);
             }
         }
-        found.map_or(Resolution::Unknown, |event| Resolution::Event(event.clone()))
+        found.map_or(Resolution::Unknown, |event| {
+            Resolution::Event(event.clone())
+        })
     }
 }
 

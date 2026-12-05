@@ -21,7 +21,11 @@ fn core() -> Vec<u8> {
         .arg("--emit-core")
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     output.stdout
 }
 
@@ -42,7 +46,11 @@ fn act(id: &str, target: Option<&str>) -> Event {
     Event::PlayerAction {
         action_id: id.to_owned(),
         bindings: target
-            .map(|value| [("target".to_owned(), value.to_owned())].into_iter().collect())
+            .map(|value| {
+                [("target".to_owned(), value.to_owned())]
+                    .into_iter()
+                    .collect()
+            })
             .unwrap_or_default(),
     }
 }
@@ -50,7 +58,10 @@ fn act(id: &str, target: Option<&str>) -> Event {
 fn progress(session: &Session, acts: usize, domains: usize) {
     let obs = session.observe().unwrap();
     let text = serde_json::to_string(&obs).unwrap();
-    assert!(text.contains(&format!("Discoveries: {acts} / 10")), "{text}");
+    assert!(
+        text.contains(&format!("Discoveries: {acts} / 10")),
+        "{text}"
+    );
     assert!(text.contains(&format!("Domains: {domains} / 3")), "{text}");
     assert_eq!(
         obs.affordances.iter().any(|a| a.action_id == "goal"),
@@ -70,7 +81,10 @@ fn every_subset_derives_exact_counts_and_threshold_without_duplicate_state() {
         let mut domains = [false; 3];
         for (i, (id, target, domain)) in ACTS.iter().enumerate() {
             if mask & (1 << i) != 0 {
-                assert!(matches!(session.step(act(id, *target)), StepOutcome::Committed { .. }));
+                assert!(matches!(
+                    session.step(act(id, *target)),
+                    StepOutcome::Committed { .. }
+                ));
                 domains[*domain] = true;
             }
         }
@@ -96,7 +110,10 @@ fn repeats_and_refusals_preserve_counts_and_restore_replay() {
     assert_eq!(a.step(first.clone()), b.step(first));
     progress(&a, 1, 1);
     let before = a.export_snapshot_json().unwrap();
-    assert!(matches!(a.step(act("refuse", None)), StepOutcome::Refused(_)));
+    assert!(matches!(
+        a.step(act("refuse", None)),
+        StepOutcome::Refused(_)
+    ));
     assert_eq!(before, a.export_snapshot_json().unwrap());
     progress(&a, 1, 1);
     b.restore_snapshot_bytes(before.as_bytes()).unwrap();
@@ -104,7 +121,10 @@ fn repeats_and_refusals_preserve_counts_and_restore_replay() {
         let e = act(id, *target);
         assert_eq!(a.step(e.clone()), b.step(e));
         assert_eq!(a.observe().unwrap(), b.observe().unwrap());
-        assert_eq!(a.export_snapshot_json().unwrap(), b.export_snapshot_json().unwrap());
+        assert_eq!(
+            a.export_snapshot_json().unwrap(),
+            b.export_snapshot_json().unwrap()
+        );
     }
     progress(&a, 10, 3);
     let snap: serde_json::Value = serde_json::from_str(&a.export_snapshot_json().unwrap()).unwrap();
@@ -124,7 +144,12 @@ fn play(input: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
     child.wait_with_output().unwrap()
 }
 
@@ -133,7 +158,11 @@ fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
     let output = play(
         "touch hidden\nunknown\nexperiment\n  DRINK\tBARTENDER \ndrink bartender\nlick wall\nuse torch on bartender\nput out torch\nuse torch on bartender\nrefuse\nq\n",
     );
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let text = String::from_utf8(output.stdout).unwrap();
     assert_eq!(text.matches("Command not understood.").count(), 3);
     assert_eq!(text.matches("Be more specific.").count(), 1);
@@ -146,8 +175,12 @@ fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
     assert!(text.contains("Domains: 1 / 3"));
     assert!(text.contains("Not completed:"));
     for hidden in [
-        "hidden_item", "Hidden object", "Hidden disclosure", "Discard this narrative.",
-        "drink_bartender", "relation_kind_mismatch",
+        "hidden_item",
+        "Hidden object",
+        "Hidden disclosure",
+        "Discard this narrative.",
+        "drink_bartender",
+        "relation_kind_mismatch",
     ] {
         assert!(!text.contains(hidden), "{hidden}");
     }

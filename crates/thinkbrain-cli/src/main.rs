@@ -393,7 +393,6 @@ fn cmd_play(args: &[String]) -> ExitCode {
     ))
 }
 
-
 fn read_bounded_file(path: &str, max: usize) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     fs::File::open(path)?
@@ -421,12 +420,15 @@ fn cmd_play_text(args: &[String]) -> ExitCode {
         }
     };
     let prepared = (|| {
-        let raw = read_bounded_file(&args[0], thinkbrain_core::Limits::default().max_source_bytes)
-            .map_err(|e| e.to_string())?;
+        let raw = read_bounded_file(
+            &args[0],
+            thinkbrain_core::Limits::default().max_source_bytes,
+        )
+        .map_err(|e| e.to_string())?;
         let core = author::emit_core(&raw)?;
         let world = compile_world_bytes(&core).map_err(|e| e.to_string())?;
-        let aliases = read_bounded_file(&args[2], text::MAX_ALIAS_BYTES)
-            .map_err(|e| e.to_string())?;
+        let aliases =
+            read_bounded_file(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
         let adapter = text::Adapter::compile(&core, &aliases)?;
         Ok::<_, String>((world, adapter))
     })();

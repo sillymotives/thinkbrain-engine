@@ -843,11 +843,7 @@ fn lower_thresholds(
     Ok(public)
 }
 
-fn count_section(
-    predicates: &[String],
-    label: &str,
-    limits: &Limits,
-) -> LowerResult<Value> {
+fn count_section(predicates: &[String], label: &str, limits: &Limits) -> LowerResult<Value> {
     let mut variants = BoundedList::new();
     for (i, id) in predicates.iter().enumerate().rev() {
         variants.push(
@@ -909,12 +905,7 @@ fn lower_discoveries(c: &mut Composer, spec: Discoveries) -> LowerResult<()> {
         domains.entry(act.domain).or_default().push(atom);
     }
     c.add(&id, "kinds", &kind, json!({"properties": props}))?;
-    c.add(
-        &id,
-        "entities",
-        &state,
-        json!({"id": state, "kind": kind}),
-    )?;
+    c.add(&id, "entities", &state, json!({"id": state, "kind": kind}))?;
     let mut domain_atoms = Vec::with_capacity(domains.len());
     for (domain, members) in domains {
         let name = format!("{id}_domain_{domain}_seen");
