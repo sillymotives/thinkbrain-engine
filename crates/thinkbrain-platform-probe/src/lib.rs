@@ -1,6 +1,8 @@
 //! Internal M2a platform qualification probe. Not a Reader ABI.
 #![deny(unsafe_code)]
 
+pub mod exp1;
+
 use serde_json::{Value, json};
 use thinkbrain_core::{DecimalI64, DecimalU64, Event, Session, StepOutcome, compile_world_bytes};
 

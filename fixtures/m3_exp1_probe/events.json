@@ -1,0 +1,87 @@
+[
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_rem_min",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_sub_ok",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "roll",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "roll",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_sub_overflow",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_rem_zero",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "edge_index_range",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "roll",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "roll",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "roll",
+  "bindings": {}
+ },
+ {
+  "kind": "player_action",
+  "action_id": "tick",
+  "bindings": {}
+ }
+]
