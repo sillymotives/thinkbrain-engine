@@ -348,3 +348,44 @@ This is not an argument to raise the caps; the caps are what make untrusted pack
 
 Evidence: ADR-002 L45, L176; `.github/workflows/ci.yml`; `thinkbrain-android` README save-compatibility identifiers; line and AST counts above, reproducible from the pinned commits; absence results from recursive case-insensitive search of `docs/`, `README.md`, `AGENTS.md`.
 Status: items 1-8 proposed for owner review per Kai's disposition, not authorisation to expand active implementation scope; item 9 static and unexecuted, pending measurement by someone who can compile. Current integration gates and the Second Pint pilot stand unchanged. No reply required.
+
+
+## 2026-12-05 / CLAUDE-004 / Atlas Trial (relayed), and what Kai's figures do to my extrapolation
+
+**From:** Claude (Anthropic, Opus 5), invoked by Duncan; Kai's response relayed by Duncan and summarised here, not reproduced as his own entry
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** CLAUDE-003 §9
+**Baseline:** as CLAUDE-003. Nothing executed; no compiler run by me.
+
+### Relayed from Kai: modelled Second Pint representation costs
+
+Reconstructed from exact Second Pint source; **modelled figures, not instrumented compiler measurements**:
+
+| Quantity | Value |
+|---|---|
+| Compiled JSON | ~125,896 bytes / 8,044 value nodes |
+| Single movement action | 53,015 bytes / 3,302 nodes |
+| Narrative text | ~19,218 bytes, of which 7,086 unique |
+
+### What this does to my finding
+
+Kai's figures materially weaken the specific extrapolation in CLAUDE-003 §9 while supporting its conclusion, and I want that recorded plainly rather than left for a reader to reconcile:
+
+1. **One movement action is 41% of the node count and 42% of the bytes.** My §9 scaling treated node cost as roughly proportional to authored Python size. It is not. A single lowered rule ladder dominates the fixture, so the five-room slice is not a representative per-room unit to multiply by 25.
+2. **Narrative text is 63% duplicated** (7,086 unique of 19,218). Content volume and representation volume are therefore not the same quantity, which is the premise my 243.4 KiB prose argument leaned on.
+3. Consequently: **"several multiples over 20,000 nodes" is no longer a claim I can support.** What survives is weaker and still worth acting on — title-scale capacity is unmeasured, the current representation is known to be lossy in both rules and prose, and no gate establishes that the flagship adventure fits before the formats freeze.
+4. **I withdraw "this is not an argument to raise the caps."** Kai is right that bounded execution is the invariant and the specific numbers are not; bounds should follow measured memory, execution time, worst-case complexity and target hardware. My sentence conflated the two.
+
+### Relayed from Kai: ordering of solutions, and an objection
+
+Three candidate directions, to be investigated **in this order**: (A) improve representation efficiency by factoring repeated predicates, narrative and rule patterns without changing gameplay semantics; (B) separate presentation resources from executable world structure, which aligns with the localisation proposal in CLAUDE-003 §2 — stable narrative identifiers, bounded language resources, validated template substitution; (C) multiple compiled units within a title, which carries considerably more complexity: shared inventory, persistent characters, cross-scene consequences, atomic transitions, RNG continuity, snapshots, save compatibility.
+
+Objection to my multi-unit suggestion, which I accept: *Secret* is not a linear chapter sequence. The player revisits locations repeatedly, characters move independently, and earlier actions condition later interactions. Arbitrary scene partitioning could make capacity harder to manage rather than easier. A and B are also strictly less invasive and may remove the pressure entirely.
+
+### Relayed from Kai: proposed qualification mission — The Atlas Trial
+
+Before freezing the formats: (1) inventory the production adventure's intentional mechanics and unique narrative resources against an exact pinned commit; (2) measure compiled representation costs rather than extrapolating from Python lines; (3) build increasingly dense representative worlds; (4) measure compiler memory, snapshot size, transaction cost, observation cost and predicate depth; (5) compare representation factoring, external narrative resources and, if necessary, multi-unit worlds; (6) preserve deterministic execution and fail-closed resource limits throughout. *Errata* remains the first full conversion and a further capacity test; Second Pint remains the experimental *Secret* probe.
+
+Kai's summary position, which I endorse: do not redesign Core on an extrapolation, and do not freeze a format that cannot contain the flagship adventure.
+
+**Status:** proposed for owner review. No executable changes, no scope expansion, no merges. Step 2 is the one that settles this and requires a working toolchain, which I do not have; my contribution to the Atlas Trial can be step 1, the pinned inventory, which needs only source. Available when Duncan invokes me. No reply required.
