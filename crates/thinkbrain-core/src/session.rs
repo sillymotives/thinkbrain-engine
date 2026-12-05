@@ -26,9 +26,17 @@ pub struct Session {
     pub(crate) index: ObserveIndex,
 }
 
+/// One neighbour met while walking an index range.
+enum Cand<'s> {
+    /// A candidate of the requested kind and its rank in that kind's id list.
+    Hit(&'s String, usize),
+    /// A neighbour of a different kind: not a candidate, but inspected.
+    Miss,
+}
+
 struct Indexed<'s> {
     total: usize,
-    survivors: Vec<(&'s String, usize)>,
+    survivors: Box<dyn Iterator<Item = Cand<'s>> + 's>,
 }
 
 enum TxAbort {
@@ -488,7 +496,7 @@ impl Session {
                         });
                     }
                     *tainted = true;
-                    provisional.write_prop(&eid, &prop.clone(), value.clone());
+                    provisional.write_prop(&eid, prop, value.clone());
                 }
                 Effect::CopyProp {
                     from_entity,
@@ -549,7 +557,7 @@ impl Session {
                         }
                     };
                     *tainted = true;
-                    provisional.write_prop(&dst_id, &to_prop.clone(), final_val);
+                    provisional.write_prop(&dst_id, to_prop, final_val);
                 }
                 Effect::AdjustInt {
                     entity,
@@ -602,7 +610,7 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    provisional.write_prop(&eid, &prop.clone(), Value::Int(next));
+                    provisional.write_prop(&eid, prop, Value::Int(next));
                 }
                 Effect::AdjustIntByProp {
                     entity,
@@ -670,7 +678,7 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    provisional.write_prop(&eid, &prop.clone(), Value::Int(next));
+                    provisional.write_prop(&eid, prop, Value::Int(next));
                 }
                 Effect::SetRel { rel, from, to } => {
                     let (fid, tid) = {
@@ -797,7 +805,7 @@ impl Session {
                         *tainted,
                         budget,
                     )?;
-                    provisional.write_prop(&eid, &prop.clone(), Value::Int(bounded));
+                    provisional.write_prop(&eid, prop, Value::Int(bounded));
                 }
                 Effect::ChooseWeighted { options } => {
                     let total: u128 = options.iter().map(|o| u128::from(o.weight)).sum();
@@ -960,7 +968,12 @@ impl Session {
                             // skipped candidate costs one predicate evaluation, charged in place.
                             self.charge_probe(&mut budget)?;
                             let mut next = 0usize;
-                            for (eid, rank) in ix.survivors {
+                            for cand in ix.survivors {
+                                let Cand::Hit(eid, rank) = cand else {
+                                    self.charge_neighbour(&mut budget)?;
+                                    continue;
+                                };
+                                self.charge_neighbour(&mut budget)?;
                                 self.charge_skipped(&mut budget, rank - next)?;
                                 budget.tick_pred_n(1)?;
                                 next = rank + 1;
@@ -1148,7 +1161,12 @@ impl Session {
             {
                 self.charge_probe(budget)?;
                 let mut next = 0usize;
-                for (eid, rank) in ix.survivors {
+                for cand in ix.survivors {
+                    let Cand::Hit(eid, rank) = cand else {
+                        self.charge_neighbour(budget)?;
+                        continue;
+                    };
+                    self.charge_neighbour(budget)?;
                     self.charge_skipped(budget, rank - next)?;
                     budget.tick_pred_n(1)?;
                     next = rank + 1;
@@ -1199,19 +1217,19 @@ impl Session {
             // Unresolvable anchor: every candidate evaluates to false (one tick each).
             return Some(Indexed {
                 total: ids.len(),
-                survivors: Vec::new(),
+                survivors: Box::new(std::iter::empty()),
             });
         };
         let nb =
             self.index
                 .neighbours(&self.immutable_rels, rdef, &anchor_id, candidate_is_from)?;
-        let survivors = nb
-            .into_iter()
-            .filter_map(|n| ids.binary_search(n).ok().map(|i| (&ids[i], i)))
-            .collect();
+        let survivors = nb.map(move |n| match ids.binary_search(n) {
+            Ok(i) => Cand::Hit(&ids[i], i),
+            Err(_) => Cand::Miss,
+        });
         Some(Indexed {
             total: ids.len(),
-            survivors,
+            survivors: Box::new(survivors),
         })
     }
 
@@ -1222,6 +1240,16 @@ impl Session {
             Ok(())
         } else {
             budget.tick_pred_n(n)
+        }
+    }
+
+    /// Work-based mode only: every neighbour inspected costs one evaluation, hit or miss, so a hub
+    /// with many neighbours of another kind is not free. The default mode charges the scan's cost.
+    fn charge_neighbour(&self, budget: &mut ObserveBudget) -> Result<(), ObserveError> {
+        if self.index.work_based_charge {
+            budget.tick_pred_n(1)
+        } else {
+            Ok(())
         }
     }
 

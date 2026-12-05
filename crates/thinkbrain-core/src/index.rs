@@ -47,12 +47,13 @@ pub(crate) fn entity_filter_shape(filter: &PredExpr) -> Option<(&str, &EntityRef
     }
 }
 
+/// Only a TOP-LEVEL single `rel_to` / `rel_from` scope is served by the index; relations that appear
+/// only inside `and` scopes are scanned, so they must not pay for an index they never read.
 fn want_scope(sc: &ParamScope, out: &mut Vec<(String, bool)>) {
     match sc {
         ParamScope::RelTo { rel, .. } => out.push((rel.clone(), true)),
         ParamScope::RelFrom { rel, .. } => out.push((rel.clone(), false)),
-        ParamScope::And(items) => items.iter().for_each(|i| want_scope(i, out)),
-        ParamScope::PropEq { .. } => {}
+        ParamScope::And(_) | ParamScope::PropEq { .. } => {}
     }
 }
 
@@ -112,25 +113,27 @@ impl ObserveIndex {
         }
     }
 
-    /// Entities `c` such that `rel(c, anchor)` (candidate_is_from) or `rel(anchor, c)`, ascending.
-    /// `None` if the needed auxiliary set was not built (caller falls back to a full scan).
+    /// Entities `c` such that `rel(c, anchor)` (candidate_is_from) or `rel(anchor, c)`, ascending,
+    /// as a LAZY iterator: nothing is collected, so a caller that stops early (for example on a
+    /// budget error) never pays for the rest. `None` if the needed auxiliary set was not built
+    /// (caller falls back to a full scan).
     pub(crate) fn neighbours<'a>(
         &'a self,
         immutable: &'a RelStore,
         def: &RelDef,
         anchor: &str,
         candidate_is_from: bool,
-    ) -> Option<Vec<&'a String>> {
+    ) -> Option<impl Iterator<Item = &'a String> + 'a> {
         let set = if def.symmetric || candidate_is_from {
             self.aux.get(&def.name)?
         } else {
             immutable.edges.get(&def.name)?
         };
+        let anchor = anchor.to_owned();
         Some(
-            set.range((anchor.to_owned(), String::new())..)
-                .take_while(|(a, _)| a == anchor)
-                .map(|(_, b)| b)
-                .collect(),
+            set.range((anchor.clone(), String::new())..)
+                .take_while(move |(a, _)| *a == anchor)
+                .map(|(_, b)| b),
         )
     }
 }

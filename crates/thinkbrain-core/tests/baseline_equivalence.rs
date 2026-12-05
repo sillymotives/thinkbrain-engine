@@ -173,6 +173,51 @@ const CASES: &[Case] = &[
         &[],
         "6d35740996242d241e04d05d8b9a3e22c7a4b5824b2fd40b0a1f1d484c2288cc",
     ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        1,
+        40,
+        &[],
+        "ce20a83e9e576c5f18106a730f2a550db59975831370e1fcf9d8a94f53ab55ee",
+    ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        2,
+        40,
+        &[],
+        "13c6911bb13e103ae56e16734474068dbeb93b66a2d4b829a1807406942fcb04",
+    ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        3,
+        40,
+        &[("max_predicate_evals_observe", 300)],
+        "43c71cda3b93f654c3c5411c9af3837734e1de927f87f0956b625b9fab7707f9",
+    ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        4,
+        40,
+        &[("max_predicate_evals_observe", 1000)],
+        "37d84b026880bfb07291cd1c553039ab464e7c2bcaf063e1dd6e6a6cac754c44",
+    ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        5,
+        40,
+        &[
+            ("max_affordances_total", 500),
+            ("max_predicate_evals_observe", 100000),
+        ],
+        "dd7295d954d80614f89e46e911cf214a3a8184b85bf9bb47ec4a66bac639ea63",
+    ),
+    (
+        "fixtures/athenaeum/hub_semantics.json",
+        6,
+        40,
+        &[("max_predicate_evals_observe", 40)],
+        "422b27f628aeae900deb37b78871aa981ec448e2c6c364be739c4b893a2477de",
+    ),
 ];
 
 #[test]

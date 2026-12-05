@@ -2,25 +2,57 @@
 //! Nothing here is used by the engine; it exists to measure what a sparse or derived-immutability
 //! representation would save, without changing any format.
 
-use crate::model::Effect;
+use crate::model::{CompiledWorld, Effect, EntityRefExpr};
 use crate::session::Session;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-fn collect(effects: &[Effect], out: &mut BTreeSet<String>) {
+/// Kinds an effect target can have: the literal entity's kind, the parameter's declared kind, or
+/// (for `rel_target`) every kind the relation can point to. Conservative, never narrower than truth.
+fn target_kinds(
+    world: &CompiledWorld,
+    params: &BTreeMap<String, String>,
+    e: &EntityRefExpr,
+) -> Vec<String> {
+    match e {
+        EntityRefExpr::Literal(id) => world
+            .data
+            .entities
+            .get(id)
+            .map(|d| vec![d.kind.clone()])
+            .unwrap_or_default(),
+        EntityRefExpr::Param(p) => params.get(p).cloned().into_iter().collect::<Vec<_>>(),
+        EntityRefExpr::RelTarget { rel, .. } => world
+            .data
+            .relations
+            .get(rel)
+            .map(|r| r.to_kinds.iter().cloned().collect::<Vec<_>>())
+            .unwrap_or_default(),
+    }
+}
+
+fn collect(
+    world: &CompiledWorld,
+    params: &BTreeMap<String, String>,
+    effects: &[Effect],
+    out: &mut BTreeSet<(String, String)>,
+) {
     for e in effects {
+        let mut add = |e: &EntityRefExpr, prop: &String| {
+            for k in target_kinds(world, params, e) {
+                out.insert((k, prop.clone()));
+            }
+        };
         match e {
-            Effect::SetProp { prop, .. }
-            | Effect::AdjustInt { prop, .. }
-            | Effect::AdjustIntByProp { prop, .. }
-            | Effect::RollInt { prop, .. } => {
-                out.insert(prop.clone());
-            }
-            Effect::CopyProp { to_prop, .. } => {
-                out.insert(to_prop.clone());
-            }
+            Effect::SetProp { entity, prop, .. }
+            | Effect::AdjustInt { entity, prop, .. }
+            | Effect::AdjustIntByProp { entity, prop, .. }
+            | Effect::RollInt { entity, prop, .. } => add(entity, prop),
+            Effect::CopyProp {
+                to_entity, to_prop, ..
+            } => add(to_entity, to_prop),
             Effect::ChooseWeighted { options } => {
                 for o in options {
-                    collect(&o.effects, out);
+                    collect(world, params, &o.effects, out);
                 }
             }
             _ => {}
@@ -35,28 +67,43 @@ impl Session {
         self.index.work_based_charge = on;
     }
 
-    /// Property names any action rule or trigger can ever write (conservative: by name, not by kind).
-    pub fn experimental_writable_prop_names(&self) -> BTreeSet<String> {
+    /// `(kind, property)` pairs any action rule or trigger can ever write, derived per kind, so a
+    /// writable property on one kind does not mark the same-named property of another kind.
+    pub fn experimental_writable_slots(&self) -> BTreeSet<(String, String)> {
         let mut out = BTreeSet::new();
         for a in &self.world.data.actions {
             for r in &a.rules {
-                collect(&r.effects, &mut out);
+                collect(&self.world, &a.params, &r.effects, &mut out);
             }
         }
+        let none = BTreeMap::new();
         for t in &self.world.data.triggers {
-            collect(&t.effects, &mut out);
+            collect(&self.world, &none, &t.effects, &mut out);
         }
         out
     }
 
+    /// Writable property names (kind-blind view of the same analysis, kept for comparison).
+    pub fn experimental_writable_prop_names(&self) -> BTreeSet<String> {
+        self.experimental_writable_slots()
+            .into_iter()
+            .map(|(_, p)| p)
+            .collect()
+    }
+
     /// Number of (entity, property) slots that could ever deviate from the initial world.
     pub fn experimental_possible_deviations(&self) -> usize {
-        let w = self.experimental_writable_prop_names();
+        let w = self.experimental_writable_slots();
         self.world
             .data
             .entities
             .values()
-            .map(|e| e.initial_props.keys().filter(|p| w.contains(*p)).count())
+            .map(|e| {
+                e.initial_props
+                    .keys()
+                    .filter(|p| w.contains(&(e.kind.clone(), (*p).clone())))
+                    .count()
+            })
             .sum()
     }
 
