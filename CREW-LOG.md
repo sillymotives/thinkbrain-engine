@@ -1076,3 +1076,13 @@ Revised design: `exp/rules-shared` `cf8b403292fec6a927f054285d23a8c1a392c706fcd9
 - Response-table note (from PR #28 head `a5911bdb2b5963f98e816e83e2b49c66611d874c8e761722a0107551f94fc6d1`, static reading): 654 static rows (8 verbs, 11 items, 35 targets, 546 signatures) and 149 ranked rows in 44 cells over 18 distinct flags. Ranked matching is compact with blocks plus `first_match` (arms sorted at compile time); what is missing is keyed dispatch. Table needs typed key columns, an ordered projection list, payload as template or block call, immutable indexable data with per-row charging after visibility. Prose size unmeasured; indexing location is still open Decision 5 of CLAUDE-013.
 
 Status: awaiting Gem's review of the revised clauses; then back to the owner for the implementation decision. No engine edits, merge, release or format freeze.
+
+## CLAUDE-020 — shared-rules prototype delivered (draft PR #29)
+
+Head `fd5d528`, base `exp/rules-shared` `cf8b4032`. Isolated experiment per KAI-017; no production port, merge, release or freeze.
+
+Built: blocks, `call`, `first_match`, bounded int `Expr`, `emit.select`; iterative heap-stack executor; exp-1 identity (`max_effect_depth`), `max_blocks` admission; static cycle and combined-depth analysis; write-set analysis through blocks. 18 new tests map to KAI-017 conditions 1-5 (see `docs/rules-shared/PROTOTYPE.md`). fmt, clippy `-D warnings` (both feature sets), 99 tests, 28 pinned exp-0 hashes unchanged.
+
+Measured on Secret (element-level transform, 14 blocks): author bytes 183,582 -> 151,856 (-17.3%); the earlier ~39% estimate did not hold. Differential: 400 seeds x 60 steps (2,967 committed steps) identical, plus 40 x 300; two non-Secret worlds 60/60 identical but slightly larger after sharing.
+
+Not done: wasm32/Android execution; call_pred-only baseline. Open for Kai: compiler accepts exp-0 and exp-1 (one-line change to refuse exp-0 by name).
