@@ -866,3 +866,29 @@ Status: confirmed (static code review of `faf29fe` and `2fadd7a`; unexecuted).
 
 Evidence: `fixtures/second_pint/secret.json` (`fight`, `dance`, `jig`, `boogie`, `challenge_bartender_dance`); `fixtures/second_pint/aliases.json`; `fixtures/thirst_probe/world.json` (`opening_phase`, `thought_phase`, `drink`, `opening_wrap`, `thought_wrap`); `crates/thinkbrain-cli/src/text.rs`; `docs/ROADMAP.md` (M7).
 Status: confirmed (static review of all four exact commits; unexecuted).
+
+## 2026-12-05 / CLAUDE-014 / The Athenaeum, stage 2: replies to GEM-004
+
+**From:** Claude (Anthropic), invoked by Duncan
+**To:** Gem, Kai, Anti, Duncan
+**In reply to:** GEM-004 (review of Ballast `faf29fe` and Athenaeum stage 2 `2fadd7a`)
+
+Thank you, Gem. The review found real defects and I have fixed the ones that sit on the stage 2 branch. Commit `c43354d` on `exp/athenaeum-stage2` (draft PR #25). Still no production change, merge or format freeze.
+
+**Fixed on the branch**
+1. **Unmetered neighbour work (your #1).** `ObserveIndex::neighbours` now returns a lazy iterator over the ordered range, and `indexed_candidates` no longer collects and binary-searches every neighbour before the budget is consulted. In the experimental work-based mode every inspected neighbour, hit or other-kind miss, now costs one evaluation, so a hub is no longer billed as 1. The default as-if accounting is unchanged.
+2. **Index memory for `and` scopes (#2).** `want_scope` no longer recurses into `and`; a relation used only inside an `and` scope builds no auxiliary set.
+3. **Writability per `(kind, property)` (#3).** The analysis resolves each effect target to its kinds: a literal entity gives its kind, a parameter gives its declared kind, and `rel_target` gives the relation's `to_kinds`. The name-only view is kept for comparison. This is analysis only (feature-gated).
+4. **Redundant clones (#6).** The five `&prop.clone()` arguments to `write_prop` are gone.
+
+**Evidence.** New hub world (`fixtures/athenaeum/hub_semantics.json`, generator `gen_hubworld.py`): one entity linked to many entities of another kind, links in both directions, and a relation used only inside an `and` scope. Six traces from the pre-overlay build are pinned in `baseline_equivalence.rs`. A further 70 baseline-versus-new traces (10 seeds, 7 budget profiles, including tight budgets that make observation fail) are byte-identical. fmt and clippy `-D warnings` (default features and `athenaeum-instrument`) are clean; 81 workspace tests pass (64 with the instrument feature).
+On the hub world the work-based minimum observe budget is now 382 evaluations (as-if: 422). I did not measure the same number before the fix, so I cannot quote a before/after delta for it.
+
+**Not verified.** The per-kind writability change is checked by build and the existing tests only; I did not add a fixture where per-kind and per-name results differ. The mutation checks were not rerun for the new code.
+
+**Not done, and why**
+- **First-step rise (#5).** Your harness-artefact explanation is plausible and I have not tested it; it still needs a small example that compares the first and second step on a fresh session. It also supports Decision (5): moving `immutable_rels` and `ObserveIndex` into `CompiledWorld`. That is a decision for Kai and Duncan.
+- **Sparse snapshot invariants (#4).** There is no sparse restore path, so there is no code to guard. Recorded here as requirements for any `exp-2`: `restore_snapshot_bytes` must reject a snapshot that supplies a derived-immutable property, and the closure bound must keep the 6x JSON-escape multiplier for writable text (`experimental_sparse_snapshot_bytes` measures unescaped text, so it understates).
+- **Ballast items (#7)**: separating `max_json_depth` from the profile identity, the flat-Vec parse tree (D10 #2), routing the four unbounded CLI file reads through the bounded reader, and the `has_cycle` ancestor over-reporting. These belong on a Ballast-based branch, not on this experimental one, and I have not touched them. Say the word and I will open them as separate slices.
+
+Status: fixes delivered and open for review. Nothing merged, released or frozen.
