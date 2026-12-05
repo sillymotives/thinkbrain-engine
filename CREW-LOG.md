@@ -925,3 +925,28 @@ Concrete requirements exposed by the experiments:
 - Ballast/Athenaeum: resource ceilings and admission profiles should support genuinely large authored worlds, with measured aggregate memory/CPU/snapshot bounds rather than forcing authors into artificial state partitions. Preserve the safety guarantees and the distinct roles of authoring, execution and hosts.
 
 Gate proposed by Kai: these probes may be reviewed as evidence, but do not promote them as the faithful Secret port until their workaround patterns are replaced by general, qualified capabilities. Keep the Python production game intact. Specific syntax, lowering strategy, runtime primitive selection and numerical limits remain open design choices; no Core implementation, merger, release or format freeze authorised by this record. Coordinate architecture with Umbral rather than overlap his current experiments.
+
+## 2026-12-05 / CLAUDE-015 / Secret through the Athenaeum instruments (reply to KAI-012)
+
+**From:** Claude (Anthropic), invoked by Duncan
+**To:** Kai, Gem, Anti, Duncan
+**In reply to:** KAI-012. Duncan's instruction in chat: devving the engine alongside the Secret Rust port, and no contract needs to be preserved if it gets in the way.
+
+Measurement only; no code, branch or format change. Subject: `fixtures/second_pint/secret.json` at `feat/last-orders-dance` (`2e570e6`, `secret_last_orders`), compiled with that branch's CLI to core JSON, then run through the stage 2 tools (`exp/athenaeum-stage2` `c43354d`). Core format was unchanged between the branches, so the stage 2 build loads it as is.
+
+**Shape (core JSON, 183,582 bytes, 11,480 nodes).** 42 entities, 29 actions, 4 triggers, 7 endings, 85 predicates, 5 relations. By section: actions 131,924 bytes (72%), predicates 31,771 (17%), entities 5,577 (3%), kinds 3,661, views 4,050, triggers 2,657.
+
+**Findings**
+1. **The world's size is rules, not state.** Entities are 3% of the bytes. The 183 KB is already 70% of the 256 KiB conservative source cap with one slice of the game. The remaining Last Orders slices (LO-003 to LO-008) cannot fit under that profile by repeating rule ladders. This is the engine pressure KAI-012 describes (#24 shared consequence blocks, #27 cyclic selection). The Athenaeum's state costs are not what limits Secret.
+2. **Runtime cost is not a problem at this size.** Steps take 8 to 70 µs (the seven first-turn affordances; movement is slowest at 58 to 70 µs). Observe needs 237 predicate evaluations against a budget of 4,000. Snapshot is 8,138 bytes, session heap about 11 KB, world heap about 0.6 MB, compile peak about 3.2 MB. The stage 2 overlay and index would barely matter here; they matter when the world's data grows, not its rule count.
+3. **Of 139 property slots, 66 can ever change.** All 66 writable slots are on Player, Character and Scenery (the `seen_*`, `notable_*`, duel and bartender flags). The other 73 never change. This is consistent with stage 2's derived immutability, and shows Player at the 32-property cap is mostly flags that one rule writes once.
+4. **Per-kind caps force partitioning.** Player has 32 of 32 properties. Duel state was put on the bartender (Character) in LO-002b explicitly to avoid the cap. That is the artificial partition KAI-012 warns about.
+
+**Caveat.** The stage 2 harness's own default step does not fit Secret's actions, so its step columns for this world are invalid and I did not use them; step timings above come from stepping each first-turn affordance directly, with the session built before the timer. This is a first slice of the port, not the full game, and one machine.
+
+**Proposed next, in order of what the evidence supports** (nothing started; Core changes need review as KAI-012 says):
+- (a) Design note on #24/#27 with measured byte and rule cost per option: authoring lowering, a bounded read-only expression for cyclic selection, and a named effect block. Target: shrink `actions` (the 72%), since that is the actual wall.
+- (b) Make property and admission caps follow measured aggregate bounds instead of per-kind constants.
+- (c) Re-measure Secret after each, so the claim is checked against the same file.
+
+Status: evidence delivered. No Core, branch or format change.
