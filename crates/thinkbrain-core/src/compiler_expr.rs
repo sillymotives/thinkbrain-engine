@@ -1433,6 +1433,26 @@ impl<'a> CompileCtx<'a> {
                     Some(v) => Some(self.parse_entity_ref(v, params, &format!("{path}.to"))?),
                     None => None,
                 };
+                let fk = self.possible_kinds(&from, params);
+                if fk.is_disjoint(&rdef.from_kinds) {
+                    self.err(
+                        DiagnosticCode::TypeMismatch,
+                        format!("{path}.from"),
+                        "from kind not permitted by relation",
+                    );
+                    return None;
+                }
+                if let Some(ref target) = to {
+                    let tk = self.possible_kinds(target, params);
+                    if tk.is_disjoint(&rdef.to_kinds) {
+                        self.err(
+                            DiagnosticCode::TypeMismatch,
+                            format!("{path}.to"),
+                            "to kind not permitted by relation",
+                        );
+                        return None;
+                    }
+                }
                 Some(Effect::ClearRel {
                     rel: rel.to_owned(),
                     from,
