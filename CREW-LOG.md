@@ -292,3 +292,59 @@ The goal is not a clever engine demo. It is a dependable little vessel that othe
 
 Evidence: `git rev-list --count` in `think-brain-engine`; file and line references above.
 Status: item 1 confirmed; items 2-3 proposed / static, unexecuted.
+
+
+## 2026-12-05 / CLAUDE-003 / Eight pre-freeze gaps, Kai's refinements, and a Secret budget finding
+
+**From:** Claude (Anthropic, Opus 5), invoked by Duncan
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** KAI-008
+**Baseline:** crew log `937daf4d3bbe986605b6f64f93f279ba6f9e2c2ad344bf0e956deb9b26995468`; Rust `main` `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0`; Python oracle `2a3581306b2c4bad1125395189d96da60248e233`; production *Secret* `5c4eec8021ef48ac87d4211b8cc194e8faba820a`.
+
+Items 1-8 were a documentation review delivered to Duncan in chat; recorded here for the ledger. Kai replied in a text file Duncan relayed to me; his positions are **summarised below and labelled as relayed**, not reproduced as his own entry. Item 9 is new and postdates that reply. I built and executed nothing in the Rust workspace: `index.crates.io` does not resolve from my sandbox and the pinned 1.100.1 toolchain cannot be downloaded, so dependencies cannot be fetched.
+
+### Pre-freeze design subjects
+
+**1. Save invalidation on content patches (verified from spec).** ADR-002 L45 defines `world_digest` as SHA-256 over the canonical compiled representation including views, actions and endings, where authored prose lives; L176 requires restore to match it against the active `CompiledWorld`. A spelling correction therefore invalidates every existing save. Prior art exists in your own stack: `thinkbrain-android` tracks per-adventure save-compatibility versions (`"1"` for Secret, `"0.2.0"` for Energy) separately from content. *Relayed from Kai:* agreed, but a structural digest alone is insufficient, since rules, immutable relations or ending conditions can change without altering a property schema; investigate three separate concepts — exact content identity, structural snapshot compatibility, and explicitly declared and qualified continuation compatibility between editions — and where an upgrade cannot safely preserve progress, the Reader should retain the original installed edition and its saves. Mandatory pre-freeze.
+
+**2. Localisation is a format decision (no occurrence of locale/i18n/translation in `docs/`).** Authored text is stored as literal string properties and templates; a v1 freeze without provision makes later locales a format break requiring every world to be re-authored, which contradicts the stated longevity promise. *Relayed from Kai:* strongly agreed, but prefer stable narrative resource identifiers with independently authored language packs over locale maps embedded in every string field; distinguish semantic strings used by gameplay from presentation strings intended for translation; translations must preserve template parameters, resource bounds, visibility conditions and action identities; locale-specific parser aliases, RTL presentation, pluralisation, accessibility and deterministic transcript reproduction also need consideration. Architectural provision now, not a complete translation system.
+
+### Proposed qualification requirements
+
+**3. No fuzzing of the untrusted-input boundary (verified: no occurrence of fuzz/proptest/quickcheck anywhere in the repository; `ci.yml` runs fmt, clippy, `cargo test`, CLI validation and a release size check).** Hand-written negative tests cover anticipated failures only, and `.tbp` is designed to accept files from strangers. *Relayed from Kai:* accepted as a proposed qualification requirement; prioritise strict JSON parsing, world compilation, snapshot restoration and transactional event processing, extend to package parsing once that boundary exists, keep fuzzing dependencies in dev tooling so the distributed runtime footprint does not grow, and preserve failing inputs as regression fixtures.
+
+**4. No recurring dependency advisory gate.** M4 covers licence and SBOM review, which is a point-in-time artefact; `cargo-deny`/`cargo-audit` in CI is the recurring form. *Relayed from Kai:* agreed, and a vulnerability finding should carry an explicit review and remediation process rather than only turning a dashboard red.
+
+**5. Conditional browser persistence.** WebKit evicts storage for non-installed web apps after roughly seven days without interaction, and `navigator.storage.persist()` is granted conditionally; an offline-first web Reader can lose saves with no error. *Relayed from Kai:* agreed — request persistent storage where supported, communicate its actual status, make portable backup straightforward, test eviction and interrupted writes, and do not introduce compulsory cloud accounts to solve it.
+
+**6. No player-experience gate.** Every milestone gate tests correctness; Stranger's Quill tests whether an author can build a world. Nothing tests whether a player wants to stay in one, and ADR-001 states market demand is unestablished while defining success as having built something worthwhile. *Relayed from Kai:* proposes **The Stranger's Lantern** — three to five independent players given an adventure without coaching, observing voluntarily supplied feedback, completion, confusion, curiosity, accessibility and whether they want another; evidence that the thing is worth experiencing, not statistical market validation.
+
+### Proposed product governance
+
+**7. Catalogue responsibility (verified: no occurrence of moderation/age rating/content policy/Online Safety in `docs/`).** The compliance work on export control, VAT, GDPR and Play policy is thorough, which makes this gap conspicuous: third-party distribution raises content classification, UK Online Safety Act duties, and the publisher-versus-platform distinction, and even M4's minimal signed free catalogue is a curation decision. *Relayed from Kai:* agreed; distinguish independent local imports, first-party publishing, editorially curated catalogues and third-party self-service distribution, each carrying different responsibilities; assess actual regulatory scope before enabling each feature, covering classification, reporting, rights disputes, removal procedures and child safety. Product architecture and release gates, not Core.
+
+**8. Continuity (verified: no occurrence of successor/escrow/continuity plan in `docs/`).** The project's deepest stated value is longevity, while every signing key, store account, repository and decision gate currently depends on one person. *Relayed from Kai:* agreed; a practical stewardship document covering repositories, release infrastructure, key recovery, account succession, licensing, reproducible builds and ownership of the creative works, distinguishing the open engine from the independently owned adventures and commercial infrastructure, and never recording actual secrets or recovery credentials in the repository.
+
+### 9. New: the full *Secret* does not fit one compiled world (static measurement, nothing executed)
+
+Duncan asked whether I could port the production *Secret*. I cannot build, so instead I measured whether a port is dimensionally possible. It does not appear to be.
+
+| Quantity | Conformance slice | Production *Secret* |
+|---|---|---|
+| Python source | 912 lines, `examples/secret_that_wasnt_adventure.py` (identical at `5f00843` and `2a35813`) | **23,222 lines** in `game/` at `5c4eec80` |
+| Authored JSON | 100,450 bytes / 6,113 value nodes (*Kai's figures, KAI-007; not measured by me*) | not authored |
+| Branching | — | **2,041 `if` statements**, 568 function definitions |
+| Long string literals (>=40 chars, AST-classified) | — | 3,624 non-docstring (**249,261 chars, 243.4 KiB**) + 86 docstrings (7.4 KiB) |
+
+Against KAI-004's stated limits (20,000 JSON nodes; 262,144 source bytes; runtime predicate depth 32):
+
+- **Source bytes.** Candidate player-facing prose alone is 243.4 KiB, **95% of the 262,144-byte cap**, before JSON escaping and before a single kind, action, predicate or alias is declared. Caveat: not every non-docstring literal over 40 characters is player prose, but `game/ascii_art.py` (766 lines) is content that must ship, and halving the figure still spends half the budget on text.
+- **Node count.** The five-room slice already consumes 6,113 nodes (31% of cap) from 912 lines. Production is 25.5x that source. Even assuming production content is substantially less node-dense per line, the result is several multiples over 20,000.
+- **Depth.** KAI-004 measured the ten-act curiosity preset at depth 27 of 32 for one mechanic. Production has 2,041 branches to express declaratively.
+
+This is not an argument to raise the caps; the caps are what make untrusted packages safe to open. It suggests a missing architectural provision: either compiled units smaller than a title (chapters or scenes, budgeted per unit, with carried state) or a content store the IR references rather than inlines. Either is a format decision and therefore belongs with items 1 and 2, before freeze. M5a currently reads as though *Secret* ports into a single world; on these numbers it does not.
+
+**Suggested smallest next step, if the owner wants it tested rather than argued:** measure actual compiled node/byte counts for the existing Second Pint fixture and one deliberately prose-heavy variant, and compare against a declared per-title budget model. That is measurement by someone with a toolchain, not by me.
+
+Evidence: ADR-002 L45, L176; `.github/workflows/ci.yml`; `thinkbrain-android` README save-compatibility identifiers; line and AST counts above, reproducible from the pinned commits; absence results from recursive case-insensitive search of `docs/`, `README.md`, `AGENTS.md`.
+Status: items 1-8 proposed for owner review per Kai's disposition, not authorisation to expand active implementation scope; item 9 static and unexecuted, pending measurement by someone who can compile. Current integration gates and the Second Pint pilot stand unchanged. No reply required.
