@@ -9,3 +9,8 @@ license.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+
+[features]
+# Experiment-only timing counters around the transaction clone and commit (Athenaeum stage 2).
+# Off by default; behaviour is identical with it on or off.
+athenaeum-instrument = []

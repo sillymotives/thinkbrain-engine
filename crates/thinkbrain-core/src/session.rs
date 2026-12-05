@@ -214,7 +214,11 @@ impl Session {
             };
         };
 
+        #[cfg(feature = "athenaeum-instrument")]
+        let t_clone = std::time::Instant::now();
         let mut provisional = self.state.clone();
+        #[cfg(feature = "athenaeum-instrument")]
+        instrument::add(&instrument::CLONE_NS, t_clone.elapsed());
         let mut narrative: Vec<String> = Vec::new();
         let mut media_cues: Vec<MediaCue> = Vec::new();
         let mut tainted = false;
@@ -234,7 +238,16 @@ impl Session {
                 provisional.step = next_step;
                 let step = DecimalU64(provisional.step);
                 let ended = provisional.ended.clone();
-                self.state = provisional;
+                #[cfg(feature = "athenaeum-instrument")]
+                let t_drop = std::time::Instant::now();
+                #[cfg(feature = "athenaeum-instrument")]
+                drop(std::mem::replace(&mut self.state, provisional));
+                #[cfg(not(feature = "athenaeum-instrument"))]
+                {
+                    self.state = provisional;
+                }
+                #[cfg(feature = "athenaeum-instrument")]
+                instrument::add(&instrument::DROP_NS, t_drop.elapsed());
                 StepReport {
                     outcome: StepOutcome::Committed {
                         step,
@@ -1168,4 +1181,19 @@ fn apply_int_bounds(
         };
     }
     Ok(candidate as i64)
+}
+
+/// Experiment-only counters (feature `athenaeum-instrument`).
+#[cfg(feature = "athenaeum-instrument")]
+pub mod instrument {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    pub static CLONE_NS: AtomicU64 = AtomicU64::new(0);
+    pub static DROP_NS: AtomicU64 = AtomicU64::new(0);
+    pub fn add(c: &AtomicU64, d: std::time::Duration) {
+        c.fetch_add(d.as_nanos() as u64, Relaxed);
+    }
+    /// Returns and resets `(clone_ns, drop_old_state_ns)`.
+    pub fn take() -> (u64, u64) {
+        (CLONE_NS.swap(0, Relaxed), DROP_NS.swap(0, Relaxed))
+    }
 }

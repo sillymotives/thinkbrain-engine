@@ -26,6 +26,8 @@ pub use profile::{
 };
 pub use rng::{DecimalI64, DecimalU64, MeteredRngError, RngError, parse_canonical_i64};
 pub use session::Session;
+#[cfg(feature = "athenaeum-instrument")]
+pub use session::instrument;
 pub use snapshot::{EXPERIMENTAL_SNAPSHOT_VERSION, RestoreError};
 pub use state::{
     DebugInspection, Event, MediaCue, Observation, ObserveError, ObservedAffordance,
