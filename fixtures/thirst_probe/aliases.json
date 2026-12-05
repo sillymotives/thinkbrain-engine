@@ -1,0 +1,22 @@
+{
+  "schema_version": "thinkbrain-text-exp-0",
+  "world_id": "secret_thirst_probe",
+  "routes": [
+    {
+      "phrase": "drink",
+      "action_id": "drink"
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
+    }
+  ]
+}
