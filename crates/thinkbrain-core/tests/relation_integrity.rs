@@ -91,11 +91,7 @@ fn rejects_impossible_endpoint_kinds_at_compile_time() {
     let disjoint = json!({"rel_target": "other_only", "of": "from_cursor"});
     let cases = [
         (json!({}), clear(json!("bad"), None), ".from"),
-        (
-            json!({}),
-            clear(json!("bad"), Some(json!("t1"))),
-            ".from",
-        ),
+        (json!({}), clear(json!("bad"), Some(json!("t1"))), ".from"),
         (
             json!({"source": "Other"}),
             clear(json!("$source"), None),
@@ -112,21 +108,13 @@ fn rejects_impossible_endpoint_kinds_at_compile_time() {
             clear(disjoint.clone(), Some(json!("t1"))),
             ".from",
         ),
-        (
-            json!({}),
-            clear(json!("s1"), Some(json!("bad"))),
-            ".to",
-        ),
+        (json!({}), clear(json!("s1"), Some(json!("bad"))), ".to"),
         (
             json!({"target": "Other"}),
             clear(json!("s1"), Some(json!("$target"))),
             ".to",
         ),
-        (
-            json!({}),
-            clear(json!("s1"), Some(disjoint)),
-            ".to",
-        ),
+        (json!({}), clear(json!("s1"), Some(disjoint)), ".to"),
     ];
     for (params, effect, endpoint) in cases {
         let bytes = world(vec![action("clear", params, vec![effect])]);
@@ -241,10 +229,7 @@ fn valid_endpoints_commit_when_present_or_absent_and_when_dynamically_resolved()
         action(
             "clear_dynamic_pair",
             json!({}),
-            vec![clear(
-                target("from_cursor"),
-                Some(target("to_cursor")),
-            )],
+            vec![clear(target("from_cursor"), Some(target("to_cursor")))],
         ),
         action(
             "clear_dynamic_all",
