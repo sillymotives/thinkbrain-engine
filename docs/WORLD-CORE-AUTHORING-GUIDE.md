@@ -8,6 +8,8 @@ This standalone guide documents everything needed to author, validate, observe, 
 
 ## 1. CLI Commands & JSON Conventions
 
+For the optional experimental creator-side spatial preset, see [M3a.1 spatial authoring](M3A1-SPATIAL-AUTHORING.md). Core JSON remains the direct authoring and runtime interchange form; no preset is required.
+
 ```bash
 thinkbrain validate <world.json> [--json]
 thinkbrain observe  <world.json> [--seed <u64>] [--json]
