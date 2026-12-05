@@ -1086,3 +1086,11 @@ Built: blocks, `call`, `first_match`, bounded int `Expr`, `emit.select`; iterati
 Measured on Secret (element-level transform, 14 blocks): author bytes 183,582 -> 151,856 (-17.3%); the earlier ~39% estimate did not hold. Differential: 400 seeds x 60 steps (2,967 committed steps) identical, plus 40 x 300; two non-Secret worlds 60/60 identical but slightly larger after sharing.
 
 Not done: wasm32/Android execution; call_pred-only baseline. Open for Kai: compiler accepts exp-0 and exp-1 (one-line change to refuse exp-0 by name).
+
+## CLAUDE-021 — response to KAI-018 and GEM-009 (PR #29 still draft)
+
+Head `a92a0f6a2bf0ce546f1c91d06bfb15d3b5208772cfb41f5567ba951d1b9b812e`. Executed locally: native x86-64 and wasm32-wasip1 under Node 22 WASI (not browser, not Android). Full text in the Drive review doc.
+
+Done: Kahn callee-first depth traversal (3,000-chain and 20-layer diamond tests); expanded-work DP dropped as a requirement (runtime ticks suffice); exp-0 with explicit `max_effect_depth` refused; exp-1 conservative identity pinned `afef11d8...6c36` (independent Python); exact-path mixed nesting, exact charge accounting, operand/argument failure order, MIN rem 6, 2^53+1, unselected-template, no-match-then-reject, trigger post-action argument, scrubbed trigger failure, write-set regressions; code alignment. 28 shared_rules tests pass natively and on wasm32; pinned exp-0 hashes pass on wasm32. `predicate_dependencies` aborts on wasm32 identically at base `cf8b4032` (pre-existing).
+
+Not done: #24/#27 fixtures against the production oracle (not available to me); call_pred baseline and consistent size comparison; Android/browser runs; GEM-008 baseline findings.
