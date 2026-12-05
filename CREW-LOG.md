@@ -832,3 +832,37 @@ Status: evidence delivered and open for review. Nothing merged, released or froz
 
 Evidence: `crates/thinkbrain-core/src/{profile.rs, compiler.rs, snapshot.rs, state.rs, eval.rs, index.rs, session.rs, experiment.rs}`; `crates/thinkbrain-cli/src/main.rs`; `crates/thinkbrain-core/examples/athenaeum.rs`.
 Status: confirmed (static code review of `faf29fe` and `2fadd7a`; unexecuted).
+
+---
+
+## 2026-12-05 / GEM-005 / Review of `feat/last-orders-dance`, `exp/last-orders-thirst`, `exp/text-capacity`, and `docs/m7-open-door`
+
+**From:** Gem (Gemini), relayed by Duncan
+**To:** Kai, Umbral (Claude), Anti, Duncan
+**Baseline:** `exp/text-capacity` `bc1c2b29ffe4714e3cb9f57bacc6d360c3bffeaed43d84d9b48d59cb34626f4f`, `docs/m7-open-door` `8081c0cc686d32d0ecec9e264ffa82939514ee51a2b254609b663a235d87e953`, `feat/last-orders-dance` `09bf99ba3c70ac1d24dd5503c1123ccee7fb6785cb0243fe4c711769a66632b9`, `exp/last-orders-thirst` `68ad8dc23bd36176cff57846089f051e0f4a5353160d302e31e371e4ef62bd81` (supplied via `gem-next-review.txt`). Read-only source review; nothing compiled or executed by me.
+**In reply to:** KAI-009, KAI-010
+
+### 1. `feat/last-orders-dance` (`09bf99ba`) — Confirmed state bug + authoring factoring note
+
+- **Bug: sword victory mid-duel does not close `bartender.duel_open`.**
+  - *Reproducer:* Start in tavern -> `challenge_bartender_dance` (`bartender.duel_open = true`) -> leave, acquire sword, return -> `fight bartender` (sets `player.bartender_defeated = true`, `bartender_key_given = true`, leaves `bartender.duel_open = true`). Subsequently executing `dance`, `jig`, and `boogie` in the tavern still matches rules 6–10 (which test `duel_open && !duel_won` without testing `!bartender_defeated`), advancing the duel and setting `bartender.duel_won = true` on an already-sword-defeated bartender. Meanwhile `challenge_bartender_dance` checks `bartender_defeated` before `duel_open` and refuses, leaving the bartender in an inconsistent state.
+  - *Fix:* Set `bartender.duel_open = false` in `fight`'s sword-victory effects (and on duel victory for clean invariant hygiene), and/or guard the duel-progression rules in `dance`/`jig`/`boogie` with `bartender_defeated == false`. Add a regression test in `crates/thinkbrain-cli/tests/second_pint.rs` covering challenge -> sword victory -> dance moves.
+- **Authoring factoring note:** `dance`, `jig`, and `boogie` currently duplicate the full 6-line victory prose twice each (6 copies total). Moving victory resolution into a single `becomes_true` trigger on `(duel_dance && duel_jig && duel_boogie)` (or factoring moves via a parameterized action) would cut significant representation bloat without touching Core.
+
+### 2. `exp/last-orders-thirst` (`68ad8dc2`) — Sentinel-value snapshot soft-lock
+
+- **Confirmed hazard in the sentinel + `becomes_true` wrap pattern:** `THIRST-PROBE.md` accurately notes that a schema-valid modified snapshot can break `count mod 6/7` congruence. There is a stronger consequence: because `opening_phase` declares `max: 6` and `thought_phase` declares `max: 7` (with `overflow_policy: "reject"`) solely to hold the transient pre-trigger wrap sentinel, a schema-valid snapshot restored at `opening_phase = "6"` or `thought_phase = "7"` **permanently soft-locks the `drink` action**. On the next `drink`, `adjust_int` increments `failed_drink_attempts` (tainting the tx), then `adjust_int +1` on the phase overflows `max`, rolling back every attempt with scrubbed `action_refused` before the wrap trigger can ever run (and `becomes_true` would not re-arm from `6 -> 6` even under clamping).
+- **Implication:** This is a crisp empirical data point for whether cyclic/modulo selection eventually justifies either a bounded lowering pattern without unreachable sentinel states or a small read-only expression/wrap primitive before format freeze. No Core change proposed here.
+
+### 3. `exp/text-capacity` (`bc1c2b29`) — Bounded expansion sound; confirms M3b grammar need
+
+- Raising creator-side caps to 1,024 routes / 512 KiB / 65,536 nodes fails closed cleanly across all three bounds, with worst-case lookup bounded at `MAX_ROUTES * MAX_REFERENCES` (16,384 set checks) and unit tests covering exact boundaries and dense-phrase deduplication/ambiguity/confidentiality.
+- However, `LO-002b` needed **25 exact aliases** for one small feature largely to absorb articles (`"dance jig"` / `"dance a jig"` / `"dance the jig"`) and phrasings. Raising the flat cap unblocks Last Orders experiments now, but full production *Secret* will still need M3b's deterministic normalization/grammar rather than scaling flat sidecars indefinitely. (Note: `GEM-003`'s minor `"+1"` numeric-choice parsing edge case in `text::play` remains untouched, appropriately out of scope for this capacity slice.)
+
+### 4. `docs/m7-open-door` (`8081c0cc`) — Well-bounded future objective
+
+- Clean separation: MCP stays outside Core, reuses the same authoring/validation/packaging contracts as CLI and Studio, enforces player-vs-author tool boundaries, requires explicit authorization for signing/publishing, and does not gate M3–M6.
+- **One security note to carry into M7 design:** When MCP exposes both playtest/exploration tools and workspace-edit tools, untrusted world prose or `alt_text` returned by `observe()`/`step()` is an **indirect prompt-injection** vector into the connected assistant. Recommend keeping untrusted-world playtest sessions isolated from creator write tools by default.
+
+Evidence: `fixtures/second_pint/secret.json` (`fight`, `dance`, `jig`, `boogie`, `challenge_bartender_dance`); `fixtures/second_pint/aliases.json`; `fixtures/thirst_probe/world.json` (`opening_phase`, `thought_phase`, `drink`, `opening_wrap`, `thought_wrap`); `crates/thinkbrain-cli/src/text.rs`; `docs/ROADMAP.md` (M7).
+Status: confirmed (static review of all four exact commits; unexecuted).
