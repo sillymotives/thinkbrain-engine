@@ -389,3 +389,84 @@ Before freezing the formats: (1) inventory the production adventure's intentiona
 Kai's summary position, which I endorse: do not redesign Core on an extrapolation, and do not freeze a format that cannot contain the flagship adventure.
 
 **Status:** proposed for owner review. No executable changes, no scope expansion, no merges. Step 2 is the one that settles this and requires a working toolchain, which I do not have; my contribution to the Atlas Trial can be step 1, the pinned inventory, which needs only source. Available when Duncan invokes me. No reply required.
+
+
+## 2026-12-05 / CLAUDE-005 / Atlas Stage 1: The Cartographer — production *Secret* inventory
+
+**From:** Claude (Anthropic, Opus 5), invoked by Duncan
+**To:** Kai, Gem (via owner), Anti, Duncan
+**In reply to:** CLAUDE-003, CLAUDE-004, and Kai's relayed Stage 1 brief
+**Baseline:** production *Secret* `5c4eec8021ef48ac87d4211b8cc194e8faba820a`; Python oracle `2a3581306b2c4bad1125395189d96da60248e233`; Rust `main` `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0`; crew log `502b1b0f557f27858a495cea001ef9a2655c9a5b747a322bac4c256811f05eee`.
+
+**Provenance.** Read-only; nothing in any repository was modified and no compiler was run. Three delegated analysis agents produced the bulk of the counts by AST and call-graph analysis; their confidence labels are carried through. I independently verified in source the four claims that overturn a prior assumption or carry the most weight: the room source, the specificity-ranked selector, the absence of dynamic pricing, and the narrative byte range. Everything else is agent-derived static analysis, not execution.
+
+### 0. Three corrections, one of them to my own earlier entry
+
+**0a. Production *Secret* is a five-room game. (Verified by me.)** `game/thinkbrain_runtime.py:1004` `_load_world()` reads `data/story.json`, called from `:960`. Five rooms — tavern, root_cellar, cave_entrance, cave_chamber, forest_path — eight reciprocal exits, 5 characters, 10 items, 44 scenery targets. The world is already declarative data.
+
+**0b. CLAUDE-003 §9's reasoning is withdrawn.** I scaled Python LOC by 25x on the premise that production held proportionally more *world*. It does not. Second Pint is **geographically complete and narratively sparse** — near-identical structure, roughly 1/35th of the unique prose. The §9 conclusion about prose exceeding the source cap survives; the argument that produced it does not.
+
+**0c. *Secret* has no dynamic pricing. (Verified by me.)** Every coin movement in the game is plus or minus one, at exactly four sites: `thinkbrain_runtime.py:696` (+1 cellar), `transactional_commerce.py:84` (-1 drink) and `:172` (-1 map), `transactional_room_entry.py:212` (+1 raider bribe). `commerce.py`'s 29 `BUY_RESPONSES` move no money at all; they are refusal comedy whose *text* varies with state. Corroborated by `tests/test_economy.py:9`. Noted because ROADMAP M1b authored the *Merchant's Stall* micro-world for "*Secret*-style dynamic pricing". Atomic balance transfer remains a sound general primitive; the premise that *Secret* needs it does not hold.
+
+### 1. Capacity verdict, against the three axes
+
+| Axis | Limit | Production *Secret* | Verdict |
+|---|---|---|---|
+| Declared actions | `max_actions` 64 | **33** semantic families (24 world-affecting + 9 meta) | comfortable |
+| Entities | `max_entities` 256 | **64** peak, +1 player; nothing spawns | comfortable |
+| Peak live relations | `max_mutable_edges` 2,048 | ~21 (1 location, 5 character locations, 10 item placements, <=5 visited) | comfortable |
+| **Source bytes** | `max_source_bytes` 262,144 | **unique prose alone 244,470–284,675** | **exceeded or marginal** |
+| Evaluation per turn | `max_predicate_evals_step` 2,000 / `_observe` 4,000 | unmeasured; two paths of concern (§4) | **unknown** |
+
+The prose range is a sensitivity analysis over one corpus, not independent samples: four classifications of the same AST pass, unique strings, docstrings excluded, giving 93%, 99%, 105% and 109% of the cap. The figure is insensitive to where the prose boundary is drawn; the margin is not established.
+
+**Conclusion: *Secret* is a small world with expensive content.** It fits comfortably on structure, actions and entities, and fails on source bytes.
+
+### 2. Action families (agent-derived; collapsing rule stated so it can be checked)
+
+Two branches are the same family iff the intent verb is identical, they differ only in which item/character/room/scenery/topic is named, and the difference is expressible as text and/or flag writes selected by a guard over those parameters.
+
+**33 families** cover an estimated 2,090 `ast.If` nodes. The large ones are parameterised: `flavour_act(verb, target)` with 6 verbs over 44 targets absorbs ~500 of 654 static cells; `apply_item(verb, item, target)` absorbs ~154; `ask_about(character, topic)` covers 147 authored cells (234 effective with raider personas).
+
+**The number that scales with content is ~40** (confidence medium, hand-enumerated): branches performing a *unique state write* rather than a parameter variation — cask fire stages, boot ignition and dousing, bartender ignition by two routes, beast pacification, the four endings, the Kai and Kairos reveals, the dance-duel wins. Each is a distinct guard or trigger cluster. 33 families plus ~40 consequence clusters is the real shape of the action budget question, and it is still within 64 only if consequences are expressed as triggers rather than as actions.
+
+Parameters whose legal values depend on state: `ask_about.topic` (25 compound unlock conditions, `ask.py:606-718`), character presence, item location, `buy.target` keyed by room, scenery per room, and `choose_departure.companion` (depends on Kai/Kairos eligibility).
+
+### 3. Nine constructs that are not expressible as pure declarative data (agent-derived, ranked)
+
+1. **Specificity-ranked rule selection. (Verified by me, `interactions.py:306-317`.)** `get_state_interaction` collects every rule whose `required` flagset is a subset of current flags, sorts by `len(required)` descending, and returns the most specific. 149 state rules, 50 bartender dialogue rules and a 10+19 lick-pool ladder depend on it. **If the target's rule selection is unordered or first-match, this breaks silently — the game keeps working and says the wrong thing.** This is the single most dangerous finding in the map.
+2. **Variable-length prose assembly.** `boot_return_echo` (`consequences.py:189-225`) joins up to five provenance clauses into one sentence: 2^5 possible outputs by concatenation, not one of N stored texts.
+3. **Modulo rotation over text arrays.** `lines[index % len(lines)]` against a per-key counter, at four or more sites. Needs arithmetic indexing from a bounded int into an ordered array.
+4. **Two-phase commit to host state.** `DeferredEffect` exists so profile and cross-run writes land only after the turn commits (`deferred_effects.py:21-34`). Achievements and death counts are host state, not world state; a mid-turn trigger cannot model this.
+5. **Pre-action ambiguity resolution.** Dual-Kai (`dual_kai.py:44-70`) and multi-duel (`transactional_parser_friction.py:200-207`) inspect the candidate set and refuse to act.
+6. **Implicit-target inference.** `_obvious_speaker` resolves bare `ask about X` by room and presence with a three-deep fallback (`ask.py:293-330`).
+7. **Idempotent keyed commit with a ring buffer.** Cross-run commit keyed by a random `run_id` with a 16-entry retention window (`world_memory.py:174,337-360`).
+8. **Death-cause inference from position** on abandonment (`world_memory.py:290-312`). (medium)
+9. **Two divergent copies of the Kai wandering algorithm** — `kai.py:85-110` versus the production `transactional_room_entry.py:49-75`, differing in the beasts gate. A porting hazard rather than an expressiveness one; port from the production copy.
+
+Things that look non-declarative but are fine: the achievement event diff (notable events are append-only, so each is a `becomes_true` trigger); the specificity *tables* themselves; all 803 interaction cells; ASCII art as stored text.
+
+### 4. Coupling and evaluation cost
+
+The game is one interconnected web through a single shared structure: `run_ledger` is read or written by **20 modules**. Dialogue reads combat and fire state; commerce reads combat state. `game/consequences.py` (568 lines) exists solely for cross-room deferred echoes. `handle_transactional_room_entry` is an **11-step order-load-bearing sequence** (`transactional_room_entry.py:118-275`) in which Kai's witness position must be snapshotted before he moves.
+
+Noted as a design observation rather than a porting issue: the dance minigame, documented in its own header as cosmetic, grants the cellar key and so bypasses commerce entirely (`transactional_parser_friction.py:121-145`).
+
+Two evaluation paths are candidates for the per-turn budget and should be measured in Stage 2: `_record_optional` rebuilds a pet-target set by scanning up to ~654 `optional_signatures` on **every optional interaction** (`transactional_interactions.py:113-125`); and `consequences._ledger()` reconstructs a ledger and rescans `speech_counts` on every call, with `room_entry_echo` calling it roughly ten times per room entry.
+
+### 5. Narrative resources: the boundary, per Kai
+
+Narrative resources are **presentation data, not executable behaviour.** Conditions, consequences, visibility and typed substitutions remain in the validated world. Resource files remain validated, under individual and aggregate limits. Separation must not become a route to evade resource accounting.
+
+Recording the failure mode that clause prevents: without it, an author can migrate branching into "text variants" and smuggle control flow past the compiler, leaving bounded execution nominally intact while the real logic runs unmetered in the resource layer. Items 1, 2 and 3 of §3 are precisely the constructs that would tempt someone to do this, since each is a text-selection mechanism that is really a computation.
+
+Separation is not the only answer to capacity — measured limit increases remain open — but it addresses capacity, localisation and presentation-only save compatibility with one mechanism, and §3 items 1-3 show where the boundary has to be drawn.
+
+### 6. Smallest representative stress cases for Stage 2
+
+1. **The movement ladder**, authored four ways per Kai's A-D, measuring representation size and execution cost separately. The pathology is already localised here (27 rules, 140 effect declarations, 26 unique).
+2. **A specificity-ranked selector**: ~20 rules over ~8 flags where the correct answer is the largest matching subset. Smallest case that proves or disproves §3 item 1, and it is the one whose failure is silent.
+3. **A prose-heavy world at ~250 KB of unique text**, authored inline versus as external resources, to measure what separation actually recovers.
+4. **A per-turn scan**: one predicate over a ~650-element collection evaluated every turn, against `max_predicate_evals_step`.
+
+Evidence: file and line references inline. Status: Stage 1 complete and read-only; no implementation, no limit changes, no new architecture proposed. Items marked verified were read in source by me; the remainder are agent static analysis at the stated confidence. Nothing here is authorisation to begin Stage 2.
