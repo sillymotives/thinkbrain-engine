@@ -126,7 +126,7 @@ impl<'a> CompileCtx<'a> {
             };
             match kdef.properties.get(prop) {
                 Some(pt) => {
-                    if let Some(ref prev) = found {
+                    if let Some(prev) = found.as_mut() {
                         if !prev.compatible_for_copy(pt) {
                             self.err(
                                 DiagnosticCode::TypeMismatch,
@@ -137,6 +137,7 @@ impl<'a> CompileCtx<'a> {
                             );
                             return None;
                         }
+                        prev.narrow_bounds(pt);
                     } else {
                         found = Some(pt.clone());
                     }

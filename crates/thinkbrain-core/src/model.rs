@@ -278,6 +278,39 @@ impl PropType {
         }
     }
 
+    /// Narrow the literal-validation bounds to the intersection with `other`, so that a literal
+    /// accepted for a reference that may resolve to any of several kinds is valid for every one of
+    /// them, independent of the order the kinds are visited. Other fields keep `self`'s values
+    /// (they are not used to validate literals). Both must already be `compatible_for_copy`.
+    pub(crate) fn narrow_bounds(&mut self, other: &Self) {
+        match (self, other) {
+            (
+                Self::Int { min, max, .. },
+                Self::Int {
+                    min: omin,
+                    max: omax,
+                    ..
+                },
+            ) => {
+                *min = match (*min, *omin) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    (a, b) => a.or(b),
+                };
+                *max = match (*max, *omax) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                };
+            }
+            (
+                Self::Text { max_bytes, .. },
+                Self::Text {
+                    max_bytes: omax, ..
+                },
+            ) => *max_bytes = (*max_bytes).min(*omax),
+            _ => {}
+        }
+    }
+
     pub(crate) fn validate_value(&self, val: &Value) -> Result<(), String> {
         match (self, val) {
             (Self::Bool { .. }, Value::Bool(_)) => Ok(()),
