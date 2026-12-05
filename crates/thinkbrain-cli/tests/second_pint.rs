@@ -749,7 +749,12 @@ fn last_orders_impossible_drink_matches_the_production_derived_oracle() {
     let compiled = compile_world_bytes(&core()).unwrap();
     let original: serde_json::Value =
         serde_json::from_str(include_str!("../../../fixtures/rules_shared/thirst.json")).unwrap();
-    for room in ["root_cellar", "cave_entrance", "cave_chamber", "forest_path"] {
+    for room in [
+        "root_cellar",
+        "cave_entrance",
+        "cave_chamber",
+        "forest_path",
+    ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
             committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
@@ -867,7 +872,9 @@ fn last_orders_impossible_drink_text_and_counter_boundary() {
     );
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert_eq!(
-        transcript.matches("A sealed drink appears in your hand.").count(),
+        transcript
+            .matches("A sealed drink appears in your hand.")
+            .count(),
         1
     );
 }
