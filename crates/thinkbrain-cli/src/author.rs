@@ -9,6 +9,7 @@ use thinkbrain_core::{
 };
 
 const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
+const AUTHOR_VERSION_1: &str = "thinkbrain-author-exp-1";
 const MAPS: &[&str] = &["kinds", "relations", "predicates"];
 const ARRAYS: &[&str] = &[
     "entities",
@@ -305,11 +306,27 @@ struct Composer {
 }
 
 impl Composer {
-    fn new(world_id: String, mut raw: Map<String, Value>, limits: Limits) -> LowerResult<Self> {
+    fn new(
+        world_id: String,
+        mut raw: Map<String, Value>,
+        limits: Limits,
+        schema: &str,
+    ) -> LowerResult<Self> {
         check_id(&world_id)?;
         for key in raw.keys() {
-            if !MAPS.contains(&key.as_str()) && !ARRAYS.contains(&key.as_str()) {
+            let known = MAPS.contains(&key.as_str())
+                || ARRAYS.contains(&key.as_str())
+                || (schema == EXPERIMENTAL_SCHEMA_VERSION_1 && key == "blocks");
+            if !known {
                 return Err(format!("unknown core fragment section {key:?}"));
+            }
+        }
+        if let Some(blocks) = raw.get("blocks") {
+            let map = blocks
+                .as_object()
+                .ok_or_else(|| String::from("core.blocks must be an object"))?;
+            if map.len() > limits.max_blocks {
+                return Err(String::from("core.blocks count limit exceeded"));
             }
         }
         for &section in MAPS {
@@ -345,10 +362,7 @@ impl Composer {
                 }
             }
         }
-        raw.insert(
-            "schema_version".to_owned(),
-            json!(EXPERIMENTAL_SCHEMA_VERSION),
-        );
+        raw.insert("schema_version".to_owned(), json!(schema));
         raw.insert("world_id".to_owned(), json!(world_id));
         let core = Value::Object(raw);
         let usage = measure(&core, &limits)?;
@@ -501,10 +515,12 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         presets,
         replacements,
     } = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
-    if schema_version != AUTHOR_VERSION {
-        return Err(format!("unsupported authoring schema {schema_version:?}"));
-    }
-    let mut composer = Composer::new(world_id, core, limits.clone())?;
+    let core_schema = match schema_version.as_str() {
+        AUTHOR_VERSION => EXPERIMENTAL_SCHEMA_VERSION,
+        AUTHOR_VERSION_1 => EXPERIMENTAL_SCHEMA_VERSION_1,
+        _ => return Err(format!("unsupported authoring schema {schema_version:?}")),
+    };
+    let mut composer = Composer::new(world_id, core, limits.clone(), core_schema)?;
     let mut instances = BTreeSet::new();
     for preset in presets {
         check_id(preset.id())?;
@@ -961,6 +977,30 @@ mod tests {
 
     fn emit(raw: &str, limits: &Limits) -> LowerResult<Vec<u8>> {
         emit_core(raw.as_bytes(), limits)
+    }
+
+    #[test]
+    fn explicit_exp1_authoring_keeps_shared_blocks_and_validates_admission() {
+        let source = include_bytes!("../../../fixtures/second_pint/secret.json");
+        let core = emit_core(source, &Limits::default()).unwrap();
+        let lowered: Value = serde_json::from_slice(&core).unwrap();
+        assert_eq!(lowered["schema_version"], EXPERIMENTAL_SCHEMA_VERSION_1);
+        assert_eq!(lowered["blocks"].as_object().unwrap().len(), 3);
+        assert_eq!(emit_core(&core, &Limits::default()).unwrap(), core);
+
+        let tight = Limits {
+            max_blocks: 2,
+            ..Limits::default()
+        };
+        assert_eq!(
+            emit_core(source, &tight).unwrap_err(),
+            "core.blocks count limit exceeded"
+        );
+
+        let mut old: Value = serde_json::from_slice(source).unwrap();
+        old["schema_version"] = json!(AUTHOR_VERSION);
+        let err = emit_core(&serde_json::to_vec(&old).unwrap(), &Limits::default()).unwrap_err();
+        assert!(err.contains("unknown core fragment section"), "{err}");
     }
 
     #[test]

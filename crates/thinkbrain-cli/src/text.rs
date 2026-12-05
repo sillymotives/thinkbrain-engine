@@ -270,9 +270,10 @@ mod capacity_tests {
     use serde_json::json;
 
     fn fixture_core() -> Vec<u8> {
-        crate::author::emit_core(include_bytes!(
-            "../../../fixtures/authoring/curiosity_workshop.json"
-        ))
+        crate::author::emit_core(
+            include_bytes!("../../../fixtures/authoring/curiosity_workshop.json"),
+            &thinkbrain_core::Limits::default(),
+        )
         .unwrap()
     }
 
