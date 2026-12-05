@@ -16,6 +16,33 @@ reference="$(realpath "$2")"
 out="$(realpath -m "$3")"
 pkg=com.sillymotives.thinkbrain.qualification
 mkdir -p "$out"
+# CI-emulator diagnostics only. Read-only, bounded best-effort probes; never
+# change radios, retry instrumentation, or alter the strict pass criteria.
+radio_sample() {
+    [[ "$mode" == offline-emulator ]] || return 0
+    {
+        printf '\nphase=%s utc=%s\n' "$1" "$(date -u +%FT%TZ)"
+        if timeout 10s adb shell '
+            printf "boot_completed="; getprop sys.boot_completed
+            printf "system_server_pid="; pidof system_server
+            printf "airplane_mode_on="; settings get global airplane_mode_on
+            printf "persisted_wifi_on="; settings get global wifi_on
+            cmd wifi status
+        ' 2>&1 | tr -d '\r'; then
+            :
+        else
+            printf 'radio_probe_exit=%s\n' "$?"
+        fi
+    } >> "$out/radio-timeline.txt" || :
+    return 0
+}
+emulator_failure_evidence() {
+    [[ "$mode" == offline-emulator ]] || return 0
+    radio_sample instrumentation-failed
+    # Bounded crash-buffer capture before the hosted runner tears down the AVD.
+    timeout 10s adb logcat -b crash -d -t 100 > "$out/emulator-crash.txt" 2>&1 || :
+    return 0
+}
 if [[ "$mode" == offline-emulator ]]; then
     airplane="$(adb shell settings get global airplane_mode_on | tr -d '\r')"
     wifi_status="$(adb shell cmd wifi status | tr -d '\r' | sed -n '1p')"
@@ -40,13 +67,22 @@ fi
 adb shell getprop ro.product.cpu.abilist > "$out/abis.txt"
 adb shell getconf PAGE_SIZE > "$out/page-size.txt"
 adb install -r "$apk"
+radio_sample after-install
 adb shell am force-stop "$pkg"
+radio_sample after-force-stop-before-instrumentation
 # Raw mode preserves the final result code even when the result bundle has stream text.
-adb shell am instrument -w -r -e mode "$mode" "$pkg/.ProbeInstrumentation" | tr -d '\r' | tee "$out/instrumentation.txt"
+if adb shell am instrument -w -r -e mode "$mode" "$pkg/.ProbeInstrumentation" | tr -d '\r' | tee "$out/instrumentation.txt"; then
+    radio_sample after-instrumentation
+else
+    rc=$?
+    emulator_failure_evidence
+    exit "$rc"
+fi
 if ! grep -Fxq 'LANDFALL_PASS' "$out/instrumentation.txt" ||
    ! grep -Fxq 'INSTRUMENTATION_CODE: -1' "$out/instrumentation.txt" ||
    [[ "$(grep -c '^INSTRUMENTATION_CODE:' "$out/instrumentation.txt")" != 1 ]] ||
    grep -q '^LANDFALL_FAIL:' "$out/instrumentation.txt"; then
+    emulator_failure_evidence
     echo "Android instrumentation did not report an unambiguous successful completion." >&2
     exit 1
 fi
