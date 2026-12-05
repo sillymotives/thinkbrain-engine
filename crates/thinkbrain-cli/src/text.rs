@@ -9,8 +9,10 @@ use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
 use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
 
-pub(crate) const MAX_ALIAS_BYTES: usize = 64 * 1024;
-const MAX_ROUTES: usize = 128;
+// Experimental creator-side admission bounds; not a qualified Reader policy.
+pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
+const MAX_ALIAS_NODES: usize = 65_536;
+const MAX_ROUTES: usize = 1024;
 const MAX_INPUT_BYTES: usize = 256;
 const MAX_REFERENCES: usize = 16;
 
@@ -70,7 +72,8 @@ impl Adapter {
     // Called only with already compiled, strictly validated Core JSON.
     // Raw declarations are used for creator validation, not runtime resolution.
     pub(crate) fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
-        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, 4096).map_err(|e| e.to_string())?;
+        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
+            .map_err(|e| e.to_string())?;
         let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
         if source.schema_version != "thinkbrain-text-exp-0"
@@ -258,5 +261,134 @@ pub(crate) fn play(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn fixture_core() -> Vec<u8> {
+        crate::author::emit_core(include_bytes!(
+            "../../../fixtures/authoring/curiosity_workshop.json"
+        ))
+        .unwrap()
+    }
+
+    fn route(phrase: &str, action_id: &str, target: &str) -> Value {
+        json!({
+            "phrase": phrase,
+            "action_id": action_id,
+            "bindings": {"target": target}
+        })
+    }
+
+    fn sidecar(routes: Vec<Value>) -> Vec<u8> {
+        serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": routes
+        }))
+        .unwrap()
+    }
+
+    fn ordinary_routes(count: usize) -> Vec<Value> {
+        (0..count)
+            .map(|i| {
+                route(
+                    &format!("sample bartender {i}"),
+                    "drink_bartender",
+                    "bartender",
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn expanded_route_boundary_and_last_phrase_resolution() {
+        let core = fixture_core();
+        let bytes = sidecar(ordinary_routes(MAX_ROUTES));
+        assert!(bytes.len() > 64 * 1024);
+        let adapter = Adapter::compile(&core, &bytes).unwrap();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let session = Session::new(world, 42);
+        let observation = session.observe().unwrap();
+        for index in [0, 127, 128, MAX_ROUTES - 1] {
+            assert_eq!(
+                adapter.resolve(&format!("sample bartender {index}"), &observation),
+                Resolution::Event(Event::PlayerAction {
+                    action_id: "drink_bartender".to_owned(),
+                    bindings: [("target".to_owned(), "bartender".to_owned())]
+                        .into_iter()
+                        .collect(),
+                })
+            );
+        }
+        assert_eq!(
+            adapter.resolve(&format!("sample bartender {MAX_ROUTES}"), &observation),
+            Resolution::Unknown
+        );
+        let over = sidecar(ordinary_routes(MAX_ROUTES + 1));
+        assert!(
+            Adapter::compile(&core, &over)
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
+    }
+
+    #[test]
+    fn dense_same_phrase_deduplicates_and_never_reveals_hidden_targets() {
+        let core = fixture_core();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let session = Session::new(world, 42);
+        let observation = session.observe().unwrap();
+        let mut routes = vec![route("dense", "drink_bartender", "bartender"); MAX_ROUTES - 1];
+        routes.push(route("dense", "look_hidden", "hidden_item"));
+        let adapter = Adapter::compile(&core, &sidecar(routes.clone())).unwrap();
+        assert!(matches!(
+            adapter.resolve("dense", &observation),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+        ));
+        routes[MAX_ROUTES - 1] = route("dense", "lick_wall", "wall");
+        let adapter = Adapter::compile(&core, &sidecar(routes)).unwrap();
+        assert_eq!(
+            adapter.resolve("dense", &observation),
+            Resolution::Ambiguous
+        );
+        let hidden = vec![route("dense", "look_hidden", "hidden_item"); MAX_ROUTES];
+        let adapter = Adapter::compile(&core, &sidecar(hidden)).unwrap();
+        assert_eq!(adapter.resolve("dense", &observation), Resolution::Unknown);
+    }
+
+    #[test]
+    fn expanded_admission_still_fails_closed_on_bytes_and_nodes() {
+        let core = fixture_core();
+        let mut bytes = sidecar(ordinary_routes(1));
+        bytes.resize(MAX_ALIAS_BYTES, b' ');
+        assert!(Adapter::compile(&core, &bytes).is_ok());
+        bytes.push(b' ');
+        assert!(
+            Adapter::compile(&core, &bytes)
+                .err()
+                .unwrap()
+                .contains("JSON payload size")
+        );
+
+        let bytes = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": [],
+            "invalid": vec![0; MAX_ALIAS_NODES + 1]
+        }))
+        .unwrap();
+        assert!(bytes.len() < MAX_ALIAS_BYTES);
+        assert!(
+            Adapter::compile(&core, &bytes)
+                .err()
+                .unwrap()
+                .contains("JSON node count")
+        );
     }
 }
