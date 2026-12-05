@@ -673,6 +673,154 @@
     {
       "phrase": "buy chi latte",
       "action_id": "drink_chai"
+    },
+    {
+      "phrase": "challenge bartender to a dance-off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge the barkeep to dance off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge bartender to dance",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance-off with the bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance off bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance battle bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge bartender to dance-off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance",
+      "action_id": "dance"
+    },
+    {
+      "phrase": "dance with bartender",
+      "action_id": "dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance with the bartender",
+      "action_id": "dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "jig with bartender",
+      "action_id": "jig",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "jig with the bartender",
+      "action_id": "jig",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "boogie with bartender",
+      "action_id": "boogie",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "boogie with the bartender",
+      "action_id": "boogie",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance a jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance the jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "dance a boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "dance the boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "threaten bartender",
+      "action_id": "threaten_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "ask bartender for key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
     }
   ]
 }

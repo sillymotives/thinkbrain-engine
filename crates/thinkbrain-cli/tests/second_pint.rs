@@ -537,3 +537,154 @@ fn last_orders_chai_and_retreat_aliases() {
     committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
     assert_refusal(&mut session, "drink_chai", "nobody here making chai lattes");
 }
+
+fn assert_dance_key(session: &Session, expected: bool) {
+    let state = saved_state(session);
+    let owns_key = state["rels"]["contained_in"]
+        .as_array()
+        .unwrap()
+        .contains(&serde_json::json!(["old_key", "player"]));
+    assert_eq!(owns_key, expected);
+}
+
+#[test]
+fn last_orders_dance_all_six_orders_and_restore() {
+    let world = compile_world_bytes(&core()).unwrap();
+    for moves in [
+        ["dance", "jig", "boogie"],
+        ["dance", "boogie", "jig"],
+        ["jig", "dance", "boogie"],
+        ["jig", "boogie", "dance"],
+        ["boogie", "dance", "jig"],
+        ["boogie", "jig", "dance"],
+    ] {
+        let mut session = Session::new(world.clone(), 42);
+        let challenge = committed_lines(&mut session, "challenge_bartender_dance", &[]);
+        assert!(challenge.contains("dance, jig, and boogie"));
+        assert_dance_key(&session, false);
+        let first = committed_lines(&mut session, moves[0], &[]);
+        assert!(first.contains("1 of 3 distinct moves"));
+        let repeated = committed_lines(&mut session, moves[0], &[]);
+        assert!(repeated.contains("three DIFFERENT moves"));
+        assert!(
+            committed_lines(&mut session, "challenge_bartender_dance", &[])
+                .contains("already duelling")
+        );
+        let second = committed_lines(&mut session, moves[1], &[]);
+        assert!(second.contains("2 of 3 distinct moves"));
+        assert_dance_key(&session, false);
+        let before = session.export_snapshot_json().unwrap();
+        let victory = committed_lines(&mut session, moves[2], &[]);
+        contains_all(&victory, &["You win", "cellar key"]);
+        let after = session.export_snapshot_json().unwrap();
+        session.restore_snapshot_bytes(before.as_bytes()).unwrap();
+        assert_eq!(victory, committed_lines(&mut session, moves[2], &[]));
+        assert_eq!(after, session.export_snapshot_json().unwrap());
+        let state = saved_state(&session);
+        assert_eq!(state["props"]["player"]["coins"], "1");
+        assert_eq!(state["props"]["player"]["drinks_bought"], "0");
+        assert_eq!(state["props"]["player"]["bartender_defeated"], true);
+        assert_eq!(state["props"]["player"]["bartender_hostile"], false);
+        assert_eq!(state["props"]["player"]["bartender_key_given"], true);
+        assert_eq!(state["props"]["player"]["sword_taken"], false);
+        assert_eq!(state["props"]["bartender"]["duel_won"], true);
+        assert!(state["ended"].is_null());
+        assert_dance_key(&session, true);
+        committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+        committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+        assert_eq!(saved_state(&session)["props"]["player"]["lock_open"], true);
+    }
+}
+
+#[test]
+fn last_orders_dance_aliases_and_context() {
+    let transcript = play(
+        "threaten bartender\ndance\njig\nboogie\n\
+         challenge the barkeep to dance off\ndance a jig\njig\n\
+         north\nboogie\nsouth\nboogie with bartender\ndance\n\
+         challenge bartender to a dance-off\ndance\nspeak bartender\n\
+         inspect bartender\nask bartender for key\nfight bartender\nq\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "fight bartender",
+            "1 of 3 distinct moves",
+            "three DIFFERENT moves",
+            "2 of 3 distinct moves",
+            "You win",
+            "One public humiliation",
+            "encore",
+            "Dancing has been banned",
+            "spiritually outdanced",
+            "already gave you the key",
+            "surrendered after your dance-off",
+        ],
+    );
+    assert!(!transcript.contains("Command not understood."));
+    assert!(!transcript.contains("The adventure has ended."));
+
+    let mut session = last_orders_session();
+    for action in ["threaten_bartender", "dance", "jig", "boogie"] {
+        committed_lines(&mut session, action, &[]);
+    }
+    assert_dance_key(&session, false);
+    assert_eq!(
+        saved_state(&session)["props"]["bartender"]["duel_open"],
+        false
+    );
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    let response = committed_lines(&mut session, "challenge_bartender_dance", &[]);
+    assert!(response.contains("not here"));
+    assert_eq!(
+        saved_state(&session)["props"]["bartender"]["duel_open"],
+        false
+    );
+    assert_dance_key(&session, false);
+}
+
+#[test]
+fn last_orders_dance_and_commerce_or_combat_remain_distinct() {
+    let world = compile_world_bytes(&core()).unwrap();
+    for drink_first in [false, true] {
+        let mut session = Session::new(world.clone(), 42);
+        if drink_first {
+            committed_lines(&mut session, "drink", &[]);
+        }
+        committed_lines(&mut session, "challenge_bartender_dance", &[]);
+        for action in ["dance", "jig"] {
+            committed_lines(&mut session, action, &[]);
+        }
+        let win = committed_lines(&mut session, "boogie", &[]);
+        if drink_first {
+            assert!(win.contains("already have my key"));
+        } else {
+            let drink = committed_lines(&mut session, "drink", &[]);
+            assert!(drink.contains("already have my cellar key"));
+        }
+        assert_dance_key(&session, true);
+        let state = saved_state(&session);
+        assert_eq!(state["props"]["player"]["drinks_bought"], "1");
+        assert_eq!(state["props"]["player"]["coins"], "0");
+        assert_eq!(
+            state["rels"]["contained_in"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|edge| **edge == serde_json::json!(["old_key", "player"]))
+                .count(),
+            1
+        );
+        let response = committed_lines(&mut session, "fight", &[("target", "bartender")]);
+        assert!(response.contains("dance-off"));
+        assert!(saved_state(&session)["ended"].is_null());
+    }
+
+    let mut session = Session::new(world, 42);
+    committed_lines(&mut session, "challenge_bartender_dance", &[]);
+    committed_lines(&mut session, "dance", &[]);
+    let fatal = committed_lines(&mut session, "fight", &[("target", "bartender")]);
+    assert!(fatal.contains("bar towel"));
+    assert_eq!(saved_state(&session)["ended"], "bartender");
+    assert_dance_key(&session, false);
+}
