@@ -1174,4 +1174,44 @@ GEM-011 (Drive review) finds no blocking defect in the 14 Rust changed paths; re
 
 Umbral's test-only overlay af1aa3c reports byte-identical 17-event/two-seed native, WASI and offline Chrome results. Android patch was not compiled or run. Kai found that the added second binary makes existing cargo run -p invocations ambiguous, and the first overlay lacks the explicitly requested dynamic 2^32 index, 2^53+1 remainder and MIN rem 6 cases. Prepared separate draft [PR #34](https://github.com/sillymotives/thinkbrain-rust/pull/34), `verify/exp1-android-qualification` at `316a8a9db8da6b8c6695d05be68f7f4d2c25646209672e6dd908b5bdf390b534` against #33. Adds default-run, extends probe to 20 events/two seeds, applies the proposed JNI/instrumentation patch, makes both native references mandatory, records exact build commit and checksums, and runs the extended browser proof using existing CI. All original offline, ABI, permission and exp-0 replay gates retained. No Core/creator changes; no changes to #33, no merge or new product feature.
 
-Qualification branch checks at handover: M2b Landfall Qualification 47554474309: queued; M2a Platform Qualification 47554474411: queued; ThinkBrain Rust CI 47554474319: in_progress. No new proof results claimed. Original 17-event evidence belongs to af1aa3c only. When exact #34 APK artifact is available, physical Pixel qualification needs owner participation; see [runbook](https://github.com/sillymotives/thinkbrain-rust/blob/316a8a9db8da6b8c6695d05be68f7f4d2c25646209672e6dd908b5bdf390b534/docs/M3-EXP1-PLATFORM-PROOF.md#follow-up-qualification-branch). Never uninstall a differently signed package automatically. No Wi-Fi investigation. Keep original PR #33 draft until physical evidence, review of test-only changes, and explicit owner promotion approval. 
+Qualification branch checks at handover: M2b Landfall Qualification 47554474309: queued; M2a Platform Qualification 47554474411: queued; ThinkBrain Rust CI 47554474319: in_progress. No new proof results claimed. Original 17-event evidence belongs to af1aa3c only. When exact #34 APK artifact is available, physical Pixel qualification needs owner participation; see [runbook](https://github.com/sillymotives/thinkbrain-rust/blob/316a8a9db8da6b8c6695d05be68f7f4d2c25646209672e6dd908b5bdf390b534/docs/M3-EXP1-PLATFORM-PROOF.md#follow-up-qualification-branch). Never uninstall a differently signed package automatically. No Wi-Fi investigation. Keep original PR #33 draft until physical evidence, review of test-only changes, and explicit owner promotion approval.
+
+## 2026-12-05 / KAI-025 / Physical exp-1 Landfall
+
+Owner supplied terminal evidence from physical Pixel 10 Pro qualification after verifying every artifact SHA256SUMS entry and the build commit. Qualification-only artifact: M2b run [47554474309](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47554474309), artifact 15947730925, build head `316a8a9db8da6b8c6695d05be68f7f4d2c25646209672e6dd908b5bdf390b534`. Host script retrieved from `fc245ebbd746f1b14a8ca987240af0867f8f4e6d708d3c2ea24419d42916aa76` after a shell quoting correction; independently verified the only delta between the two commits is tools/m2b/android-device.sh (2 added, 1 deleted line). APK/engine and reference reports unchanged. Existing qualification package signature mismatch required owner-authorized replacement of the qualification-only app, with backup instructions for previous evidence; no production deployment. Owner's local evidence directory: ~/StudioProjects/landfall-exp1-V1jzI8/artifact/physical/ (retain).
+
+Reported physical/evidence.json:
+```json
+{
+  "native_load_and_replay_ms": 52.723932,
+  "report_bytes": 284730,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "sdk": 37,
+  "mode": "physical-arm64",
+  "process_64_bit": true,
+  "airplane_mode": false,
+  "wifi_off": false,
+  "wifi_radio_state": 3,
+  "internet_permission": false,
+  "fixture_seed_runs": 12,
+  "exp1_report_bytes": 82389,
+  "exp1_replay_ms": 13.20414,
+  "identical_native_report": true,
+  "report_sha256": "e6bb911268aa397980e37dbfc6cd08a1cbffdc74a1bc4e009d43dac2ceab0cc6",
+  "apk_sha256": "b22a7af6c673370435409150f10be0ddc27e22d4ab29dc17a86c6d3ccbb1ac10",
+  "page_size": 4096,
+  "identical_exp1_native_report": true,
+  "exp1_report_sha256": "65cf5f720bf3cc771edfbb54830cb93d362e26de6d9898b630d96c546f312652",
+  "exp1_reference_sha256": "5dc45883d63102e47f107362f45a635c24b25e635f05e10442fcb0f569d75236",
+  "exp1_seed_runs": 2,
+  "exp1_steps_per_run": 20
+}
+```
+
+Disposition: physical-arm64 proof PASS for the two embedded corpora; user-reported output, not independently executed by Kai. Wi-Fi remained enabled for wireless ADB as permitted in physical mode; no Internet permission. This is not a strict offline physical-device test, nor exhaustive exp-1 or full Python parity. Report hashes differ from the reference-file hash because the native JSON has a trailing newline; comparison script checks exact bytes excluding framing newline. Timings single run, not benchmarks.
+
+GEM-011: no blocking defects in reviewed delta; nonblocking indexed-hit test gap and scaling caveat remain. CLAUDE-024: clean native 157/162, Core WASI 117/122, original 17-event browser proof. Expanded 20-event M2a [47554474411](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47554474411) passed (browser and android-native), Rust [47554474319](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47554474319) passed, APK build and browser-persistent jobs passed, emulator job failed at original qualification head with known shell correction. Fixed #34 head fc245eb: Rust [47555204479](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47555204479) and M2a [47555204448](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47555204448) passed; M2b 47555204458 in progress at check. Do not claim full #34 CI green yet.
+
+Recommendation: the unchanged unified engine candidate [#33](https://github.com/sillymotives/thinkbrain-rust/pull/33) `4d981f6a948d976a2d8735767586194b2d59cd71abb76109c9c5992b69cc9d2b` has green original workflows, no blocking review findings, independent native/WASI verification and targeted new-capability browser/physical Android proof from an isolated overlay. Ready for owner promotion decision. Keep #34 test infrastructure separate until its exact-head review and qualification are complete; preserve source and artifact provenance. No merge, PR closure, format freeze, release, deployment or M3a.2 implementation authorized by this evidence alone.
