@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use thinkbrain_core::{
     Event, Session, StepOutcome, compile_world_bytes, compile_world_bytes_with_limits,
 };
@@ -34,7 +34,7 @@ fn compile_input(raw: &[u8]) -> Output {
     compile_input_with(raw, &[])
 }
 
-fn compile_input_with(raw: &[u8], extra: &[&str]) -> Output {
+fn temp_input(raw: &[u8]) -> InputFile {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let (path, mut file) = loop {
@@ -55,6 +55,11 @@ fn compile_input_with(raw: &[u8], extra: &[&str]) -> Output {
     };
     file.write_all(raw).unwrap();
     drop(file);
+    path
+}
+
+fn compile_input_with(raw: &[u8], extra: &[&str]) -> Output {
+    let path = temp_input(raw);
     cli()
         .arg("compile")
         .arg(&path.0)
@@ -324,4 +329,71 @@ fn unsupported_admission_profile_is_refused_not_substituted() {
         ],
     );
     assert_eq!(twice.status.code(), Some(2));
+}
+
+#[test]
+fn raw_exp1_and_text_player_share_the_selected_admission() {
+    let source = include_str!("../../../fixtures/rules_shared/dance.json");
+    let original = compile_input(source.as_bytes());
+    assert!(
+        original.status.success(),
+        "{}",
+        String::from_utf8_lossy(&original.stderr)
+    );
+    assert_eq!(original.stdout, source.as_bytes());
+
+    let padded = padded(
+        source,
+        thinkbrain_core::Limits::default().max_source_bytes + 1,
+    );
+    rejected(&padded);
+    let workshop = compile_input_with(&padded, &["--admission", "workshop-experimental"]);
+    assert!(workshop.status.success());
+    assert_eq!(workshop.stdout, padded);
+
+    let world = temp_input(&padded);
+    let aliases = temp_input(
+        &serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "dance_fixture",
+            "routes": [
+                {"phrase": "challenge bartender to dance-off", "action_id": "challenge"},
+                {"phrase": "dance with bartender", "action_id": "dance"},
+                {"phrase": "dance a jig", "action_id": "jig"},
+                {"phrase": "boogie", "action_id": "boogie"}
+            ]
+        }))
+        .unwrap(),
+    );
+    let play = |extra: &[&str]| {
+        let mut child = cli()
+            .arg("play-text")
+            .arg(&world.0)
+            .arg("--aliases")
+            .arg(&aliases.0)
+            .args(extra)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // A rejected preparation can close stdin before the write.
+        let _ = child.stdin.take().unwrap().write_all(
+            b"challenge bartender to dance-off\ndance with bartender\ndance a jig\nboogie\nq\n",
+        );
+        child.wait_with_output().unwrap()
+    };
+    let default = play(&[]);
+    assert!(!default.status.success());
+    assert!(default.stdout.is_empty());
+    let accepted = play(&["--admission", "workshop-experimental"]);
+    assert!(
+        accepted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    let transcript = String::from_utf8(accepted.stdout).unwrap();
+    assert_eq!(transcript.matches("Committed step ").count(), 4);
+    assert!(transcript.contains("The defeated bartender slides the old cellar key"));
+    assert!(!transcript.contains("Command not understood."));
 }
