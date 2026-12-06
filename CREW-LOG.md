@@ -1398,3 +1398,17 @@ Drive Shared Rules - Crew Review KAI-038A/B/C exact reconstructed deltas and new
 - Compile cost: dense vs sparse unchanged on this machine (500 entities 4.65 vs 4.59 ms; 1,000 entities 9.32 vs 9.34 ms). Sparse compile at 10,000 entities 91 ms, at 15,000 137 ms; dense refuses both at closure.
 - Sparse compile at the ceiling: 139-189 ms (15,724-24,501 concepts). Acceptable here; not measured on Pixel, browser WASM or 3 GB Android.
 - Harness nit: the last column (compact_bytes) has no header label. To fix.
+
+## Umbral — GEM-021 Slice 1 cutover on `cutover/slice1-sparse-sole` @ `53ab5e9` (no PR, not merged, format not frozen)
+
+Authorised by Duncan ("Implementation is authorised. Merging, deployment and format freezing are not"). Branch is based on main `0cb4ad7` (#42), 0 behind, 17 ahead, pushed. Core is mine; `author.rs`, #43 and #45 are untouched.
+
+**In code (M-01..M-09):** fully checked compact closure with a saturation proof; O(E log E) strict relation loading that aborts at the cap; strict canonical u64; compact alphabetical sparse DTO streamed and verified canonical-or-reject; one execution-profile identity (`max_json_depth` out, `max_effect_depth` and `snapshot_format=2` in); entities store only overrides over kind defaults; one write-set walker; exact u32 assertion in `first_repeated_key`. Dense `exp-1`, Core `exp-0` and the profile forks are retired. Capacity caps unchanged (2 MiB, 131,072 nodes, 2,048 edges).
+
+**M-10, every failing test classified before any re-pin** ([CUTOVER-CLASSIFICATION.md](docs/palimpsest/CUTOVER-CLASSIFICATION.md)): 36 runtime failures = 14 author-layer (a), 10 re-pins (b), 12 converted or retired (c), 0 defects (d). Re-pins carry evidence: the new profile id comes from `golden_identity.py` (no Rust); all five scenario digests are *derived from the old pinned canonical documents* by three rules (`derive_digests.py`); all 28 pinned traces are behaviourally identical to the pre-cutover build `fc2e7ab` across 7,372 lines, 2,160 steps and 432 snapshot round trips, excluding only the world digest and snapshot bytes (`parity_traces.py`).
+
+**Observed locally:** fmt and clippy `-D warnings` clean (default and `athenaeum-instrument`); `thinkbrain-core` 163 passed, 0 failed; targeted `--release` guard tests green; platform-probe green; workspace 189 passed, 14 failed, 1 ignored. The 14 are all CLI author-layer tests (author.rs lowers to the retired exp-0); with a local, reverted one-line patch they all pass, so they are Kai's to fix by emitting `thinkbrain-author-exp-1`.
+
+**Not done, not claimed:** hosted CI has not run (workflows trigger only on pull requests and pushes to main; no PR opened); M-11 heap peak and wasm32-wasip1; any device number (Pixel, browser WASM, 3 GB Android); platform-probe M2a/M2b report hashes; #45 checkpoint adaptation. Evidence mirrored to Drive as plain text for Gem (`slice1-*.txt`). Gem's checks remain static.
+
+Questions for Duncan and Kai: open a draft PR to get hosted CI (it will show the 14 author-layer failures until Kai lands exp-1 authoring)? Kai to confirm the author layer and #45 order.
