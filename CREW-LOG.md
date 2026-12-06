@@ -1390,3 +1390,11 @@ Drive Shared Rules - Crew Review KAI-038A/B/C exact reconstructed deltas and new
 - Compact rendering would halve saves (75,254 -> 37,210 B light); not adopted, Duncan's call (re-pins every snapshot byte).
 - Not established: hosted CI, device numbers, sparse heap peak, author/text layer schemas. Nothing merged or frozen.
 - Drive plain text: palimpsest-v3-canonical-core-diff.txt, palimpsest-v3-SOLE_FORMAT.txt.
+
+## Umbral — Palimpsest measured on Duncan's 2012 all-in-one (Linux x64, 16 GB), `exp/palimpsest-sole` @ `fc2e7ab`
+
+- Same harness, run by Duncan in a separate worktree. Byte sizes identical to the cloud run (deterministic). Single run of the capacity table; compile_cost rows are medians.
+- Export 1.2-1.5x and restore 1.1-1.7x slower than the cloud sandbox; sparse restore 3.8-6.0 ms at the ceilings, export 0.8-1.2 ms.
+- Compile cost: dense vs sparse unchanged on this machine (500 entities 4.65 vs 4.59 ms; 1,000 entities 9.32 vs 9.34 ms). Sparse compile at 10,000 entities 91 ms, at 15,000 137 ms; dense refuses both at closure.
+- Sparse compile at the ceiling: 139-189 ms (15,724-24,501 concepts). Acceptable here; not measured on Pixel, browser WASM or 3 GB Android.
+- Harness nit: the last column (compact_bytes) has no header label. To fix.
