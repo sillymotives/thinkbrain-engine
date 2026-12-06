@@ -2256,6 +2256,374 @@
       "bindings": {
         "target": "basin"
       }
+    },
+    {
+      "phrase": "use torch on boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "use torch on bartender's left boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "light boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "ignite boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "use boot on mud",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "mud"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on mud",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "mud"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub boot on damp stone",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on damp stone",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub boot on grass",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on grass",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on grass",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on grass",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on damp stone",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on damp stone",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give kai boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on beast",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use boot on beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use boot on cave beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on beast",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on cave beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on beast",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on cave beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on beast",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on cave beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
     }
   ]
 }

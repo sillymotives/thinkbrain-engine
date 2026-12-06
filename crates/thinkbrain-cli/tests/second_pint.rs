@@ -1571,3 +1571,173 @@ fn last_orders_earned_names_text_topics_and_scope() {
     let reveal = transcript.find("Custard and Gravy.").unwrap();
     assert_no_beast_names(&transcript[..reveal]);
 }
+
+fn boot_den(s: &mut Session) {
+    committed_lines(s, "drink", &[]);
+    committed_lines(s, "steal", &[("target", "bartender")]);
+    committed_lines(s, "move", &[("exit", "tavern_north")]);
+    committed_lines(s, "take", &[("item", "torch")]);
+    committed_lines(s, "use_key", &[("item", "old_key")]);
+    committed_lines(s, "move", &[("exit", "mouth_north")]);
+}
+
+#[test]
+fn last_orders_boot_wetting_ignition_restitution_and_theft_again() {
+    let mut s = last_orders_session();
+    let boot = [("target", "bartender")];
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("give_boot", &boot)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    committed_lines(&mut s, "steal", &boot);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    let damp = committed_lines(&mut s, "rub_boot_surface", &[("target", "damp_stone")]);
+    assert!(damp.contains("The boot is now thoroughly damp."));
+    assert_eq!(saved_state(&s)["props"]["bartender_boot"]["boot_wet"], true);
+    let ignition = committed_lines(&mut s, "ignite_boot", &[]);
+    assert!(ignition.contains("steam"));
+    assert_eq!(
+        saved_state(&s)["props"]["bartender_boot"]["boot_on_fire"],
+        true
+    );
+    assert_eq!(saved_state(&s)["props"]["bartender_boot"]["boot_wet"], false);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(&mut s, "move", &[("exit", "tavern_east")]);
+    let remote = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("give_boot", &boot)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), remote);
+    assert!(
+        committed_lines(&mut s, "use_boot_surface", &[("target", "mud")])
+            .contains("The fire goes out.")
+    );
+    committed_lines(&mut s, "move", &[("exit", "forest_west")]);
+    let restored = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(restored.as_bytes()).unwrap();
+    let gift = committed_lines(&mut s, "give_boot", &boot);
+    contains_all(&gift, &["matching footwear", "forest mud on the heel"]);
+    let after = saved_state(&s);
+    assert_eq!(after["props"]["bartender_boot"]["boot_wet"], false);
+    assert_eq!(after["props"]["player"]["bartender_boot_stolen"], false);
+    assert_eq!(after["props"]["player"]["bartender_hostile"], false);
+    assert_eq!(after["props"]["bartender"]["boot_returned"], true);
+    assert!(!after["rels"]["contained_in"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|edge| edge[0] == "bartender_boot"));
+    assert!(committed_lines(&mut s, "speak", &boot).contains("not forgiven"));
+    committed_lines(&mut s, "steal", &boot);
+    committed_lines(&mut s, "ignite_boot", &[]);
+    let flaming = committed_lines(&mut s, "give_boot", &boot);
+    contains_all(&flaming, &["iron tongs", "worse condition"]);
+    assert!(!flaming.contains("travel itinerary"));
+    assert_eq!(saved_state(&s)["props"]["player"]["bartender_on_fire"], false);
+}
+
+#[test]
+fn last_orders_boot_eviction_reentry_rotation_and_hydration() {
+    let mut s = last_orders_session();
+    boot_den(&mut s);
+    committed_lines(&mut s, "ignite_boot", &[]);
+    for index in 0..3 {
+        let lines = committed_lines(&mut s, "use_boot_beasts", &[]);
+        assert!(lines.contains("Not frightened. Just... unwell."));
+        let state = saved_state(&s);
+        assert_eq!(state["props"]["player"]["cave_battle_done"], true);
+        assert_eq!(state["props"]["player"]["notable_beasts_defeated"], false);
+        assert_eq!(state["props"]["beasts"]["boot_evicted"], true);
+        assert!(!state["rels"]["located_in"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|edge| edge[0] == "beasts"));
+        assert!(room_text(&s).contains("temporarily empty"));
+        committed_lines(&mut s, "take", &[("item", "sword")]);
+        committed_lines(&mut s, "move", &[("exit", "den_south")]);
+        assert!(room_text(&s).contains("quiet for now"));
+        let saved = s.export_snapshot_json().unwrap();
+        s.restore_snapshot_bytes(saved.as_bytes()).unwrap();
+        let arrival = committed_lines(&mut s, "move", &[("exit", "mouth_north")]);
+        assert!(arrival.contains(["still their house", "come back again", "now procedural"][index]));
+        assert!(room_text(&s).contains("back in residence"));
+        assert_eq!(
+            saved_state(&s)["props"]["player"]["sword_taken"],
+            true
+        );
+        assert!(
+            committed_lines(&mut s, "fight", &[("target", "beasts")])
+                .contains("There is no fight left")
+        );
+    }
+    committed_lines(&mut s, "pet", &[("target", "beasts")]);
+    committed_lines(&mut s, "pet", &[("target", "beasts")]);
+    return_from_den(&mut s);
+    assert!(committed_lines(&mut s, "give_boot", &[("target", "bartender")])
+        .contains("beast saliva"));
+    committed_lines(&mut s, "ask_about_beasts", &[("target", "bartender")]);
+    for exit in ["tavern_north", "cellar_east", "mouth_north"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    assert!(committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "beast_drink"), ("target", "beasts")]
+    )
+    .contains("You win through hydration."));
+    let state = saved_state(&s);
+    assert_eq!(state["props"]["player"]["beasts_asleep"], true);
+    assert_eq!(state["props"]["player"]["notable_beasts_defeated"], false);
+    assert_eq!(state["props"]["player"]["sword_taken"], false);
+    assert!(state["rels"]["contained_in"]
+        .as_array()
+        .unwrap()
+        .contains(&serde_json::json!(["sword", "cave_chamber"])));
+}
+
+#[test]
+fn last_orders_cold_boot_is_fatal_and_returned_boot_is_not_imaginary() {
+    let mut dead = last_orders_session();
+    boot_den(&mut dead);
+    assert!(committed_lines(&mut dead, "use_boot_beasts", &[]).contains("Then they maul you."));
+    assert_eq!(saved_state(&dead)["ended"], "cave_boot");
+
+    let mut s = last_orders_session();
+    boot_den(&mut s);
+    committed_lines(&mut s, "ignite_boot", &[]);
+    committed_lines(&mut s, "use_boot_beasts", &[]);
+    return_from_den(&mut s);
+    committed_lines(&mut s, "give_boot", &[("target", "bartender")]);
+    for exit in ["tavern_north", "cellar_east"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    let arrival = committed_lines(&mut s, "move", &[("exit", "mouth_north")]);
+    assert!(arrival.contains("empty hands"));
+    assert!(!arrival.contains("Both look at the flaming boot"));
+    assert!(room_text(&s).contains("back in residence"));
+}
+
+#[test]
+fn last_orders_boot_text_route_and_kai_custody() {
+    let text = play(
+        "drink\nsteal from bartender\nnorth\ntake torch\nuse key\nnorth\n\
+         use torch on boot\nuse boot on beasts\nsouth\nnorth\nrub boot on beasts\n\
+         south\nwest\nsouth\ngive bartender boot\nq\n",
+    );
+    contains_all(
+        &text,
+        &["Not frightened. Just... unwell.", "still their house", "iron tongs"],
+    );
+    assert_eq!(text.matches("The beasts leave.").count(), 2);
+    assert!(!text.contains("Command not understood."));
+    let kai = play(&format!(
+        "{CURIOSITY}west\nsteal from bartender\ngive kai boot\ngive boot to bartender\nq\n"
+    ));
+    contains_all(&kai, &["forensic care", "He hands the boot back", "matching footwear"]);
+    assert!(!kai.contains("Command not understood."));
+}
