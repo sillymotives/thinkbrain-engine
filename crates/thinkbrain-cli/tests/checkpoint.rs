@@ -166,11 +166,46 @@ fn assert_no_temporary_files(tmp: &Scratch) {
     }));
 }
 
+fn rng_stress_world() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/athenaeum/tx_semantics.json")
+}
+
+#[test]
+fn observation_budget_failure_does_not_publish_a_checkpoint() {
+    let tmp = Scratch::new();
+    let out = tmp.file("save.json");
+    let event_file = tmp.file("roll.json");
+    events(
+        &event_file,
+        json!([{"kind":"player_action","action_id":"roll","bindings":{"c":"cell0"}}]),
+    );
+    let result = invoke(
+        &rng_stress_world(),
+        &out,
+        &["--seed", "42", "--events", event_file.to_str().unwrap()],
+    );
+    assert!(!result.status.success());
+    assert!(
+        String::from_utf8_lossy(&result.stderr).contains("total affordance budget (64) exceeded")
+    );
+    assert!(!out.exists());
+    assert_no_temporary_files(&tmp);
+}
+
 #[test]
 fn rng_state_survives_split_checkpoint_replay() {
     let tmp = Scratch::new();
-    let world =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/athenaeum/tx_semantics.json");
+    // The Athenaeum stress fixture advertises more than 64 affordances.
+    // Use a test-local copy that hides its two combinatorial action families.
+    // Preserve the RNG action, all action eligibility, and the Core budgets.
+    let mut source: Value = serde_json::from_slice(&fs::read(rng_stress_world()).unwrap()).unwrap();
+    for action in source["actions"].as_array_mut().unwrap() {
+        if matches!(action["id"].as_str(), Some("copy" | "pair")) {
+            action["discover_when"] = json!({"op": "false"});
+        }
+    }
+    let world = tmp.file("rng-world.json");
+    fs::write(&world, serde_json::to_vec(&source).unwrap()).unwrap();
     let a = tmp.file("a.json");
     let b = tmp.file("b.json");
     let ab = tmp.file("ab.json");
