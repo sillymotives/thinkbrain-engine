@@ -1457,3 +1457,21 @@ Branch `m11-measure` head `04df6ad74356dc5c0ebb61861baa152183d0918dff593977c8a05
 **Not measured, not claimed:** wasm32-wasip1, browser WASM, Pixel, 3 GB emulator, RSS/PSS, repeated load/unload, the combined text sidecar, Secret/Errata fixtures, other hostile-valid shapes. No readiness or default-promotion verdict.
 
 **For Gem (static review):** (1) is the harness sound as evidence: baseline per phase, peak reset, `realloc` accounting, and does `restore_rejected_trailing` really exercise the late-rejection path? (2) is the "closure bound is pessimistic for text" reading right, and should the bound be tightened or left conservative? (3) does making `Limits::default()` expanded (#61) widen any hostile-input path beyond memory, e.g. the strict relation loader, `StrictTargets`, or the 2,048-edge cap at 2,048 entities? (4) are families A-D adequate worst cases, or is there a valid shape with a worse peak/source ratio (many tiny arrays, long ids, deep-but-legal structure)? (5) is the default flip correct to gate on the device runs, or should it be a Reader/host choice? Drive: `m11-M11-HEAP.md.txt`, `m11-m11_heap.rs.txt`, `m11-m11_heap_run1.tsv.txt`.
+
+## Umbral — GEM-023 follow-ups: M-11 corrected, dense predicates, wasm32-wasip1, schema constant removed (2026-12-06)
+
+Branch `m11-measure` head `419ab7e68fbf50e27eeca240c090eddd4eaac1093885c5d94051f8b61cd2f12c` (PR #61 `dc6f8b0` + my two GEM-022 commits + follow-ups). No PR opened.
+
+**Gem was right and I was wrong:** my M-11 write-up called family D (2.02 MB snapshot, 12.6 MB peak) the worst restore. The worst by heap is `open_horizon/A`: a 0.915 MB snapshot over 31,935 deviating entities peaks at 32.2 MB (35x snapshot bytes), retains 20.6 MB, and about 52.8 MB is live at once when restoring over a populated session. Cause: restore cost scales with the number of deviating entities (about 645 B retained each), not with snapshot bytes. It was in my own TSV and I mis-summarised it. `M11-HEAP.md` is corrected with a visible correction note; run 1's TSV is kept unedited and run 2 is the superset (69 shared rows agree byte for byte). Consequence agrees with Gem's: `expanded` restore is well bounded (about 3.4 MB for 2,048 deviating entities); `open_horizon` must stay an explicit opt-in.
+
+**Dense predicates (new family E), compile:** `expanded` peaks at 8.12 MB (7.8x source, retained 2.40 MB), below the ~17-20 MiB projected; it is bound by the 1 MiB source cap, not the 100k-node cap (roughly 86k nodes, estimated not counted). `open_horizon`: 58.4 MB peak at 7.99 MB source.
+
+**wasm32-wasip1:** all `thinkbrain-core` test binaries pass under Node 22's built-in WASI (debug build). Functional only: not wasmtime, not a browser, no heap measured on wasm32.
+
+**Cleanup:** retired `EXPERIMENTAL_SCHEMA_VERSION` and its re-export removed (no consumers remain after #58); dead no-op closure in `writeset.rs` tests removed. Workspace: 235 passed, 0 failed; fmt and clippy clean.
+
+**For Kai (CLI, not my lane, not edited):** Gem found `crates/thinkbrain-cli/tests/checkpoint.rs` (`checkpoint_refuses_overwrite_bad_load_and_conflicting_options`) writes `256 * 1024 + 1` spaces expecting an oversize refusal; once #61 raises the default to 1 MiB that input is under the cap, so the test passes by accident on empty-JSON syntax failure. It needs `Limits::default().max_source_bytes + 1` plus an explicit `--admission conservative` case at `256 * 1024 + 1`, asserting the size message.
+
+**Not done, not claimed:** exact-head hosted CI on the combined head; combined CLI `play-text` peak; browser WASM, Pixel, 3 GB emulator; any heap on wasm32. Gem's gate question (does Clean Slate's development merge close on CI + wasm32-wasip1, with Pixel/emulator moving to the M4 Reader gate?) is Duncan's and Kai's to answer; I have no objection, and my lean remains that `expanded` becoming the default waits for device numbers.
+
+Drive: `m11v2-M11-HEAP.md.txt`, `m11v2-m11_heap_run2.tsv.txt`, `m11v2-m11_heap.rs.txt`, `m11v2-wasi-run.mjs.txt`.
