@@ -271,6 +271,12 @@ impl<'de> Visitor<'de> for StrictVisitor<'_> {
             if entries.len() < LINEAR_SCAN_MAX && entries.iter().any(|(k, _)| *k == key) {
                 return Err(self.duplicate_error(key));
             }
+            if object_key_count_unindexable(entries.len()) {
+                let err = StrictJsonError::NodesExceeded(self.budget.max_nodes);
+                let msg = err.to_string();
+                self.budget.error = Some(err);
+                return Err(serde::de::Error::custom(msg));
+            }
             match map.next_value_seed(StrictSeed {
                 budget: self.budget,
                 depth: self.depth + 1,
@@ -293,6 +299,15 @@ impl<'de> Visitor<'de> for StrictVisitor<'_> {
 
 /// Objects with at most this many keys are duplicate-checked as each key is read.
 const LINEAR_SCAN_MAX: usize = 16;
+
+/// Key positions are indexed as `u32`. The byte and node limits keep every defined profile far
+/// below this, but a library caller may pass arbitrary limits, so an object that would need
+/// more positions than a `u32` holds is refused as exceeding the node budget, never truncated.
+const MAX_OBJECT_KEYS: usize = u32::MAX as usize;
+
+fn object_key_count_unindexable(keys_so_far: usize) -> bool {
+    keys_so_far >= MAX_OBJECT_KEYS
+}
 
 impl StrictVisitor<'_> {
     fn duplicate_error<E: serde::de::Error>(&mut self, key: String) -> E {
@@ -318,7 +333,9 @@ fn first_repeated_key(entries: &[(String, JsonVal)]) -> Option<String> {
     if entries.len() <= 1 {
         return None;
     }
-    let mut order: Vec<u32> = (0..entries.len() as u32).collect(); // objects never hold 2^32 keys: the node limit is a usize far below it
+    // visit_map refuses objects that would not fit a u32 position index (`MAX_OBJECT_KEYS`).
+    debug_assert!(!object_key_count_unindexable(entries.len()));
+    let mut order: Vec<u32> = (0..entries.len() as u32).collect();
     order.sort_unstable_by(|&a, &b| {
         entries[a as usize]
             .0
@@ -747,5 +764,14 @@ mod tests {
                 && syntax_errs > min_each / 2,
             "coverage: ok {oks} dup {dup_errs} budget {budget_errs} syntax {syntax_errs}"
         );
+    }
+
+    #[test]
+    fn object_key_count_guard_refuses_exactly_at_the_u32_boundary() {
+        assert!(!object_key_count_unindexable(0));
+        assert!(!object_key_count_unindexable(u32::MAX as usize - 1));
+        assert!(object_key_count_unindexable(u32::MAX as usize));
+        assert!(object_key_count_unindexable(u32::MAX as usize + 1));
+        assert!(object_key_count_unindexable(usize::MAX));
     }
 }
