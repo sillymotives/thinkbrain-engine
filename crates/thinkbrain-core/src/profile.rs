@@ -218,6 +218,42 @@ impl AdmissionLimits {
             ..Self::conservative()
         }
     }
+
+    /// Provisional expanded development default. Not a qualified Reader tier.
+    /// Bounds admission only; execution and persistence identities remain unchanged.
+    pub const fn expanded() -> Self {
+        Self {
+            max_source_bytes: 1024 * 1024,
+            max_json_nodes: 100_000,
+            max_kinds: 64,
+            max_props_per_kind: 128,
+            max_entities: 2_048,
+            max_relations: 128,
+            max_actions: 256,
+            max_triggers: 256,
+            max_views: 64,
+            max_endings: 64,
+            max_blocks: 512,
+            ..Self::conservative()
+        }
+    }
+
+    /// Deep Horizon's full structural admission experiment, explicitly opt-in.
+    /// Individual maxima are not a simultaneous workload or device guarantee.
+    pub const fn workshop_open_horizon() -> Self {
+        Self {
+            max_kinds: 256,
+            max_props_per_kind: 128,
+            max_entities: 32_768,
+            max_relations: 512,
+            max_actions: 2_048,
+            max_triggers: 2_048,
+            max_views: 256,
+            max_endings: 128,
+            max_blocks: 4_096,
+            ..Self::workshop_experimental()
+        }
+    }
 }
 
 impl Limits {
@@ -255,7 +291,7 @@ impl Limits {
         }
     }
 
-    /// The conservative profile with conservative admission. Identical to `Limits::default()`.
+    /// Explicit original conservative admission for comparison and tight hosts.
     pub const fn conservative() -> Self {
         Self::from_parts(
             ExecutionProfile::conservative(),
@@ -269,6 +305,22 @@ impl Limits {
         Self::from_parts(
             ExecutionProfile::conservative(),
             AdmissionLimits::workshop_experimental(),
+        )
+    }
+
+    /// Proposed expanded development default; not a minimum-device qualification.
+    pub const fn expanded() -> Self {
+        Self::from_parts(
+            ExecutionProfile::conservative(),
+            AdmissionLimits::expanded(),
+        )
+    }
+
+    /// Explicit full Deep Horizon admission with the sole sparse execution profile.
+    pub const fn workshop_open_horizon() -> Self {
+        Self::from_parts(
+            ExecutionProfile::conservative(),
+            AdmissionLimits::workshop_open_horizon(),
         )
     }
 

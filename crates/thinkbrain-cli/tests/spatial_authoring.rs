@@ -270,8 +270,17 @@ fn padded(raw: &str, to: usize) -> Vec<u8> {
 #[test]
 fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
     let defaults = thinkbrain_core::Limits::default();
-    assert_eq!(defaults.max_source_bytes, 256 * 1024);
-    assert_eq!(defaults.max_json_nodes, 20_000);
+    assert_eq!(defaults.max_source_bytes, 1024 * 1024);
+    assert_eq!(defaults.max_json_nodes, 100_000);
+    let old = thinkbrain_core::Limits::conservative();
+    let formerly_too_big = padded(HANDWRITTEN, old.max_source_bytes + 1);
+    assert!(compile_input(&formerly_too_big).status.success());
+    let old_refusal = compile_input_with(&formerly_too_big, &["--admission", "conservative"]);
+    assert!(!old_refusal.status.success());
+    assert!(String::from_utf8_lossy(&old_refusal.stderr).contains("exceeds limit 262144"));
+    let explicit = compile_input_with(&formerly_too_big, &["--admission", "expanded"]);
+    assert!(explicit.status.success());
+    assert_eq!(explicit.stdout, formerly_too_big);
     let workshop = thinkbrain_core::Limits::workshop_experimental();
     let over_conservative = padded(HANDWRITTEN, defaults.max_source_bytes + 1);
     assert!(over_conservative.len() <= workshop.max_source_bytes);
@@ -280,7 +289,7 @@ fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
     let refused = compile_input(&over_conservative);
     assert!(!refused.status.success());
     let stderr = String::from_utf8_lossy(&refused.stderr);
-    assert!(stderr.contains("exceeds limit 262144"), "{stderr}");
+    assert!(stderr.contains("exceeds limit 1048576"), "{stderr}");
     let explicit = compile_input_with(&over_conservative, &["--admission", "conservative"]);
     assert!(!explicit.status.success());
 
@@ -298,8 +307,11 @@ fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
     assert!(baseline.status.success());
     assert_eq!(accepted.stdout.len(), over_conservative.len());
     // The raw bypass returns the bytes unchanged, so the padded output is only loadable under the
-    // same explicit admission. Under the conservative default it is refused for size.
+    // same explicit admission. Under the expanded default it is refused for size.
     assert!(compile_world_bytes(&accepted.stdout).is_err());
+    let horizon = compile_input_with(&over_conservative, &["--admission", "workshop-open-horizon"]);
+    assert!(horizon.status.success());
+    assert_eq!(horizon.stdout, accepted.stdout);
     let a = compile_world_bytes_with_limits(&accepted.stdout, workshop.clone()).unwrap();
     let b = compile_world_bytes(&baseline.stdout).unwrap();
     assert_eq!(a.world_digest(), b.world_digest());

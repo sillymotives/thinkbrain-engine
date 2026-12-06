@@ -52,16 +52,16 @@ struct RunOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|expanded|workshop-experimental|workshop-open-horizon> (development default: expanded).\n  expanded admits up to 1 MiB / 100,000 JSON nodes with wider structural limits.\n  workshop-open-horizon admits up to 10 MiB / 700,000 nodes with experimental structural limits.\n  No admission preset is a new qualified Reader tier. Execution and snapshot budgets are identical."
     );
 }
 
 /// Pull `--admission <name>` out of the arguments and return the selected limits plus the rest.
 ///
-/// The choice is explicit and defaults to the conservative profile. An unknown name is refused;
+/// The choice defaults to expanded development admission. An unknown name is refused;
 /// it is never mapped to some other profile.
 fn select_admission(args: &[String]) -> Result<(Limits, Vec<String>), String> {
-    let mut limits = Limits::conservative();
+    let mut limits = Limits::default();
     let mut rest = Vec::with_capacity(args.len());
     let mut seen = false;
     let mut i = 0;
@@ -76,10 +76,12 @@ fn select_admission(args: &[String]) -> Result<(Limits, Vec<String>), String> {
             };
             limits = match name.as_str() {
                 "conservative" => Limits::conservative(),
+                "expanded" => Limits::expanded(),
                 "workshop-experimental" => Limits::workshop_experimental(),
+                "workshop-open-horizon" => Limits::workshop_open_horizon(),
                 other => {
                     return Err(format!(
-                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
+                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative, expanded, workshop-experimental or workshop-open-horizon"
                     ));
                 }
             };
@@ -473,9 +475,10 @@ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
         let core = author::emit_core(&raw, limits)?;
         let world =
             compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
+        let alias_limits = text::AliasLimits::for_admission(limits.admission());
         let aliases =
-            read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
-        let adapter = text::Adapter::compile(&core, &aliases)?;
+            read_bounded_prefix(&args[2], alias_limits.max_bytes).map_err(|e| e.to_string())?;
+        let adapter = text::Adapter::compile_with_limits(&core, &aliases, alias_limits)?;
         Ok::<_, String>((world, adapter))
     })();
     let Ok((world, adapter)) = prepared else {

@@ -56,10 +56,10 @@ pub struct Limits {
 }
 
 impl Default for Limits {
-    /// Conservative defaults: the trust boundary for hostile input (256 KiB, 20,000 JSON nodes).
-    /// Larger admission is an explicit choice, see [`Limits::workshop_experimental`].
+    /// Proposed expanded development admission. Runtime and snapshot budgets remain conservative.
+    /// Hosts may explicitly select tighter admission; this is not a qualified Reader tier.
     fn default() -> Self {
-        Self::conservative()
+        Self::expanded()
     }
 }
 
