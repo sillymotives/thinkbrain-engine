@@ -7,6 +7,7 @@ adb shell cmd connectivity airplane-mode enable
 adb shell cmd wifi set-wifi-enabled disabled
 adb shell svc data disable
 ready=false
+stable_samples=0
 for attempt in $(seq 1 60); do
     airplane="$(adb shell settings get global airplane_mode_on | tr -d '\r')"
     persisted="$(adb shell settings get global wifi_on | tr -d '\r')"
@@ -15,8 +16,18 @@ for attempt in $(seq 1 60); do
         "$attempt" "$airplane" "$persisted" "$wifi_status" |
         tee -a "$out/device/radio-setup.txt"
     if [[ "$airplane" == 1 && "$wifi_status" == "Wifi is disabled" ]]; then
-        ready=true
-        break
+        stable_samples=$((stable_samples + 1))
+        if [[ "$stable_samples" -ge 3 ]]; then
+            ready=true
+            break
+        fi
+    else
+        stable_samples=0
+        # Only the disposable CI emulator is modified. Reassert offline mode
+        # while asynchronous Android radio policy settles.
+        adb shell cmd connectivity airplane-mode enable
+        adb shell cmd wifi set-wifi-enabled disabled
+        adb shell svc data disable
     fi
     sleep 1
 done
