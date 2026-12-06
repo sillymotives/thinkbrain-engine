@@ -75,7 +75,7 @@ fn contains_all(text: &str, needles: &[&str]) {
 }
 
 const WIN: &str =
-    "drink\nnorth\ntake torch\nuse key\nnorth\npound chest\neast\nfight raiders\ntake treasure\n";
+    "drink\nnorth\ntake torch\nuse key\nnorth\npound chest\ntake sword\nsouth\nwest\nsouth\neast\nfight raiders\ntake treasure\n";
 
 #[test]
 fn complete_treasure_route_and_principal_deaths() {
@@ -701,6 +701,10 @@ fn last_orders_sword_victory_cancels_pending_dance_duel() {
     committed_lines(&mut session, "use_key", &[("item", "old_key")]);
     committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
     committed_lines(&mut session, "pound_chest", &[]);
+    committed_lines(&mut session, "take", &[("item", "sword")]);
+    for exit in ["den_south", "mouth_west", "cellar_south"] {
+        committed_lines(&mut session, "move", &[("exit", exit)]);
+    }
     let before = saved_state(&session);
     assert_eq!(before["props"]["bartender"]["duel_open"], true);
     assert_eq!(before["props"]["player"]["sword_taken"], true);
@@ -1131,4 +1135,124 @@ fn last_orders_purchase_phrases_do_not_require_parser_conventions() {
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert_eq!(transcript.matches("Committed step ").count(), 1);
     assert!(!transcript.contains("Attempt 1:"));
+}
+
+#[test]
+fn last_orders_beasts_leave_sword_in_den_until_taken() {
+    let compiled = compile_world_bytes(&core()).unwrap();
+    for (action, bindings) in [
+        ("pound_chest", &[][..]),
+        ("fight", &[("target", "beasts")][..]),
+    ] {
+        let mut session = Session::new(compiled.clone(), 42);
+        committed_lines(&mut session, "drink", &[]);
+        committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+        committed_lines(&mut session, "take", &[("item", "torch")]);
+        committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+        committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+        let before = session.export_snapshot_json().unwrap();
+        assert!(matches!(
+            session.step(event("take", &[("item", "sword")])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), before);
+        assert!(
+            !session.observe().unwrap().affordances.iter().any(|a| {
+                a.bindings.values().any(|id| id == "sword")
+            })
+        );
+        let response = committed_lines(&mut session, action, bindings);
+        contains_all(
+            &response,
+            &[
+                "The creatures recoil, shriek, and collapse into the stone.",
+                "A heavy iron sword is left resting in the beast's den.",
+                "You are left alone in the den, breathless, victorious, and free to look around.",
+            ],
+        );
+        let state = saved_state(&session);
+        assert_eq!(state["props"]["player"]["cave_battle_done"], true);
+        assert_eq!(state["props"]["player"]["sword_taken"], false);
+        assert_eq!(state["props"]["player"]["notable_beasts_defeated"], true);
+        let located = state["rels"]["located_in"].as_array().unwrap();
+        let contained = state["rels"]["contained_in"].as_array().unwrap();
+        assert!(located.contains(&serde_json::json!(["player", "cave_chamber"])));
+        assert!(!located.iter().any(|edge| edge[0] == "beasts"));
+        assert!(contained.contains(&serde_json::json!(["sword", "cave_chamber"])));
+        assert!(!contained.contains(&serde_json::json!(["sword", "player"])));
+        assert!(room_text(&session).contains("the breathing has stopped"));
+        let snapshot = session.export_snapshot_json().unwrap();
+        session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+        assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+        committed_lines(&mut session, "move", &[("exit", "den_south")]);
+        assert!(room_text(&session).contains("The darkness beyond is still now."));
+        let remote = session.export_snapshot_json().unwrap();
+        assert!(matches!(
+            session.step(event("take", &[("item", "sword")])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), remote);
+        committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+        assert!(room_text(&session).contains("the breathing has stopped"));
+        assert!(
+            committed_lines(&mut session, "take", &[("item", "sword")])
+                .contains("You lift the sword")
+        );
+        let taken = saved_state(&session);
+        assert_eq!(taken["props"]["player"]["sword_taken"], true);
+        assert!(
+            taken["rels"]["contained_in"]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(["sword", "player"]))
+        );
+        let carried = session.export_snapshot_json().unwrap();
+        assert!(matches!(
+            session.step(event("take", &[("item", "sword")])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), carried);
+        assert!(
+            committed_lines(&mut session, "pound_chest", &[])
+                .contains("There is no fight left to have.")
+        );
+        assert!(
+            committed_lines(&mut session, "use_torch", &[("item", "torch")])
+                .contains("The beasts are no longer here to fight.")
+        );
+        let after = saved_state(&session);
+        for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+            assert_eq!(after[field], taken[field], "{action}/{field}");
+        }
+        for exit in ["den_south", "mouth_west", "cellar_south"] {
+            committed_lines(&mut session, "move", &[("exit", exit)]);
+        }
+        assert!(
+            saved_state(&session)["rels"]["located_in"]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(["player", "tavern"]))
+        );
+    }
+}
+
+#[test]
+fn last_orders_cave_text_requires_explicit_sword_and_return() {
+    let transcript = play(
+        "drink\nnorth\ntake torch\nuse key\nnorth\ntake sword\nfight beast\n\
+         take sword\npound chest\nuse torch\nsouth\nwest\nsouth\neast\nfight raiders\ntake treasure\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "It looks extremely takeable.",
+            "You lift the sword from the beast's den.",
+            "There is no fight left to have.",
+            "The beasts are no longer here to fight.",
+            "The darkness beyond is still now.",
+            "You win.",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert_eq!(transcript.matches("You lift the sword").count(), 1);
 }
