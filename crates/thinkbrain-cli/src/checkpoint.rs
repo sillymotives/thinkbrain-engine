@@ -29,7 +29,7 @@ fn options(args: &[String]) -> Result<Options<'_>, String> {
     let mut load = None;
     let mut seed = None;
     let mut events = None;
-    for pair in rest.chunks_exact(2) {
+    for pair in rest.as_chunks::<2>().0 {
         let value = pair[1].as_str();
         if value.is_empty() || value.starts_with("--") {
             return Err("checkpoint option requires a value".to_owned());
