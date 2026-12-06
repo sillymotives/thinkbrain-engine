@@ -7,7 +7,7 @@ use crate::model::{
     CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
     EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
     PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
-    ViewSectionDef, WorldData,
+    ViewSectionDef, WorldData, WriteSet,
 };
 use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::RelStore;
@@ -50,10 +50,32 @@ pub fn compile_world_bytes_with_limits(
     })?;
     let digest = hex_lower(&Sha256::digest(&canonical));
 
+    // Palimpsest: under sparse persistence the snapshot closure is charged only for slots the
+    // compiler proves writable, so it needs the compiled actions, triggers and blocks.
+    let writable = if limits.sparse_snapshots {
+        let ws = crate::writeset::derive_write_set(&data);
+        let mut diags = Vec::new();
+        check_snapshot_closure(
+            &data.kinds,
+            &data.entities,
+            &data.relations,
+            &limits,
+            Some(&ws),
+            &mut diags,
+        );
+        if !diags.is_empty() {
+            return Err(CompileError { diagnostics: diags });
+        }
+        Some(ws)
+    } else {
+        None
+    };
+
     Ok(CompiledWorld {
         digest,
         data,
         limits,
+        writable,
     })
 }
 
@@ -165,7 +187,9 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
     // Snapshot closure check: guarantee worst-case expanded valid state + max_mutable_edges
     // fits within `max_snapshot_bytes` and `max_snapshot_nodes` so every reachable session
     // can export and restore cleanly within limits.
-    check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
+    if !limits.sparse_snapshots {
+        check_snapshot_closure(&kinds, &entities, &relations, &limits, None, &mut diags);
+    }
     if !diags.is_empty() {
         return Err(CompileError { diagnostics: diags });
     }
@@ -269,12 +293,17 @@ fn check_snapshot_closure(
     entities: &BTreeMap<String, EntityDef>,
     relations: &BTreeMap<String, RelDef>,
     limits: &Limits,
+    sparse: Option<&WriteSet>,
     diags: &mut Vec<CompileDiagnostic>,
 ) {
     let has_mutable_rel = relations.values().any(|r| r.mutable);
-    let has_any_prop = entities
-        .values()
-        .any(|e| kinds.get(&e.kind).is_some_and(|k| !k.properties.is_empty()));
+    // Under sparse persistence only writable slots can appear in a snapshot at all.
+    let eligible = |kind: &str, prop: &str| sparse.is_none_or(|ws| ws.allows(kind, prop));
+    let has_any_prop = entities.values().any(|e| {
+        kinds
+            .get(&e.kind)
+            .is_some_and(|k| k.properties.keys().any(|p| eligible(&e.kind, p)))
+    });
     // Exact JSON nesting depth required to parse a valid snapshot:
     // - depth 4: `rels.<rel>[i][0]` (when any mutable relation exists)
     // - depth 3: `props.<entity>.<prop>` (when any entity has properties)
@@ -306,11 +335,20 @@ fn check_snapshot_closure(
     let mut worst_nodes: usize = 16 + 1;
 
     for (eid, edef) in entities {
+        // Sparse: an entity none of whose slots can ever be written is never serialised.
+        if let Some(ws) = sparse
+            && !ws.kind_has_any(&edef.kind)
+        {
+            continue;
+        }
         // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
         worst_bytes = worst_bytes.saturating_add(eid.len().saturating_add(32));
         worst_nodes = worst_nodes.saturating_add(1);
         if let Some(kdef) = kinds.get(&edef.kind) {
             for (pname, pt) in &kdef.properties {
+                if !eligible(&edef.kind, pname) {
+                    continue;
+                }
                 worst_nodes = worst_nodes.saturating_add(1);
                 let val_bound = match pt {
                     PropType::Bool { .. } => 5, // "false"

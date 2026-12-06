@@ -15,6 +15,11 @@ use std::fmt;
 /// compatibility claim for them.
 pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-1";
 
+/// EXPERIMENT (Palimpsest): sparse snapshot version. Only produced and accepted by a session whose
+/// execution profile selects sparse persistence; a dense session refuses it and a sparse session
+/// refuses `thinkbrain-snapshot-exp-1`, both as `UnsupportedSnapshotVersion`. No migration.
+pub const EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-2";
+
 /// Name of the snapshot header field carrying the execution-profile identity.
 pub(crate) const PROFILE_ID_FIELD: &str = "execution_profile_id";
 
@@ -55,6 +60,21 @@ pub enum RestoreError {
         found: String,
     },
     ImmutableRelationModified(String),
+    /// Sparse only: a property the compiler proves no rule can write was present in `props`,
+    /// even if it equals its initial value.
+    ImmutablePropertyModified {
+        entity: String,
+        prop: String,
+    },
+    /// Sparse only: a non-canonical encoding (empty entity object, or a writable value equal to
+    /// the entity's initial value). The canonical form omits both.
+    NonCanonicalProperty {
+        entity: String,
+        prop: String,
+        reason: String,
+    },
+    /// Sparse only: a mutable relation was not present in `rels` (it must appear exactly once).
+    MissingRelation(String),
     UnknownEntity(String),
     MissingEntity(String),
     UnknownProperty {
@@ -116,6 +136,18 @@ impl fmt::Display for RestoreError {
             }
             Self::ImmutableRelationModified(rel) => {
                 write!(f, "snapshot attempts to supply immutable relation {rel:?}")
+            }
+            Self::ImmutablePropertyModified { entity, prop } => write!(
+                f,
+                "snapshot supplies property {prop:?} of {entity:?}, which no rule can write"
+            ),
+            Self::NonCanonicalProperty {
+                entity,
+                prop,
+                reason,
+            } => write!(f, "non-canonical snapshot for {entity}.{prop}: {reason}"),
+            Self::MissingRelation(rel) => {
+                write!(f, "mutable relation {rel:?} missing from snapshot rels")
             }
             Self::UnknownEntity(id) => write!(f, "unknown entity {id:?} in snapshot"),
             Self::MissingEntity(id) => write!(f, "missing entity {id:?} in snapshot"),
@@ -181,6 +213,37 @@ impl Session {
     /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
         let profile_id = self.world.execution_profile_id();
+        if self.world.writable.is_some() {
+            // Sparse: internal state is already deviation-only and every deviation is, by the
+            // write guard and restore validation, a writable slot.
+            let props = self
+                .state
+                .props
+                .iter()
+                .filter(|(_, m)| !m.is_empty())
+                .map(|(eid, m)| {
+                    (
+                        eid.as_str(),
+                        m.iter()
+                            .map(|(p, v)| (p.as_str(), SnapshotValue(v)))
+                            .collect::<BTreeMap<_, _>>(),
+                    )
+                })
+                .collect();
+            let dto = SnapshotDto {
+                snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
+                world_id: &self.world.data.world_id,
+                world_digest: &self.world.digest,
+                execution_profile_id: &profile_id,
+                step: DecimalU64(self.state.step),
+                rng_seed: DecimalU64(self.state.rng_seed),
+                rng_state: DecimalU64(self.state.rng_state),
+                ended: self.state.ended.as_deref(),
+                props,
+                rels: self.state.mutable_rels.export_sorted(),
+            };
+            return serde_json::to_string_pretty(&dto);
+        }
         let props = self
             .world
             .data
@@ -246,11 +309,17 @@ impl Session {
             }
         }
 
+        let sparse = self.world.writable.is_some();
+        let expected_version = if sparse {
+            EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION
+        } else {
+            EXPERIMENTAL_SNAPSHOT_VERSION
+        };
         match root
             .get("snapshot_schema_version")
             .and_then(JsonVal::as_str)
         {
-            Some(v) if v == EXPERIMENTAL_SNAPSHOT_VERSION => {}
+            Some(v) if v == expected_version => {}
             Some(v) => return Err(RestoreError::UnsupportedSnapshotVersion(v.to_owned())),
             None => {
                 return Err(RestoreError::InvalidSchema(
@@ -320,87 +389,92 @@ impl Session {
             }
         };
 
-        // Validate properties completely (every entity and every declared property).
-        let raw_props = root
-            .get("props")
-            .and_then(JsonVal::as_obj)
-            .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
+        let new_state_props = if sparse {
+            self.parse_sparse_props(root)?
+        } else {
+            // Dense exp-1: validate properties completely (every entity and every declared property).
+            let raw_props = root
+                .get("props")
+                .and_then(JsonVal::as_obj)
+                .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
 
-        for eid in raw_props.keys() {
-            if !self.world.data.entities.contains_key(eid) {
-                return Err(RestoreError::UnknownEntity(eid.clone()));
-            }
-        }
-
-        let mut new_props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
-        for (eid, edef) in &self.world.data.entities {
-            let Some(ent_raw) = raw_props.get(eid) else {
-                return Err(RestoreError::MissingEntity(eid.clone()));
-            };
-            let Some(ent_obj) = ent_raw.as_obj() else {
-                return Err(RestoreError::InvalidSchema(format!(
-                    "props.{eid} must be an object"
-                )));
-            };
-            let kdef = &self.world.data.kinds[&edef.kind];
-            for pname in ent_obj.keys() {
-                if !kdef.properties.contains_key(pname) {
-                    return Err(RestoreError::UnknownProperty {
-                        entity: eid.clone(),
-                        prop: pname.clone(),
-                    });
+            for eid in raw_props.keys() {
+                if !self.world.data.entities.contains_key(eid) {
+                    return Err(RestoreError::UnknownEntity(eid.clone()));
                 }
             }
-            let mut validated_map = BTreeMap::new();
-            for (pname, pt) in &kdef.properties {
-                let Some(raw_v) = ent_obj.get(pname) else {
-                    return Err(RestoreError::MissingProperty {
-                        entity: eid.clone(),
-                        prop: pname.clone(),
-                    });
+
+            let mut new_props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
+            for (eid, edef) in &self.world.data.entities {
+                let Some(ent_raw) = raw_props.get(eid) else {
+                    return Err(RestoreError::MissingEntity(eid.clone()));
                 };
-                let val = match (pt, raw_v) {
-                    (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
-                    (PropType::Int { .. }, JsonVal::Str(s)) => match parse_canonical_i64(s) {
-                        Ok(i) => Value::Int(i),
-                        Err(reason) => {
+                let Some(ent_obj) = ent_raw.as_obj() else {
+                    return Err(RestoreError::InvalidSchema(format!(
+                        "props.{eid} must be an object"
+                    )));
+                };
+                let kdef = &self.world.data.kinds[&edef.kind];
+                for pname in ent_obj.keys() {
+                    if !kdef.properties.contains_key(pname) {
+                        return Err(RestoreError::UnknownProperty {
+                            entity: eid.clone(),
+                            prop: pname.clone(),
+                        });
+                    }
+                }
+                let mut validated_map = BTreeMap::new();
+                for (pname, pt) in &kdef.properties {
+                    let Some(raw_v) = ent_obj.get(pname) else {
+                        return Err(RestoreError::MissingProperty {
+                            entity: eid.clone(),
+                            prop: pname.clone(),
+                        });
+                    };
+                    let val = match (pt, raw_v) {
+                        (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
+                        (PropType::Int { .. }, JsonVal::Str(s)) => match parse_canonical_i64(s) {
+                            Ok(i) => Value::Int(i),
+                            Err(reason) => {
+                                return Err(RestoreError::InvalidPropertyValue {
+                                    entity: eid.clone(),
+                                    prop: pname.clone(),
+                                    reason,
+                                });
+                            }
+                        },
+                        (PropType::Int { .. }, _) => {
                             return Err(RestoreError::InvalidPropertyValue {
                                 entity: eid.clone(),
                                 prop: pname.clone(),
-                                reason,
+                                reason: "int snapshot value must be a canonical DecimalI64 string"
+                                    .to_owned(),
                             });
                         }
-                    },
-                    (PropType::Int { .. }, _) => {
+                        (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
+                            Value::Text(s.clone())
+                        }
+                        _ => {
+                            return Err(RestoreError::InvalidPropertyValue {
+                                entity: eid.clone(),
+                                prop: pname.clone(),
+                                reason: format!("expected {}", pt.type_tag()),
+                            });
+                        }
+                    };
+                    if let Err(reason) = pt.validate_value(&val) {
                         return Err(RestoreError::InvalidPropertyValue {
                             entity: eid.clone(),
                             prop: pname.clone(),
-                            reason: "int snapshot value must be a canonical DecimalI64 string"
-                                .to_owned(),
+                            reason,
                         });
                     }
-                    (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
-                        Value::Text(s.clone())
-                    }
-                    _ => {
-                        return Err(RestoreError::InvalidPropertyValue {
-                            entity: eid.clone(),
-                            prop: pname.clone(),
-                            reason: format!("expected {}", pt.type_tag()),
-                        });
-                    }
-                };
-                if let Err(reason) = pt.validate_value(&val) {
-                    return Err(RestoreError::InvalidPropertyValue {
-                        entity: eid.clone(),
-                        prop: pname.clone(),
-                        reason,
-                    });
+                    validated_map.insert(pname.clone(), val);
                 }
-                validated_map.insert(pname.clone(), val);
+                new_props.insert(eid.clone(), validated_map);
             }
-            new_props.insert(eid.clone(), validated_map);
-        }
+            WorldState::sparse_from_full(&self.world, new_props)
+        };
 
         // Validate relations: strictly reject any immutable relation; validate mutable edges.
         let raw_rels = root
@@ -462,6 +536,16 @@ impl Session {
             }
         }
 
+        if sparse {
+            // Every mutable relation must appear exactly once (strict JSON already forbids a
+            // duplicate key). An omitted relation must not mean "initial edges" or "empty".
+            for rdef in self.world.data.relations.values() {
+                if rdef.mutable && !raw_rels.contains_key(&rdef.name) {
+                    return Err(RestoreError::MissingRelation(rdef.name.clone()));
+                }
+            }
+        }
+
         let total_edges = new_mutable_rels.total_edges();
         if total_edges > lim.max_mutable_edges {
             return Err(RestoreError::MutableEdgeLimitExceeded {
@@ -476,11 +560,104 @@ impl Session {
             rng_seed,
             rng_state,
             ended,
-            props: WorldState::sparse_from_full(&self.world, new_props),
+            props: new_state_props,
             mutable_rels: new_mutable_rels,
         };
         Ok(())
     }
+}
+
+impl Session {
+    /// Sparse (`exp-2`) `props`: only nonempty entity objects holding writable slots whose value
+    /// differs from that entity's own initial value. Everything else is rejected, never repaired.
+    fn parse_sparse_props(
+        &self,
+        root: &crate::json_strict::JsonObj,
+    ) -> Result<BTreeMap<String, BTreeMap<String, Value>>, RestoreError> {
+        let raw_props = root
+            .get("props")
+            .and_then(JsonVal::as_obj)
+            .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
+        let Some(ws) = &self.world.writable else {
+            return Err(RestoreError::InvalidSchema(
+                "sparse restore without a write-set".to_owned(),
+            ));
+        };
+        let mut out: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
+        for (eid, ent_raw) in raw_props {
+            let Some(edef) = self.world.data.entities.get(eid) else {
+                return Err(RestoreError::UnknownEntity(eid.clone()));
+            };
+            let Some(ent_obj) = ent_raw.as_obj() else {
+                return Err(RestoreError::InvalidSchema(format!(
+                    "props.{eid} must be an object"
+                )));
+            };
+            if ent_obj.is_empty() {
+                return Err(RestoreError::NonCanonicalProperty {
+                    entity: eid.clone(),
+                    prop: String::new(),
+                    reason: "empty entity object; omit entities with no deviation".to_owned(),
+                });
+            }
+            let kdef = &self.world.data.kinds[&edef.kind];
+            let mut m = BTreeMap::new();
+            for (pname, raw_v) in ent_obj {
+                let Some(pt) = kdef.properties.get(pname) else {
+                    return Err(RestoreError::UnknownProperty {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                    });
+                };
+                if !ws.allows(&edef.kind, pname) {
+                    return Err(RestoreError::ImmutablePropertyModified {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                    });
+                }
+                let val = parse_prop_value(pt, raw_v, eid, pname)?;
+                if edef.initial_props.get(pname) == Some(&val) {
+                    return Err(RestoreError::NonCanonicalProperty {
+                        entity: eid.clone(),
+                        prop: pname.clone(),
+                        reason: "value equals the entity's initial value; omit it".to_owned(),
+                    });
+                }
+                m.insert(pname.clone(), val);
+            }
+            out.insert(eid.clone(), m);
+        }
+        Ok(out)
+    }
+}
+
+fn parse_prop_value(
+    pt: &PropType,
+    raw_v: &JsonVal,
+    eid: &str,
+    pname: &str,
+) -> Result<Value, RestoreError> {
+    let bad = |reason: String| RestoreError::InvalidPropertyValue {
+        entity: eid.to_owned(),
+        prop: pname.to_owned(),
+        reason,
+    };
+    let val = match (pt, raw_v) {
+        (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
+        (PropType::Int { .. }, JsonVal::Str(s)) => match parse_canonical_i64(s) {
+            Ok(i) => Value::Int(i),
+            Err(reason) => return Err(bad(reason)),
+        },
+        (PropType::Int { .. }, _) => {
+            return Err(bad(
+                "int snapshot value must be a canonical DecimalI64 string".to_owned(),
+            ));
+        }
+        (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => Value::Text(s.clone()),
+        _ => return Err(bad(format!("expected {}", pt.type_tag()))),
+    };
+    pt.validate_value(&val).map_err(bad)?;
+    Ok(val)
 }
 
 fn parse_decimal_u64(raw: Option<&JsonVal>, field: &str) -> Result<u64, RestoreError> {

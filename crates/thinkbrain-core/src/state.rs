@@ -420,11 +420,34 @@ impl Tx {
         }
     }
 
-    pub(crate) fn write_prop(&mut self, entity: &str, prop: &str, value: Value) {
+    /// Every runtime property write goes through here. Under sparse persistence the slot must be in
+    /// the compiler-derived write-set, otherwise the write is refused and the step aborts
+    /// atomically. Release-build check; no external metadata is trusted.
+    pub(crate) fn write_prop(
+        &mut self,
+        world: &CompiledWorld,
+        entity: &str,
+        prop: &str,
+        value: Value,
+    ) -> Result<(), String> {
+        if let Some(ws) = &world.writable {
+            let kind = world
+                .data
+                .entities
+                .get(entity)
+                .map(|e| e.kind.as_str())
+                .ok_or_else(|| format!("write to unknown entity {entity:?}"))?;
+            if !ws.allows(kind, prop) {
+                return Err(format!(
+                    "write to {entity}.{prop} (kind {kind:?}) is outside the compiler-derived write-set"
+                ));
+            }
+        }
         self.props
             .entry(entity.to_owned())
             .or_default()
             .insert(prop.to_owned(), value);
+        Ok(())
     }
 
     fn touch_rel(&mut self, base: &RelStore, def: &RelDef) {

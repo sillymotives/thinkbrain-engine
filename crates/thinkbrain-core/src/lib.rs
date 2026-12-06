@@ -15,6 +15,7 @@ pub mod rng;
 pub mod session;
 pub mod snapshot;
 pub mod state;
+mod writeset;
 
 pub use compiler::{compile_world_bytes, compile_world_bytes_with_limits};
 pub use json_strict::{JsonObj, JsonVal, StrictJsonError, parse_strict_json};

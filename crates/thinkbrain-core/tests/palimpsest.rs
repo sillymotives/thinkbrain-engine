@@ -1,0 +1,463 @@
+//! Palimpsest (`thinkbrain-snapshot-exp-2`): sparse persistence prototype. Experimental, not a
+//! frozen format. Covers write-set derivation, the profile identity, sparse export/restore,
+//! canonicality, hostile edited saves, dense-vs-sparse semantic equivalence and closure capacity.
+
+use serde_json::{Value as J, json};
+use std::collections::BTreeMap;
+use thinkbrain_core::{
+    CompiledWorld, Event, Limits, RestoreError, Session, StepOutcome,
+    compile_world_bytes_with_limits,
+};
+
+fn world() -> J {
+    json!({
+        "schema_version": "thinkbrain-core-exp-1",
+        "world_id": "palimpsest",
+        "kinds": {
+            "Person": { "properties": {
+                "name":   { "type": "text", "max_bytes": 32, "default": "" },
+                "gold":   { "type": "int", "default": 0, "min": -1000, "max": 1000,
+                            "overflow_policy": "clamp", "underflow_policy": "clamp" },
+                "mood":   { "type": "enum", "values": ["calm", "angry"], "default": "calm" },
+                "note":   { "type": "text", "max_bytes": 32, "default": "" },
+                "secret": { "type": "text", "max_bytes": 32, "default": "" }
+            } },
+            "Item": { "properties": {
+                "label": { "type": "text", "max_bytes": 32, "default": "" },
+                "state": { "type": "enum", "values": ["fresh", "used"], "default": "fresh" }
+            } }
+        },
+        "relations": {
+            "holds": { "from_kinds": ["Person"], "to_kinds": ["Item"],
+                       "cardinality": "many_to_one", "mutable": true },
+            "knows": { "from_kinds": ["Person"], "to_kinds": ["Person"],
+                       "cardinality": "many_to_many", "mutable": false }
+        },
+        "entities": [
+            { "id": "alice", "kind": "Person", "props": { "name": "Alice", "gold": 10, "secret": "s1" } },
+            { "id": "bob",   "kind": "Person", "props": { "name": "Bob", "secret": "s2" } },
+            { "id": "coin",  "kind": "Item",   "props": { "label": "coin" } },
+            { "id": "key",   "kind": "Item",   "props": { "label": "key", "state": "used" } }
+        ],
+        "initial_relations": [],
+        "blocks": {
+            "pay": { "params": { "p": "Person" }, "effects": [
+                { "op": "adjust_int", "entity": "$p", "prop": "gold", "delta": 5 },
+                { "op": "first_match", "arms": [
+                    { "when": { "op": "prop_eq", "entity": "$p", "prop": "gold", "value": 15 },
+                      "effects": [ { "op": "set_prop", "entity": "$p", "prop": "mood", "value": "angry" } ] }
+                ], "else": [] }
+            ] }
+        },
+        "actions": [
+            { "id": "work", "category": "t", "label": "Work",
+              "params": { "p": { "kind": "Person" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [ { "op": "call", "block": "pay", "args": { "p": "$p" } } ] } ] },
+            { "id": "grab", "category": "t", "label": "Grab",
+              "params": { "p": { "kind": "Person" }, "i": { "kind": "Item" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [ { "op": "set_rel", "rel": "holds", "from": "$p", "to": "$i" } ] } ] },
+            { "id": "use", "category": "t", "label": "Use",
+              "params": { "p": { "kind": "Person" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [
+                  { "op": "set_prop", "entity": { "rel_target": "holds", "of": "$p" },
+                    "prop": "state", "value": "used" } ] } ] }
+        ],
+        "triggers": [ { "id": "grr", "activation": "becomes_true",
+            "when": { "op": "prop_eq", "entity": "alice", "prop": "mood", "value": "angry" },
+            "effects": [ { "op": "set_prop", "entity": "alice", "prop": "note", "value": "grr" } ] } ],
+        "views": [],
+        "endings": []
+    })
+}
+
+fn compile(w: &J, l: Limits) -> CompiledWorld {
+    compile_world_bytes_with_limits(w.to_string().as_bytes(), l)
+        .unwrap_or_else(|e| panic!("compile failed: {:?}", e.diagnostics))
+}
+
+fn sparse_limits() -> Limits {
+    Limits::default().with_sparse_snapshots()
+}
+
+fn dense() -> Session {
+    Session::new(compile(&world(), Limits::default()), 7)
+}
+
+fn sparse() -> Session {
+    Session::new(compile(&world(), sparse_limits()), 7)
+}
+
+fn act(s: &mut Session, id: &str, b: &[(&str, &str)]) -> StepOutcome {
+    let bindings: BTreeMap<String, String> = b
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+        .collect();
+    s.step(Event::PlayerAction {
+        action_id: id.to_owned(),
+        bindings,
+    })
+}
+
+fn script(s: &mut Session) -> Vec<String> {
+    let mut out = Vec::new();
+    for (id, b) in [
+        ("work", vec![("p", "alice")]),
+        ("grab", vec![("p", "bob"), ("i", "coin")]),
+        ("use", vec![("p", "bob")]),
+        ("work", vec![("p", "bob")]),
+    ] {
+        out.push(format!("{:?}", act(s, id, &b)));
+    }
+    out
+}
+
+fn props_of(snapshot: &str) -> BTreeMap<String, BTreeMap<String, J>> {
+    let v: J = serde_json::from_str(snapshot).unwrap();
+    serde_json::from_value(v["props"].clone()).unwrap()
+}
+
+#[test]
+fn dense_default_is_untouched() {
+    let s = dense();
+    assert!(
+        s.export_snapshot_json()
+            .unwrap()
+            .contains("thinkbrain-snapshot-exp-1")
+    );
+    assert_eq!(
+        Limits::default().execution_profile_id(),
+        Limits::default().execution_profile_id()
+    );
+    assert!(!Limits::default().sparse_snapshots);
+}
+
+#[test]
+fn write_set_is_exactly_the_writable_slots() {
+    let c = compile(&world(), sparse_limits());
+    for (k, p, want) in [
+        ("Person", "gold", true),
+        ("Person", "mood", true),
+        ("Person", "note", true),
+        ("Item", "state", true),
+        ("Person", "name", false),
+        ("Person", "secret", false),
+        ("Item", "label", false),
+    ] {
+        assert_eq!(c.is_writable_slot(k, p), Some(want), "{k}.{p}");
+    }
+    assert_eq!(c.writable_slot_count(), Some(4));
+    assert_eq!(
+        compile(&world(), Limits::default()).writable_slot_count(),
+        None
+    );
+}
+
+#[test]
+fn sparse_profile_identity_is_domain_separated() {
+    assert_ne!(
+        Limits::default().execution_profile_id(),
+        sparse_limits().execution_profile_id()
+    );
+    // An exp-1 world acquires a default `max_effect_depth` at compile time, which is part of the
+    // identity; compare compiled worlds, not bare limits.
+    let cs = compile(&world(), sparse_limits());
+    let cd = compile(&world(), Limits::default());
+    assert_ne!(cs.execution_profile_id(), cd.execution_profile_id());
+    // exp-0 sparse world: another identity again, and distinct from every dense identity.
+    let w0 = capacity_world(2, 1);
+    let c0s = compile(&w0, sparse_limits());
+    let c0d = compile(&w0, Limits::default());
+    let ids = [
+        cs.execution_profile_id(),
+        cd.execution_profile_id(),
+        c0s.execution_profile_id(),
+        c0d.execution_profile_id(),
+    ];
+    for i in 0..ids.len() {
+        for j in (i + 1)..ids.len() {
+            assert_ne!(ids[i], ids[j], "identities {i} and {j} collide");
+        }
+    }
+}
+
+#[test]
+fn sparse_export_holds_only_deviations_and_every_mutable_relation() {
+    let mut s = sparse();
+    let initial: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    assert_eq!(
+        initial["snapshot_schema_version"],
+        "thinkbrain-snapshot-exp-2"
+    );
+    assert_eq!(initial["props"], json!({}));
+    assert_eq!(initial["rels"], json!({ "holds": [] }));
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    let p = props_of(&snap);
+    assert_eq!(p["alice"]["gold"], json!("15"));
+    assert_eq!(p["alice"]["mood"], json!("angry"));
+    assert_eq!(p["alice"]["note"], json!("grr"));
+    assert_eq!(p["coin"]["state"], json!("used"));
+    assert_eq!(p["bob"]["gold"], json!("5"));
+    assert!(
+        !p["alice"].contains_key("name"),
+        "immutable slots are never exported"
+    );
+    assert!(!p.contains_key("key"), "untouched entities are omitted");
+}
+
+#[test]
+fn dense_and_sparse_sessions_agree_on_every_effective_value() {
+    let mut d = dense();
+    let mut s = sparse();
+    let initial_dense = props_of(&dense().export_snapshot_json().unwrap());
+    assert_eq!(script(&mut d), script(&mut s));
+    let dense_final = props_of(&d.export_snapshot_json().unwrap());
+    let sparse_final = props_of(&s.export_snapshot_json().unwrap());
+    for (eid, props) in &dense_final {
+        for (pname, v) in props {
+            let eff = sparse_final
+                .get(eid)
+                .and_then(|m| m.get(pname))
+                .unwrap_or(&initial_dense[eid][pname]);
+            assert_eq!(eff, v, "{eid}.{pname}");
+        }
+    }
+    let (a, b) = (
+        serde_json::from_str::<J>(&d.export_snapshot_json().unwrap()).unwrap(),
+        serde_json::from_str::<J>(&s.export_snapshot_json().unwrap()).unwrap(),
+    );
+    for f in [
+        "step",
+        "rng_seed",
+        "rng_state",
+        "ended",
+        "rels",
+        "world_digest",
+    ] {
+        assert_eq!(a[f], b[f], "{f}");
+    }
+}
+
+#[test]
+fn export_restore_export_is_byte_stable_and_replay_continues_identically() {
+    let mut s = sparse();
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    let mut t = sparse();
+    t.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+    assert_eq!(t.export_snapshot_json().unwrap(), snap);
+    assert_eq!(
+        format!("{:?}", act(&mut s, "work", &[("p", "alice")])),
+        format!("{:?}", act(&mut t, "work", &[("p", "alice")]))
+    );
+    assert_eq!(
+        s.export_snapshot_json().unwrap(),
+        t.export_snapshot_json().unwrap()
+    );
+}
+
+#[test]
+fn a_redundant_writable_default_is_refused() {
+    let mut s = sparse();
+    act(&mut s, "work", &[("p", "alice")]);
+    assert!(props_of(&s.export_snapshot_json().unwrap())["alice"].contains_key("gold"));
+    // 15 -> back to 10 is not expressible with +5 only; use the key item (initially used) instead:
+    // set_rel then `use` leaves key untouched; the invariant is checked via restore canonicality.
+    let snap = s.export_snapshot_json().unwrap();
+    let mut v: J = serde_json::from_str(&snap).unwrap();
+    v["props"]["alice"]["gold"] = json!("10");
+    let mut t = sparse();
+    assert!(matches!(
+        t.restore_snapshot_bytes(v.to_string().as_bytes()),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
+}
+
+fn restore_with(mutate: impl FnOnce(&mut J)) -> Result<(), RestoreError> {
+    let mut s = sparse();
+    script(&mut s);
+    let mut v: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    mutate(&mut v);
+    let mut t = sparse();
+    let before = t.export_snapshot_json().unwrap();
+    let r = t.restore_snapshot_bytes(v.to_string().as_bytes());
+    if r.is_err() {
+        assert_eq!(
+            t.export_snapshot_json().unwrap(),
+            before,
+            "failed restore must be atomic"
+        );
+    }
+    r
+}
+
+#[test]
+fn restore_rejects_every_hostile_or_noncanonical_shape() {
+    assert!(restore_with(|_| {}).is_ok());
+    // immutable property: different value AND equal-to-initial value are both refused
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["name"] = json!("Mallory")),
+        Err(RestoreError::ImmutablePropertyModified { .. })
+    ));
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["name"] = json!("Alice")),
+        Err(RestoreError::ImmutablePropertyModified { .. })
+    ));
+    assert!(matches!(
+        restore_with(|v| v["props"]["key"] = json!({ "label": "key" })),
+        Err(RestoreError::ImmutablePropertyModified { .. })
+    ));
+    // redundant writable default
+    assert!(matches!(
+        restore_with(|v| v["props"]["key"] = json!({ "state": "used" })),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
+    // empty entity object
+    assert!(matches!(
+        restore_with(|v| v["props"]["key"] = json!({})),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
+    // unknown entity / property
+    assert!(matches!(
+        restore_with(|v| v["props"]["nobody"] = json!({ "gold": "1" })),
+        Err(RestoreError::UnknownEntity(_))
+    ));
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["wat"] = json!("1")),
+        Err(RestoreError::UnknownProperty { .. })
+    ));
+    // bad values
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["mood"] = json!("sulky")),
+        Err(RestoreError::InvalidPropertyValue { .. })
+    ));
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["gold"] = json!("99999")),
+        Err(RestoreError::InvalidPropertyValue { .. })
+    ));
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["gold"] = json!(15)),
+        Err(RestoreError::InvalidPropertyValue { .. })
+    ));
+    // relations: an omitted mutable relation is not "empty", it is refused
+    assert!(matches!(
+        restore_with(|v| {
+            v["rels"].as_object_mut().unwrap().remove("holds");
+        }),
+        Err(RestoreError::MissingRelation(_))
+    ));
+    assert!(matches!(
+        restore_with(|v| v["rels"]["knows"] = json!([])),
+        Err(RestoreError::ImmutableRelationModified(_))
+    ));
+    assert!(matches!(
+        restore_with(|v| v["rels"]["holds"] = json!([["alice", "alice"]])),
+        Err(RestoreError::RelationKindMismatch { .. })
+    ));
+    // identity
+    assert!(matches!(
+        restore_with(|v| v["execution_profile_id"] = json!("0".repeat(64))),
+        Err(RestoreError::ExecutionProfileMismatch { .. })
+    ));
+    assert!(matches!(
+        restore_with(|v| v["world_digest"] = json!("0".repeat(64))),
+        Err(RestoreError::WorldDigestMismatch { .. })
+    ));
+}
+
+#[test]
+fn dense_and_sparse_snapshots_never_cross() {
+    let mut d = dense();
+    let mut s = sparse();
+    script(&mut d);
+    script(&mut s);
+    let dense_snap = d.export_snapshot_json().unwrap();
+    let sparse_snap = s.export_snapshot_json().unwrap();
+    let mut t = sparse();
+    assert!(matches!(
+        t.restore_snapshot_bytes(dense_snap.as_bytes()),
+        Err(RestoreError::UnsupportedSnapshotVersion(v)) if v == "thinkbrain-snapshot-exp-1"
+    ));
+    let mut u = dense();
+    assert!(matches!(
+        u.restore_snapshot_bytes(sparse_snap.as_bytes()),
+        Err(RestoreError::UnsupportedSnapshotVersion(v)) if v == "thinkbrain-snapshot-exp-2"
+    ));
+    // exp-0 style version string is still refused
+    let mut v: J = serde_json::from_str(&sparse_snap).unwrap();
+    v["snapshot_schema_version"] = json!("thinkbrain-snapshot-exp-0");
+    assert!(matches!(
+        sparse().restore_snapshot_bytes(v.to_string().as_bytes()),
+        Err(RestoreError::UnsupportedSnapshotVersion(_))
+    ));
+}
+
+#[test]
+fn a_hostile_save_at_every_writable_slot_still_fits_the_snapshot_cap() {
+    // Largest legal value in every writable slot of every eligible entity, plus all edges.
+    let mut s = sparse();
+    let mut v: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    v["props"] = json!({
+        "alice": { "gold": "-1000", "mood": "angry", "note": "\u{1}".repeat(32) },
+        "bob":   { "gold": "1000", "mood": "angry", "note": "\u{1}".repeat(32) },
+        "coin":  { "state": "used" }
+    });
+    v["rels"]["holds"] = json!([["alice", "coin"], ["bob", "key"]]);
+    s.restore_snapshot_bytes(v.to_string().as_bytes()).unwrap();
+    let bytes = s.export_snapshot_json().unwrap().len();
+    assert!(bytes <= Limits::default().max_snapshot_bytes);
+}
+
+/// A world of `n` entities of one kind with `immutable` never-written text slots and one
+/// writable counter, so the dense closure grows with the immutable slots and sparse does not.
+fn capacity_world(n: usize, immutable: usize) -> J {
+    let mut props = serde_json::Map::new();
+    props.insert(
+        "n".into(),
+        json!({ "type": "int", "default": 0, "min": 0, "max": 9,
+                "overflow_policy": "clamp", "underflow_policy": "clamp" }),
+    );
+    for i in 0..immutable {
+        props.insert(
+            format!("t{i}"),
+            json!({ "type": "text", "max_bytes": 24, "default": "" }),
+        );
+    }
+    let entities: Vec<J> = (0..n)
+        .map(|i| json!({ "id": format!("c{i}"), "kind": "Concept" }))
+        .collect();
+    json!({
+        "schema_version": "thinkbrain-core-exp-0",
+        "world_id": "capacity",
+        "kinds": { "Concept": { "properties": props } },
+        "relations": {},
+        "entities": entities,
+        "initial_relations": [],
+        "actions": [ { "id": "bump", "category": "t", "label": "Bump",
+            "params": { "c": { "kind": "Concept" } },
+            "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+            "rules": [ { "effects": [ { "op": "adjust_int", "entity": "$c", "prop": "n", "delta": 1 } ] } ] } ],
+        "triggers": [], "views": [], "endings": []
+    })
+}
+
+#[test]
+fn sparse_closure_admits_worlds_the_dense_closure_refuses() {
+    let w = capacity_world(1500, 8);
+    let wide = Limits {
+        max_entities: 4096,
+        max_source_bytes: 4 * 1024 * 1024,
+        max_json_nodes: 400_000,
+        ..Limits::default()
+    };
+    assert!(
+        compile_world_bytes_with_limits(w.to_string().as_bytes(), wide.clone()).is_err(),
+        "dense worst-case closure must refuse this world"
+    );
+    let c = compile_world_bytes_with_limits(w.to_string().as_bytes(), wide.with_sparse_snapshots())
+        .expect("sparse closure admits it");
+    assert_eq!(c.writable_slot_count(), Some(1));
+}

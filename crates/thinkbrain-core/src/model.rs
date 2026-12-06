@@ -52,6 +52,10 @@ pub struct Limits {
     pub max_observe_bytes: usize,
     pub max_snapshot_bytes: usize,
     pub max_snapshot_nodes: usize,
+    /// EXPERIMENT (Palimpsest, `thinkbrain-snapshot-exp-2`): persist only deviating writable
+    /// properties. Part of the execution-profile identity (its own domain prefix), so a sparse
+    /// session can never be confused with a dense one. Default `false` = exp-1 dense snapshots.
+    pub sparse_snapshots: bool,
 }
 
 impl Default for Limits {
@@ -716,9 +720,43 @@ pub struct CompiledWorld {
     pub(crate) digest: String,
     pub(crate) data: WorldData,
     pub(crate) limits: Limits,
+    /// Compiler-derived conservative write-set. `Some` only under sparse persistence. Derived
+    /// from `data` alone, never serialised, never read from any input.
+    pub(crate) writable: Option<WriteSet>,
+}
+
+/// `(kind, property)` pairs any action rule or trigger could ever write (conservative superset).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct WriteSet {
+    pub(crate) by_kind: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl WriteSet {
+    pub(crate) fn allows(&self, kind: &str, prop: &str) -> bool {
+        self.by_kind.get(kind).is_some_and(|s| s.contains(prop))
+    }
+
+    pub(crate) fn kind_has_any(&self, kind: &str) -> bool {
+        self.by_kind.get(kind).is_some_and(|s| !s.is_empty())
+    }
+
+    pub(crate) fn slot_count(&self) -> usize {
+        self.by_kind.values().map(BTreeSet::len).sum()
+    }
 }
 
 impl CompiledWorld {
+    /// EXPERIMENT (Palimpsest): number of `(kind, property)` slots the compiler proves writable.
+    /// `None` unless the world was compiled with sparse persistence selected.
+    pub fn writable_slot_count(&self) -> Option<usize> {
+        self.writable.as_ref().map(WriteSet::slot_count)
+    }
+
+    /// EXPERIMENT (Palimpsest): whether `kind.prop` is in the derived write-set (`None` if dense).
+    pub fn is_writable_slot(&self, kind: &str, prop: &str) -> Option<bool> {
+        self.writable.as_ref().map(|w| w.allows(kind, prop))
+    }
+
     pub fn world_id(&self) -> &str {
         &self.data.world_id
     }
