@@ -6,42 +6,42 @@
       "phrase": "north",
       "action_id": "move",
       "bindings": {
-        "exit": "mouth_north"
+        "exit": "tavern_north"
       }
     },
     {
       "phrase": "go north",
       "action_id": "move",
       "bindings": {
-        "exit": "mouth_north"
+        "exit": "tavern_north"
       }
     },
     {
       "phrase": "east",
       "action_id": "move",
       "bindings": {
-        "exit": "cellar_east"
+        "exit": "tavern_east"
       }
     },
     {
       "phrase": "go east",
       "action_id": "move",
       "bindings": {
-        "exit": "cellar_east"
+        "exit": "tavern_east"
       }
     },
     {
       "phrase": "south",
       "action_id": "move",
       "bindings": {
-        "exit": "den_south"
+        "exit": "cellar_south"
       }
     },
     {
       "phrase": "go south",
       "action_id": "move",
       "bindings": {
-        "exit": "den_south"
+        "exit": "cellar_south"
       }
     },
     {
@@ -62,14 +62,14 @@
       "phrase": "west",
       "action_id": "move",
       "bindings": {
-        "exit": "forest_west"
+        "exit": "mouth_west"
       }
     },
     {
       "phrase": "go west",
       "action_id": "move",
       "bindings": {
-        "exit": "forest_west"
+        "exit": "mouth_west"
       }
     },
     {
