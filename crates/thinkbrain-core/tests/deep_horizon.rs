@@ -101,7 +101,10 @@ fn fifteen_thousand_heavy_concepts_require_both_opt_ins() {
     }
     let saved = s.export_snapshot_json().unwrap();
     let decoded: J = serde_json::from_str(&saved).unwrap();
-    assert_eq!(decoded["snapshot_schema_version"], "thinkbrain-snapshot-exp-2");
+    assert_eq!(
+        decoded["snapshot_schema_version"],
+        "thinkbrain-snapshot-exp-2"
+    );
     assert_eq!(
         decoded["props"],
         json!({
