@@ -290,7 +290,8 @@ fn errata_creator_checkpoint_resumes_the_source_walkthrough() {
     let tmp = Scratch::new();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/errata");
     let world = root.join("world.json");
-    let source: Value = serde_json::from_slice(&fs::read(root.join("oracle.json")).unwrap()).unwrap();
+    let source: Value =
+        serde_json::from_slice(&fs::read(root.join("oracle.json")).unwrap()).unwrap();
     let walk = &source["walkthroughs"][0];
     let seed = walk["seed"].as_u64().unwrap().to_string();
     let actions: Vec<Value> = walk["steps"]
