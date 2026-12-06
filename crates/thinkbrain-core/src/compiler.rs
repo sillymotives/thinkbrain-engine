@@ -276,7 +276,7 @@ struct SparseBoundInputs {
 
 /// Worst-case `(bytes, nodes)` of a sparse snapshot. Every operation is checked, so an overflow
 /// returns `None` (the caller refuses the world) instead of panicking in debug or wrapping in
-/// release. Constants mirror the pretty exporter's layout.
+/// release. Constants mirror the compact exporter's layout (no whitespace).
 fn sparse_worst_case(i: &SparseBoundInputs) -> Option<(usize, usize)> {
     let mut bytes = i
         .envelope
@@ -365,15 +365,15 @@ mod sparse_bound_tests {
         let m = usize::MAX;
         // value bound that already overflowed
         assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, None)])).is_none());
-        // name + value + 24
+        // name + value + 4 (comma, two quotes, colon)
         assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, Some(m - 1))])).is_none());
         // slot_bytes accumulation
         assert!(
             sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 30)), (0, Some(m - 30))]))
                 .is_none()
         );
-        // slot_bytes + 32
-        assert!(sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 24 - 20))])).is_none());
+        // slot_bytes + 6 (per-entity comma, quotes, colon, braces)
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 4 - 4))])).is_none());
         // count * per-entity
         assert!(sparse_worst_case(&one_kind(m, 0, vec![(1, Some(5))])).is_none());
         // + id_len_sum

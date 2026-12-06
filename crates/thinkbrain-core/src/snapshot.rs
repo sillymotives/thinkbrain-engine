@@ -238,6 +238,10 @@ impl<'a> EqWriter<'a> {
 
 impl std::io::Write for EqWriter<'_> {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if self.mismatch {
+            // Already failed: refuse every further byte without comparing.
+            return Err(std::io::Error::other("non-canonical"));
+        }
         if buf.is_empty() {
             return Ok(0);
         }
@@ -514,13 +518,9 @@ impl Session {
             }
         }
 
-        let total_edges = new_mutable_rels.total_edges();
-        if total_edges > lim.max_mutable_edges {
-            return Err(RestoreError::MutableEdgeLimitExceeded {
-                count: total_edges,
-                max: lim.max_mutable_edges,
-            });
-        }
+        // The edge cap was enforced inside the loading loop, after every edge, so the final
+        // count cannot exceed it here.
+        debug_assert!(new_mutable_rels.total_edges() <= lim.max_mutable_edges);
 
         // The parsed document is no longer needed; free it before verification so it never
         // overlaps the canonical comparison.
