@@ -1915,6 +1915,53 @@
       "bindings": {
         "target": "beasts"
       }
+    },
+    {
+      "phrase": "pet beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beast",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast ale on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use cave drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use monster drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
     }
   ]
 }
