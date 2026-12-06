@@ -96,8 +96,7 @@ impl Adapter {
         drop(parsed);
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
         let (world_id, source_routes, grammar) = if compositional {
-            let source: GrammarFile =
-                serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+            let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-1"
                 || world["world_id"].as_str() != Some(source.world_id.as_str())
                 || source.routes.len() > MAX_ROUTES
@@ -107,15 +106,13 @@ impl Adapter {
             let grammar = grammar::Grammar::compile(&world, source.lexicon, source.patterns)?;
             (source.world_id, source.routes, Some(grammar))
         } else {
-            let source: AliasFile =
-                serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+            let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-0" {
                 return Err("invalid alias schema".to_owned());
             }
             (source.world_id, source.routes, None)
         };
-        if world["world_id"].as_str() != Some(world_id.as_str())
-            || source_routes.len() > MAX_ROUTES
+        if world["world_id"].as_str() != Some(world_id.as_str()) || source_routes.len() > MAX_ROUTES
         {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
@@ -224,7 +221,9 @@ impl Adapter {
         if let Some(grammar) = &self.grammar {
             grammar.resolve(&phrase, &visible, found.cloned())
         } else {
-            found.map_or(Resolution::Unknown, |event| Resolution::Event(event.clone()))
+            found.map_or(Resolution::Unknown, |event| {
+                Resolution::Event(event.clone())
+            })
         }
     }
 }
