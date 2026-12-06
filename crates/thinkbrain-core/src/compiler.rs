@@ -418,6 +418,130 @@ fn check_snapshot_closure(
     }
 }
 
+/// One kind's contribution to the worst-case sparse snapshot: how many entities it has, the sum of
+/// their id lengths, and for each writable slot `(property-name length, value bound)`. A value
+/// bound of `None` means the bound itself overflowed `usize`.
+struct SparseKindBound {
+    count: usize,
+    id_len_sum: usize,
+    slots: Vec<(usize, Option<usize>)>,
+}
+
+struct SparseBoundInputs {
+    kinds: Vec<SparseKindBound>,
+    mutable_rel_name_lens: Vec<usize>,
+    has_mutable_rel: bool,
+    max_eid_len: usize,
+    max_mutable_edges: usize,
+}
+
+/// Worst-case `(bytes, nodes)` of a sparse snapshot. Every operation is checked, so an overflow
+/// returns `None` (the caller refuses the world) instead of panicking in debug or wrapping in
+/// release. Constants mirror the pretty exporter's layout.
+fn sparse_worst_case(i: &SparseBoundInputs) -> Option<(usize, usize)> {
+    let mut bytes = 1024usize.checked_add(PROFILE_ID_FIELD_WORST_BYTES)?;
+    let mut nodes = 16usize.checked_add(1)?;
+    for k in &i.kinds {
+        let (mut slot_bytes, mut slot_nodes) = (0usize, 0usize);
+        for (pname_len, val_bound) in &k.slots {
+            let one = pname_len.checked_add((*val_bound)?)?.checked_add(24)?;
+            slot_bytes = slot_bytes.checked_add(one)?;
+            slot_nodes = slot_nodes.checked_add(1)?;
+        }
+        // `    "<eid>": {\n    },\n` = id + 32 per entity, one object node per entity.
+        let kind_bytes = k
+            .count
+            .checked_mul(slot_bytes.checked_add(32)?)?
+            .checked_add(k.id_len_sum)?;
+        let kind_nodes = k.count.checked_mul(slot_nodes.checked_add(1)?)?;
+        bytes = bytes.checked_add(kind_bytes)?;
+        nodes = nodes.checked_add(kind_nodes)?;
+    }
+    for name_len in &i.mutable_rel_name_lens {
+        bytes = bytes.checked_add(name_len.checked_add(32)?)?;
+        nodes = nodes.checked_add(1)?;
+    }
+    if i.has_mutable_rel {
+        let edge_bytes = i.max_eid_len.checked_mul(2)?.checked_add(48)?;
+        bytes = bytes.checked_add(i.max_mutable_edges.checked_mul(edge_bytes)?)?;
+        nodes = nodes.checked_add(i.max_mutable_edges.checked_mul(3)?)?;
+    }
+    Some((bytes, nodes))
+}
+
+#[cfg(test)]
+mod sparse_bound_tests {
+    use super::*;
+
+    fn one_kind(
+        count: usize,
+        id_len_sum: usize,
+        slots: Vec<(usize, Option<usize>)>,
+    ) -> SparseBoundInputs {
+        SparseBoundInputs {
+            kinds: vec![SparseKindBound {
+                count,
+                id_len_sum,
+                slots,
+            }],
+            mutable_rel_name_lens: vec![],
+            has_mutable_rel: false,
+            max_eid_len: 0,
+            max_mutable_edges: 0,
+        }
+    }
+
+    #[test]
+    fn ordinary_inputs_are_exact() {
+        // 2 entities, ids total 6, one slot: name 4 + value 5 + 24 = 33 per entity.
+        let (b, n) = sparse_worst_case(&one_kind(2, 6, vec![(4, Some(5))])).unwrap();
+        assert_eq!(b, 1024 + PROFILE_ID_FIELD_WORST_BYTES + 2 * (33 + 32) + 6);
+        assert_eq!(n, 17 + 2 * (1 + 1));
+    }
+
+    #[test]
+    fn every_overflow_site_fails_closed_without_panicking() {
+        let m = usize::MAX;
+        // value bound that already overflowed
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, None)])).is_none());
+        // name + value + 24
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, Some(m - 1))])).is_none());
+        // slot_bytes accumulation
+        assert!(
+            sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 30)), (0, Some(m - 30))]))
+                .is_none()
+        );
+        // slot_bytes + 32
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 24 - 20))])).is_none());
+        // count * per-entity
+        assert!(sparse_worst_case(&one_kind(m, 0, vec![(1, Some(5))])).is_none());
+        // + id_len_sum
+        assert!(sparse_worst_case(&one_kind(1, m, vec![(1, Some(5))])).is_none());
+        // + running total across kinds
+        let mut two = one_kind(1, m / 2, vec![]);
+        two.kinds.push(SparseKindBound {
+            count: 1,
+            id_len_sum: m / 2,
+            slots: vec![],
+        });
+        assert!(sparse_worst_case(&two).is_none());
+        // relation names
+        let mut r = one_kind(0, 0, vec![]);
+        r.mutable_rel_name_lens = vec![m];
+        assert!(sparse_worst_case(&r).is_none());
+        // edge terms
+        let mut e = one_kind(0, 0, vec![]);
+        e.has_mutable_rel = true;
+        e.max_eid_len = m / 2;
+        assert!(sparse_worst_case(&e).is_none());
+        e.max_eid_len = 8;
+        e.max_mutable_edges = m;
+        assert!(sparse_worst_case(&e).is_none());
+        e.max_mutable_edges = m / 3 + 1;
+        assert!(sparse_worst_case(&e).is_none());
+    }
+}
+
 /// Sparse (`thinkbrain-snapshot-exp-2`) worst-case snapshot closure. Aggregates per kind (the
 /// writable-slot bytes and nodes of a kind are computed once, then multiplied by the entity
 /// count and entity-id length sum of that kind), so cost is O(|K|*|P| + |E|). All arithmetic is
@@ -465,84 +589,58 @@ fn check_sparse_snapshot_closure(
     for (eid, edef) in entities {
         if ws.kind_has_any(&edef.kind) {
             let e = per_kind.entry(edef.kind.as_str()).or_default();
-            e.0 += 1;
-            e.1 += eid.len();
+            // Bounded by the entity count, but kept checked so no input can wrap.
+            let (Some(n), Some(l)) = (e.0.checked_add(1), e.1.checked_add(eid.len())) else {
+                overflow(diags);
+                return;
+            };
+            *e = (n, l);
         }
     }
-
-    let mut worst_bytes: usize = 1024 + PROFILE_ID_FIELD_WORST_BYTES;
-    let mut worst_nodes: usize = 16 + 1;
+    let mut bounds = SparseBoundInputs {
+        kinds: Vec::new(),
+        mutable_rel_name_lens: relations
+            .values()
+            .filter(|r| r.mutable)
+            .map(|r| r.name.len())
+            .collect(),
+        has_mutable_rel,
+        max_eid_len: entities.keys().map(String::len).max().unwrap_or(0),
+        max_mutable_edges: limits.max_mutable_edges,
+    };
     for (kind, (count, id_len_sum)) in &per_kind {
-        // Bytes and nodes of one entity of this kind, writable slots only.
-        let (mut slot_bytes, mut slot_nodes) = (0usize, 0usize);
+        let mut slots = Vec::new();
         if let Some(kdef) = kinds.get(*kind) {
             for (pname, pt) in &kdef.properties {
                 if !ws.allows(kind, pname) {
                     continue;
                 }
                 let val_bound = match pt {
-                    PropType::Bool { .. } => 5,
-                    PropType::Int { .. } => 22,
-                    PropType::Enum { values, .. } => {
-                        values.iter().map(String::len).max().unwrap_or(0) + 2
-                    }
+                    PropType::Bool { .. } => Some(5),
+                    PropType::Int { .. } => Some(22),
+                    PropType::Enum { values, .. } => values
+                        .iter()
+                        .map(String::len)
+                        .max()
+                        .unwrap_or(0)
+                        .checked_add(2),
                     PropType::Text { max_bytes, .. } => {
-                        let Some(v) = max_bytes.checked_mul(6).and_then(|v| v.checked_add(2))
-                        else {
-                            overflow(diags);
-                            return;
-                        };
-                        v
+                        max_bytes.checked_mul(6).and_then(|v| v.checked_add(2))
                     }
                 };
-                let Some(b) = slot_bytes.checked_add(pname.len() + val_bound + 24) else {
-                    overflow(diags);
-                    return;
-                };
-                slot_bytes = b;
-                slot_nodes += 1;
+                slots.push((pname.len(), val_bound));
             }
         }
-        // `    "<eid>": {\n    },\n` = id + 32 per entity, one object node per entity.
-        let kind_bytes = count
-            .checked_mul(slot_bytes + 32)
-            .and_then(|v| v.checked_add(*id_len_sum));
-        let kind_nodes = count.checked_mul(slot_nodes + 1);
-        let (Some(kb), Some(kn)) = (kind_bytes, kind_nodes) else {
-            overflow(diags);
-            return;
-        };
-        let (Some(wb), Some(wn)) = (worst_bytes.checked_add(kb), worst_nodes.checked_add(kn))
-        else {
-            overflow(diags);
-            return;
-        };
-        worst_bytes = wb;
-        worst_nodes = wn;
+        bounds.kinds.push(SparseKindBound {
+            count: *count,
+            id_len_sum: *id_len_sum,
+            slots,
+        });
     }
-
-    for rel in relations.values().filter(|r| r.mutable) {
-        worst_bytes = worst_bytes.saturating_add(rel.name.len() + 32);
-        worst_nodes = worst_nodes.saturating_add(1);
-    }
-    if has_mutable_rel {
-        let max_eid_len = entities.keys().map(String::len).max().unwrap_or(0);
-        let edge_bytes = max_eid_len * 2 + 48;
-        let (Some(eb), Some(en)) = (
-            limits.max_mutable_edges.checked_mul(edge_bytes),
-            limits.max_mutable_edges.checked_mul(3),
-        ) else {
-            overflow(diags);
-            return;
-        };
-        let (Some(wb), Some(wn)) = (worst_bytes.checked_add(eb), worst_nodes.checked_add(en))
-        else {
-            overflow(diags);
-            return;
-        };
-        worst_bytes = wb;
-        worst_nodes = wn;
-    }
+    let Some((worst_bytes, worst_nodes)) = sparse_worst_case(&bounds) else {
+        overflow(diags);
+        return;
+    };
 
     if worst_bytes > limits.max_snapshot_bytes {
         diags.push(diag(
