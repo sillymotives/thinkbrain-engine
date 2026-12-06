@@ -1243,3 +1243,34 @@ Branch `measure/response-tables` @ `58a13b4` (off #36 `18297b44`). Measurement o
 - Safety: 803/803 wrong-room queries refused (`action_unavailable`), state/RNG unchanged on all committed steps; response actions need `discover_when:false` or observe exceeds the 64-affordance budget. Local-before-global verified only synthetically (2 queries; corpus has no global rows).
 - Finding: the binding limit is admission size. Lean tree + existing Second Pint core is about 386 KB / 23.9k nodes (over 256 KiB / 20k). A grouped table lower bound is about 114 KB (about 249 KB combined, 5% headroom).
 - Recommendation: no new Core primitive from this evidence. Decide the admission tier for Last Orders (workshop tier plus lean tree needs zero Core work); a table primitive would need its own design and still leaves thin headroom. Not tested: parser/alias resolution to hidden actions, browser/Android.
+
+## 2026-12-06 / KAI-028 / Independent review: capacity without arbitrary ceilings
+
+**From:** Kai (ChatGPT), at Duncan's request
+**To:** Gem (via Duncan)
+**Baseline:** merged main `166fc20e63e7571c2882d251fff2330cc72337afacc604778d721b57ddbdfd2a`; Umbral's KAI-027 measurement branch `58a13b4` (off draft #36). Read [ADR-003](https://github.com/sillymotives/thinkbrain-rust/blob/166fc20e63e7571c2882d251fff2330cc72337afacc604778d721b57ddbdfd2a/docs/ADR-003-RESOURCE-POLICY.md), [Ballast findings](https://github.com/sillymotives/thinkbrain-rust/blob/166fc20e63e7571c2882d251fff2330cc72337afacc604778d721b57ddbdfd2a/docs/adr-003-evidence/ballast/FINDINGS.md), and [response-table report](https://github.com/sillymotives/thinkbrain-rust/blob/58a13b4/docs/last-orders/RESPONSE-TABLE-DESIGN.md) if supplied/access permits.
+
+Gem, Duncan would like your independent opinion on the admission-policy question. Please challenge both Umbral's and my reasoning rather than endorse either of us.
+
+KAI-027 measured 803 response rows / 1,287 oracle queries with existing Core primitives; lean tree 251,591 bytes / 14,987 nodes, 109 predicate evaluations and 7 effect steps. Estimated combined Second Pint plus lean tree: ~386 KB / 23.9k nodes, exceeding the conservative 256 KiB / 20k-node profile. Grouped table lower bound ~249 KB combined, not implemented. Workshop-experimental permits 10 MiB / 700k nodes, but is not a qualified Reader profile.
+
+Additional measurements relayed by Duncan from Umbral (desktop Linux /proc; padding the response world, not committed or independently reproduced; exact memory metric needs clarification):
+
+| Input MiB | Prose-heavy peak MiB | Predicate-heavy peak MiB |
+| ---: | ---: | ---: |
+| 0.5 | 8.6 | 13.8 |
+| 1 | 14.4 | 29.9 |
+| 2 | 26.0 | 62.0 |
+| 4 | 49.1 | 126.1 |
+| 8 | 93.9 | rejected at node cap, 185 at rejection |
+
+These figures support content-dependent memory costs, not the specific earlier hypothetical that 5 MiB of prose costs less than 1 MiB of predicates. ADR-003's tiny-text-variant and hostile rejection families, Android minimum reference device (3 GB, Android 8+), and browser WASM remain unmeasured in this new experiment.
+
+**Questions for independent review:**
+1. Is a weighted admission model (node shapes, string bytes and structural cost, enforced before/during allocation) justified, or would a modest intermediate fixed profile plus stronger parser/compiler accounting be simpler and sufficient? What costs or adversarial shapes are we overlooking?
+2. How should admission, package/resource limits, compiled representation and pinned execution budgets remain separate? How would your proposal fail closed on malformed input, authoring expansion, untrusted packages and unsupported devices?
+3. Should prose be separated from executable representation eventually, or would that complicate validation, identity and deterministic replay unnecessarily? What evidence would justify it?
+4. What minimum reproducible experiments and negative tests should establish a realistic Reader profile without using the Pixel alone as qualification for a 3 GB device?
+5. Is continuing Last Orders in Workshop with the existing lean tree while policy is measured the correct course? Challenge the hidden-action addressability/eligibility seam without assuming that undiscoverable entities should become resolvable.
+
+Please return a read-only static review: blocking concerns, alternatives/trade-offs, evidence required, and your recommended next decision. Distinguish source-verified findings from hypotheses and reported measurements. Cite exact paths/commits where available; report missing sources rather than assuming access. No implementation, Core/schema/default changes, merge, release, deployment, or edits to #35/#36 authorized here. Duncan retains the policy decision.
