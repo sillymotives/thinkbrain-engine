@@ -1,0 +1,14 @@
+fixture	status	d0_eq_d1	obs_eq	dense0_B	dense1_B	sparse1_B	sparse_refusal
+athenaeum_cast_20.json	exp1-ok	false	true	11343	11343	449	-
+athenaeum_scan_20.json	exp1-ok	false	true	2023	2023	449	-
+athenaeum_scoped_20.json	exp1-ok	false	true	2025	2025	451	-
+hub_semantics.json	exp1-ok	false	true	8386	8386	371	-
+index_semantics.json	exp1-ok	false	true	3395	3395	443	-
+tx_semantics.json	exp1-ok	false	true	1193	1193	456	-
+spatial_workshop_core.json	exp1-ok	false	true	1004	1004	467	-
+trial_world.json	exp1-ok	false	true	1165	1165	523	-
+errant_record.json	exp1-ok	false	true	751	751	371	-
+locked_door.json	exp1-ok	false	true	1024	1024	510	-
+merchants_stall.json	exp1-ok	false	true	2385	2385	1002	-
+the_relay_tape.json	exp1-ok	false	true	1498	1498	748	-
+the_witness.json	exp1-ok	false	true	842	842	369	-
