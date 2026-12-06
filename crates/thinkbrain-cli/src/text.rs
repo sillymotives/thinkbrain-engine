@@ -7,7 +7,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
-use thinkbrain_core::{AdmissionLimits, Event, Observation, ObservedSection, Session, parse_strict_json};
+use thinkbrain_core::{
+    AdmissionLimits, Event, Observation, ObservedSection, Session, parse_strict_json,
+};
 
 mod grammar;
 
@@ -159,7 +161,8 @@ impl Adapter {
             }
             (source.world_id, source.routes, None)
         };
-        if world["world_id"].as_str() != Some(world_id.as_str()) || source_routes.len() > limits.max_routes
+        if world["world_id"].as_str() != Some(world_id.as_str())
+            || source_routes.len() > limits.max_routes
         {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
@@ -469,7 +472,10 @@ mod capacity_tests {
             let adapter = Adapter::compile_with_limits(&core, &bytes, limits).unwrap();
             let session = Session::new(thinkbrain_core::compile_world_bytes(&core).unwrap(), 42);
             assert!(matches!(
-                adapter.resolve(&format!("sample bartender {}", count - 1), &session.observe().unwrap()),
+                adapter.resolve(
+                    &format!("sample bartender {}", count - 1),
+                    &session.observe().unwrap()
+                ),
                 Resolution::Event(_)
             ));
             assert!(Adapter::compile(&core, &bytes).is_err());

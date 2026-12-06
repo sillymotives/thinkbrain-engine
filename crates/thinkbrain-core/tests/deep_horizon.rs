@@ -1,9 +1,7 @@
 //! Deep Horizon: opt-in admission and sparse persistence composed on a generated host fixture.
 use serde_json::{Value as J, json};
 use std::collections::BTreeMap;
-use thinkbrain_core::{
-    Event, Limits, Session, StepOutcome, compile_world_bytes_with_limits,
-};
+use thinkbrain_core::{Event, Limits, Session, StepOutcome, compile_world_bytes_with_limits};
 
 fn heavy_world(n: usize) -> J {
     let mut properties = serde_json::Map::new();

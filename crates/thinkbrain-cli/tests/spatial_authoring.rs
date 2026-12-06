@@ -309,7 +309,10 @@ fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
     // The raw bypass returns the bytes unchanged, so the padded output is only loadable under the
     // same explicit admission. Under the expanded default it is refused for size.
     assert!(compile_world_bytes(&accepted.stdout).is_err());
-    let horizon = compile_input_with(&over_conservative, &["--admission", "workshop-open-horizon"]);
+    let horizon = compile_input_with(
+        &over_conservative,
+        &["--admission", "workshop-open-horizon"],
+    );
     assert!(horizon.status.success());
     assert_eq!(horizon.stdout, accepted.stdout);
     let a = compile_world_bytes_with_limits(&accepted.stdout, workshop.clone()).unwrap();
