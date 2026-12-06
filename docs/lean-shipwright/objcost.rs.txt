@@ -1,0 +1,28 @@
+// Measurement-only: heap bytes per small JSON object, BTreeMap vs sorted Vec of pairs.
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use thinkbrain_core::JsonVal;
+struct C; static CUR: AtomicUsize = AtomicUsize::new(0);
+unsafe impl GlobalAlloc for C {
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 { CUR.fetch_add(l.size(), Relaxed); unsafe { System.alloc(l) } }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { CUR.fetch_sub(l.size(), Relaxed); unsafe { System.dealloc(p, l) } }
+    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { CUR.fetch_add(n, Relaxed); CUR.fetch_sub(l.size(), Relaxed); unsafe { System.realloc(p, l, n) } }
+}
+#[global_allocator] static A: C = C;
+fn main() {
+    println!("size_of JsonVal = {}", std::mem::size_of::<JsonVal>());
+    for n in [1usize, 2, 3, 5, 8, 11, 12, 20] {
+        let keys: Vec<String> = (0..n).map(|i| format!("k{i:02}")).collect();
+        let count = 20_000usize;
+        let b0 = CUR.load(Relaxed);
+        let maps: Vec<BTreeMap<String, JsonVal>> = (0..count).map(|_| keys.iter().map(|k| (k.clone(), JsonVal::Bool(true))).collect()).collect();
+        let bt = (CUR.load(Relaxed) - b0 - count * std::mem::size_of::<BTreeMap<String, JsonVal>>()) / count;
+        drop(maps);
+        let b1 = CUR.load(Relaxed);
+        let vecs: Vec<Vec<(String, JsonVal)>> = (0..count).map(|_| { let mut v = Vec::with_capacity(n); for k in &keys { v.push((k.clone(), JsonVal::Bool(true))); } v }).collect();
+        let vc = (CUR.load(Relaxed) - b1 - count * std::mem::size_of::<Vec<(String, JsonVal)>>()) / count;
+        drop(vecs);
+        println!("entries={n:2}  BTreeMap heap/object = {bt:5} B ({:4} B/entry)   Vec<(String,JsonVal)> = {vc:5} B ({:4} B/entry)", bt / n, vc / n);
+    }
+}
