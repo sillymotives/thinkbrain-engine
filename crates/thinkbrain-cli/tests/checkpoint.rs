@@ -158,15 +158,19 @@ fn checkpoint_refuses_overwrite_bad_load_and_conflicting_options() {
 
 fn assert_no_temporary_files(tmp: &Scratch) {
     assert!(!fs::read_dir(&tmp.0).unwrap().any(|entry| {
-        entry.unwrap().file_name().to_string_lossy().starts_with(".thinkbrain-checkpoint-")
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".thinkbrain-checkpoint-")
     }));
 }
 
 #[test]
 fn rng_state_survives_split_checkpoint_replay() {
     let tmp = Scratch::new();
-    let world = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/athenaeum/tx_semantics.json");
+    let world =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/athenaeum/tx_semantics.json");
     let a = tmp.file("a.json");
     let b = tmp.file("b.json");
     let ab = tmp.file("ab.json");
@@ -178,17 +182,28 @@ fn rng_state_survives_split_checkpoint_replay() {
     events(&b, json!([roll.clone(), roll.clone()]));
     events(&ab, json!([roll.clone(), roll.clone(), roll]));
     let start = success(invoke(
-        &world, &first, &["--seed", "42", "--events", a.to_str().unwrap()],
+        &world,
+        &first,
+        &["--seed", "42", "--events", a.to_str().unwrap()],
     ));
     assert_eq!(start["committed"], 1);
     let first_state: Value = serde_json::from_slice(&fs::read(&first).unwrap()).unwrap();
     assert_ne!(first_state["rng_state"], first_state["rng_seed"]);
     let end = success(invoke(
-        &world, &resumed, &["--load", first.to_str().unwrap(), "--events", b.to_str().unwrap()],
+        &world,
+        &resumed,
+        &[
+            "--load",
+            first.to_str().unwrap(),
+            "--events",
+            b.to_str().unwrap(),
+        ],
     ));
     assert_eq!(end["committed"], 2);
     let uninterrupted = success(invoke(
-        &world, &direct, &["--seed", "42", "--events", ab.to_str().unwrap()],
+        &world,
+        &direct,
+        &["--seed", "42", "--events", ab.to_str().unwrap()],
     ));
     assert_eq!(uninterrupted["committed"], 3);
     assert_eq!(end["observation"], uninterrupted["observation"]);
@@ -202,12 +217,22 @@ fn same_load_and_output_is_refused_and_help_accepts_admission() {
     let initial = tmp.file("initial.json");
     success(invoke(&world(), &initial, &[]));
     let original = fs::read(&initial).unwrap();
-    assert!(!invoke(&world(), &initial, &["--load", initial.to_str().unwrap()]).status.success());
+    assert!(
+        !invoke(&world(), &initial, &["--load", initial.to_str().unwrap()])
+            .status
+            .success()
+    );
     assert_eq!(fs::read(&initial).unwrap(), original);
     assert_no_temporary_files(&tmp);
     let out = Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
-        .args(["checkpoint", "--admission", "workshop-experimental", "--help"])
-        .output().unwrap();
+        .args([
+            "checkpoint",
+            "--admission",
+            "workshop-experimental",
+            "--help",
+        ])
+        .output()
+        .unwrap();
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("checkpoint"));
 }
