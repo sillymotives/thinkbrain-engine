@@ -114,9 +114,10 @@ fn push_effects(list: &mut BoundedList, effects: &[Value], limits: &Limits) -> L
 // Check structural expansion before building declarations. The Composer then
 // charges every declaration and BoundedList charges every generated rule/effect.
 fn preflight(c: &Composer, section: &str, added: usize) -> LowerResult<()> {
-    let existing = c.core[section]
-        .as_array()
-        .map_or_else(|| c.core[section].as_object().map_or(0, |m| m.len()), Vec::len);
+    let existing = c.core[section].as_array().map_or_else(
+        || c.core[section].as_object().map_or(0, |m| m.len()),
+        Vec::len,
+    );
     if existing
         .checked_add(added)
         .is_none_or(|n| n > super::section_limit(section, &c.limits))
@@ -213,7 +214,12 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
                 "underflow_policy": "reject"}
         }}),
     )?;
-    c.add(&spec.id, "entities", &state, json!({"id": state, "kind": kind}))?;
+    c.add(
+        &spec.id,
+        "entities",
+        &state,
+        json!({"id": state, "kind": kind}),
+    )?;
 
     for value in &spec.values {
         let rules = if value.draftable {
@@ -262,7 +268,10 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
     )?;
     let mut rules = BoundedList::new();
     rules.push(
-        rule(absent, vec![reject("no_draft", "There is no pending draft.")]),
+        rule(
+            absent,
+            vec![reject("no_draft", "There is no pending draft.")],
+        ),
         &limits,
     )?;
     for guard in &spec.commit_guards {
@@ -290,7 +299,10 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         push_effects(&mut effects, &spec.on_commit, &limits)?;
         push_effects(&mut effects, &value.on_commit, &limits)?;
         rules.push(
-            rule(prop_is(&state, "pending", json!(value.id)), effects.finish()),
+            rule(
+                prop_is(&state, "pending", json!(value.id)),
+                effects.finish(),
+            ),
             &limits,
         )?;
     }
@@ -348,7 +360,12 @@ pub(super) fn lower_deductions(c: &mut Composer, spec: Deductions) -> LowerResul
     rules.push(rule(equal("$a", "$b"), lines.finish()), &limits)?;
     for pair in &spec.pairs {
         let state = format!("{}_insight_{}", spec.id, pair.id);
-        c.add(&spec.id, "entities", &state, json!({"id": state, "kind": kind}))?;
+        c.add(
+            &spec.id,
+            "entities",
+            &state,
+            json!({"id": state, "kind": kind}),
+        )?;
         let [a, b] = &pair.evidence;
         let either_order = json!({"op": "or", "items": [
             both(equal("$a", a), equal("$b", b)),

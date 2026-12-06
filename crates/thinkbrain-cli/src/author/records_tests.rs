@@ -97,10 +97,7 @@ fn record_draft_guard_ripple_and_revision_limit_are_atomic() {
     assert_eq!(props(&s)["relay_record"]["revisions"], "0");
     assert_eq!(props(&s)["panel"]["relay_on"], false);
     committed(&mut s, "disarm_trip", &[]);
-    assert_eq!(
-        committed(&mut s, "relay_commit", &[]),
-        ["Relay energised."]
-    );
+    assert_eq!(committed(&mut s, "relay_commit", &[]), ["Relay energised."]);
     assert_eq!(props(&s)["relay_record"]["official"], "online");
     assert_eq!(props(&s)["relay_record"]["pending"], "none");
     assert_eq!(props(&s)["relay_record"]["revisions"], "1");
@@ -170,11 +167,7 @@ fn deduction_pairs_are_unordered_local_and_once_only() {
         assert_eq!(props(&s)["analysis_insight_maintenance"]["seen"], false);
         committed(&mut s, "disarm_trip", &[]);
         assert_eq!(
-            committed(
-                &mut s,
-                "analysis_compare",
-                &[("a", "sealed"), ("b", "log")]
-            ),
+            committed(&mut s, "analysis_compare", &[("a", "sealed"), ("b", "log")]),
             ["A maintenance note explains the bypass."]
         );
         assert_eq!(props(&s)["analysis_insight_maintenance"]["seen"], true);
@@ -196,7 +189,11 @@ fn preset_ids_domains_and_pairs_are_validated_before_output() {
     assert!(lower(&source, &limits).unwrap_err().contains("initial"));
     let mut source = doc();
     source["presets"][0]["max_revisions"] = json!(0);
-    assert!(lower(&source, &limits).unwrap_err().contains("max_revisions"));
+    assert!(
+        lower(&source, &limits)
+            .unwrap_err()
+            .contains("max_revisions")
+    );
     let mut source = doc();
     source["presets"][2]["pairs"][1]["evidence"] = json!(["map", "log"]);
     assert!(
@@ -272,10 +269,7 @@ fn composition_limits_and_deterministic_lowering() {
     }]);
     let bytes = lower(&source, &normal).unwrap();
     let mut s = Session::new(compile_world_bytes(&bytes).unwrap(), 42);
-    assert_eq!(
-        committed(&mut s, "relay_restore", &[]),
-        ["Custom restore."]
-    );
+    assert_eq!(committed(&mut s, "relay_restore", &[]), ["Custom restore."]);
     source["replacements"][0]["owner"] = json!("channel");
     assert!(lower(&source, &normal).is_err());
 }
