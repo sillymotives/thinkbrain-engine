@@ -271,7 +271,7 @@ fn last_orders_production_metadata_and_topology() {
         serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
     for (kind, group, count) in [
         ("Room", "rooms", 5),
-        ("Item", "items", 8),
+        ("Item", "items", 9),
         ("Character", "characters", 4),
     ] {
         let mut seen = 0;
@@ -1257,4 +1257,139 @@ fn last_orders_cave_text_requires_explicit_sword_and_return() {
     );
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert_eq!(transcript.matches("You lift the sword").count(), 1);
+}
+
+#[test]
+fn last_orders_hydration_is_free_and_preserves_the_beasts() {
+    let mut session = last_orders_session();
+    committed_lines(&mut session, "drink", &[]);
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut session, "take", &[("item", "torch")]);
+    committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+    let use_drink = [("item", "beast_drink"), ("target", "beasts")];
+    let before = session.export_snapshot_json().unwrap();
+    assert!(matches!(
+        session.step(event("use_on", &use_drink)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(session.export_snapshot_json().unwrap(), before);
+    assert!(
+        committed_lines(&mut session, "pet", &[("target", "beasts")])
+            .contains("leans its enormous head into your palm")
+    );
+    assert_eq!(
+        saved_state(&session)["props"]["beasts"]["beasts_thirsty"],
+        false
+    );
+    assert!(
+        committed_lines(&mut session, "pet", &[("target", "beasts")])
+            .contains("The monster problem has become a hydration problem.")
+    );
+    assert!(
+        committed_lines(&mut session, "pet", &[("target", "beasts")]).contains("Still thirsty.")
+    );
+    let thirsty = saved_state(&session);
+    assert_eq!(thirsty["props"]["player"]["beast_pet_count"], "2");
+    assert_eq!(thirsty["props"]["beasts"]["beasts_thirsty"], true);
+    assert_eq!(thirsty["props"]["player"]["cave_battle_done"], false);
+    let snapshot = session.export_snapshot_json().unwrap();
+    session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    for exit in ["den_south", "mouth_west", "cellar_south"] {
+        committed_lines(&mut session, "move", &[("exit", exit)]);
+    }
+    let purse = saved_state(&session)["props"]["player"]["coins"].clone();
+    let gift = committed_lines(&mut session, "speak", &[("target", "bartender")]);
+    assert!(gift.contains("He slides a reinforced mug across the bar."));
+    let gifted = saved_state(&session);
+    assert_eq!(gifted["props"]["player"]["coins"], purse);
+    assert_eq!(gifted["props"]["bartender"]["beast_drink_given"], true);
+    assert!(
+        gifted["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["beast_drink", "player"]))
+    );
+    let again = committed_lines(&mut session, "speak", &[("target", "bartender")]);
+    assert!(!again.contains("He slides a reinforced mug"));
+    assert_eq!(saved_state(&session)["props"]["player"]["coins"], purse);
+    for exit in ["tavern_north", "cellar_east", "mouth_north"] {
+        committed_lines(&mut session, "move", &[("exit", exit)]);
+    }
+    let response = committed_lines(&mut session, "use_on", &use_drink);
+    assert!(response.contains("The battle is over. You win through hydration."));
+    let peaceful = saved_state(&session);
+    assert_eq!(peaceful["props"]["beasts"]["beasts_thirsty"], false);
+    assert_eq!(peaceful["props"]["player"]["beasts_asleep"], true);
+    assert_eq!(peaceful["props"]["player"]["cave_battle_done"], true);
+    assert_eq!(peaceful["props"]["player"]["sword_taken"], false);
+    assert_eq!(
+        peaceful["props"]["player"]["notable_beasts_defeated"],
+        false
+    );
+    assert!(peaceful["ended"].is_null());
+    let location = peaceful["rels"]["located_in"].as_array().unwrap();
+    assert!(location.contains(&serde_json::json!(["beasts", "cave_chamber"])));
+    assert!(location.contains(&serde_json::json!(["player", "cave_chamber"])));
+    let contents = peaceful["rels"]["contained_in"].as_array().unwrap();
+    assert!(contents.contains(&serde_json::json!(["sword", "cave_chamber"])));
+    assert!(!contents.iter().any(|edge| edge[0] == "beast_drink"));
+    assert!(room_text(&session).contains("entirely unthreatening now"));
+    let saved = session.export_snapshot_json().unwrap();
+    session.restore_snapshot_bytes(saved.as_bytes()).unwrap();
+    assert_eq!(session.export_snapshot_json().unwrap(), saved);
+    assert!(matches!(
+        session.step(event("use_on", &use_drink)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(session.export_snapshot_json().unwrap(), saved);
+    assert!(
+        committed_lines(&mut session, "pet", &[("target", "beasts")])
+            .contains("recognises your hand even in its sleep")
+    );
+    assert!(
+        committed_lines(&mut session, "fight", &[("target", "beasts")])
+            .contains("There is no fight left to have.")
+    );
+    let named_torch = [("item", "torch"), ("target", "beasts")];
+    assert!(committed_lines(&mut session, "use_on", &named_torch).contains("Neither wakes."));
+    let after = saved_state(&session);
+    for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+        assert_eq!(after[field], peaceful[field], "{field}");
+    }
+    committed_lines(&mut session, "take", &[("item", "sword")]);
+    committed_lines(&mut session, "move", &[("exit", "den_south")]);
+    assert!(room_text(&session).contains("something enormous snores."));
+    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+    assert!(room_text(&session).contains("entirely unthreatening now"));
+    assert_eq!(
+        saved_state(&session)["props"]["player"]["sword_taken"],
+        true
+    );
+}
+
+#[test]
+fn last_orders_hydration_text_route() {
+    let transcript = play(
+        "drink\nnorth\ntake torch\nuse key\nnorth\npet beasts\npet beast\n\
+         south\nwest\nsouth\nspeak bartender\nspeak bartender\nnorth\neast\nnorth\n\
+         use beast drink on beast\npet beasts\ntake sword\nsouth\nwest\nsouth\n\
+         east\nfight raiders\ntake treasure\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "try something else",
+            "hydration problem",
+            "He slides a reinforced mug across the bar.",
+            "You win through hydration.",
+            "recognises your hand",
+            "You lift the sword",
+            "You win.",
+        ],
+    );
+    assert!(!transcript.contains("Command not understood."));
+    assert_eq!(transcript.matches("He slides a reinforced mug").count(), 1);
+    assert_eq!(transcript.matches("You lift the sword").count(), 1);
+    assert!(!transcript.contains("The wrong choice will kill you."));
 }
