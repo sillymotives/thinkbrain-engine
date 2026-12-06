@@ -55,8 +55,7 @@ fn charge(work: &mut usize, amount: usize) -> Result<(), ()> {
 }
 
 fn same_tokens(words: &[&str], literal: &[String]) -> bool {
-    words.len() == literal.len()
-        && words.iter().zip(literal).all(|(a, b)| *a == b.as_str())
+    words.len() == literal.len() && words.iter().zip(literal).all(|(a, b)| *a == b.as_str())
 }
 
 fn token_slice_matches(words: &[&str], start: usize, literal: &[String]) -> bool {
@@ -147,12 +146,16 @@ impl Grammar {
             {
                 return Err("invalid pattern visibility references".to_owned());
             }
-            compiled.patterns.entry(first.clone()).or_default().push(Pattern {
-                action_id: source.action_id,
-                slots,
-                literals,
-                required,
-            });
+            compiled
+                .patterns
+                .entry(first.clone())
+                .or_default()
+                .push(Pattern {
+                    action_id: source.action_id,
+                    slots,
+                    literals,
+                    required,
+                });
         }
         Ok(compiled)
     }
@@ -217,7 +220,10 @@ impl Grammar {
         if end <= prefix.len()
             || !token_slice_matches(words, 0, prefix)
             || !token_slice_matches(words, end, suffix)
-            || !pattern.required.iter().all(|id| visible.contains(id.as_str()))
+            || !pattern
+                .required
+                .iter()
+                .all(|id| visible.contains(id.as_str()))
         {
             return Ok(false);
         }
@@ -401,11 +407,15 @@ mod tests {
             Resolution::Event(Event::PlayerAction { action_id, bindings })
                 if action_id == "drink_bartender" && bindings["target"] == "bartender"
         ));
-        source["lexicon"].as_array_mut().unwrap().push(
-            json!({"phrase": "bartender", "entity": "wall"}),
-        );
+        source["lexicon"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"phrase": "bartender", "entity": "wall"}));
         let adapter = compile(&raw, &source);
-        assert_eq!(adapter.resolve("drink bartender", &obs), Resolution::Ambiguous);
+        assert_eq!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Ambiguous
+        );
         // Unknown or ambiguous parsing never enters Session::step.
         assert_eq!(session.observe().unwrap(), obs);
 
@@ -418,7 +428,10 @@ mod tests {
             json!({"phrase": "green", "entity": "doc_03"}),
         ]);
         let adapter = compile(&raw, &source);
-        assert_eq!(adapter.resolve("xref red blue green", &obs), Resolution::Ambiguous);
+        assert_eq!(
+            adapter.resolve("xref red blue green", &obs),
+            Resolution::Ambiguous
+        );
     }
 
     #[test]
@@ -444,6 +457,9 @@ mod tests {
             1_000
         ]);
         let adapter = compile(&raw, &source);
-        assert_eq!(adapter.resolve("drink bartender", &obs), Resolution::Unknown);
+        assert_eq!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Unknown
+        );
     }
 }
