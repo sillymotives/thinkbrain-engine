@@ -75,6 +75,9 @@ pub enum RestoreError {
     },
     /// Sparse only: a mutable relation was not present in `rels` (it must appear exactly once).
     MissingRelation(String),
+    /// Sparse only: the snapshot parsed and validated but its bytes are not the canonical
+    /// rendering of the state they describe (whitespace, key order, escapes, integer spelling).
+    NonCanonicalEncoding,
     /// Sparse only: an edge list that is not exactly the exported form (each edge in its canonical
     /// endpoint order, strictly ascending, no duplicates), so one state has one encoding.
     NonCanonicalRelation {
@@ -155,6 +158,10 @@ impl fmt::Display for RestoreError {
             Self::NonCanonicalRelation { rel, reason } => {
                 write!(f, "non-canonical edge list for relation {rel:?}: {reason}")
             }
+            Self::NonCanonicalEncoding => write!(
+                f,
+                "snapshot is valid but not byte-identical to the canonical rendering of its state"
+            ),
             Self::MissingRelation(rel) => {
                 write!(f, "mutable relation {rel:?} missing from snapshot rels")
             }
@@ -219,39 +226,48 @@ struct SnapshotDto<'a> {
 }
 
 impl Session {
+    /// The one canonical sparse (`exp-2`) rendering of `state`: fixed key order, fixed pretty
+    /// layout, deviation-only `props`, every mutable relation. `restore` accepts exactly the
+    /// bytes this produces for the state it parsed, and nothing else.
+    fn render_sparse(&self, state: &WorldState) -> Result<String, serde_json::Error> {
+        let profile_id = self.world.execution_profile_id();
+        // Sparse: internal state is already deviation-only and every deviation is, by the
+        // write guard and restore validation, a writable slot.
+        let props = state
+            .props
+            .iter()
+            .filter(|(_, m)| !m.is_empty())
+            .map(|(eid, m)| {
+                (
+                    eid.as_str(),
+                    m.iter()
+                        .map(|(p, v)| (p.as_str(), SnapshotValue(v)))
+                        .collect::<BTreeMap<_, _>>(),
+                )
+            })
+            .collect();
+        let dto = SnapshotDto {
+            snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
+            world_id: &self.world.data.world_id,
+            world_digest: &self.world.digest,
+            execution_profile_id: &profile_id,
+            step: DecimalU64(state.step),
+            rng_seed: DecimalU64(state.rng_seed),
+            rng_state: DecimalU64(state.rng_state),
+            ended: state.ended.as_deref(),
+            props,
+            rels: state.mutable_rels.export_sorted(),
+        };
+        serde_json::to_string_pretty(&dto)
+    }
+}
+
+impl Session {
     /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
         let profile_id = self.world.execution_profile_id();
         if self.world.writable.is_some() {
-            // Sparse: internal state is already deviation-only and every deviation is, by the
-            // write guard and restore validation, a writable slot.
-            let props = self
-                .state
-                .props
-                .iter()
-                .filter(|(_, m)| !m.is_empty())
-                .map(|(eid, m)| {
-                    (
-                        eid.as_str(),
-                        m.iter()
-                            .map(|(p, v)| (p.as_str(), SnapshotValue(v)))
-                            .collect::<BTreeMap<_, _>>(),
-                    )
-                })
-                .collect();
-            let dto = SnapshotDto {
-                snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
-                world_id: &self.world.data.world_id,
-                world_digest: &self.world.digest,
-                execution_profile_id: &profile_id,
-                step: DecimalU64(self.state.step),
-                rng_seed: DecimalU64(self.state.rng_seed),
-                rng_state: DecimalU64(self.state.rng_state),
-                ended: self.state.ended.as_deref(),
-                props,
-                rels: self.state.mutable_rels.export_sorted(),
-            };
-            return serde_json::to_string_pretty(&dto);
+            return self.render_sparse(&self.state);
         }
         let props = self
             .world
@@ -590,8 +606,7 @@ impl Session {
             });
         }
 
-        // All invariants passed: swap atomically into active session.
-        self.state = WorldState {
+        let candidate = WorldState {
             step,
             rng_seed,
             rng_state,
@@ -599,6 +614,19 @@ impl Session {
             props: new_state_props,
             mutable_rels: new_mutable_rels,
         };
+        if sparse {
+            // Canonical-or-reject: exactly one byte string encodes a state. This closes every
+            // remaining ambiguity at once (whitespace, key order, string escapes, integer
+            // spellings) without enumerating them.
+            let canonical = self.render_sparse(&candidate).map_err(|e| {
+                RestoreError::InvalidSchema(format!("cannot re-render snapshot: {e}"))
+            })?;
+            if canonical.as_bytes() != raw {
+                return Err(RestoreError::NonCanonicalEncoding);
+            }
+        }
+        // All invariants passed: swap atomically into active session.
+        self.state = candidate;
         Ok(())
     }
 }

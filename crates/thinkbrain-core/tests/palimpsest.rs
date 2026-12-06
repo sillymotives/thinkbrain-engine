@@ -281,6 +281,34 @@ fn a_redundant_writable_default_is_refused() {
     ));
 }
 
+/// The canonical rendering of a (possibly edited) snapshot value: exporter key order, 2-space
+/// pretty layout. Tests that expect success must present exactly these bytes.
+fn canon(v: &J) -> String {
+    let order = [
+        "snapshot_schema_version",
+        "world_id",
+        "world_digest",
+        "execution_profile_id",
+        "step",
+        "rng_seed",
+        "rng_state",
+        "ended",
+        "props",
+        "rels",
+    ];
+    let mut out = String::from("{\n");
+    let order: Vec<&str> = order.into_iter().filter(|k| v.get(*k).is_some()).collect();
+    for (i, k) in order.iter().enumerate() {
+        let body = serde_json::to_string_pretty(&v[*k])
+            .unwrap()
+            .replace('\n', "\n  ");
+        out.push_str(&format!("  {}: {body}", serde_json::to_string(k).unwrap()));
+        out.push_str(if i + 1 < order.len() { ",\n" } else { "\n" });
+    }
+    out.push('}');
+    out
+}
+
 fn restore_with(mutate: impl FnOnce(&mut J)) -> Result<(), RestoreError> {
     let mut s = sparse();
     script(&mut s);
@@ -288,7 +316,7 @@ fn restore_with(mutate: impl FnOnce(&mut J)) -> Result<(), RestoreError> {
     mutate(&mut v);
     let mut t = sparse();
     let before = t.export_snapshot_json().unwrap();
-    let r = t.restore_snapshot_bytes(v.to_string().as_bytes());
+    let r = t.restore_snapshot_bytes(canon(&v).as_bytes());
     if r.is_err() {
         assert_eq!(
             t.export_snapshot_json().unwrap(),
@@ -438,7 +466,7 @@ fn a_hostile_save_at_every_writable_slot_still_fits_the_snapshot_cap() {
         "coin":  { "state": "used" }
     });
     v["rels"]["holds"] = json!([["alice", "coin"], ["bob", "key"]]);
-    s.restore_snapshot_bytes(v.to_string().as_bytes()).unwrap();
+    s.restore_snapshot_bytes(canon(&v).as_bytes()).unwrap();
     let bytes = s.export_snapshot_json().unwrap().len();
     assert!(bytes <= Limits::default().max_snapshot_bytes);
 }
@@ -544,4 +572,58 @@ fn sparse_and_dense_closure_charge_identically_when_every_slot_is_writable() {
         grab(&d, ") exceeds max_snapshot_nodes"),
         grab(&s, ") exceeds max_snapshot_nodes")
     );
+}
+
+#[test]
+fn canon_helper_reproduces_the_exporter_byte_for_byte() {
+    let mut s = sparse();
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    let v: J = serde_json::from_str(&snap).unwrap();
+    assert_eq!(canon(&v), snap);
+}
+
+/// Canonical-or-reject: every re-spelling of a valid state is refused with one error, and the
+/// refusal is atomic. Each variant below restored fine before this rule.
+#[test]
+fn only_the_canonical_bytes_of_a_state_restore() {
+    let mut s = sparse();
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    let v: J = serde_json::from_str(&snap).unwrap();
+    let variants: Vec<(&str, String)> = vec![
+        ("compact", v.to_string()),
+        (
+            "sorted-key pretty",
+            serde_json::to_string_pretty(&v).unwrap(),
+        ),
+        ("trailing newline", format!("{snap}\n")),
+        ("leading BOM-free space", format!(" {snap}")),
+        (
+            "DecimalU64 leading zero",
+            snap.replace("\"step\": \"4\"", "\"step\": \"04\""),
+        ),
+        (
+            "escaped text value",
+            snap.replace("\"grr\"", "\"gr\\u0072\""),
+        ),
+        (
+            "escaped entity key",
+            snap.replace("\"alice\": {", "\"\\u0061lice\": {"),
+        ),
+        ("tab indent", snap.replace("\n  ", "\n\t")),
+    ];
+    for (name, text) in variants {
+        assert_ne!(text, snap, "{name} must differ from the canonical bytes");
+        let mut t = sparse();
+        let before = t.export_snapshot_json().unwrap();
+        let r = t.restore_snapshot_bytes(text.as_bytes());
+        assert!(
+            matches!(r, Err(RestoreError::NonCanonicalEncoding)),
+            "{name}: {r:?}"
+        );
+        assert_eq!(t.export_snapshot_json().unwrap(), before, "{name}: atomic");
+    }
+    let mut t = sparse();
+    t.restore_snapshot_bytes(snap.as_bytes()).unwrap();
 }

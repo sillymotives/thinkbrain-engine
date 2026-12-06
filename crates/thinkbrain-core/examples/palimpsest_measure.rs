@@ -114,8 +114,11 @@ fn main() {
             let t2 = Instant::now();
             r.restore_snapshot_bytes(snap.as_bytes()).unwrap();
             let restore_ms = t2.elapsed().as_secs_f64() * 1e3;
+            let compact = serde_json::to_string(&serde_json::from_str::<J>(&snap).unwrap())
+                .unwrap()
+                .len();
             println!(
-                "{name}\t{mode}\t{max}\t~{per}\t{compile_ms:.1}\t{}\t{export_ms:.2}\t{restore_ms:.2}",
+                "{name}\t{mode}\t{max}\t~{per}\t{compile_ms:.1}\t{}\t{export_ms:.2}\t{restore_ms:.2}\t{compact}",
                 snap.len()
             );
         }
