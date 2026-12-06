@@ -1,6 +1,6 @@
 # Operation Grand Consolidation
 
-**Status: 5 December 2026.** Owner authorised starting consolidation and splitting the work. Draft candidate work only; do not merge main, release, deploy, freeze a schema or start another gated product milestone without separate owner approval. Main remains M3a.1 at `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0`. M0/M1/M2 and M3a.0/1 merged; experiments are not merged features.
+**Status: historical integration register, updated 6 December 2026.** Grand Consolidation #33 is merged at `166fc20e63e7571c2882d251fff2330cc72337afacc604778d721b57ddbdfd2a`; Lean Shipwright #42 followed at `0cb4ad73f68ec48f772fdef6b2f460b922e601599eeace8bb02278660723a8ac`. The mission, input statuses and gates below are retained as historical evidence from 5 December, not active instructions to reapply those inputs. Continue from the actual main in the separate [M3 creator integration](M3-CREATOR-INTEGRATION.md); capacity and Clean Slate review remain separate. No branch closure, promotion, public freeze or release authorized by this reconciliation.
 
 ## Parallel work, one integration boundary
 
