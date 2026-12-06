@@ -7,8 +7,9 @@ use crate::model::{
     CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
     EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
     PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
-    ViewSectionDef, WorldData,
+    ViewSectionDef, WorldData, WriteSet,
 };
+use crate::profile::SnapshotFormat;
 use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::RelStore;
 use sha2::{Digest, Sha256};
@@ -50,10 +51,45 @@ pub fn compile_world_bytes_with_limits(
     })?;
     let digest = hex_lower(&Sha256::digest(&canonical));
 
+    // Palimpsest: under sparse persistence the snapshot closure is charged only for slots the
+    // compiler proves writable, so it needs the compiled actions, triggers and blocks.
+    let writable = if limits.snapshot_format == SnapshotFormat::SparseExp2 {
+        // Sparse persistence is defined for exp-1 worlds only (no multiplication of legacy
+        // exp-0 identities). `max_effect_depth` is `Some` exactly for exp-1 worlds.
+        if limits.max_effect_depth.is_none() {
+            return Err(CompileError {
+                diagnostics: vec![diag(
+                    DiagnosticCode::UnsupportedSchemaVersion,
+                    "$.schema_version",
+                    format!(
+                        "sparse persistence (thinkbrain-snapshot-exp-2) requires schema_version {EXPERIMENTAL_SCHEMA_VERSION_1:?}"
+                    ),
+                )],
+            });
+        }
+        let ws = crate::writeset::derive_write_set(&data);
+        let mut diags = Vec::new();
+        check_sparse_snapshot_closure(
+            &data.kinds,
+            &data.entities,
+            &data.relations,
+            &limits,
+            &ws,
+            &mut diags,
+        );
+        if !diags.is_empty() {
+            return Err(CompileError { diagnostics: diags });
+        }
+        Some(ws)
+    } else {
+        None
+    };
+
     Ok(CompiledWorld {
         digest,
         data,
         limits,
+        writable,
     })
 }
 
@@ -165,7 +201,9 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
     // Snapshot closure check: guarantee worst-case expanded valid state + max_mutable_edges
     // fits within `max_snapshot_bytes` and `max_snapshot_nodes` so every reachable session
     // can export and restore cleanly within limits.
-    check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
+    if limits.snapshot_format == SnapshotFormat::DenseExp1 {
+        check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
+    }
     if !diags.is_empty() {
         return Err(CompileError { diagnostics: diags });
     }
@@ -356,6 +394,154 @@ fn check_snapshot_closure(
         worst_bytes =
             worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(edge_bytes));
         worst_nodes = worst_nodes.saturating_add(limits.max_mutable_edges.saturating_mul(3));
+    }
+
+    if worst_bytes > limits.max_snapshot_bytes {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "worst-case expanded snapshot size ({worst_bytes} bytes) exceeds max_snapshot_bytes ({})",
+                limits.max_snapshot_bytes
+            ),
+        ));
+    }
+    if worst_nodes > limits.max_snapshot_nodes {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "worst-case expanded snapshot node count ({worst_nodes}) exceeds max_snapshot_nodes ({})",
+                limits.max_snapshot_nodes
+            ),
+        ));
+    }
+}
+
+/// Sparse (`thinkbrain-snapshot-exp-2`) worst-case snapshot closure. Aggregates per kind (the
+/// writable-slot bytes and nodes of a kind are computed once, then multiplied by the entity
+/// count and entity-id length sum of that kind), so cost is O(|K|*|P| + |E|). All arithmetic is
+/// checked: an overflow is reported as `LimitExceeded`, so a huge custom `max_snapshot_*` cannot
+/// admit a world through saturation.
+fn check_sparse_snapshot_closure(
+    kinds: &BTreeMap<String, KindDef>,
+    entities: &BTreeMap<String, EntityDef>,
+    relations: &BTreeMap<String, RelDef>,
+    limits: &Limits,
+    ws: &WriteSet,
+    diags: &mut Vec<CompileDiagnostic>,
+) {
+    let overflow = |diags: &mut Vec<CompileDiagnostic>| {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            "worst-case expanded snapshot size overflows the platform integer width",
+        ));
+    };
+    let has_mutable_rel = relations.values().any(|r| r.mutable);
+    let has_any_writable_prop = kinds
+        .iter()
+        .any(|(k, d)| d.properties.keys().any(|p| ws.allows(k, p)));
+    let required_depth = if has_mutable_rel {
+        4
+    } else if has_any_writable_prop {
+        3
+    } else {
+        2
+    };
+    if limits.max_json_depth < required_depth {
+        diags.push(diag(
+            DiagnosticCode::LimitExceeded,
+            "$",
+            format!(
+                "max_json_depth ({}) is below required snapshot nesting depth ({required_depth})",
+                limits.max_json_depth
+            ),
+        ));
+    }
+
+    // Per kind with at least one writable slot: (entities, sum of entity-id lengths).
+    let mut per_kind: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for (eid, edef) in entities {
+        if ws.kind_has_any(&edef.kind) {
+            let e = per_kind.entry(edef.kind.as_str()).or_default();
+            e.0 += 1;
+            e.1 += eid.len();
+        }
+    }
+
+    let mut worst_bytes: usize = 1024 + PROFILE_ID_FIELD_WORST_BYTES;
+    let mut worst_nodes: usize = 16 + 1;
+    for (kind, (count, id_len_sum)) in &per_kind {
+        // Bytes and nodes of one entity of this kind, writable slots only.
+        let (mut slot_bytes, mut slot_nodes) = (0usize, 0usize);
+        if let Some(kdef) = kinds.get(*kind) {
+            for (pname, pt) in &kdef.properties {
+                if !ws.allows(kind, pname) {
+                    continue;
+                }
+                let val_bound = match pt {
+                    PropType::Bool { .. } => 5,
+                    PropType::Int { .. } => 22,
+                    PropType::Enum { values, .. } => {
+                        values.iter().map(String::len).max().unwrap_or(0) + 2
+                    }
+                    PropType::Text { max_bytes, .. } => {
+                        let Some(v) = max_bytes.checked_mul(6).and_then(|v| v.checked_add(2))
+                        else {
+                            overflow(diags);
+                            return;
+                        };
+                        v
+                    }
+                };
+                let Some(b) = slot_bytes.checked_add(pname.len() + val_bound + 24) else {
+                    overflow(diags);
+                    return;
+                };
+                slot_bytes = b;
+                slot_nodes += 1;
+            }
+        }
+        // `    "<eid>": {\n    },\n` = id + 32 per entity, one object node per entity.
+        let kind_bytes = count
+            .checked_mul(slot_bytes + 32)
+            .and_then(|v| v.checked_add(*id_len_sum));
+        let kind_nodes = count.checked_mul(slot_nodes + 1);
+        let (Some(kb), Some(kn)) = (kind_bytes, kind_nodes) else {
+            overflow(diags);
+            return;
+        };
+        let (Some(wb), Some(wn)) = (worst_bytes.checked_add(kb), worst_nodes.checked_add(kn))
+        else {
+            overflow(diags);
+            return;
+        };
+        worst_bytes = wb;
+        worst_nodes = wn;
+    }
+
+    for rel in relations.values().filter(|r| r.mutable) {
+        worst_bytes = worst_bytes.saturating_add(rel.name.len() + 32);
+        worst_nodes = worst_nodes.saturating_add(1);
+    }
+    if has_mutable_rel {
+        let max_eid_len = entities.keys().map(String::len).max().unwrap_or(0);
+        let edge_bytes = max_eid_len * 2 + 48;
+        let (Some(eb), Some(en)) = (
+            limits.max_mutable_edges.checked_mul(edge_bytes),
+            limits.max_mutable_edges.checked_mul(3),
+        ) else {
+            overflow(diags);
+            return;
+        };
+        let (Some(wb), Some(wn)) = (worst_bytes.checked_add(eb), worst_nodes.checked_add(en))
+        else {
+            overflow(diags);
+            return;
+        };
+        worst_bytes = wb;
+        worst_nodes = wn;
     }
 
     if worst_bytes > limits.max_snapshot_bytes {

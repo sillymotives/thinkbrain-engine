@@ -14,6 +14,7 @@
 //! This is experimental (`exp-0`) and not a frozen format.
 
 use crate::model::Limits;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 /// Domain-separation prefix hashed ahead of the canonical profile bytes. Changing the canonical
@@ -23,6 +24,12 @@ pub const EXECUTION_PROFILE_ID_PREFIX: &str = "thinkbrain/execution-profile/exp-
 /// Domain prefix of the exp-1 execution-profile identity. Used instead of the exp-0 prefix, and
 /// only when the profile sets `max_effect_depth` (an exp-1 world).
 pub const EXECUTION_PROFILE_ID_PREFIX_EXP1: &str = "thinkbrain/execution-profile/exp-1\n";
+
+/// Domain prefix of the experimental sparse-persistence identity (Palimpsest). Used for both
+/// exp-0 and exp-1 worlds; the canonical bytes additionally carry `snapshot_format` (2), and
+/// `max_effect_depth` when present, so all four combinations are distinct.
+pub const EXECUTION_PROFILE_ID_PREFIX_EXP2_SPARSE: &str =
+    "thinkbrain/execution-profile/exp-2-sparse-persistence\n";
 
 /// `max_source_bytes` of the explicitly selectable, **experimental workshop** admission profile.
 /// Not a qualified Reader profile (ADR-003: 700,000 nodes exceeds the 256 MiB review threshold).
@@ -57,6 +64,17 @@ pub struct PersistenceParameters {
     pub max_json_depth: usize,
     pub max_snapshot_bytes: usize,
     pub max_snapshot_nodes: usize,
+    /// EXPERIMENT: which snapshot encoding this profile exports and restores. Part of the identity.
+    pub snapshot_format: SnapshotFormat,
+}
+
+/// Snapshot encoding selected by an execution profile. `DenseExp1` is the existing format and
+/// leaves every existing identity byte-identical; `SparseExp2` (Palimpsest) is experimental.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SnapshotFormat {
+    #[default]
+    DenseExp1,
+    SparseExp2,
 }
 
 /// Everything the execution-profile identity covers.
@@ -108,6 +126,7 @@ impl PersistenceParameters {
             max_json_depth: 32,
             max_snapshot_bytes: 2 * 1024 * 1024,
             max_snapshot_nodes: 131_072,
+            snapshot_format: SnapshotFormat::DenseExp1,
         }
     }
 }
@@ -154,6 +173,11 @@ impl ExecutionProfile {
         if let Some(d) = b.max_effect_depth {
             v.push(("max_effect_depth", widen(d)));
         }
+        match p.snapshot_format {
+            SnapshotFormat::DenseExp1 => {}
+            // Encoded as the snapshot wire-format number so the field names the format, not a flag.
+            SnapshotFormat::SparseExp2 => v.push(("snapshot_format", 2)),
+        }
         v.sort_by(|a, c| a.0.cmp(c.0));
         v
     }
@@ -179,7 +203,9 @@ impl ExecutionProfile {
     /// [`EXECUTION_PROFILE_ID_PREFIX`] followed by [`Self::canonical_bytes`].
     pub fn id(&self) -> String {
         let mut h = Sha256::new();
-        let prefix = if self.budgets.max_effect_depth.is_some() {
+        let prefix = if self.persistence.snapshot_format == SnapshotFormat::SparseExp2 {
+            EXECUTION_PROFILE_ID_PREFIX_EXP2_SPARSE
+        } else if self.budgets.max_effect_depth.is_some() {
             EXECUTION_PROFILE_ID_PREFIX_EXP1
         } else {
             EXECUTION_PROFILE_ID_PREFIX
@@ -218,6 +244,26 @@ impl AdmissionLimits {
             ..Self::conservative()
         }
     }
+
+    /// Open Horizon: opt-in creator stress envelope, not a qualified Reader tier.
+    ///
+    /// Byte/node ceilings remain the Workshop experimental values. The fields are
+    /// independent maxima, not a promise that their Cartesian product fits memory,
+    /// the existing snapshot closure, or the existing execution budgets.
+    pub const fn workshop_open_horizon() -> Self {
+        Self {
+            max_kinds: 256,
+            max_props_per_kind: 128,
+            max_entities: 32_768,
+            max_relations: 512,
+            max_actions: 2_048,
+            max_triggers: 2_048,
+            max_views: 256,
+            max_endings: 128,
+            max_blocks: 4_096,
+            ..Self::workshop_experimental()
+        }
+    }
 }
 
 impl Limits {
@@ -252,6 +298,7 @@ impl Limits {
             max_observe_bytes: b.max_observe_bytes,
             max_snapshot_bytes: p.max_snapshot_bytes,
             max_snapshot_nodes: p.max_snapshot_nodes,
+            snapshot_format: p.snapshot_format,
         }
     }
 
@@ -270,6 +317,21 @@ impl Limits {
             ExecutionProfile::conservative(),
             AdmissionLimits::workshop_experimental(),
         )
+    }
+
+    /// Open Horizon admission with unchanged conservative execution and persistence.
+    pub const fn workshop_open_horizon() -> Self {
+        Self::from_parts(
+            ExecutionProfile::conservative(),
+            AdmissionLimits::workshop_open_horizon(),
+        )
+    }
+
+    /// EXPERIMENT: these limits with sparse (`thinkbrain-snapshot-exp-2`) persistence selected.
+    /// Changes the execution-profile identity. Dense exp-1 snapshots are refused by such a session.
+    pub const fn with_sparse_snapshots(mut self) -> Self {
+        self.snapshot_format = SnapshotFormat::SparseExp2;
+        self
     }
 
     pub const fn execution_profile(&self) -> ExecutionProfile {
@@ -292,6 +354,7 @@ impl Limits {
                 max_json_depth: self.max_json_depth,
                 max_snapshot_bytes: self.max_snapshot_bytes,
                 max_snapshot_nodes: self.max_snapshot_nodes,
+                snapshot_format: self.snapshot_format,
             },
         }
     }
