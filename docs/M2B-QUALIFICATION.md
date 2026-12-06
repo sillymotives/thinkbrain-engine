@@ -67,3 +67,7 @@ Owner download note: the local `gh run download` rejected the artifact with a pa
 
 **Review disposition:** all M2b technical acceptance criteria are met on the tested source. This evidence-only documentation change does not modify the qualified executable inputs; subsequent CI/build artifacts may have different ephemeral debug signatures and must not be confused with the owner-tested APK. Keep the exact tested source and artifact identities above. No product Reader, full game port, stable ABI, public release, or M3 work authorized by this result. Merge remains at the owner gate.
 
+
+### Offline emulator radio-state follow-up (experimental harness)
+
+The strict CI wrapper checks shell radio policy before and after APK installation, requiring three consecutive samples of airplane mode enabled, persisted Wi-Fi policy off and shell radio disabled. The app independently requires stable actual WifiManager disabled state before replay and rechecks after replay. These are sampled environment-hygiene checks, not continuous radio monitoring; the absent/denied INTERNET permission is the app-level network isolation guard. Neither shell policy alone nor a timeout is sufficient to pass. Physical-arm64 mode is not modified. Capture setup and dumpsys diagnostics at each phase. Earlier shell/app disagreement remains a hypothesis to investigate until exact-head emulator results are available.
