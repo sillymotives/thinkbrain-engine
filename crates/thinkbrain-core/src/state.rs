@@ -395,6 +395,19 @@ impl RelStore {
         self.edges.values().map(BTreeSet::len).sum()
     }
 
+    /// Borrowed, sorted edge lists for serialization: no per-edge `String` clones.
+    pub(crate) fn export_sorted_ref(&self) -> BTreeMap<&str, Vec<(&str, &str)>> {
+        self.edges
+            .iter()
+            .map(|(k, set)| {
+                (
+                    k.as_str(),
+                    set.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect(),
+                )
+            })
+            .collect()
+    }
+
     pub(crate) fn export_sorted(&self) -> BTreeMap<String, Vec<(String, String)>> {
         self.edges
             .iter()

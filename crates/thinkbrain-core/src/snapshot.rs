@@ -225,14 +225,84 @@ struct SnapshotDto<'a> {
     rels: BTreeMap<String, Vec<(String, String)>>,
 }
 
+/// The sparse (`exp-2`) wire shape. Field order is the ASCII order of the key names, so the
+/// serializer's output is already sorted at every level (maps are `BTreeMap`s) and equals
+/// `serde_json::to_string` of the same data parsed into a sorted `Value`. Compact: no whitespace
+/// outside strings, no trailing newline. Every identifier is `[a-z][a-z0-9_]*`, so keys never
+/// need escaping; only text values can.
+#[derive(Serialize)]
+struct SparseSnapshotDto<'a> {
+    ended: Option<&'a str>,
+    execution_profile_id: &'a str,
+    props: BTreeMap<&'a str, BTreeMap<&'a str, SnapshotValue<'a>>>,
+    rels: BTreeMap<&'a str, Vec<(&'a str, &'a str)>>,
+    rng_seed: DecimalU64,
+    rng_state: DecimalU64,
+    snapshot_schema_version: &'static str,
+    step: DecimalU64,
+    world_digest: &'a str,
+    world_id: &'a str,
+}
+
+/// An `io::Write` that holds the bytes a snapshot must be and compares each chunk against them as
+/// it is produced. It never buffers the rendering. A mismatch, an overrun or (checked by the
+/// caller) a short rendering means the input was not the canonical encoding.
+struct EqWriter<'a> {
+    expected: &'a [u8],
+    pos: usize,
+    mismatch: bool,
+}
+
+impl<'a> EqWriter<'a> {
+    fn new(expected: &'a [u8]) -> Self {
+        Self {
+            expected,
+            pos: 0,
+            mismatch: false,
+        }
+    }
+
+    /// True only if every produced byte matched and the expected bytes are fully consumed.
+    fn is_complete_match(&self) -> bool {
+        !self.mismatch && self.pos == self.expected.len()
+    }
+}
+
+impl std::io::Write for EqWriter<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        let end = self.pos.checked_add(buf.len());
+        match end {
+            Some(end) if end <= self.expected.len() && self.expected[self.pos..end] == *buf => {
+                self.pos = end;
+                Ok(buf.len())
+            }
+            _ => {
+                self.mismatch = true;
+                Err(std::io::Error::other("non-canonical"))
+            }
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 impl Session {
-    /// The one canonical sparse (`exp-2`) rendering of `state`: fixed key order, fixed pretty
-    /// layout, deviation-only `props`, every mutable relation. `restore` accepts exactly the
-    /// bytes this produces for the state it parsed, and nothing else.
-    fn render_sparse(&self, state: &WorldState) -> Result<String, serde_json::Error> {
+    /// Stream the one canonical sparse (`exp-2`) rendering of `state` into `w`: fixed key order,
+    /// compact layout, deviation-only `props`, every mutable relation. `restore` accepts exactly
+    /// the bytes this produces for the state it parsed, and nothing else.
+    fn write_sparse<W: std::io::Write>(
+        &self,
+        state: &WorldState,
+        w: W,
+    ) -> Result<(), serde_json::Error> {
         let profile_id = self.world.execution_profile_id();
-        // Sparse: internal state is already deviation-only and every deviation is, by the
-        // write guard and restore validation, a writable slot.
+        // Internal state is already deviation-only and, by the write guard and restore
+        // validation, every deviation is a writable slot.
         let props = state
             .props
             .iter()
@@ -246,19 +316,19 @@ impl Session {
                 )
             })
             .collect();
-        let dto = SnapshotDto {
-            snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
-            world_id: &self.world.data.world_id,
-            world_digest: &self.world.digest,
+        let dto = SparseSnapshotDto {
+            ended: state.ended.as_deref(),
             execution_profile_id: &profile_id,
-            step: DecimalU64(state.step),
+            props,
+            rels: state.mutable_rels.export_sorted_ref(),
             rng_seed: DecimalU64(state.rng_seed),
             rng_state: DecimalU64(state.rng_state),
-            ended: state.ended.as_deref(),
-            props,
-            rels: state.mutable_rels.export_sorted(),
+            snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
+            step: DecimalU64(state.step),
+            world_digest: &self.world.digest,
+            world_id: &self.world.data.world_id,
         };
-        serde_json::to_string_pretty(&dto)
+        serde_json::to_writer(w, &dto)
     }
 }
 
@@ -267,7 +337,10 @@ impl Session {
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
         let profile_id = self.world.execution_profile_id();
         if self.world.writable.is_some() {
-            return self.render_sparse(&self.state);
+            let mut out = Vec::new();
+            self.write_sparse(&self.state, &mut out)?;
+            // serde_json writes valid UTF-8 only.
+            return Ok(String::from_utf8(out).expect("serde_json emits UTF-8"));
         }
         let props = self
             .world
@@ -615,6 +688,9 @@ impl Session {
             });
         }
 
+        // The parsed document is no longer needed; free it before verification so it never
+        // overlaps the canonical comparison.
+        drop(parsed);
         let candidate = WorldState {
             step,
             rng_seed,
@@ -624,14 +700,22 @@ impl Session {
             mutable_rels: new_mutable_rels,
         };
         if sparse {
-            // Canonical-or-reject: exactly one byte string encodes a state. This closes every
-            // remaining ambiguity at once (whitespace, key order, string escapes, integer
-            // spellings) without enumerating them.
-            let canonical = self.render_sparse(&candidate).map_err(|e| {
-                RestoreError::InvalidSchema(format!("cannot re-render snapshot: {e}"))
-            })?;
-            if canonical.as_bytes() != raw {
-                return Err(RestoreError::NonCanonicalEncoding);
+            // Canonical-or-reject: exactly one byte string encodes a state. Re-render the
+            // validated state straight into a comparator (no second copy of the text) and
+            // require every byte to match with nothing left over. This closes whitespace, key
+            // order, string escapes and integer spellings at once without enumerating them.
+            let mut eq = EqWriter::new(raw);
+            match self.write_sparse(&candidate, &mut eq) {
+                Ok(()) if eq.is_complete_match() => {}
+                // Rendered fine but the input was longer or shorter than the rendering.
+                Ok(()) => return Err(RestoreError::NonCanonicalEncoding),
+                // The comparator stopped serde at the first differing byte.
+                Err(_) if eq.mismatch => return Err(RestoreError::NonCanonicalEncoding),
+                Err(e) => {
+                    return Err(RestoreError::InvalidSchema(format!(
+                        "cannot re-render snapshot: {e}"
+                    )));
+                }
             }
         }
         // All invariants passed: swap atomically into active session.
@@ -748,4 +832,88 @@ fn parse_decimal_u64(raw: Option<&JsonVal>, field: &str) -> Result<u64, RestoreE
         field: field.to_owned(),
         reason,
     })
+}
+
+#[cfg(test)]
+mod eq_writer_tests {
+    use super::EqWriter;
+    use std::io::Write;
+
+    fn feed(expected: &[u8], chunks: &[&[u8]]) -> (EqWriter<'static>, Vec<bool>) {
+        // Leak the expected bytes so the writer can be returned; test-only.
+        let expected: &'static [u8] = Box::leak(expected.to_vec().into_boxed_slice());
+        let mut w = EqWriter::new(expected);
+        let ok = chunks.iter().map(|c| w.write_all(c).is_ok()).collect();
+        (w, ok)
+    }
+
+    #[test]
+    fn exact_match_in_any_chunking_is_complete() {
+        let (w, ok) = feed(b"abcdef", &[b"abc", b"", b"d", b"ef"]);
+        assert!(ok.iter().all(|x| *x));
+        assert!(w.is_complete_match());
+        let bytes: Vec<&[u8]> = b"abcdef".chunks(1).collect();
+        let (w, _) = feed(b"abcdef", &bytes);
+        assert!(w.is_complete_match());
+    }
+
+    #[test]
+    fn empty_writes_never_advance_or_fail() {
+        let mut w = EqWriter::new(b"x");
+        assert_eq!(w.write(b"").unwrap(), 0);
+        assert_eq!(w.pos, 0);
+        assert!(!w.mismatch);
+        assert!(!w.is_complete_match(), "nothing consumed yet");
+        let mut e = EqWriter::new(b"");
+        assert_eq!(e.write(b"").unwrap(), 0);
+        assert!(e.is_complete_match(), "empty equals empty");
+    }
+
+    #[test]
+    fn a_differing_byte_stops_at_once_and_is_not_a_match() {
+        let (w, ok) = feed(b"abcdef", &[b"abX", b"def"]);
+        assert_eq!(ok, vec![false, false]);
+        assert!(w.mismatch && !w.is_complete_match());
+    }
+
+    #[test]
+    fn mismatch_mid_stream_after_good_chunks() {
+        let (w, ok) = feed(b"abcdef", &[b"abc", b"dXf"]);
+        assert_eq!(ok, vec![true, false]);
+        assert_eq!(w.pos, 3, "the failed chunk consumed nothing");
+        assert!(w.mismatch);
+    }
+
+    #[test]
+    fn input_longer_than_the_rendering_is_not_complete() {
+        // The rendering is a strict prefix of the input: every write matches, EOF check fails.
+        let (w, ok) = feed(b"abcdef", &[b"abc"]);
+        assert!(ok[0]);
+        assert!(!w.mismatch);
+        assert!(!w.is_complete_match());
+    }
+
+    #[test]
+    fn rendering_longer_than_the_input_overruns() {
+        let (w, ok) = feed(b"abc", &[b"abc", b"d"]);
+        assert_eq!(ok, vec![true, false]);
+        assert!(w.mismatch);
+        let (w, _) = feed(b"abc", &[b"abcd"]);
+        assert!(w.mismatch, "one chunk crossing the end");
+    }
+
+    #[test]
+    fn trailing_whitespace_in_the_input_is_caught_by_the_length_check() {
+        let (w, ok) = feed(b"{}\n", &[b"{}"]);
+        assert!(ok[0] && !w.mismatch);
+        assert!(!w.is_complete_match());
+    }
+
+    #[test]
+    fn a_failed_write_does_not_consume_and_flush_is_a_no_op() {
+        let mut w = EqWriter::new(b"ab");
+        assert!(w.write(b"zz").is_err());
+        assert_eq!(w.pos, 0);
+        assert!(w.flush().is_ok());
+    }
 }

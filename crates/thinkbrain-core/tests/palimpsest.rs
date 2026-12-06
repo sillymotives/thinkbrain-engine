@@ -281,32 +281,11 @@ fn a_redundant_writable_default_is_refused() {
     ));
 }
 
-/// The canonical rendering of a (possibly edited) snapshot value: exporter key order, 2-space
-/// pretty layout. Tests that expect success must present exactly these bytes.
+/// The canonical rendering of a (possibly edited) snapshot value. The wire format is compact and
+/// alphabetical at every level, so it is exactly `serde_json::to_string` of a sorted `Value`; no
+/// custom formatter is needed. Tests that expect success must present exactly these bytes.
 fn canon(v: &J) -> String {
-    let order = [
-        "snapshot_schema_version",
-        "world_id",
-        "world_digest",
-        "execution_profile_id",
-        "step",
-        "rng_seed",
-        "rng_state",
-        "ended",
-        "props",
-        "rels",
-    ];
-    let mut out = String::from("{\n");
-    let order: Vec<&str> = order.into_iter().filter(|k| v.get(*k).is_some()).collect();
-    for (i, k) in order.iter().enumerate() {
-        let body = serde_json::to_string_pretty(&v[*k])
-            .unwrap()
-            .replace('\n', "\n  ");
-        out.push_str(&format!("  {}: {body}", serde_json::to_string(k).unwrap()));
-        out.push_str(if i + 1 < order.len() { ",\n" } else { "\n" });
-    }
-    out.push('}');
-    out
+    serde_json::to_string(v).unwrap()
 }
 
 fn restore_with(mutate: impl FnOnce(&mut J)) -> Result<(), RestoreError> {
@@ -591,23 +570,37 @@ fn only_the_canonical_bytes_of_a_state_restore() {
     script(&mut s);
     let snap = s.export_snapshot_json().unwrap();
     let v: J = serde_json::from_str(&snap).unwrap();
+    // The same state with the members in a different order: move the first member to the end.
+    let rekeyed = {
+        let body = &snap[1..snap.len() - 1];
+        let (first, rest) = body.split_once(",\"execution_profile_id\"").unwrap();
+        format!("{{\"execution_profile_id\"{rest},{first}}}")
+    };
+    let pretty = serde_json::to_string_pretty(&v).unwrap();
     let variants: Vec<(&str, String)> = vec![
-        ("compact", v.to_string()),
-        (
-            "sorted-key pretty",
-            serde_json::to_string_pretty(&v).unwrap(),
-        ),
+        ("pretty two-space", pretty.clone()),
+        ("pretty with CRLF", pretty.replace('\n', "\r\n")),
+        ("pretty with tabs", pretty.replace("\n  ", "\n\t")),
+        ("members re-ordered", rekeyed),
         ("trailing newline", format!("{snap}\n")),
-        ("leading BOM-free space", format!(" {snap}")),
+        ("trailing CRLF", format!("{snap}\r\n")),
+        ("leading space", format!(" {snap}")),
+        (
+            "space after colon",
+            snap.replacen("\"ended\":", "\"ended\": ", 1),
+        ),
         (
             "escaped text value",
             snap.replace("\"grr\"", "\"gr\\u0072\""),
         ),
         (
             "escaped entity key",
-            snap.replace("\"alice\": {", "\"\\u0061lice\": {"),
+            snap.replace("\"alice\":{", "\"\\u0061lice\":{"),
         ),
-        ("tab indent", snap.replace("\n  ", "\n\t")),
+        (
+            "escaped solidus-free ascii as \\u",
+            snap.replace("\"bob\"", "\"\\u0062ob\""),
+        ),
     ];
     for (name, text) in variants {
         assert_ne!(text, snap, "{name} must differ from the canonical bytes");
@@ -632,11 +625,11 @@ fn header_integers_have_one_spelling_and_fail_fast() {
     script(&mut s);
     let snap = s.export_snapshot_json().unwrap();
     for (field, from, to) in [
-        ("step", "\"step\": \"4\"", "\"step\": \"04\""),
-        ("step", "\"step\": \"4\"", "\"step\": \"+4\""),
-        ("rng_seed", "\"rng_seed\": \"7\"", "\"rng_seed\": \"007\""),
-        ("rng_state", "\"rng_state\": \"7\"", "\"rng_state\": \" 7\""),
-        ("step", "\"step\": \"4\"", "\"step\": 4"),
+        ("step", "\"step\":\"4\"", "\"step\":\"04\""),
+        ("step", "\"step\":\"4\"", "\"step\":\"+4\""),
+        ("rng_seed", "\"rng_seed\":\"7\"", "\"rng_seed\":\"007\""),
+        ("rng_state", "\"rng_state\":\"7\"", "\"rng_state\":\" 7\""),
+        ("step", "\"step\":\"4\"", "\"step\":4"),
     ] {
         assert!(snap.contains(from), "{from}");
         let mut t = sparse();
@@ -781,4 +774,42 @@ fn cardinality_errors_keep_their_exact_precedence() {
         )
         .is_ok()
     );
+}
+
+// ---- GEM-021 M-05: cross-language canonical bytes for the awkward text characters ----
+
+/// The Python reference for each text below is
+/// `json.dumps(s, ensure_ascii=False, separators=(",", ":"))`, pinned here as a literal. serde_json
+/// and Python agree on every character in this set; this is evidence for these characters, not a
+/// claim of equivalence with arbitrary serializers (a JS `JSON.stringify` of lone surrogates, or
+/// key sorting by UTF-16 units, are known to differ and are out of scope: keys are ASCII).
+#[test]
+fn awkward_text_encodes_to_the_pinned_cross_language_bytes() {
+    let text = "\u{0}\u{8}\u{c}\u{1f}\u{7f}/\"\\é\u{3bb}\u{1f600}\u{2028}";
+    assert_eq!(text.len(), 19);
+    let golden = "\"\\u0000\\b\\f\\u001f\u{7f}/\\\"\\\\é\u{3bb}\u{1f600}\u{2028}\"";
+    assert_eq!(serde_json::to_string(text).unwrap(), golden);
+
+    // And through a real session: set the value by restoring a canonical save, then re-export.
+    let mut s = sparse();
+    script(&mut s);
+    let mut v: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    v["props"]["alice"]["note"] = json!(text);
+    let bytes = canon(&v);
+    let mut t = sparse();
+    t.restore_snapshot_bytes(bytes.as_bytes()).unwrap();
+    let out = t.export_snapshot_json().unwrap();
+    assert_eq!(out, bytes);
+    assert!(
+        out.contains(golden),
+        "the value is encoded exactly as pinned"
+    );
+    // The same value spelled with a different, equally valid escape is refused.
+    let respelled = out.replace("\\b\\f", "\\u0008\\u000c");
+    assert_ne!(respelled, out);
+    let mut u = sparse();
+    assert!(matches!(
+        u.restore_snapshot_bytes(respelled.as_bytes()),
+        Err(RestoreError::NonCanonicalEncoding)
+    ));
 }
