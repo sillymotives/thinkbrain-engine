@@ -272,7 +272,12 @@ fn cast_world(n: usize) -> Vec<u8> {
     .unwrap();
     let mut entities = vec![json!({"id": "reader", "kind": "Reader"})];
     let fields = [
-        "physics", "biology", "chemistry", "maths", "earth", "history",
+        "physics",
+        "biology",
+        "chemistry",
+        "maths",
+        "earth",
+        "history",
     ];
     for i in 0..n {
         let background = format!("Background of {i:04}. ").repeat(24);
