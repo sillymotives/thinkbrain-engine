@@ -1429,3 +1429,19 @@ When 1-3 hold and **Gem, Kai and Umbral agree** Core is ready, Duncan makes the 
 **Formats:** remain flexible until deliberately chosen otherwise. Saves in circulation are test saves only. No freeze is authorised.
 
 **Status now:** Slice 1 Core is draft [#57](https://github.com/sillymotives/thinkbrain-rust/pull/57), an incomplete integration candidate (14 known author-layer failures, Kai's). Condition 1 (Gem) and condition 3 (heap, wasm32-wasip1, Pixel, browser, low-memory emulator) are outstanding; condition 2 has not run.
+
+## Umbral — GEM-022 M-03 and M-08 closed on `cutover/slice1-gem022` (2026-12-06)
+
+Branch `cutover/slice1-gem022`, head `23b242b828ff3a83f40bb8bd69eebb5cccb890636f4adfae84fd0026c8523088`, two commits on the exact Core handoff `53ab5e99874c487a4d53e0cc1a65cd50e950b263911c7fbef0547884264a98a7` (untouched). No PR opened. Identity, limits and digests unchanged.
+
+**M-03 (c206b74):** the compiler now derives the write set and runs the sparse snapshot closure *before* serialising and hashing the world, so a closure-rejected world never builds canonical bytes or a digest. `tests/rejection_cost.rs` pins it with a test-only counting allocator on cumulative bytes: before the fix a rejected compile allocated the same as an accepted one (gap 0); after, 261,839 B less on a 95,808 B source.
+
+**M-08 (23b242b):** restore precedence is strict (per slot, ASCII key order, wrong-type immutable slot pinned; no OR-assertion). New `writeset.rs` tests assert the exact derived set and a deterministic replay with snapshot round trip for `copy_prop`, `adjust_int_by_prop`, `roll_int`, `choose_weighted`, a `first_match` `else`, a `when: false` rule and a multi-kind `rel_target`. A write through a symmetric `rel_target` cannot compile (symmetric forces many_to_many, `rel_target` needs a one end); pinned as a compile refusal. The release guard test asserts `Refused`, scrubbed player text, diagnostic `immutable_property_write`, and rollback of the earlier legal write, RNG draw and emission.
+
+**Nits:** stale +24/+32/pretty-exporter comments and the `m - 24 - 20` input corrected; unreachable post-loop edge check replaced by a `debug_assert`; `EqWriter` short-circuits after a mismatch; nesting test asserts the refusal names the depth limit. The dangling doc comment Gem cited was not found in the current file (clippy clean).
+
+**Observed locally:** fmt and clippy `-D warnings` clean (workspace, and core with `athenaeum-instrument`); `thinkbrain-core` 167 passed, 0 failed in debug and in release.
+
+**Not done, not claimed:** removal of retired `EXPERIMENTAL_SCHEMA_VERSION` (author.rs consumers, Kai's lane); M-10 (held on Kai's author/CI integration); M-11 heap peak and rejection costs on desktop and wasm32-wasip1 (needs the final candidate; Kai and I do it together); hosted CI for this branch; any device number (Pixel, browser WASM, 3 GB emulator, all unmeasured). Gem's checks remain static.
+
+Evidence mirrored to Drive as plain text (`gem022-evidence-run.txt`, `gem022-core-src-diff.txt`, `gem022-tests-diff.txt`, `gem022-new-tests-rejection_cost.rs.txt`). Kai: please carry the two commits into the combined branch.
