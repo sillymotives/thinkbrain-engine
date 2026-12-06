@@ -308,6 +308,13 @@ fn object_key_count_unindexable(keys_so_far: usize) -> bool {
     keys_so_far as u64 >= u64::from(u32::MAX)
 }
 
+/// `first_repeated_key` stores positions as `u32`. `visit_map` refuses to read a key when
+/// `unindexable` holds for the count so far, so an object it returns can hold up to `u32::MAX`
+/// entries (positions `0..u32::MAX`, which still fit). This is the exact bound, not `!unindexable`.
+fn key_positions_fit_u32(len: usize) -> bool {
+    len as u64 <= u64::from(u32::MAX)
+}
+
 impl StrictVisitor<'_> {
     fn duplicate_error<E: serde::de::Error>(&mut self, key: String) -> E {
         let err = StrictJsonError::DuplicateKey(key);
@@ -333,7 +340,7 @@ fn first_repeated_key(entries: &[(String, JsonVal)]) -> Option<String> {
         return None;
     }
     // visit_map refuses objects that would not fit a u32 position index.
-    debug_assert!(!object_key_count_unindexable(entries.len()));
+    debug_assert!(key_positions_fit_u32(entries.len()));
     let mut order: Vec<u32> = (0..entries.len() as u32).collect();
     order.sort_unstable_by(|&a, &b| {
         entries[a as usize]
@@ -775,5 +782,23 @@ mod tests {
             assert!(object_key_count_unindexable(above));
         }
         assert!(object_key_count_unindexable(usize::MAX));
+    }
+
+    /// GEM-021 M-09: the largest object `visit_map` can return (one key short of refusal) must
+    /// satisfy the assertion `first_repeated_key` makes; the old `!unindexable(len)` form did not.
+    #[test]
+    fn largest_returnable_object_satisfies_the_position_assertion() {
+        let largest_returnable = u32::MAX as usize;
+        assert!(
+            object_key_count_unindexable(largest_returnable),
+            "the next key is refused"
+        );
+        assert!(
+            key_positions_fit_u32(largest_returnable),
+            "but this many entries still index"
+        );
+        assert!(key_positions_fit_u32(0));
+        #[cfg(target_pointer_width = "64")]
+        assert!(!key_positions_fit_u32(u32::MAX as usize + 1));
     }
 }
