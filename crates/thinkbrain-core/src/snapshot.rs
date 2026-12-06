@@ -515,6 +515,7 @@ impl Session {
             .ok_or_else(|| RestoreError::InvalidSchema("rels must be an object".to_owned()))?;
 
         let mut new_mutable_rels = RelStore::default();
+        let mut strict_targets = crate::state::StrictTargets::default();
         for rdef in self.world.data.relations.values() {
             if rdef.mutable {
                 new_mutable_rels.edges.entry(rdef.name.clone()).or_default();
@@ -583,8 +584,16 @@ impl Session {
                     previous = Some(canon);
                 }
                 new_mutable_rels
-                    .insert_strict_initial(rdef, from, to)
+                    .insert_strict_initial(rdef, from, to, &mut strict_targets)
                     .map_err(RestoreError::CardinalityViolation)?;
+                // Abort the moment the cap is crossed, not after the whole list is loaded.
+                let loaded = new_mutable_rels.total_edges();
+                if loaded > lim.max_mutable_edges {
+                    return Err(RestoreError::MutableEdgeLimitExceeded {
+                        count: loaded,
+                        max: lim.max_mutable_edges,
+                    });
+                }
             }
         }
 

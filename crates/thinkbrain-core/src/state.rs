@@ -228,6 +228,11 @@ pub(crate) struct RelStore {
     pub(crate) edges: BTreeMap<String, BTreeSet<(String, String)>>,
 }
 
+/// Scratch index for [`RelStore::insert_strict_initial`]: relation name to (target to source),
+/// used only by one_to_one relations.
+#[derive(Default)]
+pub(crate) struct StrictTargets(BTreeMap<String, BTreeMap<String, String>>);
+
 impl RelStore {
     pub(crate) fn canonical_pair(def: &RelDef, from: &str, to: &str) -> (String, String) {
         if def.symmetric && from > to {
@@ -306,17 +311,29 @@ impl RelStore {
         }
     }
 
+    /// Strict bulk load of one edge into a store that was populated only through this method.
+    /// `targets` is the scratch index for one_to_one relations (target to source), so every check
+    /// is a logarithmic lookup and loading E edges is O(E log E), not O(E^2). The messages and
+    /// the order of the two one_to_one checks (source first, then target) are unchanged.
     pub(crate) fn insert_strict_initial(
         &mut self,
         def: &RelDef,
         from: &str,
         to: &str,
+        targets: &mut StrictTargets,
     ) -> Result<(), String> {
         let set = self.edges.entry(def.name.clone()).or_default();
         let pair = Self::canonical_pair(def, from, to);
+        let existing_to_for = |set: &BTreeSet<(String, String)>| -> Option<String> {
+            // The first edge in (from, to) order with this `from`, as a full scan's `find` returns.
+            set.range((from.to_owned(), String::new())..)
+                .next()
+                .filter(|(f, _)| f == from)
+                .map(|(_, t)| t.clone())
+        };
         match def.cardinality {
             Cardinality::ManyToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some(existing_to) = existing_to_for(set)
                     && existing_to != to
                 {
                     return Err(format!(
@@ -328,7 +345,7 @@ impl RelStore {
                 Ok(())
             }
             Cardinality::OneToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some(existing_to) = existing_to_for(set)
                     && existing_to != to
                 {
                     return Err(format!(
@@ -336,7 +353,8 @@ impl RelStore {
                         def.name
                     ));
                 }
-                if let Some((existing_from, _)) = set.iter().find(|(_, t)| t == to)
+                let by_target = targets.0.entry(def.name.clone()).or_default();
+                if let Some(existing_from) = by_target.get(to)
                     && existing_from != from
                 {
                     return Err(format!(
@@ -344,6 +362,7 @@ impl RelStore {
                         def.name
                     ));
                 }
+                by_target.insert(to.to_owned(), from.to_owned());
                 set.insert(pair);
                 Ok(())
             }
@@ -504,9 +523,10 @@ impl WorldState {
                 mutable_rels.edges.entry(rel.name.clone()).or_default();
             }
         }
+        let mut targets = StrictTargets::default();
         for edge in &world.data.initial_mutable_edges {
             if let Some(def) = world.data.relations.get(&edge.rel) {
-                let _ = mutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+                let _ = mutable_rels.insert_strict_initial(def, &edge.from, &edge.to, &mut targets);
             }
         }
         Self {

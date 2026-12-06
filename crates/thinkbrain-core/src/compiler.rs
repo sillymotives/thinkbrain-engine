@@ -11,7 +11,7 @@ use crate::model::{
 };
 use crate::profile::SnapshotFormat;
 use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
-use crate::state::RelStore;
+use crate::state::{RelStore, StrictTargets};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1457,6 +1457,8 @@ fn parse_initial_relations(
 ) -> (Vec<RelEdge>, Vec<RelEdge>) {
     let mut mutable_store = RelStore::default();
     let mut immutable_store = RelStore::default();
+    let mut mutable_targets = StrictTargets::default();
+    let mut immutable_targets = StrictTargets::default();
     let Some(rval) = raw else {
         return (Vec::new(), Vec::new());
     };
@@ -1539,12 +1541,17 @@ fn parse_initial_relations(
             ));
             continue;
         }
-        let store = if rdef.mutable {
-            &mut mutable_store
+        let (store, targets) = if rdef.mutable {
+            // Stop loading past the cap: the count diagnostic below already reports it, and an
+            // unbounded hostile list must not keep costing work.
+            if mutable_store.total_edges() > limits.max_mutable_edges {
+                continue;
+            }
+            (&mut mutable_store, &mut mutable_targets)
         } else {
-            &mut immutable_store
+            (&mut immutable_store, &mut immutable_targets)
         };
-        if let Err(msg) = store.insert_strict_initial(rdef, from, to) {
+        if let Err(msg) = store.insert_strict_initial(rdef, from, to, targets) {
             diags.push(diag(DiagnosticCode::CardinalityViolation, &ipath, msg));
         }
     }

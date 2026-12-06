@@ -627,3 +627,138 @@ fn only_the_canonical_bytes_of_a_state_restore() {
     let mut t = sparse();
     t.restore_snapshot_bytes(snap.as_bytes()).unwrap();
 }
+
+// ---- GEM-021 M-02: strict relation loading is O(E log E) and aborts at the cap ----
+
+fn link_world(n: usize, cardinality: &str, mutable: bool, edges: &[(String, String)]) -> J {
+    let entities: Vec<J> = (0..n)
+        .map(|i| json!({ "id": format!("c{i}"), "kind": "N" }))
+        .collect();
+    let initial: Vec<J> = edges
+        .iter()
+        .map(|(a, b)| json!({ "rel": "link", "from": a, "to": b }))
+        .collect();
+    // An immutable relation cannot be written by an action, so only a mutable one gets the action.
+    let actions: Vec<J> = if mutable {
+        vec![json!({ "id": "go", "category": "t", "label": "Go",
+            "params": { "a": { "kind": "N" }, "b": { "kind": "N" } },
+            "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+            "rules": [ { "effects": [ { "op": "set_rel", "rel": "link", "from": "$a", "to": "$b" } ] } ] })]
+    } else {
+        vec![]
+    };
+    json!({
+        "schema_version": "thinkbrain-core-exp-1",
+        "world_id": "links",
+        "kinds": { "N": { "properties": {
+            "x": { "type": "int", "default": 0, "min": 0, "max": 9,
+                   "overflow_policy": "clamp", "underflow_policy": "clamp" } } } },
+        "relations": { "link": { "from_kinds": ["N"], "to_kinds": ["N"],
+                                 "cardinality": cardinality, "mutable": mutable } },
+        "entities": entities,
+        "initial_relations": initial,
+        "actions": actions,
+        "triggers": [], "views": [], "endings": []
+    })
+}
+
+fn big_limits(entities: usize) -> Limits {
+    let mut l = sparse_limits();
+    l.max_entities = entities + 8;
+    l.max_source_bytes = 16 << 20;
+    l.max_json_nodes = 4_000_000;
+    l
+}
+
+#[test]
+fn a_hostile_edge_list_aborts_at_the_cap_not_after_the_whole_list() {
+    let n = 12_100;
+    let w = link_world(n, "many_to_one", true, &[]);
+    let mut s = Session::new(compile(&w, big_limits(n)), 7);
+    let snap = s.export_snapshot_json().unwrap();
+    let mut v: J = serde_json::from_str(&snap).unwrap();
+    let mut edges: Vec<(String, String)> = (1..=12_000)
+        .map(|i| (format!("c{i}"), "c0".to_owned()))
+        .collect();
+    edges.sort();
+    v["rels"]["link"] = J::Array(edges.iter().map(|(a, b)| json!([a, b])).collect());
+    let bytes = canon(&v);
+    assert!(
+        bytes.len() < 2 << 20,
+        "the hostile save must itself be admissible by size"
+    );
+    let before = s.export_snapshot_json().unwrap();
+    let r = s.restore_snapshot_bytes(bytes.as_bytes());
+    assert!(
+        matches!(
+            r,
+            Err(RestoreError::MutableEdgeLimitExceeded {
+                count: 2049,
+                max: 2048
+            })
+        ),
+        "{r:?}"
+    );
+    assert_eq!(s.export_snapshot_json().unwrap(), before, "atomic");
+}
+
+#[test]
+fn twenty_thousand_one_to_one_edges_compile_and_start_a_session() {
+    let n = 20_001;
+    let edges: Vec<(String, String)> = (0..n - 1)
+        .map(|i| (format!("c{i}"), format!("c{}", i + 1)))
+        .collect();
+    let w = link_world(n, "one_to_one", false, &edges);
+    let s = Session::new(compile(&w, big_limits(n)), 7);
+    assert!(s.export_snapshot_json().is_ok());
+}
+
+fn compile_error_text(w: &J) -> String {
+    match compile_world_bytes_with_limits(w.to_string().as_bytes(), sparse_limits()) {
+        Ok(_) => panic!("expected a cardinality refusal"),
+        Err(e) => format!("{:?}", e.diagnostics),
+    }
+}
+
+#[test]
+fn cardinality_errors_keep_their_exact_precedence() {
+    let e = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    // many_to_one: a second, different target for the same source.
+    let t = compile_error_text(&link_world(
+        4,
+        "many_to_one",
+        true,
+        &[e("c0", "c1"), e("c0", "c2")],
+    ));
+    assert!(
+        t.contains("many_to_one") && t.contains("multiple targets"),
+        "{t}"
+    );
+    // one_to_one: a second source for one target.
+    let t = compile_error_text(&link_world(
+        4,
+        "one_to_one",
+        true,
+        &[e("c0", "c1"), e("c2", "c1")],
+    ));
+    assert!(t.contains("multiple sources for target"), "{t}");
+    // one_to_one where one edge breaks both rules: the source check is reported first.
+    let t = compile_error_text(&link_world(
+        5,
+        "one_to_one",
+        true,
+        &[e("c3", "c2"), e("c0", "c1"), e("c0", "c2")],
+    ));
+    assert!(t.contains("multiple targets for"), "{t}");
+    assert!(!t.contains("multiple sources for target"), "{t}");
+    // the same edge repeated is not a violation.
+    assert!(
+        compile_world_bytes_with_limits(
+            link_world(3, "one_to_one", true, &[e("c0", "c1"), e("c0", "c1")])
+                .to_string()
+                .as_bytes(),
+            sparse_limits()
+        )
+        .is_ok()
+    );
+}

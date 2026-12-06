@@ -103,9 +103,11 @@ impl Session {
                 immutable_rels.edges.entry(rel.name.clone()).or_default();
             }
         }
+        let mut targets = crate::state::StrictTargets::default();
         for edge in &world.data.immutable_edges {
             if let Some(def) = world.data.relations.get(&edge.rel) {
-                let _ = immutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+                let _ =
+                    immutable_rels.insert_strict_initial(def, &edge.from, &edge.to, &mut targets);
             }
         }
         let state = WorldState::from_compiled(&world, seed);
