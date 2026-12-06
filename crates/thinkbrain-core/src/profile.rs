@@ -244,6 +244,26 @@ impl AdmissionLimits {
             ..Self::conservative()
         }
     }
+
+    /// Open Horizon: opt-in creator stress envelope, not a qualified Reader tier.
+    ///
+    /// Byte/node ceilings remain the Workshop experimental values. The fields are
+    /// independent maxima, not a promise that their Cartesian product fits memory,
+    /// the existing snapshot closure, or the existing execution budgets.
+    pub const fn workshop_open_horizon() -> Self {
+        Self {
+            max_kinds: 256,
+            max_props_per_kind: 128,
+            max_entities: 32_768,
+            max_relations: 512,
+            max_actions: 2_048,
+            max_triggers: 2_048,
+            max_views: 256,
+            max_endings: 128,
+            max_blocks: 4_096,
+            ..Self::workshop_experimental()
+        }
+    }
 }
 
 impl Limits {
@@ -296,6 +316,14 @@ impl Limits {
         Self::from_parts(
             ExecutionProfile::conservative(),
             AdmissionLimits::workshop_experimental(),
+        )
+    }
+
+    /// Open Horizon admission with unchanged conservative execution and persistence.
+    pub const fn workshop_open_horizon() -> Self {
+        Self::from_parts(
+            ExecutionProfile::conservative(),
+            AdmissionLimits::workshop_open_horizon(),
         )
     }
 

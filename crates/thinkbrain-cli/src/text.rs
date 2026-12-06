@@ -7,7 +7,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
-use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
+use thinkbrain_core::{
+    AdmissionLimits, Event, Observation, ObservedSection, Session, parse_strict_json,
+};
 
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
@@ -15,6 +17,38 @@ const MAX_ALIAS_NODES: usize = 65_536;
 const MAX_ROUTES: usize = 1024;
 const MAX_INPUT_BYTES: usize = 256;
 const MAX_REFERENCES: usize = 16;
+// Expanding the vocabulary must not multiply work for one player command.
+// This is already the maximum possible fanout under the original policy.
+const MAX_ROUTES_PER_PHRASE: usize = MAX_ROUTES;
+
+#[derive(Clone, Copy)]
+pub(crate) struct AliasLimits {
+    pub(crate) max_bytes: usize,
+    max_nodes: usize,
+    max_routes: usize,
+}
+
+impl AliasLimits {
+    fn conservative() -> Self {
+        Self {
+            max_bytes: MAX_ALIAS_BYTES,
+            max_nodes: MAX_ALIAS_NODES,
+            max_routes: MAX_ROUTES,
+        }
+    }
+
+    pub(crate) fn for_admission(admission: AdmissionLimits) -> Self {
+        if admission == AdmissionLimits::workshop_open_horizon() {
+            Self {
+                max_bytes: 4 * 1024 * 1024,
+                max_nodes: 524_288,
+                max_routes: 8_192,
+            }
+        } else {
+            Self::conservative()
+        }
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,14 +105,23 @@ fn normalise(text: &str) -> Option<String> {
 impl Adapter {
     // Called only with already compiled, strictly validated Core JSON.
     // Raw declarations are used for creator validation, not runtime resolution.
-    pub(crate) fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
-        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
+    #[cfg(test)]
+    fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
+        Self::compile_with_limits(core, aliases, AliasLimits::conservative())
+    }
+
+    pub(crate) fn compile_with_limits(
+        core: &[u8],
+        aliases: &[u8],
+        limits: AliasLimits,
+    ) -> Result<Self, String> {
+        parse_strict_json(aliases, limits.max_bytes, 12, limits.max_nodes)
             .map_err(|e| e.to_string())?;
         let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
         if source.schema_version != "thinkbrain-text-exp-0"
             || world["world_id"].as_str() != Some(source.world_id.as_str())
-            || source.routes.len() > MAX_ROUTES
+            || source.routes.len() > limits.max_routes
         {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
@@ -88,21 +131,25 @@ impl Adapter {
         let actions = world["actions"]
             .as_array()
             .ok_or_else(|| "missing world actions".to_owned())?;
-        let entity_kind = |id: &str| {
-            entities
-                .iter()
-                .find(|entity| entity["id"].as_str() == Some(id))
-                .and_then(|entity| entity["kind"].as_str())
-        };
+        // The Core document is already validated. Index once, rather than
+        // rescanning every declaration for each alias and each reference.
+        let entity_kinds: BTreeMap<&str, &str> = entities
+            .iter()
+            .filter_map(|entity| Some((entity["id"].as_str()?, entity["kind"].as_str()?)))
+            .collect();
+        let actions_by_id: BTreeMap<&str, &Value> = actions
+            .iter()
+            .filter_map(|action| Some((action["id"].as_str()?, action)))
+            .collect();
+        let entity_kind = |id: &str| entity_kinds.get(id).copied();
 
         let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
         for route in source.routes {
             let phrase = normalise(&route.phrase)
                 .filter(|p| p != "q" && p != "quit" && !p.bytes().all(|b| b.is_ascii_digit()))
                 .ok_or_else(|| "invalid or reserved alias phrase".to_owned())?;
-            let action = actions
-                .iter()
-                .find(|a| a["id"].as_str() == Some(route.action_id.as_str()))
+            let action = actions_by_id
+                .get(route.action_id.as_str())
                 .ok_or_else(|| "alias references an unknown action".to_owned())?;
             let params = action.get("params").and_then(Value::as_object);
             if route.bindings.len() > MAX_REFERENCES
@@ -133,7 +180,11 @@ impl Adapter {
             if required.len() > MAX_REFERENCES {
                 return Err("alias visibility reference limit exceeded".to_owned());
             }
-            routes.entry(phrase).or_default().push(Route {
+            let bucket = routes.entry(phrase).or_default();
+            if bucket.len() >= MAX_ROUTES_PER_PHRASE {
+                return Err("alias routes per phrase limit exceeded".to_owned());
+            }
+            bucket.push(Route {
                 event: Event::PlayerAction {
                     action_id: route.action_id,
                     bindings: route.bindings,
@@ -361,6 +412,65 @@ mod capacity_tests {
         let hidden = vec![route("dense", "look_hidden", "hidden_item"); MAX_ROUTES];
         let adapter = Adapter::compile(&core, &sidecar(hidden)).unwrap();
         assert_eq!(adapter.resolve("dense", &observation), Resolution::Unknown);
+    }
+
+    #[test]
+    fn open_horizon_aliases_are_opt_in_and_keep_fanout_bounded() {
+        let core = fixture_core();
+        let limits = AliasLimits::for_admission(AdmissionLimits::workshop_open_horizon());
+        assert_eq!(limits.max_routes, 8_192);
+        let old = AliasLimits::for_admission(AdmissionLimits::workshop_experimental());
+        assert_eq!(old.max_routes, MAX_ROUTES);
+        let bytes = sidecar(ordinary_routes(limits.max_routes));
+        assert!(Adapter::compile(&core, &bytes).is_err());
+        let adapter = Adapter::compile_with_limits(&core, &bytes, limits).unwrap();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let observation = Session::new(world, 42).observe().unwrap();
+        assert!(matches!(
+            adapter.resolve("sample bartender 8191", &observation),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+        ));
+        let over = sidecar(ordinary_routes(limits.max_routes + 1));
+        assert!(
+            Adapter::compile_with_limits(&core, &over, limits)
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
+        let dense = sidecar(vec![
+            route("dense", "drink_bartender", "bartender");
+            MAX_ROUTES_PER_PHRASE + 1
+        ]);
+        assert!(
+            Adapter::compile_with_limits(&core, &dense, limits)
+                .err()
+                .unwrap()
+                .contains("routes per phrase")
+        );
+        let mut padded = sidecar(ordinary_routes(1));
+        padded.resize(limits.max_bytes, b' ');
+        assert!(Adapter::compile_with_limits(&core, &padded, limits).is_ok());
+        padded.push(b' ');
+        assert!(
+            Adapter::compile_with_limits(&core, &padded, limits)
+                .err()
+                .unwrap()
+                .contains("JSON payload size")
+        );
+        let dense_nodes = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": [],
+            "invalid": vec![0; limits.max_nodes + 1]
+        }))
+        .unwrap();
+        assert!(dense_nodes.len() < limits.max_bytes);
+        assert!(
+            Adapter::compile_with_limits(&core, &dense_nodes, limits)
+                .err()
+                .unwrap()
+                .contains("JSON node count")
+        );
     }
 
     #[test]
