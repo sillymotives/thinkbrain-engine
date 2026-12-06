@@ -6,42 +6,42 @@
       "phrase": "north",
       "action_id": "move",
       "bindings": {
-        "exit": "tavern_north"
+        "exit": "mouth_north"
       }
     },
     {
       "phrase": "go north",
       "action_id": "move",
       "bindings": {
-        "exit": "tavern_north"
+        "exit": "mouth_north"
       }
     },
     {
       "phrase": "east",
       "action_id": "move",
       "bindings": {
-        "exit": "tavern_east"
+        "exit": "cellar_east"
       }
     },
     {
       "phrase": "go east",
       "action_id": "move",
       "bindings": {
-        "exit": "tavern_east"
+        "exit": "cellar_east"
       }
     },
     {
       "phrase": "south",
       "action_id": "move",
       "bindings": {
-        "exit": "cellar_south"
+        "exit": "den_south"
       }
     },
     {
       "phrase": "go south",
       "action_id": "move",
       "bindings": {
-        "exit": "cellar_south"
+        "exit": "den_south"
       }
     },
     {
@@ -62,14 +62,14 @@
       "phrase": "west",
       "action_id": "move",
       "bindings": {
-        "exit": "mouth_west"
+        "exit": "forest_west"
       }
     },
     {
       "phrase": "go west",
       "action_id": "move",
       "bindings": {
-        "exit": "mouth_west"
+        "exit": "forest_west"
       }
     },
     {
@@ -137,10 +137,7 @@
     },
     {
       "phrase": "drink",
-      "action_id": "drink",
-      "requires_visible": [
-        "bartender"
-      ]
+      "action_id": "drink"
     },
     {
       "phrase": "buy drink",
@@ -1864,6 +1861,53 @@
       "bindings": {
         "target": "bushes"
       }
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "buy the drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy an ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from the bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
     }
   ]
 }
