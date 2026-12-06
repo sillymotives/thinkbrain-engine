@@ -155,3 +155,72 @@ fn checkpoint_refuses_overwrite_bad_load_and_conflicting_options() {
     );
     assert!(!fresh.exists());
 }
+
+fn assert_no_temporary_files(tmp: &Scratch) {
+    assert!(!fs::read_dir(&tmp.0).unwrap().any(|entry| {
+        entry.unwrap().file_name().to_string_lossy().starts_with(".thinkbrain-checkpoint-")
+    }));
+}
+
+#[test]
+fn rng_state_survives_split_checkpoint_replay() {
+    let tmp = Scratch::new();
+    let world = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/athenaeum/tx_semantics.json");
+    let a = tmp.file("a.json");
+    let b = tmp.file("b.json");
+    let ab = tmp.file("ab.json");
+    let first = tmp.file("first.json");
+    let resumed = tmp.file("resumed.json");
+    let direct = tmp.file("direct.json");
+    let roll = json!({"kind":"player_action","action_id":"roll","bindings":{"c":"cell0"}});
+    events(&a, json!([roll.clone()]));
+    events(&b, json!([roll.clone(), roll.clone()]));
+    events(&ab, json!([roll.clone(), roll.clone(), roll]));
+    let start = success(invoke(
+        &world, &first, &["--seed", "42", "--events", a.to_str().unwrap()],
+    ));
+    assert_eq!(start["committed"], 1);
+    let first_state: Value = serde_json::from_slice(&fs::read(&first).unwrap()).unwrap();
+    assert_ne!(first_state["rng_state"], first_state["rng_seed"]);
+    let end = success(invoke(
+        &world, &resumed, &["--load", first.to_str().unwrap(), "--events", b.to_str().unwrap()],
+    ));
+    assert_eq!(end["committed"], 2);
+    let uninterrupted = success(invoke(
+        &world, &direct, &["--seed", "42", "--events", ab.to_str().unwrap()],
+    ));
+    assert_eq!(uninterrupted["committed"], 3);
+    assert_eq!(end["observation"], uninterrupted["observation"]);
+    assert_eq!(fs::read(resumed).unwrap(), fs::read(direct).unwrap());
+    assert_no_temporary_files(&tmp);
+}
+
+#[test]
+fn same_load_and_output_is_refused_and_help_accepts_admission() {
+    let tmp = Scratch::new();
+    let initial = tmp.file("initial.json");
+    success(invoke(&world(), &initial, &[]));
+    let original = fs::read(&initial).unwrap();
+    assert!(!invoke(&world(), &initial, &["--load", initial.to_str().unwrap()]).status.success());
+    assert_eq!(fs::read(&initial).unwrap(), original);
+    assert_no_temporary_files(&tmp);
+    let out = Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
+        .args(["checkpoint", "--admission", "workshop-experimental", "--help"])
+        .output().unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("checkpoint"));
+}
+
+#[cfg(unix)]
+#[test]
+fn dangling_symlink_cannot_be_clobbered_or_followed() {
+    let tmp = Scratch::new();
+    let dest = tmp.file("dangling.json");
+    let missing = tmp.file("missing.json");
+    std::os::unix::fs::symlink(&missing, &dest).unwrap();
+    assert!(!invoke(&world(), &dest, &[]).status.success());
+    assert_eq!(fs::read_link(&dest).unwrap(), missing);
+    assert!(!missing.exists());
+    assert_no_temporary_files(&tmp);
+}
