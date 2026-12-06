@@ -23,7 +23,7 @@ An intermediate design (sorted runs, "Bentley-Saxe", Gem's Option A) was built a
 - **CLI**: `validate --json`, `observe --json` and `compile --emit-core` over the scenario fixtures, Second Pint and the response world under both admission modes: 42 invocations, output byte-identical; `run` with events and seed over five scenarios identical.
 
 ## CI-equivalent gates (this head)
-`cargo fmt --all -- --check` exit 0 (re-run after the `u32` guard: 165 tests); `cargo clippy --workspace --all-targets -- -D warnings` exit 0; `cargo test --workspace --locked`: 164 passed, 0 failed, 1 ignored (the 40,000-document run, executed separately in release: passed); CLI validate of the three scenarios exit 0. `wasm32-wasip1` (Node runner): 17 library tests pass including the differential test. `wasm32-unknown-unknown`: `thinkbrain-core` builds; not executed there or in a browser. Hosted CI for this branch is reported by the PR, not claimed here.
+`cargo fmt --all -- --check` exit 0 (re-run after the `u32` guard: 165 tests; wasm32-wasip1 18 tests; clippy `-D warnings` also clean on wasm32-wasip1 and wasm32-unknown-unknown); `cargo clippy --workspace --all-targets -- -D warnings` exit 0; `cargo test --workspace --locked`: 164 passed, 0 failed, 1 ignored (the 40,000-document run, executed separately in release: passed); CLI validate of the three scenarios exit 0. `wasm32-wasip1` (Node runner): 17 library tests pass including the differential test. `wasm32-unknown-unknown`: `thinkbrain-core` builds; not executed there or in a browser. Hosted CI for this branch is reported by the PR, not claimed here.
 
 ## Memory and time (exact counting allocator, cloud-sandbox desktop, 3 repetitions)
 Compile peak additional heap, 38 admitted worlds: **median -62.0%, range -72.3% to -36.2%**. Retained compiled-world heap unchanged.
@@ -51,5 +51,5 @@ The only regression found is peak heap on a single 650,000-key object in random 
 
 ## Not established
 Android, a browser, a 3 GB device, or any Reader qualification; hosted CI on this branch; any speed claim.
-Objects too large for the `u32` key-position index: an object that would reach 2^32-1 keys is refused as `NodesExceeded` rather than truncated (`MAX_OBJECT_KEYS`; the boundary is unit-tested, the 4-billion-key path itself cannot be exercised). Unreachable under every defined profile; this guards unusually large custom library limits.
+Objects too large for the `u32` key-position index: an object that would reach 2^32-1 keys is refused as `NodesExceeded` rather than truncated (`object_key_count_unindexable`; the boundary is unit-tested, the 4-billion-key path itself cannot be exercised). Unreachable under every defined profile; this guards unusually large custom library limits.
 Reproduce: see `docs/adr-003-evidence/ballast/README.md` (copy `docs/adr-003-evidence/probe.rs` to `crates/thinkbrain-core/examples/`, do not commit) and `evidence/compare.py`; TSVs in `evidence/`.

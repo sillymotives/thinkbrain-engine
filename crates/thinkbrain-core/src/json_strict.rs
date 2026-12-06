@@ -303,10 +303,9 @@ const LINEAR_SCAN_MAX: usize = 16;
 /// Key positions are indexed as `u32`. The byte and node limits keep every defined profile far
 /// below this, but a library caller may pass arbitrary limits, so an object that would need
 /// more positions than a `u32` holds is refused as exceeding the node budget, never truncated.
-const MAX_OBJECT_KEYS: usize = u32::MAX as usize;
-
+/// Compared as `u64` so the check is exact and lint-clean where `usize` is 32 or 64 bits wide.
 fn object_key_count_unindexable(keys_so_far: usize) -> bool {
-    keys_so_far >= MAX_OBJECT_KEYS
+    keys_so_far as u64 >= u64::from(u32::MAX)
 }
 
 impl StrictVisitor<'_> {
@@ -333,7 +332,7 @@ fn first_repeated_key(entries: &[(String, JsonVal)]) -> Option<String> {
     if entries.len() <= 1 {
         return None;
     }
-    // visit_map refuses objects that would not fit a u32 position index (`MAX_OBJECT_KEYS`).
+    // visit_map refuses objects that would not fit a u32 position index.
     debug_assert!(!object_key_count_unindexable(entries.len()));
     let mut order: Vec<u32> = (0..entries.len() as u32).collect();
     order.sort_unstable_by(|&a, &b| {
@@ -771,7 +770,10 @@ mod tests {
         assert!(!object_key_count_unindexable(0));
         assert!(!object_key_count_unindexable(u32::MAX as usize - 1));
         assert!(object_key_count_unindexable(u32::MAX as usize));
-        assert!(object_key_count_unindexable(u32::MAX as usize + 1));
+        // `u32::MAX as usize + 1` overflows where usize is 32 bits (wasm32), so only test it where it exists.
+        if let Some(above) = (u32::MAX as usize).checked_add(1) {
+            assert!(object_key_count_unindexable(above));
+        }
         assert!(object_key_count_unindexable(usize::MAX));
     }
 }
