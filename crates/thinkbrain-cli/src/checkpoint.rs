@@ -163,16 +163,20 @@ pub(crate) fn command(args: &[String], limits: &Limits) -> ExitCode {
         }
     };
     match execute(options, limits) {
-        Ok(report) => match serde_json::to_writer_pretty(io::stdout().lock(), &report) {
-            Ok(()) => {
-                println!();
-                ExitCode::SUCCESS
+        Ok(report) => {
+            let mut out = io::stdout().lock();
+            let result = serde_json::to_writer_pretty(&mut out, &report)
+                .map_err(io::Error::from)
+                .and_then(|()| out.write_all(b"\n"))
+                .and_then(|()| out.flush());
+            match result {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(err) => {
+                    eprintln!("Save created, but report output failed: {err}");
+                    ExitCode::FAILURE
+                }
             }
-            Err(err) => {
-                eprintln!("Save created, but report output failed: {err}");
-                ExitCode::FAILURE
-            }
-        },
+        }
         Err(err) => {
             eprintln!("Checkpoint failed: {err}");
             ExitCode::FAILURE
