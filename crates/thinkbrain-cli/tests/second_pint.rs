@@ -831,3 +831,140 @@ fn last_orders_poke_is_local_and_aliases_are_unambiguous() {
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert_eq!(transcript.matches("Committed step ").count(), 4);
 }
+
+#[test]
+fn last_orders_static_scenery_matches_source_rows_without_new_state() {
+    let compiled = compile_world_bytes(&core()).unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/last_orders/interaction_payload.json"
+    ))
+    .unwrap();
+    for (room, action, target, ordinal) in [
+        ("tavern", "inspect", "bar", 26),
+        ("tavern", "kick", "bar", 32),
+        ("tavern", "kick", "chair", 33),
+        ("tavern", "lick", "bar", 35),
+        ("tavern", "pet_scenery", "chair", 36),
+        ("tavern", "sit", "chair", 38),
+        ("tavern", "sit", "bar", 40),
+        ("cave_entrance", "pet_scenery", "darkness", 77),
+        ("cave_chamber", "sit", "den", 78),
+        ("forest_path", "inspect", "mud", 91),
+        ("forest_path", "inspect", "bushes", 92),
+        ("forest_path", "kick", "tree", 95),
+        ("forest_path", "kick", "mud", 96),
+        ("forest_path", "lick", "tree", 97),
+        ("forest_path", "pet_scenery", "tree", 99),
+        ("forest_path", "pet_scenery", "bushes", 100),
+        ("forest_path", "sit", "bushes", 101),
+        ("tavern", "inspect", "tavern_wall", 120),
+        ("tavern", "kick", "tavern_wall", 122),
+        ("tavern", "pet_scenery", "tavern_wall", 123),
+        ("tavern", "sit", "tavern_wall", 124),
+        ("root_cellar", "inspect", "cellar_wall", 132),
+        ("root_cellar", "pet_scenery", "cellar_wall", 135),
+        ("root_cellar", "sit", "cellar_wall", 136),
+        ("root_cellar", "inspect", "stairs", 141),
+        ("root_cellar", "kick", "stairs", 143),
+        ("cave_entrance", "inspect", "darkness", 149),
+        ("cave_entrance", "sit", "darkness", 151),
+        ("cave_chamber", "kick", "bones", 153),
+        ("cave_chamber", "lick", "bones", 154),
+        ("cave_chamber", "pet_scenery", "bones", 155),
+        ("cave_chamber", "sit", "bones", 156),
+        ("cave_chamber", "kick", "den", 158),
+        ("cave_chamber", "lick", "den", 159),
+        ("cave_chamber", "pet_scenery", "den", 160),
+        ("tavern", "pet_scenery", "bar", 251),
+        ("tavern", "lick", "chair", 252),
+        ("root_cellar", "lick", "stairs", 267),
+        ("root_cellar", "pet_scenery", "stairs", 268),
+        ("cave_entrance", "kick", "darkness", 284),
+        ("cave_entrance", "lick", "darkness", 285),
+        ("forest_path", "sit", "tree", 329),
+        ("forest_path", "pet_scenery", "mud", 344),
+        ("tavern", "inspect", "tavern_door", 491),
+        ("tavern", "kick", "tavern_door", 493),
+        ("tavern", "lick", "tavern_door", 494),
+        ("tavern", "pet_scenery", "tavern_door", 495),
+        ("tavern", "sit", "tavern_door", 496),
+        ("forest_path", "sit", "mud", 521),
+        ("forest_path", "kick", "bushes", 522),
+        ("forest_path", "lick", "bushes", 523),
+    ] {
+        let mut session = Session::new(compiled.clone(), 42);
+        if room == "forest_path" {
+            committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
+        } else if room != "tavern" {
+            if room != "root_cellar" {
+                committed_lines(&mut session, "drink", &[]);
+            }
+            committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+            if room != "root_cellar" {
+                committed_lines(&mut session, "take", &[("item", "torch")]);
+                committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+                if room == "cave_chamber" {
+                    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+                }
+            }
+        }
+        let expected = payload["static"][ordinal]["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line.as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let before = saved_state(&session);
+        for _ in 0..2 {
+            let actual = committed_lines(&mut session, action, &[("target", target)]);
+            assert_eq!(actual, expected, "{room}/{action}/{target}");
+            let after = saved_state(&session);
+            for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+                assert_eq!(
+                    before[field], after[field],
+                    "{room}/{action}/{target}/{field}"
+                );
+            }
+            let snapshot = session.export_snapshot_json().unwrap();
+            session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+            assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+        }
+    }
+}
+
+#[test]
+fn last_orders_static_scenery_routes_do_not_expose_remote_targets() {
+    let mut session = last_orders_session();
+    let before = session.export_snapshot_json().unwrap();
+    for (action, target) in [
+        ("pet_scenery", "bones"),
+        ("inspect", "stairs"),
+        ("kick", "tree"),
+        ("lick", "darkness"),
+        ("sit", "mud"),
+        ("pet_scenery", "mug"),
+    ] {
+        assert!(matches!(
+            session.step(event(action, &[("target", target)])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), before);
+    }
+    let transcript = play(
+        "examine bar\npat chair\nkick wall\npet bones\nnorth\nkick wall\n\
+         stroke stairs\nq\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "several decisions that became case law",
+            "gentlest interaction this furniture has had all week",
+            "very brief donation",
+            "The wall wins decisively.",
+            "being diagonally arranged floor",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert_eq!(transcript.matches("Committed step ").count(), 6);
+}
