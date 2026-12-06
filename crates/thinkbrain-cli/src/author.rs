@@ -11,6 +11,8 @@ use thinkbrain_core::{
 mod records;
 #[cfg(test)]
 mod records_tests;
+#[cfg(test)]
+mod revision_journal_tests;
 
 const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
 const AUTHOR_VERSION_1: &str = "thinkbrain-author-exp-1";
