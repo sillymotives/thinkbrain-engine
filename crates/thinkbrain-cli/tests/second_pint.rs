@@ -743,3 +743,91 @@ fn last_orders_sword_victory_cancels_pending_dance_duel() {
     assert_eq!(guarded["props"]["bartender"]["duel_boogie"], false);
     assert_dance_key(&session, true);
 }
+
+#[test]
+fn last_orders_poke_matches_pinned_static_payloads() {
+    let compiled = compile_world_bytes(&core()).unwrap();
+    let payload: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/last_orders/interaction_payload.json"
+    ))
+    .unwrap();
+    assert_eq!(payload["static"].as_array().unwrap().len(), 654);
+    assert_eq!(payload["ranked"].as_array().unwrap().len(), 149);
+    for (room, target, ordinal) in [
+        ("tavern", "chair", 30),
+        ("tavern", "tavern_wall", 121),
+        ("tavern", "bar", 250),
+        ("tavern", "tavern_door", 492),
+        ("root_cellar", "cellar_wall", 133),
+        ("root_cellar", "stairs", 142),
+        ("cave_entrance", "darkness", 150),
+        ("cave_chamber", "bones", 73),
+        ("cave_chamber", "den", 157),
+        ("forest_path", "tree", 328),
+        ("forest_path", "mud", 343),
+        ("forest_path", "bushes", 94),
+    ] {
+        let mut session = Session::new(compiled.clone(), 42);
+        if room == "forest_path" {
+            committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
+        } else if room != "tavern" {
+            if room != "root_cellar" {
+                committed_lines(&mut session, "drink", &[]);
+            }
+            committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+            if room != "root_cellar" {
+                committed_lines(&mut session, "take", &[("item", "torch")]);
+                committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+                if room == "cave_chamber" {
+                    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+                }
+            }
+        }
+        let expected = payload["static"][ordinal]["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line.as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let before = saved_state(&session);
+        for _ in 0..2 {
+            let actual = committed_lines(&mut session, "poke", &[("target", target)]);
+            assert_eq!(actual, expected, "{room}/{target}");
+            let after = saved_state(&session);
+            for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+                assert_eq!(before[field], after[field], "{room}/{target}/{field}");
+            }
+            let snapshot = session.export_snapshot_json().unwrap();
+            session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+            assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+        }
+    }
+}
+
+#[test]
+fn last_orders_poke_is_local_and_aliases_are_unambiguous() {
+    let mut session = last_orders_session();
+    let before = session.export_snapshot_json().unwrap();
+    assert!(matches!(
+        session.step(event("poke", &[("target", "cellar_wall")])),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(session.export_snapshot_json().unwrap(), before);
+    assert!(matches!(
+        session.step(event("poke", &[("target", "mug")])),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(session.export_snapshot_json().unwrap(), before);
+    let transcript = play("poke chair\nprod wall\nnorth\npoke wall\npoke chair\nq\n");
+    contains_all(
+        &transcript,
+        &[
+            "bartender's combat instincts wake briefly",
+            "Centuries of masonry remain unmoved by peer review",
+            "Moisture wins initiative",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert_eq!(transcript.matches("Committed step ").count(), 4);
+}
