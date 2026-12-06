@@ -504,7 +504,7 @@ fn sparse_closure_admits_worlds_the_dense_closure_refuses() {
 /// The sparse closure is an independent implementation (per-kind aggregation, checked math). When
 /// every property is writable it must charge exactly what the dense closure charges.
 #[test]
-fn sparse_and_dense_closure_charge_identically_when_every_slot_is_writable() {
+fn sparse_charges_equal_nodes_and_fewer_bytes_than_dense_when_every_slot_is_writable() {
     let mut props = serde_json::Map::new();
     let mut effects = Vec::new();
     for i in 0..30 {
@@ -546,7 +546,13 @@ fn sparse_and_dense_closure_charge_identically_when_every_slot_is_writable() {
         m[..i].rsplit('(').next().unwrap().to_owned()
     };
     let (d, s) = (msg(wide.clone()), msg(wide.with_sparse_snapshots()));
-    assert_eq!(grab(&d, " bytes) exceeds"), grab(&s, " bytes) exceeds"));
+    // Compact exp-2 has no indentation or newlines, so it is charged strictly fewer bytes than the
+    // pretty dense layout; the node count of the two layouts is identical.
+    let (db, sb): (usize, usize) = (
+        grab(&d, " bytes) exceeds").parse().unwrap(),
+        grab(&s, " bytes) exceeds").parse().unwrap(),
+    );
+    assert!(sb < db, "sparse {sb} must be below dense {db}");
     assert_eq!(
         grab(&d, ") exceeds max_snapshot_nodes"),
         grab(&s, ") exceeds max_snapshot_nodes")

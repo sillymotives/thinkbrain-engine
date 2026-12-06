@@ -69,14 +69,7 @@ pub fn compile_world_bytes_with_limits(
         }
         let ws = crate::writeset::derive_write_set(&data);
         let mut diags = Vec::new();
-        check_sparse_snapshot_closure(
-            &data.kinds,
-            &data.entities,
-            &data.relations,
-            &limits,
-            &ws,
-            &mut diags,
-        );
+        check_sparse_snapshot_closure(&data, &limits, &ws, &mut diags);
         if !diags.is_empty() {
             return Err(CompileError { diagnostics: diags });
         }
@@ -418,6 +411,14 @@ fn check_snapshot_closure(
     }
 }
 
+/// Fixed bytes of the compact exp-2 envelope, before the world id and the ending id. The exact
+/// worst case is `372 + world_id.len() + max(4, max_ending_len + 2)`: braces and commas, all ten
+/// keys, three `u64::MAX` strings (22 B each), two 64-hex strings (66 B each), the 25-byte
+/// schema version, and empty `props` and `rels`. 512 leaves a margin of at least 134 bytes for a
+/// 64-byte world id and ending id, so a later change to those lengths cannot silently undercut it.
+/// Identifiers are `[a-z][a-z0-9_]{0,63}`, so no key or identifier is ever escaped.
+const SPARSE_ENVELOPE_FIXED_BYTES: usize = 512;
+
 /// One kind's contribution to the worst-case sparse snapshot: how many entities it has, the sum of
 /// their id lengths, and for each writable slot `(property-name length, value bound)`. A value
 /// bound of `None` means the bound itself overflowed `usize`.
@@ -428,6 +429,9 @@ struct SparseKindBound {
 }
 
 struct SparseBoundInputs {
+    envelope: usize,
+    world_id_len: usize,
+    max_ending_len: usize,
     kinds: Vec<SparseKindBound>,
     mutable_rel_name_lens: Vec<usize>,
     has_mutable_rel: bool,
@@ -439,30 +443,38 @@ struct SparseBoundInputs {
 /// returns `None` (the caller refuses the world) instead of panicking in debug or wrapping in
 /// release. Constants mirror the pretty exporter's layout.
 fn sparse_worst_case(i: &SparseBoundInputs) -> Option<(usize, usize)> {
-    let mut bytes = 1024usize.checked_add(PROFILE_ID_FIELD_WORST_BYTES)?;
-    let mut nodes = 16usize.checked_add(1)?;
+    let mut bytes = i
+        .envelope
+        .checked_add(i.world_id_len)?
+        .checked_add(i.max_ending_len)?;
+    // root object + its ten values.
+    let mut nodes = 17usize;
     for k in &i.kinds {
         let (mut slot_bytes, mut slot_nodes) = (0usize, 0usize);
         for (pname_len, val_bound) in &k.slots {
-            let one = pname_len.checked_add((*val_bound)?)?.checked_add(24)?;
+            // `,"<pname>":<value>` = name + value + comma + two quotes + colon.
+            let one = pname_len.checked_add((*val_bound)?)?.checked_add(4)?;
             slot_bytes = slot_bytes.checked_add(one)?;
             slot_nodes = slot_nodes.checked_add(1)?;
         }
-        // `    "<eid>": {\n    },\n` = id + 32 per entity, one object node per entity.
+        // `,"<eid>":{<slots>}` = id + 6 per entity (comma, quotes, colon, braces), one object node.
         let kind_bytes = k
             .count
-            .checked_mul(slot_bytes.checked_add(32)?)?
+            .checked_mul(slot_bytes.checked_add(6)?)?
             .checked_add(k.id_len_sum)?;
         let kind_nodes = k.count.checked_mul(slot_nodes.checked_add(1)?)?;
         bytes = bytes.checked_add(kind_bytes)?;
         nodes = nodes.checked_add(kind_nodes)?;
     }
     for name_len in &i.mutable_rel_name_lens {
-        bytes = bytes.checked_add(name_len.checked_add(32)?)?;
+        // `,"<rname>":[]` = name + 6, one array node.
+        bytes = bytes.checked_add(name_len.checked_add(6)?)?;
         nodes = nodes.checked_add(1)?;
     }
     if i.has_mutable_rel {
-        let edge_bytes = i.max_eid_len.checked_mul(2)?.checked_add(48)?;
+        // `,["<from>","<to>"]` = 2 ids + 8 (comma, brackets, four quotes, inner comma); nodes: the
+        // pair array and its two strings.
+        let edge_bytes = i.max_eid_len.checked_mul(2)?.checked_add(8)?;
         bytes = bytes.checked_add(i.max_mutable_edges.checked_mul(edge_bytes)?)?;
         nodes = nodes.checked_add(i.max_mutable_edges.checked_mul(3)?)?;
     }
@@ -479,6 +491,9 @@ mod sparse_bound_tests {
         slots: Vec<(usize, Option<usize>)>,
     ) -> SparseBoundInputs {
         SparseBoundInputs {
+            envelope: SPARSE_ENVELOPE_FIXED_BYTES,
+            world_id_len: 0,
+            max_ending_len: 0,
             kinds: vec![SparseKindBound {
                 count,
                 id_len_sum,
@@ -493,10 +508,21 @@ mod sparse_bound_tests {
 
     #[test]
     fn ordinary_inputs_are_exact() {
-        // 2 entities, ids total 6, one slot: name 4 + value 5 + 24 = 33 per entity.
+        // 2 entities, ids total 6, one slot: name 4 + value 5 + 4 = 13 per entity, +6 each.
         let (b, n) = sparse_worst_case(&one_kind(2, 6, vec![(4, Some(5))])).unwrap();
-        assert_eq!(b, 1024 + PROFILE_ID_FIELD_WORST_BYTES + 2 * (33 + 32) + 6);
+        assert_eq!(b, SPARSE_ENVELOPE_FIXED_BYTES + 2 * (13 + 6) + 6);
         assert_eq!(n, 17 + 2 * (1 + 1));
+        // a mutable relation and edges: name 3 + 6; each edge 2*4 + 8.
+        let mut r = one_kind(0, 0, vec![]);
+        r.mutable_rel_name_lens = vec![3];
+        r.has_mutable_rel = true;
+        r.max_eid_len = 4;
+        r.max_mutable_edges = 10;
+        r.world_id_len = 5;
+        r.max_ending_len = 7;
+        let (b, n) = sparse_worst_case(&r).unwrap();
+        assert_eq!(b, SPARSE_ENVELOPE_FIXED_BYTES + 5 + 7 + (3 + 6) + 10 * 16);
+        assert_eq!(n, 17 + 1 + 30);
     }
 
     #[test]
@@ -548,13 +574,13 @@ mod sparse_bound_tests {
 /// checked: an overflow is reported as `LimitExceeded`, so a huge custom `max_snapshot_*` cannot
 /// admit a world through saturation.
 fn check_sparse_snapshot_closure(
-    kinds: &BTreeMap<String, KindDef>,
-    entities: &BTreeMap<String, EntityDef>,
-    relations: &BTreeMap<String, RelDef>,
+    data: &WorldData,
     limits: &Limits,
     ws: &WriteSet,
     diags: &mut Vec<CompileDiagnostic>,
 ) {
+    let (world_id, endings) = (data.world_id.as_str(), data.endings.as_slice());
+    let (kinds, entities, relations) = (&data.kinds, &data.entities, &data.relations);
     let overflow = |diags: &mut Vec<CompileDiagnostic>| {
         diags.push(diag(
             DiagnosticCode::LimitExceeded,
@@ -599,6 +625,9 @@ fn check_sparse_snapshot_closure(
     }
     let mut bounds = SparseBoundInputs {
         kinds: Vec::new(),
+        envelope: SPARSE_ENVELOPE_FIXED_BYTES,
+        world_id_len: world_id.len(),
+        max_ending_len: endings.iter().map(|e| e.id.len()).max().unwrap_or(0),
         mutable_rel_name_lens: relations
             .values()
             .filter(|r| r.mutable)
