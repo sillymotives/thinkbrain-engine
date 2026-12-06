@@ -252,9 +252,10 @@ fn every_structural_cap_is_independently_bracketed() {
             let (raw, action_id) = boundary_world(axis, n);
             let rejected = compile_world_bytes_with_limits(&raw, limits(axis, n - 1)).unwrap_err();
             assert!(
-                rejected.diagnostics.iter().any(|d| {
-                    d.code == DiagnosticCode::LimitExceeded && d.path == axis.path()
-                }),
+                rejected
+                    .diagnostics
+                    .iter()
+                    .any(|d| { d.code == DiagnosticCode::LimitExceeded && d.path == axis.path() }),
                 "{axis:?}/{n}: {:?}",
                 rejected.diagnostics
             );
@@ -270,7 +271,9 @@ fn cast_world(n: usize) -> Vec<u8> {
     ))
     .unwrap();
     let mut entities = vec![json!({"id": "reader", "kind": "Reader"})];
-    let fields = ["physics", "biology", "chemistry", "maths", "earth", "history"];
+    let fields = [
+        "physics", "biology", "chemistry", "maths", "earth", "history",
+    ];
     for i in 0..n {
         let background = format!("Background of {i:04}. ").repeat(24);
         entities.push(json!({
@@ -321,8 +324,8 @@ fn cast_world_dense_snapshot_closure_remains_independent_of_entity_admission() {
     assert_eq!(snapshot, s.export_snapshot_json().unwrap());
     assert!(s.observe().is_ok());
 
-    let rejected = compile_world_bytes_with_limits(&cast_world(550), limits(Axis::Entities, 551))
-        .unwrap_err();
+    let rejected =
+        compile_world_bytes_with_limits(&cast_world(550), limits(Axis::Entities, 551)).unwrap_err();
     assert!(rejected.diagnostics.iter().any(|d| {
         d.code == DiagnosticCode::LimitExceeded
             && d.message.contains("worst-case expanded snapshot size")
