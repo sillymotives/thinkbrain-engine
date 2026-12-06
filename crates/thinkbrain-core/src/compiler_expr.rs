@@ -1,7 +1,7 @@
 //! Expression, predicate, template, and effect parsing + static type checking.
 
 use crate::compiler::is_lower_ident;
-use crate::json_strict::JsonVal;
+use crate::json_strict::{JsonObj, JsonVal};
 use crate::model::{
     ArithMode, CmpOp, CompileDiagnostic, DiagnosticCode, DirectEntityRef, Effect, EntityDef,
     EntityRefExpr, Expr, FirstMatchArm, KindDef, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, ParamScope,
@@ -40,7 +40,7 @@ impl<'a> CompileCtx<'a> {
 
     pub(crate) fn check_allowed_keys(
         &mut self,
-        obj: &BTreeMap<String, JsonVal>,
+        obj: &JsonObj,
         allowed: &[&str],
         path: &str,
     ) -> bool {
@@ -60,7 +60,7 @@ impl<'a> CompileCtx<'a> {
 
     pub(crate) fn req_field<'b>(
         &mut self,
-        obj: &'b BTreeMap<String, JsonVal>,
+        obj: &'b JsonObj,
         key: &str,
         path: &str,
     ) -> Option<&'b JsonVal> {
@@ -842,7 +842,7 @@ impl<'a> CompileCtx<'a> {
                             return None;
                         }
                     },
-                    None => BTreeMap::new(),
+                    None => JsonObj::default(),
                 };
                 if raw_args.len() != sig.len() {
                     self.err(
@@ -1033,7 +1033,7 @@ impl<'a> CompileCtx<'a> {
 
     pub(crate) fn parse_text_spec(
         &mut self,
-        obj: &BTreeMap<String, JsonVal>,
+        obj: &JsonObj,
         params: &BTreeMap<String, String>,
         path: &str,
         called_preds: &mut BTreeSet<String>,
@@ -1543,7 +1543,7 @@ impl<'a> CompileCtx<'a> {
                     );
                     return None;
                 };
-                let empty = BTreeMap::new();
+                let empty = JsonObj::default();
                 let raw_args = match obj.get("args") {
                     None => &empty,
                     Some(a) => {
@@ -1866,7 +1866,7 @@ impl<'a> CompileCtx<'a> {
     /// May not be mixed with `text`, `variants` or `fallback`.
     fn parse_emit_select(
         &mut self,
-        obj: &BTreeMap<String, JsonVal>,
+        obj: &JsonObj,
         params: &BTreeMap<String, String>,
         path: &str,
     ) -> Option<Effect> {
