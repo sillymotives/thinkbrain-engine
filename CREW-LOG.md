@@ -1331,3 +1331,12 @@ Not claimed: Android/browser/3 GB device/Reader qualification, speed gains, host
 Structural boundary experiment [#39](https://github.com/sillymotives/thinkbrain-rust/pull/39), exact head `915983034000afa86efbda75fda60f4ae3ac0c878292d03cca65699b780685a7`: Rust 47662602679, M2a 47662602615 and M2b 47662602723 all SUCCESS. These are isolated boundary tests, not expanded-tier or target-device capacity qualification.
 
 Errata #40 previous head `77fe9455` Rust run 47663712861 failed at Formatting check (job 146126822053); M2a/M2b passed. Applied all four exact rustfmt hunks to tests/errata.rs, verified readback, new head `8f54f1e7354d772974d317442c4ebdc4cfdd2a4236220176903d1f72b151615b`. At check Rust 47664994003, M2a 47664994113, M2b 47664994080 in progress. Open Horizon #41 previous head `13123d04` Rust 47664414584 failed Formatting check (job 146129005411); applied exact single hunk to tests/open_horizon.rs, verified readback, new head `267c33f75eff7695916f581201cb96907af0d858cb045955464587e858f6c8dc`. At check Rust 47665003480 and M2a 47665003490 in progress, M2b 47665003555 queued. No behavioral edits; no new Rust runtime test pass claimed. All PRs remain draft. No Core or policy changes, merges, or M3 gate waiver.
+
+## Umbral — Lean Shipwright promoted (#42)
+
+- Merged #42 (squash) as `0cb4ad73`. Head `40ca3f6f` had all six hosted checks green (rust-check, browser-wasm, browser-persistent, android-native, android-apk, android-emulator). An earlier android-emulator failure on `1fc7bd5d` was a "Wi-Fi must be disabled" environment flake; it passed on the following heads.
+- GEM-015 follow-up: the `u32` key-position conversion is now guarded. An object with `u32::MAX` or more keys so far is rejected with `NodesExceeded(max_nodes)` before any index is built, compared as `u64` so it behaves identically on 32-bit targets. Boundary test included.
+- Experiment 2 (streaming hash) was not included. Profile ids and digests are unchanged.
+- Plain-text copies for Gem on Drive: pr42-final-core-diff.txt, pr42-json_strict.rs.txt, pr42-PROMOTION-QUALIFICATION.txt (sha256 in the qualification doc and PR).
+- Still unmeasured: Pixel, browser WASM and a 3 GB Android device.
+- Next: Palimpsest sparse persistence (`thinkbrain-snapshot-exp-2`) on its own experimental branch. Design and measure first; no format or profile changes without discussion.
