@@ -33,8 +33,7 @@ impl Drop for Scratch {
 }
 
 fn world() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/authoring/curiosity_workshop.json")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/authoring/curiosity_workshop.json")
 }
 
 fn invoke(world: &Path, out: &Path, extra: &[&str]) -> Output {
@@ -49,7 +48,11 @@ fn invoke(world: &Path, out: &Path, extra: &[&str]) -> Output {
 }
 
 fn success(out: Output) -> Value {
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
@@ -74,14 +77,29 @@ fn split_checkpoint_replay_is_byte_identical_to_uninterrupted_replay() {
     events(&a, json!([drink.clone()]));
     events(&b, json!([refusal.clone(), lick.clone()]));
     events(&ab, json!([drink, refusal, lick]));
-    let start = success(invoke(&world(), &first, &["--seed", "42", "--events", a.to_str().unwrap()]));
+    let start = success(invoke(
+        &world(),
+        &first,
+        &["--seed", "42", "--events", a.to_str().unwrap()],
+    ));
     assert_eq!(start["committed"], 1);
-    let end = success(invoke(&world(), &resumed, &["--load", first.to_str().unwrap(),
-                                                   "--events", b.to_str().unwrap()]));
+    let end = success(invoke(
+        &world(),
+        &resumed,
+        &[
+            "--load",
+            first.to_str().unwrap(),
+            "--events",
+            b.to_str().unwrap(),
+        ],
+    ));
     assert_eq!(end["committed"], 1);
     assert_eq!(end["refused"], 1);
-    let direct = success(invoke(&world(), &continuous, &["--seed", "42",
-                                                        "--events", ab.to_str().unwrap()]));
+    let direct = success(invoke(
+        &world(),
+        &continuous,
+        &["--seed", "42", "--events", ab.to_str().unwrap()],
+    ));
     assert_eq!(end["observation"], direct["observation"]);
     assert_eq!(fs::read(resumed).unwrap(), fs::read(continuous).unwrap());
 }
@@ -101,15 +119,39 @@ fn checkpoint_refuses_overwrite_bad_load_and_conflicting_options() {
     let mut tampered: Value = serde_json::from_slice(&original).unwrap();
     tampered["world_digest"] = json!("wrong");
     fs::write(&bad, serde_json::to_vec(&tampered).unwrap()).unwrap();
-    assert!(!invoke(&world, &fresh, &["--load", bad.to_str().unwrap()]).status.success());
+    assert!(
+        !invoke(&world, &fresh, &["--load", bad.to_str().unwrap()])
+            .status
+            .success()
+    );
     assert!(!fresh.exists());
-    assert!(!invoke(&world, &fresh, &["--seed", "1", "--load", initial.to_str().unwrap()]).status.success());
+    assert!(
+        !invoke(
+            &world,
+            &fresh,
+            &["--seed", "1", "--load", initial.to_str().unwrap()]
+        )
+        .status
+        .success()
+    );
     assert!(!fresh.exists());
 
-    fs::write(&bad, b"[{\"kind\":\"player_action\",\"action_id\":\"a\",\"action_id\":\"b\"}]").unwrap();
-    assert!(!invoke(&world, &fresh, &["--events", bad.to_str().unwrap()]).status.success());
+    fs::write(
+        &bad,
+        b"[{\"kind\":\"player_action\",\"action_id\":\"a\",\"action_id\":\"b\"}]",
+    )
+    .unwrap();
+    assert!(
+        !invoke(&world, &fresh, &["--events", bad.to_str().unwrap()])
+            .status
+            .success()
+    );
     assert!(!fresh.exists());
     fs::write(&bad, vec![b' '; 256 * 1024 + 1]).unwrap();
-    assert!(!invoke(&world, &fresh, &["--events", bad.to_str().unwrap()]).status.success());
+    assert!(
+        !invoke(&world, &fresh, &["--events", bad.to_str().unwrap()])
+            .status
+            .success()
+    );
     assert!(!fresh.exists());
 }
