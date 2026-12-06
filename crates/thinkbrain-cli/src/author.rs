@@ -985,11 +985,14 @@ mod tests {
         let core = emit_core(source, &Limits::default()).unwrap();
         let lowered: Value = serde_json::from_slice(&core).unwrap();
         assert_eq!(lowered["schema_version"], EXPERIMENTAL_SCHEMA_VERSION_1);
-        assert_eq!(lowered["blocks"].as_object().unwrap().len(), 3);
+        let authored: Value = serde_json::from_slice(source).unwrap();
+        let blocks = authored["core"]["blocks"].as_object().unwrap();
+        assert!(!blocks.is_empty());
+        assert_eq!(lowered["blocks"], authored["core"]["blocks"]);
         assert_eq!(emit_core(&core, &Limits::default()).unwrap(), core);
 
         let tight = Limits {
-            max_blocks: 2,
+            max_blocks: blocks.len() - 1,
             ..Limits::default()
         };
         assert_eq!(
