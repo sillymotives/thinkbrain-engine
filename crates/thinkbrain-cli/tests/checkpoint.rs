@@ -114,7 +114,10 @@ fn checkpoint_refuses_overwrite_bad_load_and_conflicting_options() {
     success(invoke(&world, &initial, &[]));
     let original = fs::read(&initial).unwrap();
     let current: Value = serde_json::from_slice(&original).unwrap();
-    assert_eq!(current["snapshot_schema_version"], "thinkbrain-snapshot-exp-2");
+    assert_eq!(
+        current["snapshot_schema_version"],
+        "thinkbrain-snapshot-exp-2"
+    );
 
     // Valid JSON is not necessarily a valid canonical save.
     fs::write(&bad, serde_json::to_vec_pretty(&current).unwrap()).unwrap();

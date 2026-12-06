@@ -263,7 +263,10 @@ fn record_guards_and_hidden_targets_are_atomic() {
         s.step(event("draft_101_condemned", &[])),
         StepOutcome::Committed { .. }
     ));
-    assert_eq!(effective_state(&s)["props"]["record_101"]["pending"], "none");
+    assert_eq!(
+        effective_state(&s)["props"]["record_101"]["pending"],
+        "none"
+    );
     assert!(matches!(
         s.step(event("draft_101_sound", &[])),
         StepOutcome::Committed { .. }
@@ -272,7 +275,10 @@ fn record_guards_and_hidden_targets_are_atomic() {
         s.step(event("discard_101", &[])),
         StepOutcome::Committed { .. }
     ));
-    assert_eq!(effective_state(&s)["props"]["record_101"]["pending"], "none");
+    assert_eq!(
+        effective_state(&s)["props"]["record_101"]["pending"],
+        "none"
+    );
 }
 
 #[test]
