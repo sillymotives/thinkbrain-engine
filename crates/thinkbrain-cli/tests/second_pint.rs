@@ -74,8 +74,7 @@ fn contains_all(text: &str, needles: &[&str]) {
     }
 }
 
-const WIN: &str =
-    "drink\nnorth\ntake torch\nuse key\nnorth\npound chest\ntake sword\nsouth\nwest\nsouth\neast\nfight raiders\ntake treasure\n";
+const WIN: &str = "drink\nnorth\ntake torch\nuse key\nnorth\npound chest\ntake sword\nsouth\nwest\nsouth\neast\nfight raiders\ntake treasure\n";
 
 #[test]
 fn complete_treasure_route_and_principal_deaths() {
@@ -1157,9 +1156,12 @@ fn last_orders_beasts_leave_sword_in_den_until_taken() {
         ));
         assert_eq!(session.export_snapshot_json().unwrap(), before);
         assert!(
-            !session.observe().unwrap().affordances.iter().any(|a| {
-                a.bindings.values().any(|id| id == "sword")
-            })
+            !session
+                .observe()
+                .unwrap()
+                .affordances
+                .iter()
+                .any(|a| { a.bindings.values().any(|id| id == "sword") })
         );
         let response = committed_lines(&mut session, action, bindings);
         contains_all(
