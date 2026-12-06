@@ -1379,3 +1379,14 @@ Drive Shared Rules - Crew Review KAI-038A/B/C exact reconstructed deltas and new
 - Draft PR #49 (`followup/lean-shipwright-cleanups`): Gem's two non-blocking #42 cleanups (early return in `first_repeated_key` for 16 keys or fewer, stale test comment). No behaviour change; the 40,000-round differential test passes. I kept the u32 reject rather than Gem's usize fallback, as Duncan asked for a guard. Draft, no merge.
 - Drive v2 plain-text copies (supersede the earlier palimpsest-* files): palimpsest-v2-core-diff, -PALIMPSEST, -writeset.rs, -tests.rs, -golden_identity.py.
 - android-emulator: `Wi-Fi must be disabled, actual state=3` also fails on main's merge commit; KAI-038 shows M2b failing on #40, #44 and #46 as well. I have not touched that harness.
+
+
+## Umbral — Palimpsest sole-format evaluation (branch `exp/palimpsest-sole`, no PR)
+
+- Ask (Duncan): evaluate sparse as the sole dev format, canonicalise serialization, investigate retiring dense and obsolete schema paths. Duncan: no compatibility contracts in dev, so no migration shims.
+- Recommendation: make sparse exp-2 the only format and retire dense exp-1 and exp-0 in one dedicated PR after #46 review. Semantics equal (differential test), capacity 2-45x, compile cost unchanged.
+- Done on `exp/palimpsest-sole` @ `fc2e7ab` (stacked on #46): canonical-or-reject restore. Restore re-renders the validated state with the exporter and requires byte equality (`NonCanonicalEncoding`); closes whitespace, key order, escapes and `DecimalU64` leading zeros together. 8 re-spellings tested, atomic. Restore cost within noise (2.6-4.1 ms at ceilings). Local palimpsest suite 14/14, fmt and clippy clean before commit. Full workspace gates not re-run on this head; hosted CI not run.
+- Dry-run (thrown away): sparse default plus exp-0 to exp-1 migration gave 55 failing tests in 11 targets. Sampled causes: author/CLI lowering still emits exp-0 (~22), pinned ids/digests to re-pin (17), dense-assuming tests (~16). Not all 55 read individually.
+- Compact rendering would halve saves (75,254 -> 37,210 B light); not adopted, Duncan's call (re-pins every snapshot byte).
+- Not established: hosted CI, device numbers, sparse heap peak, author/text layer schemas. Nothing merged or frozen.
+- Drive plain text: palimpsest-v3-canonical-core-diff.txt, palimpsest-v3-SOLE_FORMAT.txt.
