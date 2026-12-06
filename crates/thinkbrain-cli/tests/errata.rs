@@ -95,7 +95,11 @@ fn assert_projection(s: &Session, expected: &J, label: &str) {
     }
     let player = &actual["props"]["player"];
     assert_eq!(
-        player["total_commits"].as_str().unwrap().parse::<u64>().unwrap(),
+        player["total_commits"]
+            .as_str()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap(),
         expected["commits"].as_u64().unwrap(),
         "{label}: total commits"
     );
@@ -194,7 +198,10 @@ fn frozen_errata_walkthroughs_typed_projection_and_narrative() {
             session = restored;
         }
     }
-    assert_eq!((checkpoints, executed, refusals, readonly), (124, 119, 4, 5));
+    assert_eq!(
+        (checkpoints, executed, refusals, readonly),
+        (124, 119, 4, 5)
+    );
 }
 
 #[test]
@@ -212,7 +219,10 @@ fn record_guards_and_hidden_targets_are_atomic() {
         ("conclude", vec![]),
     ] {
         let before = s.export_snapshot_json().unwrap();
-        assert!(matches!(s.step(event(id, &bindings)), StepOutcome::Refused(_)));
+        assert!(matches!(
+            s.step(event(id, &bindings)),
+            StepOutcome::Refused(_)
+        ));
         assert_eq!(s.export_snapshot_json().unwrap(), before);
     }
 
@@ -281,7 +291,10 @@ fn errata_cli_quiet_rescue_and_public_commons() {
             String::from_utf8_lossy(&output.stderr)
         );
         let transcript = String::from_utf8(output.stdout).unwrap();
-        assert!(!transcript.contains("Command not understood."), "{transcript}");
+        assert!(
+            !transcript.contains("Command not understood."),
+            "{transcript}"
+        );
         assert!(!transcript.contains("Be more specific."), "{transcript}");
         assert!(
             !transcript.contains("Observation could not be displayed."),
