@@ -467,18 +467,16 @@ impl Tx {
         prop: &str,
         value: Value,
     ) -> Result<(), String> {
-        if let Some(ws) = &world.writable {
-            let kind = world
-                .data
-                .entities
-                .get(entity)
-                .map(|e| e.kind.as_str())
-                .ok_or_else(|| format!("write to unknown entity {entity:?}"))?;
-            if !ws.allows(kind, prop) {
-                return Err(format!(
-                    "write to {entity}.{prop} (kind {kind:?}) is outside the compiler-derived write-set"
-                ));
-            }
+        let kind = world
+            .data
+            .entities
+            .get(entity)
+            .map(|e| e.kind.as_str())
+            .ok_or_else(|| format!("write to unknown entity {entity:?}"))?;
+        if !world.writable.allows(kind, prop) {
+            return Err(format!(
+                "write to {entity}.{prop} (kind {kind:?}) is outside the compiler-derived write-set"
+            ));
         }
         self.props
             .entry(entity.to_owned())
@@ -592,27 +590,6 @@ impl WorldState {
                 (eid.clone(), m)
             })
             .collect()
-    }
-
-    /// Canonical sparse form of a dense property map: drop every value equal to the initial one.
-    pub(crate) fn sparse_from_full(
-        world: &CompiledWorld,
-        full: BTreeMap<String, BTreeMap<String, Value>>,
-    ) -> BTreeMap<String, BTreeMap<String, Value>> {
-        let mut out = BTreeMap::new();
-        for (eid, m) in full {
-            let Some(edef) = world.data.entities.get(&eid) else {
-                continue;
-            };
-            let kept: BTreeMap<String, Value> = m
-                .into_iter()
-                .filter(|(p, v)| edef.initial_props.get(p) != Some(v))
-                .collect();
-            if !kept.is_empty() {
-                out.insert(eid, kept);
-            }
-        }
-        out
     }
 
     /// Commit a transaction. Keeps the sparse form canonical (a write equal to the initial

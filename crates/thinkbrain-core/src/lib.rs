@@ -25,7 +25,7 @@ pub use model::{
 };
 pub use profile::{
     AdmissionLimits, EXECUTION_PROFILE_ID_PREFIX, ExecutionBudgets, ExecutionProfile,
-    PersistenceParameters, ProfileMismatch, SnapshotFormat, WORKSHOP_EXPERIMENTAL_MAX_JSON_NODES,
+    PersistenceParameters, ProfileMismatch, WORKSHOP_EXPERIMENTAL_MAX_JSON_NODES,
     WORKSHOP_EXPERIMENTAL_MAX_SOURCE_BYTES,
 };
 pub use rng::{

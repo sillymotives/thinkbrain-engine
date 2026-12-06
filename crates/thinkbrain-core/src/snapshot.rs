@@ -2,6 +2,7 @@
 
 use crate::json_strict::{JsonVal, parse_strict_json};
 use crate::model::{PropType, Value};
+use crate::profile::SNAPSHOT_MAX_JSON_DEPTH;
 use crate::profile::is_well_formed_profile_id;
 use crate::rng::{DecimalI64, DecimalU64, parse_canonical_i64};
 use crate::session::Session;
@@ -10,23 +11,13 @@ use serde::{Serialize, Serializer};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// Experimental snapshot contract version. `exp-1` adds the required `execution_profile_id`.
-/// `exp-0` snapshots are refused as `UnsupportedSnapshotVersion`; there is no migration and no
-/// compatibility claim for them.
-pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-1";
-
-/// EXPERIMENT (Palimpsest): sparse snapshot version. Only produced and accepted by a session whose
-/// execution profile selects sparse persistence; a dense session refuses it and a sparse session
-/// refuses `thinkbrain-snapshot-exp-1`, both as `UnsupportedSnapshotVersion`. No migration.
-pub const EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-2";
+/// The one experimental snapshot contract: sparse `thinkbrain-snapshot-exp-2`. Any other version,
+/// including the retired dense `exp-1`, is refused as `UnsupportedSnapshotVersion`; there is no
+/// migration and no compatibility claim.
+pub const EXPERIMENTAL_SNAPSHOT_VERSION: &str = "thinkbrain-snapshot-exp-2";
 
 /// Name of the snapshot header field carrying the execution-profile identity.
 pub(crate) const PROFILE_ID_FIELD: &str = "execution_profile_id";
-
-/// Worst-case pretty-printed bytes of the profile-identity header line:
-/// 2 indent + quoted key + `: ` + quoted 64-hex id + `,\n`.
-pub(crate) const PROFILE_ID_FIELD_WORST_BYTES: usize =
-    2 + (PROFILE_ID_FIELD.len() + 2) + 2 + (64 + 2) + 2;
 
 const ALLOWED_SNAPSHOT_KEYS: &[&str] = &[
     "snapshot_schema_version",
@@ -85,12 +76,7 @@ pub enum RestoreError {
         reason: String,
     },
     UnknownEntity(String),
-    MissingEntity(String),
     UnknownProperty {
-        entity: String,
-        prop: String,
-    },
-    MissingProperty {
         entity: String,
         prop: String,
     },
@@ -166,12 +152,8 @@ impl fmt::Display for RestoreError {
                 write!(f, "mutable relation {rel:?} missing from snapshot rels")
             }
             Self::UnknownEntity(id) => write!(f, "unknown entity {id:?} in snapshot"),
-            Self::MissingEntity(id) => write!(f, "missing entity {id:?} in snapshot"),
             Self::UnknownProperty { entity, prop } => {
                 write!(f, "unknown property {prop:?} on entity {entity:?}")
-            }
-            Self::MissingProperty { entity, prop } => {
-                write!(f, "missing property {prop:?} on entity {entity:?}")
             }
             Self::InvalidPropertyValue {
                 entity,
@@ -209,20 +191,6 @@ impl Serialize for SnapshotValue<'_> {
             Value::Text(s) => serializer.serialize_str(s),
         }
     }
-}
-
-#[derive(Serialize)]
-struct SnapshotDto<'a> {
-    snapshot_schema_version: &'static str,
-    world_id: &'a str,
-    world_digest: &'a str,
-    execution_profile_id: &'a str,
-    step: DecimalU64,
-    rng_seed: DecimalU64,
-    rng_state: DecimalU64,
-    ended: Option<&'a str>,
-    props: BTreeMap<&'a str, BTreeMap<&'a str, SnapshotValue<'a>>>,
-    rels: BTreeMap<String, Vec<(String, String)>>,
 }
 
 /// The sparse (`exp-2`) wire shape. Field order is the ASCII order of the key names, so the
@@ -323,7 +291,7 @@ impl Session {
             rels: state.mutable_rels.export_sorted_ref(),
             rng_seed: DecimalU64(state.rng_seed),
             rng_state: DecimalU64(state.rng_state),
-            snapshot_schema_version: EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION,
+            snapshot_schema_version: EXPERIMENTAL_SNAPSHOT_VERSION,
             step: DecimalU64(state.step),
             world_digest: &self.world.digest,
             world_id: &self.world.data.world_id,
@@ -335,48 +303,10 @@ impl Session {
 impl Session {
     /// Export deterministic, lossless experimental snapshot JSON (mutable state only).
     pub fn export_snapshot_json(&self) -> Result<String, serde_json::Error> {
-        let profile_id = self.world.execution_profile_id();
-        if self.world.writable.is_some() {
-            let mut out = Vec::new();
-            self.write_sparse(&self.state, &mut out)?;
-            // serde_json writes valid UTF-8 only.
-            return Ok(String::from_utf8(out).expect("serde_json emits UTF-8"));
-        }
-        let props = self
-            .world
-            .data
-            .entities
-            .iter()
-            .map(|(eid, edef)| {
-                let inner = edef
-                    .initial_props
-                    .iter()
-                    .map(|(pname, base)| {
-                        let val = self
-                            .state
-                            .props
-                            .get(eid)
-                            .and_then(|m| m.get(pname))
-                            .unwrap_or(base);
-                        (pname.as_str(), SnapshotValue(val))
-                    })
-                    .collect();
-                (eid.as_str(), inner)
-            })
-            .collect();
-        let dto = SnapshotDto {
-            snapshot_schema_version: EXPERIMENTAL_SNAPSHOT_VERSION,
-            world_id: &self.world.data.world_id,
-            world_digest: &self.world.digest,
-            execution_profile_id: &profile_id,
-            step: DecimalU64(self.state.step),
-            rng_seed: DecimalU64(self.state.rng_seed),
-            rng_state: DecimalU64(self.state.rng_state),
-            ended: self.state.ended.as_deref(),
-            props,
-            rels: self.state.mutable_rels.export_sorted(),
-        };
-        serde_json::to_string_pretty(&dto)
+        let mut out = Vec::new();
+        self.write_sparse(&self.state, &mut out)?;
+        // serde_json writes valid UTF-8 only.
+        Ok(String::from_utf8(out).expect("serde_json emits UTF-8"))
     }
 
     /// Restore mutable session state from untrusted snapshot JSON bytes.
@@ -388,7 +318,7 @@ impl Session {
         let parsed = parse_strict_json(
             raw,
             lim.max_snapshot_bytes,
-            lim.max_json_depth,
+            SNAPSHOT_MAX_JSON_DEPTH,
             lim.max_snapshot_nodes,
         )
         .map_err(|e| RestoreError::InvalidJson(e.to_string()))?;
@@ -407,17 +337,11 @@ impl Session {
             }
         }
 
-        let sparse = self.world.writable.is_some();
-        let expected_version = if sparse {
-            EXPERIMENTAL_SPARSE_SNAPSHOT_VERSION
-        } else {
-            EXPERIMENTAL_SNAPSHOT_VERSION
-        };
         match root
             .get("snapshot_schema_version")
             .and_then(JsonVal::as_str)
         {
-            Some(v) if v == expected_version => {}
+            Some(v) if v == EXPERIMENTAL_SNAPSHOT_VERSION => {}
             Some(v) => return Err(RestoreError::UnsupportedSnapshotVersion(v.to_owned())),
             None => {
                 return Err(RestoreError::InvalidSchema(
@@ -471,7 +395,7 @@ impl Session {
         let rng_seed = parse_decimal_u64(root.get("rng_seed"), "rng_seed")?;
         let rng_state = parse_decimal_u64(root.get("rng_state"), "rng_state")?;
 
-        if sparse && root.get("ended").is_none() {
+        if root.get("ended").is_none() {
             // Canonical form: `ended` is always present (null or an ending id), so an absent
             // field and an explicit null are not two encodings of one state.
             return Err(RestoreError::InvalidSchema(
@@ -494,92 +418,7 @@ impl Session {
             }
         };
 
-        let new_state_props = if sparse {
-            self.parse_sparse_props(root)?
-        } else {
-            // Dense exp-1: validate properties completely (every entity and every declared property).
-            let raw_props = root
-                .get("props")
-                .and_then(JsonVal::as_obj)
-                .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
-
-            for eid in raw_props.keys() {
-                if !self.world.data.entities.contains_key(eid) {
-                    return Err(RestoreError::UnknownEntity(eid.clone()));
-                }
-            }
-
-            let mut new_props: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
-            for (eid, edef) in &self.world.data.entities {
-                let Some(ent_raw) = raw_props.get(eid) else {
-                    return Err(RestoreError::MissingEntity(eid.clone()));
-                };
-                let Some(ent_obj) = ent_raw.as_obj() else {
-                    return Err(RestoreError::InvalidSchema(format!(
-                        "props.{eid} must be an object"
-                    )));
-                };
-                let kdef = &self.world.data.kinds[&edef.kind];
-                for pname in ent_obj.keys() {
-                    if !kdef.properties.contains_key(pname) {
-                        return Err(RestoreError::UnknownProperty {
-                            entity: eid.clone(),
-                            prop: pname.clone(),
-                        });
-                    }
-                }
-                let mut validated_map = BTreeMap::new();
-                for (pname, pt) in &kdef.properties {
-                    let Some(raw_v) = ent_obj.get(pname) else {
-                        return Err(RestoreError::MissingProperty {
-                            entity: eid.clone(),
-                            prop: pname.clone(),
-                        });
-                    };
-                    let val = match (pt, raw_v) {
-                        (PropType::Bool { .. }, JsonVal::Bool(b)) => Value::Bool(*b),
-                        (PropType::Int { .. }, JsonVal::Str(s)) => match parse_canonical_i64(s) {
-                            Ok(i) => Value::Int(i),
-                            Err(reason) => {
-                                return Err(RestoreError::InvalidPropertyValue {
-                                    entity: eid.clone(),
-                                    prop: pname.clone(),
-                                    reason,
-                                });
-                            }
-                        },
-                        (PropType::Int { .. }, _) => {
-                            return Err(RestoreError::InvalidPropertyValue {
-                                entity: eid.clone(),
-                                prop: pname.clone(),
-                                reason: "int snapshot value must be a canonical DecimalI64 string"
-                                    .to_owned(),
-                            });
-                        }
-                        (PropType::Enum { .. } | PropType::Text { .. }, JsonVal::Str(s)) => {
-                            Value::Text(s.clone())
-                        }
-                        _ => {
-                            return Err(RestoreError::InvalidPropertyValue {
-                                entity: eid.clone(),
-                                prop: pname.clone(),
-                                reason: format!("expected {}", pt.type_tag()),
-                            });
-                        }
-                    };
-                    if let Err(reason) = pt.validate_value(&val) {
-                        return Err(RestoreError::InvalidPropertyValue {
-                            entity: eid.clone(),
-                            prop: pname.clone(),
-                            reason,
-                        });
-                    }
-                    validated_map.insert(pname.clone(), val);
-                }
-                new_props.insert(eid.clone(), validated_map);
-            }
-            WorldState::sparse_from_full(&self.world, new_props)
-        };
+        let new_state_props = self.parse_sparse_props(root)?;
 
         // Validate relations: strictly reject any immutable relation; validate mutable edges.
         let raw_rels = root
@@ -637,25 +476,22 @@ impl Session {
                         to: to.to_owned(),
                     });
                 }
-                if sparse {
-                    let canon = RelStore::canonical_pair(rdef, from, to);
-                    if (from, to) != (canon.0.as_str(), canon.1.as_str()) {
-                        return Err(RestoreError::NonCanonicalRelation {
-                            rel: rname.clone(),
-                            reason: format!(
-                                "edge [{from:?}, {to:?}] is not in canonical endpoint order"
-                            ),
-                        });
-                    }
-                    if previous.as_ref().is_some_and(|p| *p >= canon) {
-                        return Err(RestoreError::NonCanonicalRelation {
-                            rel: rname.clone(),
-                            reason: "edges must be strictly ascending with no duplicates"
-                                .to_owned(),
-                        });
-                    }
-                    previous = Some(canon);
+                let canon = RelStore::canonical_pair(rdef, from, to);
+                if (from, to) != (canon.0.as_str(), canon.1.as_str()) {
+                    return Err(RestoreError::NonCanonicalRelation {
+                        rel: rname.clone(),
+                        reason: format!(
+                            "edge [{from:?}, {to:?}] is not in canonical endpoint order"
+                        ),
+                    });
                 }
+                if previous.as_ref().is_some_and(|p| *p >= canon) {
+                    return Err(RestoreError::NonCanonicalRelation {
+                        rel: rname.clone(),
+                        reason: "edges must be strictly ascending with no duplicates".to_owned(),
+                    });
+                }
+                previous = Some(canon);
                 new_mutable_rels
                     .insert_strict_initial(rdef, from, to, &mut strict_targets)
                     .map_err(RestoreError::CardinalityViolation)?;
@@ -670,13 +506,11 @@ impl Session {
             }
         }
 
-        if sparse {
-            // Every mutable relation must appear exactly once (strict JSON already forbids a
-            // duplicate key). An omitted relation must not mean "initial edges" or "empty".
-            for rdef in self.world.data.relations.values() {
-                if rdef.mutable && !raw_rels.contains_key(&rdef.name) {
-                    return Err(RestoreError::MissingRelation(rdef.name.clone()));
-                }
+        // Every mutable relation must appear exactly once (strict JSON already forbids a
+        // duplicate key). An omitted relation must not mean "initial edges" or "empty".
+        for rdef in self.world.data.relations.values() {
+            if rdef.mutable && !raw_rels.contains_key(&rdef.name) {
+                return Err(RestoreError::MissingRelation(rdef.name.clone()));
             }
         }
 
@@ -699,23 +533,21 @@ impl Session {
             props: new_state_props,
             mutable_rels: new_mutable_rels,
         };
-        if sparse {
-            // Canonical-or-reject: exactly one byte string encodes a state. Re-render the
-            // validated state straight into a comparator (no second copy of the text) and
-            // require every byte to match with nothing left over. This closes whitespace, key
-            // order, string escapes and integer spellings at once without enumerating them.
-            let mut eq = EqWriter::new(raw);
-            match self.write_sparse(&candidate, &mut eq) {
-                Ok(()) if eq.is_complete_match() => {}
-                // Rendered fine but the input was longer or shorter than the rendering.
-                Ok(()) => return Err(RestoreError::NonCanonicalEncoding),
-                // The comparator stopped serde at the first differing byte.
-                Err(_) if eq.mismatch => return Err(RestoreError::NonCanonicalEncoding),
-                Err(e) => {
-                    return Err(RestoreError::InvalidSchema(format!(
-                        "cannot re-render snapshot: {e}"
-                    )));
-                }
+        // Canonical-or-reject: exactly one byte string encodes a state. Re-render the
+        // validated state straight into a comparator (no second copy of the text) and
+        // require every byte to match with nothing left over. This closes whitespace, key
+        // order, string escapes and integer spellings at once without enumerating them.
+        let mut eq = EqWriter::new(raw);
+        match self.write_sparse(&candidate, &mut eq) {
+            Ok(()) if eq.is_complete_match() => {}
+            // Rendered fine but the input was longer or shorter than the rendering.
+            Ok(()) => return Err(RestoreError::NonCanonicalEncoding),
+            // The comparator stopped serde at the first differing byte.
+            Err(_) if eq.mismatch => return Err(RestoreError::NonCanonicalEncoding),
+            Err(e) => {
+                return Err(RestoreError::InvalidSchema(format!(
+                    "cannot re-render snapshot: {e}"
+                )));
             }
         }
         // All invariants passed: swap atomically into active session.
@@ -735,11 +567,7 @@ impl Session {
             .get("props")
             .and_then(JsonVal::as_obj)
             .ok_or_else(|| RestoreError::InvalidSchema("props must be an object".to_owned()))?;
-        let Some(ws) = &self.world.writable else {
-            return Err(RestoreError::InvalidSchema(
-                "sparse restore without a write-set".to_owned(),
-            ));
-        };
+        let ws = &self.world.writable;
         let mut out: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
         for (eid, ent_raw) in raw_props {
             let Some(edef) = self.world.data.entities.get(eid) else {

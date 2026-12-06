@@ -541,9 +541,9 @@ impl Session {
                             new_scope.insert(pname.clone(), eid);
                         }
                     }
-                    if max_depth.is_some_and(|m| stack.len() > m) {
+                    if stack.len() > max_depth {
                         return Err(TxAbort::BudgetExceeded(format!(
-                            "effect nesting depth budget ({max_depth:?}) exceeded"
+                            "effect nesting depth budget ({max_depth}) exceeded"
                         )));
                     }
                     scopes.push(new_scope);
@@ -576,9 +576,9 @@ impl Session {
                         Some(otherwise.as_slice())
                     });
                     if let Some(effs) = chosen {
-                        if max_depth.is_some_and(|m| stack.len() > m) {
+                        if stack.len() > max_depth {
                             return Err(TxAbort::BudgetExceeded(format!(
-                                "effect nesting depth budget ({max_depth:?}) exceeded"
+                                "effect nesting depth budget ({max_depth}) exceeded"
                             )));
                         }
                         stack.push(Frame {
@@ -995,9 +995,9 @@ impl Session {
                     for opt in options {
                         let w = u64::from(opt.weight);
                         if pick < w {
-                            if max_depth.is_some_and(|m| stack.len() > m) {
+                            if stack.len() > max_depth {
                                 return Err(TxAbort::BudgetExceeded(format!(
-                                    "effect nesting depth budget ({max_depth:?}) exceeded"
+                                    "effect nesting depth budget ({max_depth}) exceeded"
                                 )));
                             }
                             stack.push(Frame {

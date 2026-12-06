@@ -148,19 +148,11 @@ mod tests {
     /// the write is refused atomically instead of persisting a slot the snapshot cannot hold.
     #[test]
     fn guard_refuses_a_write_outside_the_set_and_leaves_state_untouched() {
-        let mut c = compile_world_bytes_with_limits(
-            world().to_string().as_bytes(),
-            Limits::default().with_sparse_snapshots(),
-        )
-        .unwrap();
-        assert!(c.writable.as_ref().unwrap().allows("C", "n"));
-        c.writable
-            .as_mut()
-            .unwrap()
-            .by_kind
-            .get_mut("C")
-            .unwrap()
-            .clear();
+        let mut c =
+            compile_world_bytes_with_limits(world().to_string().as_bytes(), Limits::default())
+                .unwrap();
+        assert!(c.writable.allows("C", "n"));
+        c.writable.by_kind.get_mut("C").unwrap().clear();
         let mut s = Session::new(c, 1);
         let before = s.export_snapshot_json().unwrap();
         let out = bump(&mut s);
@@ -171,11 +163,12 @@ mod tests {
         assert_eq!(s.export_snapshot_json().unwrap(), before);
     }
 
+    /// With the write-set intact the same write commits, so the refusal above is the guard, not
+    /// the action.
     #[test]
-    fn guard_is_inert_for_a_dense_session() {
+    fn guard_admits_the_write_when_the_set_is_intact() {
         let c = compile_world_bytes_with_limits(world().to_string().as_bytes(), Limits::default())
             .unwrap();
-        assert!(c.writable.is_none());
         let mut s = Session::new(c, 1);
         assert!(matches!(bump(&mut s), StepOutcome::Committed { .. }));
     }

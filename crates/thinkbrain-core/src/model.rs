@@ -6,15 +6,16 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-/// Experimental schema version for Stage 2.
+/// RETIRED: `thinkbrain-core-exp-0`. No compiler accepts it any more (it is refused as an
+/// unsupported schema version). The constant remains only so the authoring layer, which still names
+/// it, keeps compiling until it emits [`EXPERIMENTAL_SCHEMA_VERSION_1`] directly.
 pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
 
-/// Experimental schema version 1 (prototype, `exp/rules-shared-proto`): adds named effect `blocks`,
-/// the `call` / `first_match` effects and `emit.select` with bounded integer expressions. Worlds of
-/// this schema carry a different execution-profile identity (it adds `max_effect_depth`).
+/// The one Core schema: `thinkbrain-core-exp-1` (named effect `blocks`, the `call` / `first_match`
+/// effects and `emit.select` with bounded integer expressions).
 pub const EXPERIMENTAL_SCHEMA_VERSION_1: &str = "thinkbrain-core-exp-1";
 
-/// Default `max_effect_depth` given to an exp-1 world compiled under limits that do not set one.
+/// Default `max_effect_depth`.
 pub const DEFAULT_MAX_EFFECT_DEPTH: usize = 8;
 
 /// Maximum UTF-8 byte length permitted for a declarative `MediaCue`'s accessible `alt_text`.
@@ -37,9 +38,9 @@ pub struct Limits {
     pub max_endings: usize,
     /// Admission limit on named effect blocks (exp-1 worlds only; does not affect identity).
     pub max_blocks: usize,
-    /// Effect-container nesting bound (`call`, `first_match`, `choose_weighted`). `None` for exp-0
-    /// identity; an exp-1 world is compiled with `Some(..)` (default [`DEFAULT_MAX_EFFECT_DEPTH`]).
-    pub max_effect_depth: Option<usize>,
+    /// Effect-container nesting bound (`call`, `first_match`, `choose_weighted`). Part of the
+    /// execution-profile identity. Default [`DEFAULT_MAX_EFFECT_DEPTH`].
+    pub max_effect_depth: usize,
     pub max_predicate_depth: usize,
     pub max_predicate_evals_step: usize,
     pub max_effect_steps: usize,
@@ -52,10 +53,6 @@ pub struct Limits {
     pub max_observe_bytes: usize,
     pub max_snapshot_bytes: usize,
     pub max_snapshot_nodes: usize,
-    /// EXPERIMENT (Palimpsest): snapshot encoding. Part of the execution-profile identity (its own
-    /// domain prefix when sparse), so a sparse session can never be confused with a dense one.
-    /// Default `DenseExp1`. `SparseExp2` is refused for exp-0 worlds.
-    pub snapshot_format: crate::profile::SnapshotFormat,
 }
 
 impl Default for Limits {
@@ -703,8 +700,6 @@ pub(crate) struct WorldData {
     pub(crate) initial_mutable_edges: Vec<RelEdge>,
     pub(crate) immutable_edges: Vec<RelEdge>,
     pub(crate) predicates: BTreeMap<String, PredDef>,
-    /// exp-1 only. Skipped when empty so exp-0 world digests are byte-identical.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) blocks: BTreeMap<String, BlockDef>,
     pub(crate) actions: Vec<ActionDef>,
     pub(crate) triggers: Vec<TriggerDef>,
@@ -722,7 +717,7 @@ pub struct CompiledWorld {
     pub(crate) limits: Limits,
     /// Compiler-derived conservative write-set. `Some` only under sparse persistence. Derived
     /// from `data` alone, never serialised, never read from any input.
-    pub(crate) writable: Option<WriteSet>,
+    pub(crate) writable: WriteSet,
 }
 
 /// `(kind, property)` pairs any action rule or trigger could ever write (conservative superset).
@@ -746,15 +741,14 @@ impl WriteSet {
 }
 
 impl CompiledWorld {
-    /// EXPERIMENT (Palimpsest): number of `(kind, property)` slots the compiler proves writable.
-    /// `None` unless the world was compiled with sparse persistence selected.
-    pub fn writable_slot_count(&self) -> Option<usize> {
-        self.writable.as_ref().map(WriteSet::slot_count)
+    /// Number of `(kind, property)` slots the compiler proves writable.
+    pub fn writable_slot_count(&self) -> usize {
+        self.writable.slot_count()
     }
 
-    /// EXPERIMENT (Palimpsest): whether `kind.prop` is in the derived write-set (`None` if dense).
-    pub fn is_writable_slot(&self, kind: &str, prop: &str) -> Option<bool> {
-        self.writable.as_ref().map(|w| w.allows(kind, prop))
+    /// Whether `(kind, property)` is a writable slot, as proved by the compiler.
+    pub fn is_writable_slot(&self, kind: &str, prop: &str) -> bool {
+        self.writable.allows(kind, prop)
     }
 
     pub fn world_id(&self) -> &str {

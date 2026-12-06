@@ -18,7 +18,6 @@ pub(crate) struct CompileCtx<'a> {
     /// exp-1: signatures of named effect blocks (empty for exp-0 worlds).
     pub(crate) block_sigs: &'a BTreeMap<String, BTreeMap<String, String>>,
     /// True when compiling a `thinkbrain-core-exp-1` world (enables `call`, `first_match`, `select`).
-    pub(crate) exp1: bool,
     /// Nesting bound for integer expressions (the profile's `max_predicate_depth`).
     pub(crate) max_expr_depth: usize,
     pub(crate) diagnostics: Vec<CompileDiagnostic>,
@@ -1516,14 +1515,6 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "call" => {
-                if !self.exp1 {
-                    self.err(
-                        DiagnosticCode::InvalidSchema,
-                        path,
-                        "effect \"call\" requires schema thinkbrain-core-exp-1",
-                    );
-                    return None;
-                }
                 if !self.check_allowed_keys(obj, &["op", "block", "args"], path) {
                     return None;
                 }
@@ -1601,14 +1592,6 @@ impl<'a> CompileCtx<'a> {
                 })
             }
             "first_match" => {
-                if !self.exp1 {
-                    self.err(
-                        DiagnosticCode::InvalidSchema,
-                        path,
-                        "effect \"first_match\" requires schema thinkbrain-core-exp-1",
-                    );
-                    return None;
-                }
                 if !self.check_allowed_keys(obj, &["op", "arms", "else"], path) {
                     return None;
                 }
@@ -1870,14 +1853,6 @@ impl<'a> CompileCtx<'a> {
         params: &BTreeMap<String, String>,
         path: &str,
     ) -> Option<Effect> {
-        if !self.exp1 {
-            self.err(
-                DiagnosticCode::InvalidSchema,
-                path,
-                "emit.select requires schema thinkbrain-core-exp-1",
-            );
-            return None;
-        }
         if !self.check_allowed_keys(obj, &["op", "select"], path) {
             // `text`, `variants` and `fallback` alongside `select` land here.
             return None;

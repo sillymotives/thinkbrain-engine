@@ -4,13 +4,10 @@ use crate::compiler_expr::CompileCtx;
 use crate::json_strict::{JsonObj, JsonVal, parse_strict_json};
 use crate::model::{
     ActionDef, ActionRule, BlockDef, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
-    CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
-    EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
-    PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
-    ViewSectionDef, WorldData, WriteSet,
+    CompiledWorld, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef,
+    KindDef, Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef,
+    Value, ViewDef, ViewSectionDef, WorldData, WriteSet,
 };
-use crate::profile::SnapshotFormat;
-use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
 use crate::state::{RelStore, StrictTargets};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -51,32 +48,14 @@ pub fn compile_world_bytes_with_limits(
     })?;
     let digest = hex_lower(&Sha256::digest(&canonical));
 
-    // Palimpsest: under sparse persistence the snapshot closure is charged only for slots the
-    // compiler proves writable, so it needs the compiled actions, triggers and blocks.
-    let writable = if limits.snapshot_format == SnapshotFormat::SparseExp2 {
-        // Sparse persistence is defined for exp-1 worlds only (no multiplication of legacy
-        // exp-0 identities). `max_effect_depth` is `Some` exactly for exp-1 worlds.
-        if limits.max_effect_depth.is_none() {
-            return Err(CompileError {
-                diagnostics: vec![diag(
-                    DiagnosticCode::UnsupportedSchemaVersion,
-                    "$.schema_version",
-                    format!(
-                        "sparse persistence (thinkbrain-snapshot-exp-2) requires schema_version {EXPERIMENTAL_SCHEMA_VERSION_1:?}"
-                    ),
-                )],
-            });
-        }
-        let ws = crate::writeset::derive_write_set(&data);
-        let mut diags = Vec::new();
-        check_sparse_snapshot_closure(&data, &limits, &ws, &mut diags);
-        if !diags.is_empty() {
-            return Err(CompileError { diagnostics: diags });
-        }
-        Some(ws)
-    } else {
-        None
-    };
+    // The snapshot closure is charged only for slots the compiler proves writable, so it needs
+    // the compiled actions, triggers and blocks.
+    let writable = crate::writeset::derive_write_set(&data);
+    let mut diags = Vec::new();
+    check_sparse_snapshot_closure(&data, &limits, &writable, &mut diags);
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
 
     Ok(CompiledWorld {
         digest,
@@ -86,7 +65,7 @@ pub fn compile_world_bytes_with_limits(
     })
 }
 
-fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limits), CompileError> {
+fn compile_world_data(raw: &[u8], limits: Limits) -> Result<(WorldData, Limits), CompileError> {
     let parsed = match parse_strict_json(
         raw,
         limits.max_source_bytes,
@@ -117,16 +96,14 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
 
     let mut diags = Vec::new();
 
-    let mut exp1 = false;
     match root.get("schema_version").and_then(JsonVal::as_str) {
-        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION => {}
-        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => exp1 = true,
+        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => {}
         Some(v) => {
             diags.push(diag(
                 DiagnosticCode::UnsupportedSchemaVersion,
                 "$.schema_version",
                 format!(
-                    "unsupported schema_version {v:?}; expected {EXPERIMENTAL_SCHEMA_VERSION:?}"
+                    "unsupported schema_version {v:?}; expected {EXPERIMENTAL_SCHEMA_VERSION_1:?}"
                 ),
             ));
             return Err(CompileError { diagnostics: diags });
@@ -141,21 +118,8 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         }
     }
 
-    if exp1 && limits.max_effect_depth.is_none() {
-        limits.max_effect_depth = Some(DEFAULT_MAX_EFFECT_DEPTH);
-    }
-    if !exp1 && limits.max_effect_depth.is_some() {
-        // An exp-0 world must never acquire the exp-1 profile identity or depth pass.
-        diags.push(diag(
-            DiagnosticCode::UnsupportedSchemaVersion,
-            "$.schema_version",
-            "max_effect_depth is an exp-1 profile field; refused for an exp-0 world",
-        ));
-        return Err(CompileError { diagnostics: diags });
-    }
-
     for key in root.keys() {
-        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) || (key == "blocks" && !exp1) {
+        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) {
             diags.push(diag(
                 DiagnosticCode::InvalidSchema,
                 format!("$.{key}"),
@@ -191,16 +155,6 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         return Err(CompileError { diagnostics: diags });
     }
 
-    // Snapshot closure check: guarantee worst-case expanded valid state + max_mutable_edges
-    // fits within `max_snapshot_bytes` and `max_snapshot_nodes` so every reachable session
-    // can export and restore cleanly within limits.
-    if limits.snapshot_format == SnapshotFormat::DenseExp1 {
-        check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
-    }
-    if !diags.is_empty() {
-        return Err(CompileError { diagnostics: diags });
-    }
-
     let (pred_sigs, raw_preds) = parse_pred_signatures(root.get("predicates"), &kinds, &mut diags);
     if !diags.is_empty() {
         return Err(CompileError { diagnostics: diags });
@@ -218,7 +172,6 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         entities: &entities,
         pred_sigs: &pred_sigs,
         block_sigs: &block_sigs,
-        exp1,
         max_expr_depth: limits.max_predicate_depth,
         diagnostics: Vec::new(),
     };
@@ -240,12 +193,7 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
     }
 
     let data = WorldData {
-        schema_version: if exp1 {
-            EXPERIMENTAL_SCHEMA_VERSION_1
-        } else {
-            EXPERIMENTAL_SCHEMA_VERSION
-        }
-        .to_owned(),
+        schema_version: EXPERIMENTAL_SCHEMA_VERSION_1.to_owned(),
         world_id,
         kinds,
         relations,
@@ -293,122 +241,6 @@ fn check_keys(
         }
     }
     ok
-}
-
-fn check_snapshot_closure(
-    kinds: &BTreeMap<String, KindDef>,
-    entities: &BTreeMap<String, EntityDef>,
-    relations: &BTreeMap<String, RelDef>,
-    limits: &Limits,
-    diags: &mut Vec<CompileDiagnostic>,
-) {
-    let has_mutable_rel = relations.values().any(|r| r.mutable);
-    let has_any_prop = entities
-        .values()
-        .any(|e| kinds.get(&e.kind).is_some_and(|k| !k.properties.is_empty()));
-    // Exact JSON nesting depth required to parse a valid snapshot:
-    // - depth 4: `rels.<rel>[i][0]` (when any mutable relation exists)
-    // - depth 3: `props.<entity>.<prop>` (when any entity has properties)
-    // - depth 2: `props.<entity>` (minimal property-less, mutable-relation-less world)
-    let required_depth = if has_mutable_rel {
-        4
-    } else if has_any_prop {
-        3
-    } else {
-        2
-    };
-    if limits.max_json_depth < required_depth {
-        diags.push(diag(
-            DiagnosticCode::LimitExceeded,
-            "$",
-            format!(
-                "max_json_depth ({}) is below required snapshot nesting depth ({required_depth})",
-                limits.max_json_depth
-            ),
-        ));
-    }
-
-    // Mathematically conservative upper bound on pretty-printed JSON bytes and JSON AST nodes
-    // for the largest reachable valid snapshot of this world.
-    // Envelope covers root object + top-level keys (`snapshot_schema_version`, `world_id`,
-    // `world_digest`, `execution_profile_id`, `step`, `rng_seed`, `rng_state`, `ended`, `props`,
-    // `rels`) + formatting. The profile-identity line is accounted explicitly (one string node).
-    let mut worst_bytes: usize = 1024usize.saturating_add(PROFILE_ID_FIELD_WORST_BYTES);
-    let mut worst_nodes: usize = 16 + 1;
-
-    for (eid, edef) in entities {
-        // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
-        worst_bytes = worst_bytes.saturating_add(eid.len().saturating_add(32));
-        worst_nodes = worst_nodes.saturating_add(1);
-        if let Some(kdef) = kinds.get(&edef.kind) {
-            for (pname, pt) in &kdef.properties {
-                worst_nodes = worst_nodes.saturating_add(1);
-                let val_bound = match pt {
-                    PropType::Bool { .. } => 5, // "false"
-                    PropType::Int { .. } => 22, // "\"-9223372036854775808\"" (canonical DecimalI64 string)
-                    PropType::Enum { values, .. } => {
-                        // Enum variants are ASCII identifiers [a-z0-9_], zero JSON escaping.
-                        values
-                            .iter()
-                            .map(String::len)
-                            .max()
-                            .unwrap_or(0)
-                            .saturating_add(2)
-                    }
-                    // JSON escaping can expand any ASCII control byte (0x00..=0x1F) to 6 bytes
-                    // (`\u00XX`), plus 2 enclosing quote bytes.
-                    PropType::Text { max_bytes, .. } => {
-                        max_bytes.saturating_mul(6).saturating_add(2)
-                    }
-                };
-                // Pretty-printed property entry: `      "<pname>": <val>,\n`
-                worst_bytes = worst_bytes
-                    .saturating_add(pname.len())
-                    .saturating_add(val_bound)
-                    .saturating_add(24);
-            }
-        }
-    }
-
-    for rel in relations.values() {
-        if rel.mutable {
-            // Relation-map entry metadata: `    "<rel>": [\n    ],\n` + 1 JSON array node.
-            worst_bytes = worst_bytes.saturating_add(rel.name.len().saturating_add(32));
-            worst_nodes = worst_nodes.saturating_add(1);
-        }
-    }
-
-    if has_mutable_rel {
-        // Entity IDs are ASCII [a-z0-9_] (zero JSON escaping). Each pretty-printed edge
-        // `      [\n        "<from>",\n        "<to>"\n      ],\n` uses <= 2*max_eid_len + 48 bytes
-        // and 3 JSON AST nodes (pair array + 2 strings).
-        let max_eid_len = entities.keys().map(String::len).max().unwrap_or(0);
-        let edge_bytes = max_eid_len.saturating_mul(2).saturating_add(48);
-        worst_bytes =
-            worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(edge_bytes));
-        worst_nodes = worst_nodes.saturating_add(limits.max_mutable_edges.saturating_mul(3));
-    }
-
-    if worst_bytes > limits.max_snapshot_bytes {
-        diags.push(diag(
-            DiagnosticCode::LimitExceeded,
-            "$",
-            format!(
-                "worst-case expanded snapshot size ({worst_bytes} bytes) exceeds max_snapshot_bytes ({})",
-                limits.max_snapshot_bytes
-            ),
-        ));
-    }
-    if worst_nodes > limits.max_snapshot_nodes {
-        diags.push(diag(
-            DiagnosticCode::LimitExceeded,
-            "$",
-            format!(
-                "worst-case expanded snapshot node count ({worst_nodes}) exceeds max_snapshot_nodes ({})",
-                limits.max_snapshot_nodes
-            ),
-        ));
-    }
 }
 
 /// Fixed bytes of the compact exp-2 envelope, before the world id and the ending id. The exact
@@ -589,27 +421,6 @@ fn check_sparse_snapshot_closure(
         ));
     };
     let has_mutable_rel = relations.values().any(|r| r.mutable);
-    let has_any_writable_prop = kinds
-        .iter()
-        .any(|(k, d)| d.properties.keys().any(|p| ws.allows(k, p)));
-    let required_depth = if has_mutable_rel {
-        4
-    } else if has_any_writable_prop {
-        3
-    } else {
-        2
-    };
-    if limits.max_json_depth < required_depth {
-        diags.push(diag(
-            DiagnosticCode::LimitExceeded,
-            "$",
-            format!(
-                "max_json_depth ({}) is below required snapshot nesting depth ({required_depth})",
-                limits.max_json_depth
-            ),
-        ));
-    }
-
     // Per kind with at least one writable slot: (entities, sum of entity-id lengths).
     let mut per_kind: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for (eid, edef) in entities {
@@ -1994,9 +1805,7 @@ fn analyze_blocks(
     limits: &Limits,
     ctx: &mut CompileCtx<'_>,
 ) {
-    let Some(max_depth) = limits.max_effect_depth else {
-        return;
-    };
+    let max_depth = limits.max_effect_depth;
     let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (name, b) in blocks {
         let mut c = BTreeSet::new();
