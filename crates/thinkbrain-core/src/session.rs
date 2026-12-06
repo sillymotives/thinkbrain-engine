@@ -55,7 +55,7 @@ enum TxAbort {
 /// Release-build write-set guard failure (never a `debug_assert!`): an atomic engine refusal.
 fn write_set_refusal(detail: String) -> TxAbort {
     TxAbort::EngineRefusal {
-        debug_code: "write_set_violation".to_owned(),
+        debug_code: "immutable_property_write".to_owned(),
         debug_detail: detail,
     }
 }

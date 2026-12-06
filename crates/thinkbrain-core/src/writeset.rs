@@ -118,7 +118,7 @@ mod tests {
 
     fn world() -> serde_json::Value {
         json!({
-            "schema_version": "thinkbrain-core-exp-0",
+            "schema_version": "thinkbrain-core-exp-1",
             "world_id": "guard",
             "kinds": { "C": { "properties": {
                 "n": { "type": "int", "default": 0, "min": 0, "max": 9,

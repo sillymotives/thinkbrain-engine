@@ -404,7 +404,7 @@ pub(crate) struct Tx {
     pub(crate) step: u64,
     pub(crate) rng_state: u64,
     pub(crate) ended: Option<String>,
-    pub(crate) props: BTreeMap<String, BTreeMap<String, Value>>,
+    props: BTreeMap<String, BTreeMap<String, Value>>,
     /// Copy-on-write: only relations this transaction touched (full edge set of that relation).
     pub(crate) rels: RelStore,
 }
@@ -418,6 +418,11 @@ impl Tx {
             props: BTreeMap::new(),
             rels: RelStore::default(),
         }
+    }
+
+    /// Read-only view of a value this transaction has written (the write path stays private).
+    pub(crate) fn written_prop(&self, entity: &str, prop: &str) -> Option<&Value> {
+        self.props.get(entity).and_then(|m| m.get(prop))
     }
 
     /// Every runtime property write goes through here. Under sparse persistence the slot must be in

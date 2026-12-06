@@ -52,10 +52,10 @@ pub struct Limits {
     pub max_observe_bytes: usize,
     pub max_snapshot_bytes: usize,
     pub max_snapshot_nodes: usize,
-    /// EXPERIMENT (Palimpsest, `thinkbrain-snapshot-exp-2`): persist only deviating writable
-    /// properties. Part of the execution-profile identity (its own domain prefix), so a sparse
-    /// session can never be confused with a dense one. Default `false` = exp-1 dense snapshots.
-    pub sparse_snapshots: bool,
+    /// EXPERIMENT (Palimpsest): snapshot encoding. Part of the execution-profile identity (its own
+    /// domain prefix when sparse), so a sparse session can never be confused with a dense one.
+    /// Default `DenseExp1`. `SparseExp2` is refused for exp-0 worlds.
+    pub snapshot_format: crate::profile::SnapshotFormat,
 }
 
 impl Default for Limits {

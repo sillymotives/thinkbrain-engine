@@ -131,7 +131,10 @@ fn dense_default_is_untouched() {
         Limits::default().execution_profile_id(),
         Limits::default().execution_profile_id()
     );
-    assert!(!Limits::default().sparse_snapshots);
+    assert_eq!(
+        Limits::default().snapshot_format,
+        thinkbrain_core::SnapshotFormat::DenseExp1
+    );
 }
 
 #[test]
@@ -166,22 +169,24 @@ fn sparse_profile_identity_is_domain_separated() {
     let cs = compile(&world(), sparse_limits());
     let cd = compile(&world(), Limits::default());
     assert_ne!(cs.execution_profile_id(), cd.execution_profile_id());
-    // exp-0 sparse world: another identity again, and distinct from every dense identity.
-    let w0 = capacity_world(2, 1);
-    let c0s = compile(&w0, sparse_limits());
-    let c0d = compile(&w0, Limits::default());
-    let ids = [
-        cs.execution_profile_id(),
-        cd.execution_profile_id(),
-        c0s.execution_profile_id(),
-        c0d.execution_profile_id(),
-    ];
-    for i in 0..ids.len() {
-        for j in (i + 1)..ids.len() {
-            assert_ne!(ids[i], ids[j], "identities {i} and {j} collide");
-        }
-    }
+    // exp-0 worlds are refused under sparse persistence (no multiplication of legacy identities).
+    let mut w0 = capacity_world(2, 1);
+    w0["schema_version"] = json!("thinkbrain-core-exp-0");
+    let err = compile_world_bytes_with_limits(w0.to_string().as_bytes(), sparse_limits())
+        .expect_err("exp-0 under sparse must be refused");
+    assert!(
+        format!("{:?}", err.diagnostics).contains("UnsupportedSchemaVersion"),
+        "{:?}",
+        err.diagnostics
+    );
+    assert!(compile_world_bytes_with_limits(w0.to_string().as_bytes(), Limits::default()).is_ok());
+    // Independently computed (Python, tools/palimpsest/golden_identity.py) identity of the
+    // sparse exp-1 conservative profile.
+    assert_eq!(cs.execution_profile_id(), SPARSE_EXP1_GOLDEN_ID);
 }
+
+const SPARSE_EXP1_GOLDEN_ID: &str =
+    "77e55e73c278a12f8a45a8aa64787e3ed22365393d066b39bf9c20fe8e5b9e44";
 
 #[test]
 fn sparse_export_holds_only_deviations_and_every_mutable_relation() {
@@ -310,15 +315,26 @@ fn restore_rejects_every_hostile_or_noncanonical_shape() {
         restore_with(|v| v["props"]["key"] = json!({ "label": "key" })),
         Err(RestoreError::ImmutablePropertyModified { .. })
     ));
+    // writable value equal to the entity's *effective* initial (kind default, no override)
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"]["mood"] = json!("calm")),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
     // redundant writable default
     assert!(matches!(
         restore_with(|v| v["props"]["key"] = json!({ "state": "used" })),
         Err(RestoreError::NonCanonicalProperty { .. })
     ));
-    // empty entity object
+    // empty entity object is a schema error (pinned precedence step 2)
     assert!(matches!(
         restore_with(|v| v["props"]["key"] = json!({})),
-        Err(RestoreError::NonCanonicalProperty { .. })
+        Err(RestoreError::InvalidSchema(_))
+    ));
+    // precedence: immutable is reported before an invalid value or a canonical-default error
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"] = json!({ "secret": "s1", "gold": "oops" })),
+        Err(RestoreError::ImmutablePropertyModified { .. })
+            | Err(RestoreError::InvalidPropertyValue { .. })
     ));
     // unknown entity / property
     assert!(matches!(
@@ -356,6 +372,22 @@ fn restore_rejects_every_hostile_or_noncanonical_shape() {
     assert!(matches!(
         restore_with(|v| v["rels"]["holds"] = json!([["alice", "alice"]])),
         Err(RestoreError::RelationKindMismatch { .. })
+    ));
+    // `ended` must be present, and an edge must appear exactly once
+    assert!(matches!(
+        restore_with(|v| {
+            v.as_object_mut().unwrap().remove("ended");
+        }),
+        Err(RestoreError::InvalidSchema(_))
+    ));
+    assert!(matches!(
+        restore_with(|v| v["rels"]["holds"] = json!([["bob", "coin"], ["bob", "coin"]])),
+        Err(RestoreError::NonCanonicalRelation { .. })
+    ));
+    // unsorted edge list: two encodings of one state
+    assert!(matches!(
+        restore_with(|v| v["rels"]["holds"] = json!([["bob", "key"], ["alice", "coin"]])),
+        Err(RestoreError::NonCanonicalRelation { .. })
     ));
     // identity
     assert!(matches!(
@@ -430,7 +462,7 @@ fn capacity_world(n: usize, immutable: usize) -> J {
         .map(|i| json!({ "id": format!("c{i}"), "kind": "Concept" }))
         .collect();
     json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "capacity",
         "kinds": { "Concept": { "properties": props } },
         "relations": {},
@@ -460,4 +492,56 @@ fn sparse_closure_admits_worlds_the_dense_closure_refuses() {
     let c = compile_world_bytes_with_limits(w.to_string().as_bytes(), wide.with_sparse_snapshots())
         .expect("sparse closure admits it");
     assert_eq!(c.writable_slot_count(), Some(1));
+}
+
+/// The sparse closure is an independent implementation (per-kind aggregation, checked math). When
+/// every property is writable it must charge exactly what the dense closure charges.
+#[test]
+fn sparse_and_dense_closure_charge_identically_when_every_slot_is_writable() {
+    let mut props = serde_json::Map::new();
+    let mut effects = Vec::new();
+    for i in 0..30 {
+        props.insert(
+            format!("w{i}"),
+            json!({ "type": "int", "default": 0, "min": 0, "max": 9,
+                    "overflow_policy": "clamp", "underflow_policy": "clamp" }),
+        );
+        effects.push(
+            json!({ "op": "adjust_int", "entity": "$c", "prop": format!("w{i}"), "delta": 1 }),
+        );
+    }
+    let entities: Vec<J> = (0..6000)
+        .map(|i| json!({ "id": format!("c{i}"), "kind": "Concept" }))
+        .collect();
+    let w = json!({
+        "schema_version": "thinkbrain-core-exp-1", "world_id": "eq",
+        "kinds": { "Concept": { "properties": props } },
+        "relations": {}, "entities": entities, "initial_relations": [],
+        "actions": [ { "id": "bump", "category": "t", "label": "Bump",
+            "params": { "c": { "kind": "Concept" } },
+            "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+            "rules": [ { "effects": effects } ] } ],
+        "triggers": [], "views": [], "endings": []
+    });
+    let wide = Limits {
+        max_entities: 100_000,
+        max_source_bytes: 64 * 1024 * 1024,
+        max_json_nodes: 5_000_000,
+        ..Limits::default()
+    };
+    let msg = |l: Limits| -> String {
+        let e = compile_world_bytes_with_limits(w.to_string().as_bytes(), l)
+            .expect_err("both closures must refuse this world");
+        format!("{:?}", e.diagnostics)
+    };
+    let grab = |m: &str, key: &str| -> String {
+        let i = m.find(key).unwrap_or_else(|| panic!("{key} not in {m}"));
+        m[..i].rsplit('(').next().unwrap().to_owned()
+    };
+    let (d, s) = (msg(wide.clone()), msg(wide.with_sparse_snapshots()));
+    assert_eq!(grab(&d, " bytes) exceeds"), grab(&s, " bytes) exceeds"));
+    assert_eq!(
+        grab(&d, ") exceeds max_snapshot_nodes"),
+        grab(&s, ") exceeds max_snapshot_nodes")
+    );
 }

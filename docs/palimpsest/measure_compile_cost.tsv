@@ -1,9 +1,9 @@
 compile_cost	mode	concepts	median_ms
-compile_cost	dense	500	1.61
-compile_cost	sparse	500	1.63
-compile_cost	dense	1000	3.25
-compile_cost	sparse	1000	3.34
+compile_cost	dense	500	1.57
+compile_cost	sparse	500	1.54
+compile_cost	dense	1000	3.16
+compile_cost	sparse	1000	3.12
 compile_cost	dense	10000	refused (closure)
-compile_cost	sparse	10000	36.11
+compile_cost	sparse	10000	33.42
 compile_cost	dense	15000	refused (closure)
-compile_cost	sparse	15000	57.25
+compile_cost	sparse	15000	54.40

@@ -26,7 +26,7 @@ fn world(n: usize, imm_text: usize, text_bytes: usize, writable_ints: usize) -> 
         .map(|i| json!({ "op": "adjust_int", "entity": "$c", "prop": format!("w{i}"), "delta": 1 }))
         .collect();
     json!({
-        "schema_version": "thinkbrain-core-exp-0", "world_id": "m",
+        "schema_version": "thinkbrain-core-exp-1", "world_id": "m",
         "kinds": { "Concept": { "properties": props } },
         "relations": {}, "entities": entities, "initial_relations": [],
         "actions": [ { "id": "bump", "category": "t", "label": "Bump",

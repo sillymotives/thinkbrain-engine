@@ -75,6 +75,12 @@ pub enum RestoreError {
     },
     /// Sparse only: a mutable relation was not present in `rels` (it must appear exactly once).
     MissingRelation(String),
+    /// Sparse only: an edge list that is not exactly the exported form (each edge in its canonical
+    /// endpoint order, strictly ascending, no duplicates), so one state has one encoding.
+    NonCanonicalRelation {
+        rel: String,
+        reason: String,
+    },
     UnknownEntity(String),
     MissingEntity(String),
     UnknownProperty {
@@ -146,6 +152,9 @@ impl fmt::Display for RestoreError {
                 prop,
                 reason,
             } => write!(f, "non-canonical snapshot for {entity}.{prop}: {reason}"),
+            Self::NonCanonicalRelation { rel, reason } => {
+                write!(f, "non-canonical edge list for relation {rel:?}: {reason}")
+            }
             Self::MissingRelation(rel) => {
                 write!(f, "mutable relation {rel:?} missing from snapshot rels")
             }
@@ -373,6 +382,13 @@ impl Session {
         let rng_seed = parse_decimal_u64(root.get("rng_seed"), "rng_seed")?;
         let rng_state = parse_decimal_u64(root.get("rng_state"), "rng_state")?;
 
+        if sparse && root.get("ended").is_none() {
+            // Canonical form: `ended` is always present (null or an ending id), so an absent
+            // field and an explicit null are not two encodings of one state.
+            return Err(RestoreError::InvalidSchema(
+                "ended is required (null or an ending id)".to_owned(),
+            ));
+        }
         let ended = match root.get("ended") {
             Some(JsonVal::Null) | None => None,
             Some(JsonVal::Str(eid)) => {
@@ -501,6 +517,7 @@ impl Session {
                     "rels.{rname} must be an array of [from, to] pairs"
                 )));
             };
+            let mut previous: Option<(String, String)> = None;
             for pair in edges_arr {
                 let Some(pair_arr) = pair.as_arr() else {
                     return Err(RestoreError::InvalidSchema(format!(
@@ -529,6 +546,25 @@ impl Session {
                         from: from.to_owned(),
                         to: to.to_owned(),
                     });
+                }
+                if sparse {
+                    let canon = RelStore::canonical_pair(rdef, from, to);
+                    if (from, to) != (canon.0.as_str(), canon.1.as_str()) {
+                        return Err(RestoreError::NonCanonicalRelation {
+                            rel: rname.clone(),
+                            reason: format!(
+                                "edge [{from:?}, {to:?}] is not in canonical endpoint order"
+                            ),
+                        });
+                    }
+                    if previous.as_ref().is_some_and(|p| *p >= canon) {
+                        return Err(RestoreError::NonCanonicalRelation {
+                            rel: rname.clone(),
+                            reason: "edges must be strictly ascending with no duplicates"
+                                .to_owned(),
+                        });
+                    }
+                    previous = Some(canon);
                 }
                 new_mutable_rels
                     .insert_strict_initial(rdef, from, to)
@@ -594,11 +630,9 @@ impl Session {
                 )));
             };
             if ent_obj.is_empty() {
-                return Err(RestoreError::NonCanonicalProperty {
-                    entity: eid.clone(),
-                    prop: String::new(),
-                    reason: "empty entity object; omit entities with no deviation".to_owned(),
-                });
+                return Err(RestoreError::InvalidSchema(format!(
+                    "props.{eid} is empty; the canonical form omits entities with no deviation"
+                )));
             }
             let kdef = &self.world.data.kinds[&edef.kind];
             let mut m = BTreeMap::new();
