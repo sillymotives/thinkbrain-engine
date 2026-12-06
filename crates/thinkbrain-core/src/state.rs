@@ -560,13 +560,7 @@ impl WorldState {
         self.props
             .get(entity)
             .and_then(|m| m.get(prop))
-            .or_else(|| {
-                world
-                    .data
-                    .entities
-                    .get(entity)
-                    .and_then(|e| e.initial_props.get(prop))
-            })
+            .or_else(|| world.initial_prop(entity, prop))
     }
 
     /// Full (dense) property view: every entity, every property, in canonical order.
@@ -579,12 +573,16 @@ impl WorldState {
             .entities
             .iter()
             .map(|(eid, edef)| {
-                let m = edef
-                    .initial_props
-                    .iter()
-                    .map(|(p, base)| {
-                        let v = self.props.get(eid).and_then(|m| m.get(p)).unwrap_or(base);
-                        (p.clone(), v.clone())
+                let m = world.data.kinds[&edef.kind]
+                    .default_values
+                    .keys()
+                    .filter_map(|p| {
+                        let v = self
+                            .props
+                            .get(eid)
+                            .and_then(|m| m.get(p))
+                            .or_else(|| world.initial_prop(eid, p))?;
+                        Some((p.clone(), v.clone()))
                     })
                     .collect();
                 (eid.clone(), m)
@@ -599,9 +597,8 @@ impl WorldState {
         self.rng_state = tx.rng_state;
         self.ended = tx.ended;
         for (eid, writes) in tx.props {
-            let base = world.data.entities.get(&eid).map(|e| &e.initial_props);
             for (p, v) in writes {
-                if base.and_then(|b| b.get(&p)) == Some(&v) {
+                if world.initial_prop(&eid, &p) == Some(&v) {
                     if let Some(m) = self.props.get_mut(&eid) {
                         m.remove(&p);
                         if m.is_empty() {

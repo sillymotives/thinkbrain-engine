@@ -696,6 +696,10 @@ fn parse_kinds(
             kname.clone(),
             KindDef {
                 name: kname.clone(),
+                default_values: properties
+                    .iter()
+                    .map(|(n, pt)| (n.clone(), pt.default_value()))
+                    .collect(),
                 properties,
             },
         );
@@ -1227,10 +1231,8 @@ fn parse_entities(
             ));
             continue;
         };
-        let mut initial_props = BTreeMap::new();
-        for (pname, pt) in &kdef.properties {
-            initial_props.insert(pname.clone(), pt.default_value());
-        }
+        // Only values that differ from the kind default are stored.
+        let mut prop_overrides = BTreeMap::new();
         if let Some(praw) = obj.get("props") {
             let Some(pobj) = praw.as_obj() else {
                 diags.push(diag(
@@ -1264,8 +1266,8 @@ fn parse_entities(
                     Some(v) => {
                         if let Err(msg) = pt.validate_value(&v) {
                             diags.push(diag(DiagnosticCode::OutOfBounds, &ppath, msg));
-                        } else {
-                            initial_props.insert(pname.clone(), v);
+                        } else if kdef.default_values.get(pname) != Some(&v) {
+                            prop_overrides.insert(pname.clone(), v);
                         }
                     }
                     None => diags.push(diag(
@@ -1281,7 +1283,7 @@ fn parse_entities(
             EntityDef {
                 id: id.to_owned(),
                 kind: kname.to_owned(),
-                initial_props,
+                prop_overrides,
             },
         );
     }

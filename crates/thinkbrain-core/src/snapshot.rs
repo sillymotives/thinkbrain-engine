@@ -599,7 +599,7 @@ impl Session {
                     });
                 }
                 let val = parse_prop_value(pt, raw_v, eid, pname)?;
-                if edef.initial_props.get(pname) == Some(&val) {
+                if self.world.initial_prop(eid, pname) == Some(&val) {
                     return Err(RestoreError::NonCanonicalProperty {
                         entity: eid.clone(),
                         prop: pname.clone(),

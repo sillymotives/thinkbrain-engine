@@ -357,6 +357,10 @@ impl PropType {
 pub(crate) struct KindDef {
     pub(crate) name: String,
     pub(crate) properties: BTreeMap<String, PropType>,
+    /// Each property's default as a `Value`, built once at compile time so a read never has to
+    /// rebuild it. Derived from `properties`, so it is not serialized and not part of the digest.
+    #[serde(skip)]
+    pub(crate) default_values: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -373,7 +377,10 @@ pub(crate) struct RelDef {
 pub(crate) struct EntityDef {
     pub(crate) id: String,
     pub(crate) kind: String,
-    pub(crate) initial_props: BTreeMap<String, Value>,
+    /// Only the properties whose initial value differs from the kind's default. An omitted
+    /// property and one written equal to its default are the same world, so they share one
+    /// digest. Read initial values through [`CompiledWorld::initial_prop`].
+    pub(crate) prop_overrides: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -741,6 +748,18 @@ impl WriteSet {
 }
 
 impl CompiledWorld {
+    /// The initial value of `entity.prop`: the entity's own override if it has one, else the kind's
+    /// default. `None` for an unknown entity or a property the entity's kind does not declare.
+    pub(crate) fn initial_prop(&self, entity: &str, prop: &str) -> Option<&Value> {
+        let edef = self.data.entities.get(entity)?;
+        edef.prop_overrides.get(prop).or_else(|| {
+            self.data
+                .kinds
+                .get(&edef.kind)
+                .and_then(|k| k.default_values.get(prop))
+        })
+    }
+
     /// Number of `(kind, property)` slots the compiler proves writable.
     pub fn writable_slot_count(&self) -> usize {
         self.writable.slot_count()

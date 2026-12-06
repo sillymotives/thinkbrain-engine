@@ -38,7 +38,8 @@ impl Session {
             .entities
             .values()
             .map(|e| {
-                e.initial_props
+                self.world.data.kinds[&e.kind]
+                    .default_values
                     .keys()
                     .filter(|p| w.contains(&(e.kind.clone(), (*p).clone())))
                     .count()
@@ -52,7 +53,7 @@ impl Session {
             .data
             .entities
             .values()
-            .map(|e| e.initial_props.len())
+            .map(|e| self.world.data.kinds[&e.kind].default_values.len())
             .sum()
     }
 
