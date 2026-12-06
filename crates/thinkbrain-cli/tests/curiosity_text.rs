@@ -127,10 +127,11 @@ fn repeats_and_refusals_preserve_counts_and_restore_replay() {
         );
     }
     progress(&a, 10, 3);
-    let snap: serde_json::Value = serde_json::from_str(&a.export_snapshot_json().unwrap()).unwrap();
-    let flags = snap["props"]["curiosity_state"].as_object().unwrap();
+    let debug = a.inspect_debug();
+    let flags = &debug.props["curiosity_state"];
     assert_eq!(flags.len(), 10);
     assert!(flags.keys().all(|key| key.starts_with("seen_")));
+    assert!(flags.values().all(|value| *value == thinkbrain_core::Value::Bool(true)));
 }
 
 fn play(input: &str) -> Output {
