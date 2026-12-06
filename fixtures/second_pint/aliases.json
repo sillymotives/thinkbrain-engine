@@ -351,7 +351,7 @@
       "phrase": "pound chest",
       "action_id": "pound_chest",
       "requires_visible": [
-        "beasts"
+        "den_south"
       ]
     },
     {
@@ -1908,6 +1908,13 @@
       "requires_visible": [
         "bartender"
       ]
+    },
+    {
+      "phrase": "fight beast",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
     }
   ]
 }
