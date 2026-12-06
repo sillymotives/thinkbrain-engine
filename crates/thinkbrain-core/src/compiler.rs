@@ -35,8 +35,32 @@ pub fn compile_world_bytes(raw: &[u8]) -> Result<CompiledWorld, CompileError> {
 
 pub fn compile_world_bytes_with_limits(
     raw: &[u8],
-    mut limits: Limits,
+    limits: Limits,
 ) -> Result<CompiledWorld, CompileError> {
+    // The parsed JSON tree is the largest transient allocation. `compile_world_data` owns it
+    // and drops it on return, so it is gone before canonical serialization and hashing.
+    let (data, limits) = compile_world_data(raw, limits)?;
+
+    let canonical = serde_json::to_vec(&data).map_err(|e| CompileError {
+        diagnostics: vec![diag(
+            DiagnosticCode::InvalidSchema,
+            "$",
+            format!("canonical digest serialization failed: {e}"),
+        )],
+    })?;
+    let digest = hex_lower(&Sha256::digest(&canonical));
+
+    Ok(CompiledWorld {
+        digest,
+        data,
+        limits,
+    })
+}
+
+fn compile_world_data(
+    raw: &[u8],
+    mut limits: Limits,
+) -> Result<(WorldData, Limits), CompileError> {
     let parsed = match parse_strict_json(
         raw,
         limits.max_source_bytes,
@@ -208,20 +232,7 @@ pub fn compile_world_bytes_with_limits(
         endings,
     };
 
-    let canonical = serde_json::to_vec(&data).map_err(|e| CompileError {
-        diagnostics: vec![diag(
-            DiagnosticCode::InvalidSchema,
-            "$",
-            format!("canonical digest serialization failed: {e}"),
-        )],
-    })?;
-    let digest = hex_lower(&Sha256::digest(&canonical));
-
-    Ok(CompiledWorld {
-        digest,
-        data,
-        limits,
-    })
+    Ok((data, limits))
 }
 
 fn diag(
