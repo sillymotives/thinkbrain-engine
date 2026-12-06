@@ -1962,6 +1962,300 @@
         "item": "beast_drink",
         "target": "beasts"
       }
+    },
+    {
+      "phrase": "ask bartender about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask beasts about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect stone basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect dry basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect trough",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
     }
   ]
 }
