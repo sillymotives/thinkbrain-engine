@@ -519,10 +519,14 @@ mod tests {
         let raw = serde_json::to_vec(&w).unwrap();
         let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
         let obs = session.observe().unwrap();
-        assert!(obs.views.iter().any(|view| view.sections.iter().any(|section| {
-            matches!(section, thinkbrain_core::ObservedSection::EntityList { items, .. }
+        assert!(
+            obs.views
+                .iter()
+                .any(|view| view.sections.iter().any(|section| {
+                    matches!(section, thinkbrain_core::ObservedSection::EntityList { items, .. }
                 if items.iter().any(|item| item.entity_id == "marker"))
-        })));
+                }))
+        );
         let mut source = sidecar();
         source["patterns"] = json!([{
             "template": "drink {target} slowly", "action_id": "drink_bartender"
@@ -537,8 +541,14 @@ mod tests {
             Resolution::Event(Event::PlayerAction { bindings, .. })
                 if bindings["target"] == "bartender"
         ));
-        assert_eq!(adapter.resolve("drink marker slowly", &obs), Resolution::Unknown);
-        assert_eq!(adapter.resolve("drink bartender quickly", &obs), Resolution::Unknown);
+        assert_eq!(
+            adapter.resolve("drink marker slowly", &obs),
+            Resolution::Unknown
+        );
+        assert_eq!(
+            adapter.resolve("drink bartender quickly", &obs),
+            Resolution::Unknown
+        );
     }
 
     #[test]
