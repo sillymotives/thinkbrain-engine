@@ -188,7 +188,13 @@ fn snapshot_nesting_is_bounded_by_a_constant() {
     }
     v["rels"]["holds"] = deep;
     let r = s.restore_snapshot_bytes(canon(&v).as_bytes());
-    assert!(matches!(r, Err(RestoreError::InvalidJson(_))), "{r:?}");
+    match r {
+        Err(RestoreError::InvalidJson(m)) => assert!(
+            m.contains("depth") && m.contains('8'),
+            "the refusal must name the depth limit (8): {m}"
+        ),
+        other => panic!("expected InvalidJson naming the depth limit: {other:?}"),
+    }
 }
 
 /// Only the one schema exists: exp-0 is refused outright, not accepted under another profile.
@@ -323,11 +329,30 @@ fn restore_rejects_every_hostile_or_noncanonical_shape() {
         restore_with(|v| v["props"]["key"] = json!({})),
         Err(RestoreError::InvalidSchema(_))
     ));
-    // precedence: immutable is reported before an invalid value or a canonical-default error
+    // Precedence is per slot (PALIMPSEST.md steps 3-6), and slots are visited in ASCII key order.
+    // Strict (GEM-022 M-08): no OR-assertion. A non-writable slot is ImmutablePropertyModified
+    // whatever it holds, including a value of the wrong type.
     assert!(matches!(
-        restore_with(|v| v["props"]["alice"] = json!({ "secret": "s1", "gold": "oops" })),
+        restore_with(|v| v["props"]["alice"]["secret"] = json!(12345)),
+        Err(RestoreError::ImmutablePropertyModified { ref entity, ref prop })
+            if entity == "alice" && prop == "secret"
+    ));
+    // Within one slot the immutable check precedes value parsing: "secret" is checked first here
+    // because it is the only deviating slot; the invalid writable value is never reached.
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"] = json!({ "secret": 12345 })),
         Err(RestoreError::ImmutablePropertyModified { .. })
-            | Err(RestoreError::InvalidPropertyValue { .. })
+    ));
+    // Across slots the first in key order wins: "gold" < "secret", so its bad value is reported
+    // before the immutable slot is reached. This pins the order, not just the family of errors.
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"] = json!({ "secret": 12345, "gold": "oops" })),
+        Err(RestoreError::InvalidPropertyValue { ref prop, .. }) if prop == "gold"
+    ));
+    // ...and "name" < "secret", so an immutable "name" is reported ahead of a bad later slot.
+    assert!(matches!(
+        restore_with(|v| v["props"]["alice"] = json!({ "name": "Mallory", "secret": 12345 })),
+        Err(RestoreError::ImmutablePropertyModified { ref prop, .. }) if prop == "name"
     ));
     // unknown entity / property
     assert!(matches!(
