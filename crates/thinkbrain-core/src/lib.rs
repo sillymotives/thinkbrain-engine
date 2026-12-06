@@ -21,7 +21,7 @@ pub use compiler::{compile_world_bytes, compile_world_bytes_with_limits};
 pub use json_strict::{JsonObj, JsonVal, StrictJsonError, parse_strict_json};
 pub use model::{
     BoundPolicy, Cardinality, CompileDiagnostic, CompileError, CompiledWorld, DiagnosticCode,
-    EXPERIMENTAL_SCHEMA_VERSION, Limits, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, Value,
+    Limits, MAX_CUE_ALT_TEXT_BYTES, MediaChannel, Value,
 };
 pub use profile::{
     AdmissionLimits, EXECUTION_PROFILE_ID_PREFIX, ExecutionBudgets, ExecutionProfile,

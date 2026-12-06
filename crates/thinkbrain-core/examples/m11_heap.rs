@@ -232,6 +232,83 @@ fn main_c(pname: &str, lim: &Limits, ints: bool) {
     );
 }
 
+/// Family E: dense predicates. `acts` actions, each guarded by one `and` of `p` flat `prop_eq`
+/// terms (never true at runtime, always compiled). Presses the byte and node ceilings with
+/// expression-tree content instead of entity records.
+fn world_e(acts: usize, p: usize) -> Vec<u8> {
+    let term = json!({ "op": "prop_eq", "entity": "e0", "prop": "flag", "value": true });
+    let items: Vec<J> = (0..p).map(|_| term.clone()).collect();
+    let actions: Vec<J> = (0..acts)
+        .map(|i| {
+            json!({ "id": format!("a{i}"), "category": "t", "label": "A",
+                "allow_when": { "op": "and", "items": items },
+                "discover_when": { "op": "true" },
+                "rules": [ { "effects": [ { "op": "set_prop", "entity": "e0",
+                    "prop": "flag", "value": true } ] } ] })
+        })
+        .collect();
+    serde_json::to_vec(&json!({
+        "schema_version": "thinkbrain-core-exp-1", "world_id": "m11e",
+        "kinds": { "N": { "properties": { "flag": { "type": "bool", "default": false } } } },
+        "relations": {}, "entities": [ { "id": "e0", "kind": "N" } ],
+        "initial_relations": [], "actions": actions, "triggers": [], "views": [], "endings": []
+    }))
+    .unwrap()
+}
+
+fn main_e(pname: &str, lim: &Limits) {
+    let name = &format!("{pname}/E");
+    let acts = lim.max_actions;
+    let ok = |p: usize| compile_world_bytes_with_limits(&world_e(acts, p), lim.clone()).is_ok();
+    if !ok(1) {
+        eprintln!("{name}: even one predicate per action is refused");
+        return;
+    }
+    let (mut lo, mut hi) = (1usize, 1usize);
+    while ok(hi * 2) && hi < 1 << 20 {
+        hi *= 2;
+    }
+    lo = lo.max(hi);
+    hi *= 2;
+    while lo + 1 < hi {
+        let mid = (lo + hi) / 2;
+        if ok(mid) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let raw = world_e(acts, lo);
+    let (c, peak, kept, ms) = measure(|| {
+        compile_world_bytes_with_limits(&raw, lim.clone()).expect("admitted world compiles")
+    });
+    row(name, "compile", acts * lo, raw.len(), peak, kept, ms);
+    let (_s, peak, kept, ms) = measure(|| Session::new(c, 7));
+    row(name, "session_new", acts * lo, raw.len(), peak, kept, ms);
+    // one past the largest admitted: which ceiling refused it, and at what cost
+    let over = world_e(acts, lo + 1);
+    let (r, peak, kept, ms) = measure(|| compile_world_bytes_with_limits(&over, lim.clone()));
+    if let Err(e) = &r {
+        eprintln!(
+            "{name}: p={} refused: {}",
+            lo + 1,
+            e.diagnostics
+                .first()
+                .map(|d| d.message.as_str())
+                .unwrap_or("?")
+        );
+    }
+    row(
+        name,
+        "refuse_one_past",
+        acts * (lo + 1),
+        over.len(),
+        peak,
+        kept,
+        ms,
+    );
+}
+
 fn main() {
     println!("preset\tphase\tentities\tsource_bytes\tpeak_heap_B\tretained_B\tms_indicative");
     let presets: Vec<(&str, Limits)> = vec![
@@ -240,6 +317,7 @@ fn main() {
         ("open_horizon", Limits::workshop_open_horizon()),
     ];
     for (pname, lim) in presets {
+        main_e(pname, &lim);
         main_c(pname, &lim, false);
         main_c(pname, &lim, true);
         for (fam, k) in [("A", 6usize), ("B", lim.max_props_per_kind - 2)] {

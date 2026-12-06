@@ -6,11 +6,6 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-/// RETIRED: `thinkbrain-core-exp-0`. No compiler accepts it any more (it is refused as an
-/// unsupported schema version). The constant remains only so the authoring layer, which still names
-/// it, keeps compiling until it emits [`EXPERIMENTAL_SCHEMA_VERSION_1`] directly.
-pub const EXPERIMENTAL_SCHEMA_VERSION: &str = "thinkbrain-core-exp-0";
-
 /// The one Core schema: `thinkbrain-core-exp-1` (named effect `blocks`, the `call` / `first_match`
 /// effects and `emit.select` with bounded integer expressions).
 pub const EXPERIMENTAL_SCHEMA_VERSION_1: &str = "thinkbrain-core-exp-1";
