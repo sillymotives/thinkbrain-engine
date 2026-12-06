@@ -292,3 +292,158 @@ impl Grammar {
         found.map_or(Resolution::Unknown, Resolution::Event)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::text::Adapter;
+    use serde_json::json;
+    use thinkbrain_core::{Limits, Session, StepOutcome, compile_world_bytes};
+
+    fn world() -> Vec<u8> {
+        let raw = crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap();
+        let mut world: Value = serde_json::from_slice(&raw).unwrap();
+        for n in 0..40 {
+            world["entities"].as_array_mut().unwrap().push(json!({
+                "id": format!("doc_{n:02}"),
+                "kind": "Object",
+                "props": {"name": format!("Document {n}"), "visible": true}
+            }));
+        }
+        world["actions"].as_array_mut().unwrap().push(json!({
+            "id": "compare",
+            "label": "Compare documents",
+            "params": {"a": "Object", "b": "Object"},
+            "discover_when": {"op": "false"},
+            "allow_when": {"op": "true"},
+            "rules": [{"effects": [{"op": "emit", "text": "Compared."}]}]
+        }));
+        serde_json::to_vec(&world).unwrap()
+    }
+
+    fn sidecar() -> Value {
+        let mut nouns: Vec<Value> = (0..40)
+            .map(|n| json!({"phrase": format!("document {n}"), "entity": format!("doc_{n:02}")}))
+            .collect();
+        nouns.extend([
+            json!({"phrase": "bartender", "entity": "bartender"}),
+            json!({"phrase": "wall", "entity": "wall"}),
+            json!({"phrase": "bartender", "entity": "hidden_item"}),
+            json!({"phrase": "secret", "entity": "hidden_item"}),
+        ]);
+        json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": nouns,
+            "patterns": [
+                {"template": "compare {a} with {b}", "action_id": "compare"},
+                {"template": "xref {a} {b}", "action_id": "compare"},
+                {"template": "drink {target}", "action_id": "drink_bartender"}
+            ],
+            "routes": [{"phrase": "drink bartender", "action_id": "drink_bartender",
+                        "bindings": {"target": "bartender"}}]
+        })
+    }
+
+    fn compile(raw: &[u8], sidecar: &Value) -> Adapter {
+        Adapter::compile(raw, &serde_json::to_vec(sidecar).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn one_grammar_replaces_cartesian_aliases_and_executes_typed_events() {
+        let raw = world();
+        let adapter = compile(&raw, &sidecar());
+        let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        for a in 0..40 {
+            for b in 0..40 {
+                let expected = Resolution::Event(Event::PlayerAction {
+                    action_id: "compare".to_owned(),
+                    bindings: [
+                        ("a".to_owned(), format!("doc_{a:02}")),
+                        ("b".to_owned(), format!("doc_{b:02}")),
+                    ]
+                    .into_iter()
+                    .collect(),
+                });
+                for command in [
+                    format!("  COMPARE document {a} WITH document {b}  "),
+                    format!("xref document {a} document {b}"),
+                ] {
+                    assert_eq!(adapter.resolve(&command, &obs), expected);
+                }
+            }
+        }
+        let Resolution::Event(event) = adapter.resolve("compare document 39 with document 0", &obs)
+        else {
+            panic!("expected typed event");
+        };
+        assert!(matches!(
+            session.step(event),
+            StepOutcome::Committed { narrative, .. } if narrative == ["Compared."]
+        ));
+    }
+
+    #[test]
+    fn only_observation_visible_ids_participate_and_ambiguity_is_explicit() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let mut source = sidecar();
+        let adapter = compile(&raw, &source);
+        assert_eq!(adapter.resolve("drink secret", &obs), Resolution::Unknown);
+        assert!(matches!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Event(Event::PlayerAction { action_id, bindings })
+                if action_id == "drink_bartender" && bindings["target"] == "bartender"
+        ));
+        source["lexicon"].as_array_mut().unwrap().push(
+            json!({"phrase": "bartender", "entity": "wall"}),
+        );
+        let adapter = compile(&raw, &source);
+        assert_eq!(adapter.resolve("drink bartender", &obs), Resolution::Ambiguous);
+        // Unknown or ambiguous parsing never enters Session::step.
+        assert_eq!(session.observe().unwrap(), obs);
+
+        // Adjacent slots can be ambiguous even when every noun has a single ID.
+        let mut source = sidecar();
+        source["lexicon"].as_array_mut().unwrap().extend([
+            json!({"phrase": "red", "entity": "doc_00"}),
+            json!({"phrase": "blue green", "entity": "doc_01"}),
+            json!({"phrase": "red blue", "entity": "doc_02"}),
+            json!({"phrase": "green", "entity": "doc_03"}),
+        ]);
+        let adapter = compile(&raw, &source);
+        assert_eq!(adapter.resolve("xref red blue green", &obs), Resolution::Ambiguous);
+    }
+
+    #[test]
+    fn invalid_patterns_and_exhausted_search_refuse_without_partial_choice() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        for bad in [
+            "compare {a} with {a}",
+            "{a} compare {b}",
+            "compare {a} with {missing}",
+            "compare {a} with {b} {extra}",
+            "compare {a}",
+            "compare {a}with {b}",
+        ] {
+            let mut source = sidecar();
+            source["patterns"][0]["template"] = json!(bad);
+            assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+        }
+        let mut source = sidecar();
+        source["patterns"] = json!(vec![
+            json!({"template": "drink {target}", "action_id": "drink_bartender"});
+            1_000
+        ]);
+        let adapter = compile(&raw, &source);
+        assert_eq!(adapter.resolve("drink bartender", &obs), Resolution::Unknown);
+    }
+}
