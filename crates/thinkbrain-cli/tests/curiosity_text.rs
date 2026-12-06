@@ -131,7 +131,11 @@ fn repeats_and_refusals_preserve_counts_and_restore_replay() {
     let flags = &debug.props["curiosity_state"];
     assert_eq!(flags.len(), 10);
     assert!(flags.keys().all(|key| key.starts_with("seen_")));
-    assert!(flags.values().all(|value| *value == thinkbrain_core::Value::Bool(true)));
+    assert!(
+        flags
+            .values()
+            .all(|value| *value == thinkbrain_core::Value::Bool(true))
+    );
 }
 
 fn play(input: &str) -> Output {

@@ -303,16 +303,11 @@ struct Composer {
 }
 
 impl Composer {
-    fn new(
-        world_id: String,
-        mut raw: Map<String, Value>,
-        limits: Limits,
-    ) -> LowerResult<Self> {
+    fn new(world_id: String, mut raw: Map<String, Value>, limits: Limits) -> LowerResult<Self> {
         check_id(&world_id)?;
         for key in raw.keys() {
-            let known = MAPS.contains(&key.as_str())
-                || ARRAYS.contains(&key.as_str())
-                || key == "blocks";
+            let known =
+                MAPS.contains(&key.as_str()) || ARRAYS.contains(&key.as_str()) || key == "blocks";
             if !known {
                 return Err(format!("unknown core fragment section {key:?}"));
             }
@@ -358,7 +353,10 @@ impl Composer {
                 }
             }
         }
-        raw.insert("schema_version".to_owned(), json!(EXPERIMENTAL_SCHEMA_VERSION_1));
+        raw.insert(
+            "schema_version".to_owned(),
+            json!(EXPERIMENTAL_SCHEMA_VERSION_1),
+        );
         raw.insert("world_id".to_owned(), json!(world_id));
         let core = Value::Object(raw);
         let usage = measure(&core, &limits)?;
