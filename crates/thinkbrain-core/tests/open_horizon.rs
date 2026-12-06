@@ -65,7 +65,10 @@ fn open_horizon_changes_only_admission_and_preserves_small_world_replay() {
         }
     );
     assert_eq!(wide.execution_profile(), old.execution_profile());
-    assert_eq!(wide.execution_profile(), Limits::default().execution_profile());
+    assert_eq!(
+        wide.execution_profile(),
+        Limits::default().execution_profile()
+    );
     assert_eq!(old.max_entities, 256);
     assert_eq!(Limits::default().max_source_bytes, 256 * 1024);
     let raw = bytes(&base());
