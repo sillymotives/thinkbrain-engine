@@ -70,11 +70,12 @@ fn world() -> J {
 }
 
 fn limits(max_bytes: usize, max_nodes: usize) -> Limits {
-    let mut l = Limits::default().with_sparse_snapshots();
-    l.max_mutable_edges = N * N;
-    l.max_snapshot_bytes = max_bytes;
-    l.max_snapshot_nodes = max_nodes;
-    l
+    Limits {
+        max_mutable_edges: N * N,
+        max_snapshot_bytes: max_bytes,
+        max_snapshot_nodes: max_nodes,
+        ..Limits::default()
+    }
 }
 
 fn compiles(w: &J, l: Limits) -> bool {
