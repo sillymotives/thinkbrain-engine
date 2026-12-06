@@ -43,7 +43,7 @@ Restore cost scales with the **number of deviating entities**, not with snapshot
 | Preset | Predicate terms | Source | Peak heap | Retained | Ceiling that refused one more |
 | --- | ---: | ---: | ---: | ---: | --- |
 | conservative | 3,776 | 231 KB | 1.71 MB | 0.54 MB | JSON nodes (20,000) |
-| expanded | 17,152 | 1.04 MB | **8.12 MB** | 2.40 MB | source bytes (1 MiB); about 86k of the 100k nodes |
+| expanded | 17,152 | 1.04 MB | **8.12 MB** | 2.40 MB | source bytes (1 MiB); roughly 5 nodes per term, so on the order of 86k of the 100k nodes (not counted exactly) |
 | open horizon | 131,072 | 7.99 MB | 58.4 MB | 18.4 MB | JSON nodes (700,000) |
 
 At `expanded` the peak is 7.8x the source, below the ~17-20 MiB Gem projected from the older Lean Shipwright figure. Note that the 1 MiB source cap, not the 100k-node cap, is what binds for this shape.
