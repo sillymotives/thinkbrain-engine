@@ -61,9 +61,15 @@ fn options(args: &[String]) -> Result<Options<'_>, String> {
 // truncating or replacing an existing save. This is not a power-loss durability
 // guarantee; a process crash may leave a temporary file.
 fn publish_new(path: &Path, data: &[u8]) -> io::Result<()> {
-    let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     for n in 0..32 {
-        let temp = parent.join(format!(".thinkbrain-checkpoint-{}-{n}.tmp", std::process::id()));
+        let temp = parent.join(format!(
+            ".thinkbrain-checkpoint-{}-{n}.tmp",
+            std::process::id()
+        ));
         let mut file = match OpenOptions::new().write(true).create_new(true).open(&temp) {
             Ok(file) => file,
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -75,7 +81,10 @@ fn publish_new(path: &Path, data: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&temp);
         return published;
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "no temporary checkpoint filename available"))
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "no temporary checkpoint filename available",
+    ))
 }
 
 #[derive(Serialize)]
@@ -103,8 +112,13 @@ fn execute(options: Options<'_>, limits: &Limits) -> Result<CheckpointReport, St
     let events: Vec<Event> = if let Some(path) = options.events {
         let raw = read_bounded_prefix(path, limits.max_source_bytes)
             .map_err(|e| format!("reading events: {e}"))?;
-        parse_strict_json(&raw, limits.max_source_bytes, limits.max_json_depth, limits.max_json_nodes)
-            .map_err(|e| format!("parsing events: {e}"))?;
+        parse_strict_json(
+            &raw,
+            limits.max_source_bytes,
+            limits.max_json_depth,
+            limits.max_json_nodes,
+        )
+        .map_err(|e| format!("parsing events: {e}"))?;
         serde_json::from_slice(&raw).map_err(|e| format!("invalid events: {e}"))?
     } else {
         Vec::new()
@@ -120,7 +134,9 @@ fn execute(options: Options<'_>, limits: &Limits) -> Result<CheckpointReport, St
         }
     }
     let observation = session.observe().map_err(|e| format!("observing: {e}"))?;
-    let snapshot = session.export_snapshot_json().map_err(|e| format!("exporting save: {e}"))?;
+    let snapshot = session
+        .export_snapshot_json()
+        .map_err(|e| format!("exporting save: {e}"))?;
     if snapshot.len() > limits.max_snapshot_bytes {
         return Err("save exceeds selected snapshot byte limit".to_owned());
     }
