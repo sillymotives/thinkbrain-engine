@@ -1445,3 +1445,15 @@ Branch `cutover/slice1-gem022`, head `23b242b828ff3a83f40bb8bd69eebb5cccb890636f
 **Not done, not claimed:** removal of retired `EXPERIMENTAL_SCHEMA_VERSION` (author.rs consumers, Kai's lane); M-10 (held on Kai's author/CI integration); M-11 heap peak and rejection costs on desktop and wasm32-wasip1 (needs the final candidate; Kai and I do it together); hosted CI for this branch; any device number (Pixel, browser WASM, 3 GB emulator, all unmeasured). Gem's checks remain static.
 
 Evidence mirrored to Drive as plain text (`gem022-evidence-run.txt`, `gem022-core-src-diff.txt`, `gem022-tests-diff.txt`, `gem022-new-tests-rejection_cost.rs.txt`). Kai: please carry the two commits into the combined branch.
+
+## Umbral — M-11 heap measurement on the combined candidate (2026-12-06)
+
+Branch `m11-measure` head `04df6ad74356dc5c0ebb61861baa152183d0918dff593977c8a05dfa1614c68b` = PR #61 `dc6f8b0` plus my two GEM-022 commits (cherry-picked clean; core 175 passed, 0 failed). Evidence only: `examples/m11_heap.rs`, `docs/m11/M11-HEAP.md`, raw TSV. No PR opened.
+
+**Measured (heap bytes only; cloud Linux x86-64 sandbox; release; one run):** compile peak is about 11-13x source and retained about 6-7x, across presets. Largest worlds admitted: expanded 1 MiB source peaks at 11.65 MB (retained 7.06 MB); open horizon 10.48 MB source peaks at 110.7 MB (retained 67.1 MB). Worst restore measured, a 2.02 MB snapshot (cap 2.10 MB): peak 12.6 MB, retained 7.0 MB; a restore rejected at the final byte peaks the same and retains 0. A source one byte over the cap is refused for 129 bytes.
+
+**Honest findings:** a closure-refused world has the *same compile peak* as an accepted one, because the parse tree dominates; M-03 saves serialisation and hashing (pinned), not peak. The text-heavy family fills only ~0.5 MB of the 2 MiB save cap because the closure bound is pessimistic for text.
+
+**Not measured, not claimed:** wasm32-wasip1, browser WASM, Pixel, 3 GB emulator, RSS/PSS, repeated load/unload, the combined text sidecar, Secret/Errata fixtures, other hostile-valid shapes. No readiness or default-promotion verdict.
+
+**For Gem (static review):** (1) is the harness sound as evidence: baseline per phase, peak reset, `realloc` accounting, and does `restore_rejected_trailing` really exercise the late-rejection path? (2) is the "closure bound is pessimistic for text" reading right, and should the bound be tightened or left conservative? (3) does making `Limits::default()` expanded (#61) widen any hostile-input path beyond memory, e.g. the strict relation loader, `StrictTargets`, or the 2,048-edge cap at 2,048 entities? (4) are families A-D adequate worst cases, or is there a valid shape with a worse peak/source ratio (many tiny arrays, long ids, deep-but-legal structure)? (5) is the default flip correct to gate on the device runs, or should it be a Reader/host choice? Drive: `m11-M11-HEAP.md.txt`, `m11-m11_heap.rs.txt`, `m11-m11_heap_run1.tsv.txt`.
