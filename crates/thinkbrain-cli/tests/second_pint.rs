@@ -1420,10 +1420,19 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     let pair = [("target", "beasts")];
     let bowl = [("target", "basin")];
     assert_no_beast_names(&committed_lines(&mut s, "ask_about_beasts", &barkeep));
-    assert_eq!(saved_state(&s)["props"]["bartender"]["beast_history_revealed"], false);
+    assert_eq!(
+        saved_state(&s)["props"]["bartender"]["beast_history_revealed"],
+        false
+    );
     let before = s.export_snapshot_json().unwrap();
-    assert!(matches!(s.step(event("ask_about_beasts", &pair)), StepOutcome::Refused(_)));
-    assert!(matches!(s.step(event("inspect", &bowl)), StepOutcome::Refused(_)));
+    assert!(matches!(
+        s.step(event("ask_about_beasts", &pair)),
+        StepOutcome::Refused(_)
+    ));
+    assert!(matches!(
+        s.step(event("inspect", &bowl)),
+        StepOutcome::Refused(_)
+    ));
     assert_eq!(s.export_snapshot_json().unwrap(), before);
     enter_beast_den(&mut s);
     assert_no_beast_names(&committed_lines(&mut s, "ask_about_beasts", &pair));
@@ -1431,7 +1440,10 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     committed_lines(&mut s, "pet", &pair);
     committed_lines(&mut s, "move", &[("exit", "den_south")]);
     assert!(committed_lines(&mut s, "inspect", &bowl).contains("scored with broad claw marks"));
-    assert_eq!(saved_state(&s)["props"]["basin"]["pet_bowl_reframe_seen"], false);
+    assert_eq!(
+        saved_state(&s)["props"]["basin"]["pet_bowl_reframe_seen"],
+        false
+    );
     for exit in ["mouth_west", "cellar_south"] {
         committed_lines(&mut s, "move", &[("exit", exit)]);
     }
@@ -1439,7 +1451,10 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     let gift = committed_lines(&mut s, "ask_about_beasts", &barkeep);
     assert!(gift.contains("He slides a reinforced mug"));
     assert_no_beast_names(&gift);
-    assert_eq!(saved_state(&s)["props"]["bartender"]["beast_history_revealed"], true);
+    assert_eq!(
+        saved_state(&s)["props"]["bartender"]["beast_history_revealed"],
+        true
+    );
     assert_eq!(saved_state(&s)["props"]["player"]["coins"], coins);
     let repeat = committed_lines(&mut s, "ask_about_beast_drink", &barkeep);
     assert!(repeat.contains("already gave you"));
@@ -1449,7 +1464,10 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     }
     assert!(committed_lines(&mut s, "inspect", &bowl).contains("definition of pet bowl"));
     assert!(!committed_lines(&mut s, "inspect", &bowl).contains("definition of pet bowl"));
-    assert_eq!(saved_state(&s)["props"]["basin"]["pet_bowl_reframe_seen"], true);
+    assert_eq!(
+        saved_state(&s)["props"]["basin"]["pet_bowl_reframe_seen"],
+        true
+    );
     for exit in ["mouth_west", "cellar_south"] {
         committed_lines(&mut s, "move", &[("exit", exit)]);
     }
@@ -1457,7 +1475,11 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     for exit in ["tavern_north", "cellar_east", "mouth_north"] {
         committed_lines(&mut s, "move", &[("exit", exit)]);
     }
-    committed_lines(&mut s, "use_on", &[("item", "beast_drink"), ("target", "beasts")]);
+    committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "beast_drink"), ("target", "beasts")],
+    );
     assert_no_beast_names(&committed_lines(&mut s, "ask_about_beasts", &pair));
     assert_no_beast_names(&serde_json::to_string(&s.observe().unwrap()).unwrap());
     return_from_den(&mut s);
@@ -1466,7 +1488,14 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     s.restore_snapshot_bytes(save.as_bytes()).unwrap();
     assert_eq!(s.export_snapshot_json().unwrap(), save);
     let reveal = committed_lines(&mut s, "ask_about_beasts", &barkeep);
-    contains_all(&reveal, &["Custard and Gravy.", "The broader one is Custard.", "They are NOT my pets."]);
+    contains_all(
+        &reveal,
+        &[
+            "Custard and Gravy.",
+            "The broader one is Custard.",
+            "They are NOT my pets.",
+        ],
+    );
     let after = saved_state(&s);
     assert_eq!(after["props"]["beasts"]["names_revealed"], true);
     for field in ["rels", "rng_seed", "rng_state", "ended"] {
@@ -1475,13 +1504,19 @@ fn last_orders_names_require_all_three_clues_and_never_leak() {
     let mut expected_props = before["props"].clone();
     expected_props["beasts"]["names_revealed"] = serde_json::json!(true);
     assert_eq!(after["props"], expected_props);
-    assert_eq!(committed_lines(&mut s, "ask_about_beasts", &barkeep), reveal);
+    assert_eq!(
+        committed_lines(&mut s, "ask_about_beasts", &barkeep),
+        reveal
+    );
     assert_no_beast_names(&committed_lines(&mut s, "ask_about_beast_drink", &barkeep));
     for exit in ["tavern_north", "cellar_east", "mouth_north"] {
         committed_lines(&mut s, "move", &[("exit", exit)]);
     }
     let reply = committed_lines(&mut s, "ask_about_beasts", &pair);
-    contains_all(&reply, &["Custard, the broader beast", "Gravy, the leaner one"]);
+    contains_all(
+        &reply,
+        &["Custard, the broader beast", "Gravy, the leaner one"],
+    );
 }
 
 #[test]
@@ -1492,7 +1527,10 @@ fn last_orders_violent_beast_history_does_not_reveal_names() {
     committed_lines(&mut s, "pound_chest", &[]);
     return_from_den(&mut s);
     assert_no_beast_names(&committed_lines(&mut s, "ask_about_beasts", &barkeep));
-    assert_eq!(saved_state(&s)["props"]["bartender"]["beast_history_revealed"], true);
+    assert_eq!(
+        saved_state(&s)["props"]["bartender"]["beast_history_revealed"],
+        true
+    );
     for exit in ["tavern_north", "cellar_east"] {
         committed_lines(&mut s, "move", &[("exit", exit)]);
     }
@@ -1506,7 +1544,9 @@ fn last_orders_violent_beast_history_does_not_reveal_names() {
 
 #[test]
 fn last_orders_earned_names_text_topics_and_scope() {
-    let early = play("ask bartender about custard\nask bartender about gravy\nask beasts about custard\nq\n");
+    let early = play(
+        "ask bartender about custard\nask bartender about gravy\nask beasts about custard\nq\n",
+    );
     assert_no_beast_names(&early);
     assert_eq!(early.matches("Command not understood.").count(), 1);
     let transcript = play(
