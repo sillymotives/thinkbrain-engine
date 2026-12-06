@@ -1,6 +1,6 @@
 # Creator checkpoints (experimental)
 
-Use the same world or author source and selected admission profile when resuming a save. The Core validates world identity, digest, execution profile, snapshot version, types, and relation invariants. This command does not change the save format.
+Use the same world or author source and selected admission profile when resuming a save. Select `--admission conservative` (the default) or `--admission workshop-experimental` explicitly when needed. The experimental Workshop setting increases source admission, not the execution or persistence budget. The Core validates world identity, digest, execution profile, snapshot version, types, and relation invariants. This command does not change the save format.
 
 ```sh
 thinkbrain checkpoint world.json --seed 42 --events first.json --out first-save.json
@@ -13,4 +13,4 @@ Events are an optional JSON array of typed player actions, e.g. `[{"kind":"playe
 
 The output path must not exist (including the load path). The CLI uses a same-directory temporary file, syncs it and publishes through an atomic no-clobber hard link; unsupported filesystems fail closed. It does not promise crash/power-loss durability, encryption or profile migration. A crash or unsuccessful cleanup can leave a temporary file; creator checkpoints contain author state and should not be given to a player as an observation. World, events and snapshot input reads are bounded by selected existing source and snapshot budgets; event JSON additionally uses strict depth/node/duplicate checks. A failed compile, restore, input validation or final observation publishes no save. Once published, a stdout failure does not undo the save.
 
-The candidate integration tests check split/resumed replay byte equality, refusal counts, no overwrite, tampered load, mutually exclusive flags, duplicate keys and oversized events. No public Reader save UX or Palimpsest wire support is implied. This is a candidate public document, not a frozen Quill packet.
+The command is intended for offline creator testing with typed event arrays, not an interactive Reader save menu.
