@@ -41,20 +41,36 @@ pub fn compile_world_bytes_with_limits(
     // and drops it on return, so it is gone before canonical serialization and hashing.
     let (data, limits) = compile_world_data(raw, limits)?;
 
-    let canonical = serde_json::to_vec(&data).map_err(|e| CompileError {
+    // Stream the canonical bytes straight into the hasher: same bytes as `serde_json::to_vec`
+    // (so identical digests), without materialising a second copy of the world.
+    let mut hasher = Sha256::new();
+    serde_json::to_writer(HashWriter(&mut hasher), &data).map_err(|e| CompileError {
         diagnostics: vec![diag(
             DiagnosticCode::InvalidSchema,
             "$",
             format!("canonical digest serialization failed: {e}"),
         )],
     })?;
-    let digest = hex_lower(&Sha256::digest(&canonical));
+    let digest = hex_lower(&hasher.finalize());
 
     Ok(CompiledWorld {
         digest,
         data,
         limits,
     })
+}
+
+/// `io::Write` adapter feeding a SHA-256 hasher.
+struct HashWriter<'a>(&'a mut Sha256);
+
+impl std::io::Write for HashWriter<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.update(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 fn compile_world_data(
