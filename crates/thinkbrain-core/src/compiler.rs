@@ -1,7 +1,7 @@
 //! Strict compiler from untrusted JSON bytes into an opaque `CompiledWorld`.
 
 use crate::compiler_expr::CompileCtx;
-use crate::json_strict::{JsonVal, parse_strict_json};
+use crate::json_strict::{JsonObj, JsonVal, parse_strict_json};
 use crate::model::{
     ActionDef, ActionRule, BlockDef, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
     CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
@@ -264,7 +264,7 @@ fn diag(
 }
 
 fn check_keys(
-    obj: &BTreeMap<String, JsonVal>,
+    obj: &JsonObj,
     allowed: &[&str],
     path: &str,
     diags: &mut Vec<CompileDiagnostic>,

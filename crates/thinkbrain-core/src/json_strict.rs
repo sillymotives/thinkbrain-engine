@@ -2,7 +2,6 @@
 //! and excessive node counts before AST compilation.
 
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
-use std::collections::BTreeMap;
 use std::fmt;
 
 /// Strict JSON value preserving integer vs. float vs. boolean types and deterministic key order.
@@ -15,11 +14,67 @@ pub enum JsonVal {
     Float(f64),
     Str(String),
     Arr(Vec<JsonVal>),
-    Obj(BTreeMap<String, JsonVal>),
+    Obj(JsonObj),
+}
+
+/// Compact JSON object: entries sorted by key (same iteration order as the `BTreeMap` it
+/// replaces), one allocation for the entries instead of a ~630-byte B-tree leaf per object.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct JsonObj {
+    entries: Vec<(String, JsonVal)>,
+}
+
+impl JsonObj {
+    fn find(&self, key: &str) -> Result<usize, usize> {
+        self.entries.binary_search_by(|(k, _)| k.as_str().cmp(key))
+    }
+    pub fn get(&self, key: &str) -> Option<&JsonVal> {
+        self.find(key).ok().map(|i| &self.entries[i].1)
+    }
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.find(key).is_ok()
+    }
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.entries.iter().map(|(k, _)| k)
+    }
+    pub fn values(&self) -> impl Iterator<Item = &JsonVal> {
+        self.entries.iter().map(|(_, v)| v)
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &JsonVal)> {
+        self.entries.iter().map(|(k, v)| (k, v))
+    }
+    /// Insert into an object known not to contain `key` (duplicate-checked by the caller).
+    pub fn insert_new_sorted(&mut self, key: String, val: JsonVal) {
+        match self.find(&key) {
+            Ok(i) => self.entries[i].1 = val,
+            Err(i) => self.entries.insert(i, (key, val)),
+        }
+    }
+}
+
+impl std::ops::Index<&str> for JsonObj {
+    type Output = JsonVal;
+    fn index(&self, key: &str) -> &JsonVal {
+        self.get(key).expect("no entry found for key")
+    }
+}
+
+impl<'a> IntoIterator for &'a JsonObj {
+    type Item = (&'a String, &'a JsonVal);
+    type IntoIter = std::iter::Map<std::slice::Iter<'a, (String, JsonVal)>, fn(&'a (String, JsonVal)) -> (&'a String, &'a JsonVal)>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.iter().map(|(k, v)| (k, v))
+    }
 }
 
 impl JsonVal {
-    pub fn as_obj(&self) -> Option<&BTreeMap<String, JsonVal>> {
+    pub fn as_obj(&self) -> Option<&JsonObj> {
         match self {
             Self::Obj(m) => Some(m),
             _ => None,
@@ -202,25 +257,50 @@ impl<'de> Visitor<'de> for StrictVisitor<'_> {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-        let mut obj = BTreeMap::new();
+        // Entries are collected in document order, then sorted once. Duplicate detection runs
+        // when each key is read (before its value), exactly as the B-tree version did: a linear
+        // scan while the object is small, and a transient hash-of-key set once it is large, so
+        // a hostile object with many keys never costs quadratic time.
+        const LINEAR_SCAN_MAX: usize = 16;
+        let hasher = std::collections::hash_map::RandomState::new();
+        let mut seen: Option<std::collections::HashSet<u64>> = None;
+        let mut entries: Vec<(String, JsonVal)> = Vec::new();
         while let Some(key) = map.next_key::<String>()? {
-            if obj.contains_key(&key) {
+            let dup = match &seen {
+                None => entries.iter().any(|(k, _)| *k == key),
+                Some(set) => {
+                    set.contains(&std::hash::BuildHasher::hash_one(&hasher, &key))
+                        && entries.iter().any(|(k, _)| *k == key)
+                }
+            };
+            if dup {
                 let err = StrictJsonError::DuplicateKey(key);
                 let msg = err.to_string();
                 self.budget.error = Some(err);
                 return Err(serde::de::Error::custom(msg));
             }
+            if let Some(set) = &mut seen {
+                set.insert(std::hash::BuildHasher::hash_one(&hasher, &key));
+            } else if entries.len() + 1 > LINEAR_SCAN_MAX {
+                let mut set: std::collections::HashSet<u64> = entries
+                    .iter()
+                    .map(|(k, _)| std::hash::BuildHasher::hash_one(&hasher, k))
+                    .collect();
+                set.insert(std::hash::BuildHasher::hash_one(&hasher, &key));
+                seen = Some(set);
+            }
             let val = map.next_value_seed(StrictSeed {
                 budget: self.budget,
                 depth: self.depth + 1,
             })?;
-            obj.insert(key, val);
+            entries.push((key, val));
         }
-        Ok(JsonVal::Obj(obj))
+        entries.shrink_to_fit();
+        entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        Ok(JsonVal::Obj(JsonObj { entries }))
     }
 }
 
-/// Parse raw UTF-8 JSON bytes with strict byte, depth, node, and duplicate-key enforcement.
 pub fn parse_strict_json(
     raw: &[u8],
     max_bytes: usize,
@@ -294,6 +374,59 @@ mod tests {
         assert_eq!(
             parse_strict_json(b"[1,2,3,4,5]", 1024, 16, 3),
             Err(StrictJsonError::NodesExceeded(3))
+        );
+    }
+
+    /// Reference semantics of the former B-tree parser: the first key (in document order)
+    /// that already occurred is the reported duplicate; otherwise keys iterate sorted.
+    #[test]
+    fn compact_objects_match_reference_semantics_across_scan_threshold() {
+        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for round in 0..400 {
+            let n = 1 + (next() % 60) as usize;
+            let pool = 1 + (next() % 70) as usize; // small pools force duplicates
+            let keys: Vec<String> = (0..n).map(|_| format!("k{}", next() as usize % pool)).collect();
+            let mut doc = String::from("{");
+            for (i, k) in keys.iter().enumerate() {
+                if i > 0 {
+                    doc.push(',');
+                }
+                doc.push_str(&format!("\"{k}\":{i}"));
+            }
+            doc.push('}');
+            let mut seen = std::collections::BTreeSet::new();
+            let first_dup = keys.iter().find(|k| !seen.insert((*k).clone())).cloned();
+            let got = parse_strict_json(doc.as_bytes(), 1 << 20, 8, 10_000);
+            match first_dup {
+                Some(k) => assert_eq!(got, Err(StrictJsonError::DuplicateKey(k)), "round {round}: {doc}"),
+                None => {
+                    let obj = got.expect("no duplicates");
+                    let obj = obj.as_obj().unwrap();
+                    let mut want: Vec<&String> = keys.iter().collect();
+                    want.sort();
+                    let have: Vec<&String> = obj.keys().collect();
+                    assert_eq!(have, want, "round {round}");
+                    for (i, k) in keys.iter().enumerate() {
+                        assert_eq!(obj.get(k), Some(&JsonVal::Int(i as i64)));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn duplicate_is_reported_before_later_budget_errors() {
+        // The duplicate key is read before the deeper value that would exceed depth.
+        let doc = br#"{"a":1,"a":[[[[1]]]]}"#;
+        assert_eq!(
+            parse_strict_json(doc, 1024, 2, 100),
+            Err(StrictJsonError::DuplicateKey("a".to_owned()))
         );
     }
 }
