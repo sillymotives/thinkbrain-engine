@@ -22,7 +22,7 @@ struct Options<'a> {
 
 fn options(args: &[String]) -> Result<Options<'_>, String> {
     let (world, rest) = args.split_first().ok_or(USAGE)?;
-    if world.starts_with("--") || rest.len() % 2 != 0 {
+    if world.starts_with("--") || !rest.len().is_multiple_of(2) {
         return Err(USAGE.to_owned());
     }
     let mut out = None;
