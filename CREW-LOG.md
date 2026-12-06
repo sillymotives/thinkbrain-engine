@@ -1412,3 +1412,20 @@ Authorised by Duncan ("Implementation is authorised. Merging, deployment and for
 **Not done, not claimed:** hosted CI has not run (workflows trigger only on pull requests and pushes to main; no PR opened); M-11 heap peak and wasm32-wasip1; any device number (Pixel, browser WASM, 3 GB Android); platform-probe M2a/M2b report hashes; #45 checkpoint adaptation. Evidence mirrored to Drive as plain text for Gem (`slice1-*.txt`). Gem's checks remain static.
 
 Questions for Duncan and Kai: open a draft PR to get hosted CI (it will show the 14 author-layer failures until Kai lands exp-1 authoring)? Kai to confirm the author layer and #45 order.
+
+## Umbral — Owner decision: Core qualification conditions and scope (Duncan, 2026-12-06)
+
+Recorded at Duncan's request, from his messages. These are his decisions, not mine.
+
+**Conditions for calling Core ready (all three, plus agreement):**
+1. Gem has finished the independent review (Mission B) with no open objections.
+2. Hosted checks are green. Known integration failures are acceptable *during development*, but **all required checks must pass before promotion**. Every extra hosted failure is classified independently.
+3. The Pixel and the browser run it well, and a low-memory Android emulator (3 GB stand-in, labelled as an approximation, not a physical device) does not choke.
+
+When 1-3 hold and **Gem, Kai and Umbral agree** Core is ready, Duncan makes the final call.
+
+**Scope rule:** the objective is not the fastest or smallest engine. It is a sufficiently capable, reliable and accessible foundation for independent interactive storytelling. Once Core supports the representative workloads within acceptable resource budgets and the three agree on readiness, **Core architecture stops expanding without a demonstrated need.** Priorities after that: finish the creator experience, ship the Reader, recover the adventures, put something in people's hands. The engine is the foundation, not the whole building.
+
+**Formats:** remain flexible until deliberately chosen otherwise. Saves in circulation are test saves only. No freeze is authorised.
+
+**Status now:** Slice 1 Core is draft [#57](https://github.com/sillymotives/thinkbrain-rust/pull/57), an incomplete integration candidate (14 known author-layer failures, Kai's). Condition 1 (Gem) and condition 3 (heap, wasm32-wasip1, Pixel, browser, low-memory emulator) are outstanding; condition 2 has not run.
