@@ -268,8 +268,7 @@ fn last_orders_production_metadata_and_topology() {
     let entities = authored["core"]["entities"].as_array().unwrap();
     let edges = authored["core"]["initial_relations"].as_array().unwrap();
     let session = Session::new(compile_world_bytes(&core()).unwrap(), 42);
-    let snapshot: serde_json::Value =
-        serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
+    let snapshot = saved_state(&session);
     for (kind, group, count) in [
         ("Room", "rooms", 5),
         ("Item", "items", 7),
@@ -404,8 +403,26 @@ fn last_orders_session() -> Session {
     Session::new(compile_world_bytes(&core()).unwrap(), 42)
 }
 
+/// The saved state with `props` expanded to every effective value. A sparse snapshot stores only
+/// deviations from the world's defaults, so "player.coins is 0" is the *absence* of a key there;
+/// these tests assert gameplay state, so they read the effective value (typed `{type,value}` from
+/// `inspect_debug`, flattened to the plain JSON the assertions already use).
 fn saved_state(session: &Session) -> serde_json::Value {
-    serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap()
+    let mut state: serde_json::Value =
+        serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
+    let effective = serde_json::to_value(session.inspect_debug()).unwrap();
+    let mut props = serde_json::Map::new();
+    for (entity, slots) in effective["props"].as_object().unwrap() {
+        let flat: serde_json::Map<String, serde_json::Value> = slots
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(name, typed)| (name.clone(), typed["value"].clone()))
+            .collect();
+        props.insert(entity.clone(), serde_json::Value::Object(flat));
+    }
+    state["props"] = serde_json::Value::Object(props);
+    state
 }
 
 fn assert_refusal(session: &mut Session, action: &str, text: &str) {
@@ -729,7 +746,9 @@ fn last_orders_sword_victory_cancels_pending_dance_duel() {
 
     // Even a structurally valid edited snapshot with a stale open flag
     // cannot award a second, contradictory victory.
-    let mut stale = after;
+    // (Edit the real sparse snapshot: `true` differs from the default `false`, so it is canonical.)
+    let mut stale: serde_json::Value =
+        serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
     stale["props"]["bartender"]["duel_open"] = serde_json::json!(true);
     session
         .restore_snapshot_bytes(&serde_json::to_vec(&stale).unwrap())

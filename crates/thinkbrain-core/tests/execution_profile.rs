@@ -1,4 +1,4 @@
-//! ADR-003 D1-D3: conservative defaults, execution-profile identity, snapshot contract exp-1.
+//! ADR-003 D1-D3: conservative defaults, execution-profile identity, snapshot contract exp-2 (sparse, the only format).
 
 use serde_json::{Value as J, json};
 use std::collections::BTreeMap;
@@ -10,9 +10,9 @@ use thinkbrain_core::{
 };
 
 /// Golden values were computed independently (Python `hashlib`) from the documented canonical form.
-const CONSERVATIVE_CANONICAL: &str = r#"{"max_affordances_total":64,"max_candidates_per_action":256,"max_effect_steps":256,"max_json_depth":32,"max_media_cues_step":16,"max_mutable_edges":2048,"max_narrative_bytes":16384,"max_observe_bytes":32768,"max_predicate_depth":32,"max_predicate_evals_observe":4000,"max_predicate_evals_step":2000,"max_rng_samples_step":64,"max_snapshot_bytes":2097152,"max_snapshot_nodes":131072}"#;
+const CONSERVATIVE_CANONICAL: &str = r#"{"max_affordances_total":64,"max_candidates_per_action":256,"max_effect_depth":8,"max_effect_steps":256,"max_media_cues_step":16,"max_mutable_edges":2048,"max_narrative_bytes":16384,"max_observe_bytes":32768,"max_predicate_depth":32,"max_predicate_evals_observe":4000,"max_predicate_evals_step":2000,"max_rng_samples_step":64,"max_snapshot_bytes":2097152,"max_snapshot_nodes":131072,"snapshot_format":2}"#;
 const CONSERVATIVE_PROFILE_ID: &str =
-    "43a380b8df062bf1d0c0e5b64279e64dcc2734bd70f35e785aa346583744e273";
+    "4d27100c197340319b58fbd86600d409aa2f6315c497ef54272c4106e7d1997c";
 
 fn scenario(name: &str) -> Vec<u8> {
     let mut p = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -101,7 +101,7 @@ fn canonical_form_and_id_match_independently_computed_golden_values() {
     );
     assert_eq!(
         EXECUTION_PROFILE_ID_PREFIX,
-        "thinkbrain/execution-profile/exp-0\n"
+        "thinkbrain/execution-profile/exp-2-sparse-persistence\n"
     );
 }
 
@@ -115,7 +115,7 @@ fn canonical_bytes_are_platform_independent_text() {
     let mut sorted = keys.clone();
     sorted.sort();
     assert_eq!(keys, sorted);
-    assert_eq!(keys.len(), 14);
+    assert_eq!(keys.len(), 15);
     // The largest representable value is written in full (widened to u64, never truncated). On
     // 64-bit targets that exceeds 32 bits, which a 32-bit target cannot even express.
     let big = Limits {
@@ -314,9 +314,9 @@ fn every_execution_budget_and_persistence_parameter_changes_identity() {
             },
         ),
         (
-            "max_json_depth",
+            "max_effect_depth",
             Limits {
-                max_json_depth: 31,
+                max_effect_depth: 7,
                 ..base.clone()
             },
         ),
@@ -338,23 +338,23 @@ fn world_digests_are_unchanged_by_profile_and_admission() {
     let golden = [
         (
             "locked_door.json",
-            "e4171188dbd1b61b45b00a45134fb05af2f1b9bc7b351d9eab742a0d2bc2011a",
+            "df56bc532603d9337cfc713cdd6d90ef3b849a1c52569acc2899d05b6798b9da",
         ),
         (
             "errant_record.json",
-            "431a3f66e8fe276fed265bac053b22cf73fcc77921b2339663c73de1537b84ba",
+            "4667b3a625f5ca68f3dd5aa6ea10fa53372e2334ab562cc74e99c6733a0fc4de",
         ),
         (
             "the_witness.json",
-            "4b3d8e368db8299db56e13af5e9f97ab84169dc71608ad158d11827ac29ddd00",
+            "af1704494121ae9e2e7d7506d13c84d50ecea3ef44b2b99894d861bc128b1412",
         ),
         (
             "merchants_stall.json",
-            "7c0c9e53971bcf3967e7c5183459f084485b917647bca6d9e01301501cfe220e",
+            "c98a43e9746c9141ab607fa7c9c94bdd3eb8cd5942fe19c1893a98791e2e0fe8",
         ),
         (
             "the_relay_tape.json",
-            "dcd97c12d7a3d1d13a168be350a7ae1498a0a81ef49666e301a74a20307b66ad",
+            "ffcb175475713d4e82ad52a72e42eeb1b46d327afe2bbed18611b670ad6fa223",
         ),
     ];
     for (name, digest) in golden {
@@ -386,19 +386,19 @@ fn a_world_can_be_required_to_run_under_a_specific_profile() {
     assert_eq!(err.found, other);
 }
 
-// ---- snapshot contract exp-1 ----------------------------------------------------------------
+// ---- snapshot contract exp-2 (sparse, the only format) ----------------------------------------------------------------
 
 fn snapshot_of(s: &Session) -> J {
     serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap()
 }
 
 #[test]
-fn snapshot_carries_version_exp_1_and_profile_id_and_round_trips() {
-    assert_eq!(EXPERIMENTAL_SNAPSHOT_VERSION, "thinkbrain-snapshot-exp-1");
+fn snapshot_carries_version_exp_2_and_profile_id_and_round_trips() {
+    assert_eq!(EXPERIMENTAL_SNAPSHOT_VERSION, "thinkbrain-snapshot-exp-2");
     let mut a = door(Limits::default());
     take_key(&mut a);
     let snap = snapshot_of(&a);
-    assert_eq!(snap["snapshot_schema_version"], "thinkbrain-snapshot-exp-1");
+    assert_eq!(snap["snapshot_schema_version"], "thinkbrain-snapshot-exp-2");
     assert_eq!(snap["execution_profile_id"], CONSERVATIVE_PROFILE_ID);
 
     let mut b = door(Limits::default());

@@ -79,11 +79,7 @@ fn compile(w: &J, l: Limits) -> CompiledWorld {
 }
 
 fn sparse_limits() -> Limits {
-    Limits::default().with_sparse_snapshots()
-}
-
-fn dense() -> Session {
-    Session::new(compile(&world(), Limits::default()), 7)
+    Limits::default()
 }
 
 fn sparse() -> Session {
@@ -120,24 +116,6 @@ fn props_of(snapshot: &str) -> BTreeMap<String, BTreeMap<String, J>> {
 }
 
 #[test]
-fn dense_default_is_untouched() {
-    let s = dense();
-    assert!(
-        s.export_snapshot_json()
-            .unwrap()
-            .contains("thinkbrain-snapshot-exp-1")
-    );
-    assert_eq!(
-        Limits::default().execution_profile_id(),
-        Limits::default().execution_profile_id()
-    );
-    assert_eq!(
-        Limits::default().snapshot_format,
-        thinkbrain_core::SnapshotFormat::DenseExp1
-    );
-}
-
-#[test]
 fn write_set_is_exactly_the_writable_slots() {
     let c = compile(&world(), sparse_limits());
     for (k, p, want) in [
@@ -149,44 +127,85 @@ fn write_set_is_exactly_the_writable_slots() {
         ("Person", "secret", false),
         ("Item", "label", false),
     ] {
-        assert_eq!(c.is_writable_slot(k, p), Some(want), "{k}.{p}");
+        assert_eq!(c.is_writable_slot(k, p), want, "{k}.{p}");
     }
-    assert_eq!(c.writable_slot_count(), Some(4));
-    assert_eq!(
-        compile(&world(), Limits::default()).writable_slot_count(),
-        None
-    );
+    assert_eq!(c.writable_slot_count(), 4);
 }
 
 #[test]
-fn sparse_profile_identity_is_domain_separated() {
-    assert_ne!(
-        Limits::default().execution_profile_id(),
-        sparse_limits().execution_profile_id()
+fn the_single_profile_identity_matches_the_independent_golden() {
+    // Computed without Rust by tools/palimpsest/golden_identity.py.
+    let id = Limits::default().execution_profile_id();
+    assert_eq!(id, PROFILE_GOLDEN_ID);
+    assert_eq!(
+        compile(&world(), Limits::default()).execution_profile_id(),
+        id
     );
-    // An exp-1 world acquires a default `max_effect_depth` at compile time, which is part of the
-    // identity; compare compiled worlds, not bare limits.
-    let cs = compile(&world(), sparse_limits());
-    let cd = compile(&world(), Limits::default());
-    assert_ne!(cs.execution_profile_id(), cd.execution_profile_id());
-    // exp-0 worlds are refused under sparse persistence (no multiplication of legacy identities).
+}
+
+/// GEM-021 M-07: a world's own JSON nesting limit is admission, not save identity. Two hosts that
+/// differ only in `max_json_depth` produce the same profile id and read each other's saves.
+#[test]
+fn the_json_depth_limit_is_not_part_of_the_save_identity() {
+    let (lo, hi) = (
+        Limits {
+            max_json_depth: 32,
+            ..Limits::default()
+        },
+        Limits {
+            max_json_depth: 160,
+            ..Limits::default()
+        },
+    );
+    assert_eq!(lo.execution_profile_id(), hi.execution_profile_id());
+    let mut a = Session::new(compile(&world(), lo), 7);
+    script(&mut a);
+    let snap = a.export_snapshot_json().unwrap();
+    let mut b = Session::new(compile(&world(), hi), 7);
+    b.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+    assert_eq!(b.export_snapshot_json().unwrap(), snap);
+}
+
+/// The snapshot parser's nesting bound is fixed at 8. A nine-deep document is refused as invalid
+/// JSON whatever the world's own limit is.
+#[test]
+fn snapshot_nesting_is_bounded_by_a_constant() {
+    let mut s = Session::new(
+        compile(
+            &world(),
+            Limits {
+                max_json_depth: 160,
+                ..Limits::default()
+            },
+        ),
+        7,
+    );
+    let snap = s.export_snapshot_json().unwrap();
+    let mut v: J = serde_json::from_str(&snap).unwrap();
+    let mut deep = json!("x");
+    for _ in 0..9 {
+        deep = json!([deep]);
+    }
+    v["rels"]["holds"] = deep;
+    let r = s.restore_snapshot_bytes(canon(&v).as_bytes());
+    assert!(matches!(r, Err(RestoreError::InvalidJson(_))), "{r:?}");
+}
+
+/// Only the one schema exists: exp-0 is refused outright, not accepted under another profile.
+#[test]
+fn the_retired_exp_0_world_schema_is_refused() {
     let mut w0 = capacity_world(2, 1);
     w0["schema_version"] = json!("thinkbrain-core-exp-0");
-    let err = compile_world_bytes_with_limits(w0.to_string().as_bytes(), sparse_limits())
-        .expect_err("exp-0 under sparse must be refused");
+    let err = compile_world_bytes_with_limits(w0.to_string().as_bytes(), Limits::default())
+        .expect_err("exp-0 must be refused");
     assert!(
         format!("{:?}", err.diagnostics).contains("UnsupportedSchemaVersion"),
         "{:?}",
         err.diagnostics
     );
-    assert!(compile_world_bytes_with_limits(w0.to_string().as_bytes(), Limits::default()).is_ok());
-    // Independently computed (Python, tools/palimpsest/golden_identity.py) identity of the
-    // sparse exp-1 conservative profile.
-    assert_eq!(cs.execution_profile_id(), SPARSE_EXP1_GOLDEN_ID);
 }
 
-const SPARSE_EXP1_GOLDEN_ID: &str =
-    "77e55e73c278a12f8a45a8aa64787e3ed22365393d066b39bf9c20fe8e5b9e44";
+const PROFILE_GOLDEN_ID: &str = "4d27100c197340319b58fbd86600d409aa2f6315c497ef54272c4106e7d1997c";
 
 #[test]
 fn sparse_export_holds_only_deviations_and_every_mutable_relation() {
@@ -211,39 +230,6 @@ fn sparse_export_holds_only_deviations_and_every_mutable_relation() {
         "immutable slots are never exported"
     );
     assert!(!p.contains_key("key"), "untouched entities are omitted");
-}
-
-#[test]
-fn dense_and_sparse_sessions_agree_on_every_effective_value() {
-    let mut d = dense();
-    let mut s = sparse();
-    let initial_dense = props_of(&dense().export_snapshot_json().unwrap());
-    assert_eq!(script(&mut d), script(&mut s));
-    let dense_final = props_of(&d.export_snapshot_json().unwrap());
-    let sparse_final = props_of(&s.export_snapshot_json().unwrap());
-    for (eid, props) in &dense_final {
-        for (pname, v) in props {
-            let eff = sparse_final
-                .get(eid)
-                .and_then(|m| m.get(pname))
-                .unwrap_or(&initial_dense[eid][pname]);
-            assert_eq!(eff, v, "{eid}.{pname}");
-        }
-    }
-    let (a, b) = (
-        serde_json::from_str::<J>(&d.export_snapshot_json().unwrap()).unwrap(),
-        serde_json::from_str::<J>(&s.export_snapshot_json().unwrap()).unwrap(),
-    );
-    for f in [
-        "step",
-        "rng_seed",
-        "rng_state",
-        "ended",
-        "rels",
-        "world_digest",
-    ] {
-        assert_eq!(a[f], b[f], "{f}");
-    }
 }
 
 #[test]
@@ -408,33 +394,6 @@ fn restore_rejects_every_hostile_or_noncanonical_shape() {
 }
 
 #[test]
-fn dense_and_sparse_snapshots_never_cross() {
-    let mut d = dense();
-    let mut s = sparse();
-    script(&mut d);
-    script(&mut s);
-    let dense_snap = d.export_snapshot_json().unwrap();
-    let sparse_snap = s.export_snapshot_json().unwrap();
-    let mut t = sparse();
-    assert!(matches!(
-        t.restore_snapshot_bytes(dense_snap.as_bytes()),
-        Err(RestoreError::UnsupportedSnapshotVersion(v)) if v == "thinkbrain-snapshot-exp-1"
-    ));
-    let mut u = dense();
-    assert!(matches!(
-        u.restore_snapshot_bytes(sparse_snap.as_bytes()),
-        Err(RestoreError::UnsupportedSnapshotVersion(v)) if v == "thinkbrain-snapshot-exp-2"
-    ));
-    // exp-0 style version string is still refused
-    let mut v: J = serde_json::from_str(&sparse_snap).unwrap();
-    v["snapshot_schema_version"] = json!("thinkbrain-snapshot-exp-0");
-    assert!(matches!(
-        sparse().restore_snapshot_bytes(v.to_string().as_bytes()),
-        Err(RestoreError::UnsupportedSnapshotVersion(_))
-    ));
-}
-
-#[test]
 fn a_hostile_save_at_every_writable_slot_still_fits_the_snapshot_cap() {
     // Largest legal value in every writable slot of every eligible entity, plus all edges.
     let mut s = sparse();
@@ -483,82 +442,8 @@ fn capacity_world(n: usize, immutable: usize) -> J {
     })
 }
 
-#[test]
-fn sparse_closure_admits_worlds_the_dense_closure_refuses() {
-    let w = capacity_world(1500, 8);
-    let wide = Limits {
-        max_entities: 4096,
-        max_source_bytes: 4 * 1024 * 1024,
-        max_json_nodes: 400_000,
-        ..Limits::default()
-    };
-    assert!(
-        compile_world_bytes_with_limits(w.to_string().as_bytes(), wide.clone()).is_err(),
-        "dense worst-case closure must refuse this world"
-    );
-    let c = compile_world_bytes_with_limits(w.to_string().as_bytes(), wide.with_sparse_snapshots())
-        .expect("sparse closure admits it");
-    assert_eq!(c.writable_slot_count(), Some(1));
-}
-
 /// The sparse closure is an independent implementation (per-kind aggregation, checked math). When
 /// every property is writable it must charge exactly what the dense closure charges.
-#[test]
-fn sparse_charges_equal_nodes_and_fewer_bytes_than_dense_when_every_slot_is_writable() {
-    let mut props = serde_json::Map::new();
-    let mut effects = Vec::new();
-    for i in 0..30 {
-        props.insert(
-            format!("w{i}"),
-            json!({ "type": "int", "default": 0, "min": 0, "max": 9,
-                    "overflow_policy": "clamp", "underflow_policy": "clamp" }),
-        );
-        effects.push(
-            json!({ "op": "adjust_int", "entity": "$c", "prop": format!("w{i}"), "delta": 1 }),
-        );
-    }
-    let entities: Vec<J> = (0..6000)
-        .map(|i| json!({ "id": format!("c{i}"), "kind": "Concept" }))
-        .collect();
-    let w = json!({
-        "schema_version": "thinkbrain-core-exp-1", "world_id": "eq",
-        "kinds": { "Concept": { "properties": props } },
-        "relations": {}, "entities": entities, "initial_relations": [],
-        "actions": [ { "id": "bump", "category": "t", "label": "Bump",
-            "params": { "c": { "kind": "Concept" } },
-            "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
-            "rules": [ { "effects": effects } ] } ],
-        "triggers": [], "views": [], "endings": []
-    });
-    let wide = Limits {
-        max_entities: 100_000,
-        max_source_bytes: 64 * 1024 * 1024,
-        max_json_nodes: 5_000_000,
-        ..Limits::default()
-    };
-    let msg = |l: Limits| -> String {
-        let e = compile_world_bytes_with_limits(w.to_string().as_bytes(), l)
-            .expect_err("both closures must refuse this world");
-        format!("{:?}", e.diagnostics)
-    };
-    let grab = |m: &str, key: &str| -> String {
-        let i = m.find(key).unwrap_or_else(|| panic!("{key} not in {m}"));
-        m[..i].rsplit('(').next().unwrap().to_owned()
-    };
-    let (d, s) = (msg(wide.clone()), msg(wide.with_sparse_snapshots()));
-    // Compact exp-2 has no indentation or newlines, so it is charged strictly fewer bytes than the
-    // pretty dense layout; the node count of the two layouts is identical.
-    let (db, sb): (usize, usize) = (
-        grab(&d, " bytes) exceeds").parse().unwrap(),
-        grab(&s, " bytes) exceeds").parse().unwrap(),
-    );
-    assert!(sb < db, "sparse {sb} must be below dense {db}");
-    assert_eq!(
-        grab(&d, ") exceeds max_snapshot_nodes"),
-        grab(&s, ") exceeds max_snapshot_nodes")
-    );
-}
-
 #[test]
 fn canon_helper_reproduces_the_exporter_byte_for_byte() {
     let mut s = sparse();
@@ -818,4 +703,217 @@ fn awkward_text_encodes_to_the_pinned_cross_language_bytes() {
         u.restore_snapshot_bytes(respelled.as_bytes()),
         Err(RestoreError::NonCanonicalEncoding)
     ));
+}
+
+// ---- GEM-021 M-06: entities store only their overrides ----
+
+fn override_world(entity_props: [J; 3]) -> J {
+    let [a, b, c] = entity_props;
+    json!({
+        "schema_version": "thinkbrain-core-exp-1",
+        "world_id": "overrides",
+        "kinds": { "P": { "properties": {
+            "n": { "type": "int", "default": 5, "min": 0, "max": 20,
+                   "overflow_policy": "clamp", "underflow_policy": "clamp" },
+            "tag": { "type": "text", "max_bytes": 8, "default": "base" } } } },
+        "relations": {},
+        "entities": [
+            { "id": "a", "kind": "P", "props": a },
+            { "id": "b", "kind": "P", "props": b },
+            { "id": "c", "kind": "P", "props": c }
+        ],
+        "initial_relations": [],
+        "actions": [
+            { "id": "to_five", "category": "t", "label": "Five",
+              "params": { "p": { "kind": "P" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [ { "op": "set_prop", "entity": "$p", "prop": "n", "value": 5 } ] } ] },
+            { "id": "to_seven", "category": "t", "label": "Seven",
+              "params": { "p": { "kind": "P" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [ { "op": "set_prop", "entity": "$p", "prop": "n", "value": 7 } ] } ] },
+            { "id": "to_nine", "category": "t", "label": "Nine",
+              "params": { "p": { "kind": "P" } },
+              "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
+              "rules": [ { "effects": [ { "op": "set_prop", "entity": "$p", "prop": "n", "value": 9 } ] } ] }
+        ],
+        "triggers": [], "views": [], "endings": []
+    })
+}
+
+fn run(s: &mut Session, action: &str, who: &str) {
+    let out = act(s, action, &[("p", who)]);
+    assert!(
+        matches!(out, StepOutcome::Committed { .. }),
+        "{action} on {who}: {out:?}"
+    );
+}
+
+#[test]
+fn an_explicit_default_and_an_omitted_property_are_the_same_world() {
+    let omitted = compile(
+        &override_world([json!({}), json!({}), json!({ "n": 7 })]),
+        Limits::default(),
+    );
+    let explicit = compile(
+        &override_world([
+            json!({ "n": 5 }),
+            json!({ "n": 5, "tag": "base" }),
+            json!({ "n": 7 }),
+        ]),
+        Limits::default(),
+    );
+    assert_eq!(
+        omitted.world_digest(),
+        explicit.world_digest(),
+        "normalised on purpose"
+    );
+    let different = compile(
+        &override_world([json!({}), json!({}), json!({ "n": 8 })]),
+        Limits::default(),
+    );
+    assert_ne!(
+        omitted.world_digest(),
+        different.world_digest(),
+        "a real override still changes the world"
+    );
+}
+
+#[test]
+fn debug_inspection_lists_defaults_overrides_and_live_deviations() {
+    let mut s = Session::new(
+        compile(
+            &override_world([json!({}), json!({}), json!({ "n": 7 })]),
+            Limits::default(),
+        ),
+        1,
+    );
+    run(&mut s, "to_nine", "a");
+    let props = s.inspect_debug().props;
+    let n = |e: &str| props[e]["n"].clone();
+    assert_eq!(props.len(), 3);
+    assert_eq!(n("a").display_text(), "9", "live deviation");
+    assert_eq!(n("b").display_text(), "5", "kind default");
+    assert_eq!(n("c").display_text(), "7", "entity override");
+    for e in ["a", "b", "c"] {
+        assert_eq!(
+            props[e]["tag"].display_text(),
+            "base",
+            "{e} keeps every default"
+        );
+        assert_eq!(props[e].len(), 2, "{e} has every declared property");
+    }
+}
+
+#[test]
+fn reverting_to_the_kind_default_or_the_entity_override_removes_the_deviation() {
+    let mut s = Session::new(
+        compile(
+            &override_world([json!({}), json!({}), json!({ "n": 7 })]),
+            Limits::default(),
+        ),
+        1,
+    );
+    let pristine = s.export_snapshot_json().unwrap();
+    // a: default 5 -> 9 -> back to the kind default.
+    run(&mut s, "to_nine", "a");
+    assert_ne!(s.export_snapshot_json().unwrap(), pristine);
+    run(&mut s, "to_five", "a");
+    // c: override 7 -> 9 -> back to its own override (not the kind default 5).
+    run(&mut s, "to_nine", "c");
+    run(&mut s, "to_seven", "c");
+    let after = props_of(&s.export_snapshot_json().unwrap());
+    assert!(after.is_empty(), "no deviation may remain: {after:?}");
+    // c set to the kind default is a deviation from its override.
+    run(&mut s, "to_five", "c");
+    assert_eq!(
+        props_of(&s.export_snapshot_json().unwrap())["c"]["n"],
+        json!("5")
+    );
+}
+
+#[test]
+fn restore_refuses_a_redundant_kind_default_and_a_redundant_entity_override() {
+    let mut s = Session::new(
+        compile(
+            &override_world([json!({}), json!({}), json!({ "n": 7 })]),
+            Limits::default(),
+        ),
+        1,
+    );
+    run(&mut s, "to_nine", "a");
+    let base: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    let try_restore = |edit: &dyn Fn(&mut J)| {
+        let mut v = base.clone();
+        edit(&mut v);
+        let mut t = Session::new(
+            compile(
+                &override_world([json!({}), json!({}), json!({ "n": 7 })]),
+                Limits::default(),
+            ),
+            1,
+        );
+        t.restore_snapshot_bytes(canon(&v).as_bytes())
+    };
+    assert!(try_restore(&|_| {}).is_ok());
+    // b at the kind default 5 is redundant.
+    assert!(matches!(
+        try_restore(&|v| v["props"]["b"] = json!({ "n": "5" })),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
+    // c at its own override 7 is redundant, even though 7 differs from the kind default.
+    assert!(matches!(
+        try_restore(&|v| v["props"]["c"] = json!({ "n": "7" })),
+        Err(RestoreError::NonCanonicalProperty { .. })
+    ));
+    // c at the kind default 5 is a real deviation from its override and is accepted.
+    assert!(try_restore(&|v| v["props"]["c"] = json!({ "n": "5" })).is_ok());
+}
+
+#[test]
+fn restore_preserves_every_effective_value() {
+    let mut s = sparse();
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    let mut t = sparse();
+    t.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+    // Every effective value of every entity, including the untouched and immutable ones.
+    assert_eq!(s.inspect_debug(), t.inspect_debug());
+}
+
+/// The retired dense `exp-1` snapshot and any other version string are refused, not migrated.
+#[test]
+fn a_retired_or_unknown_snapshot_version_is_refused() {
+    let mut s = sparse();
+    script(&mut s);
+    let v: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
+    for version in [
+        "thinkbrain-snapshot-exp-1",
+        "thinkbrain-snapshot-exp-0",
+        "thinkbrain-snapshot-exp-3",
+    ] {
+        let mut w = v.clone();
+        w["snapshot_schema_version"] = json!(version);
+        let r = sparse().restore_snapshot_bytes(canon(&w).as_bytes());
+        assert!(
+            matches!(&r, Err(RestoreError::UnsupportedSnapshotVersion(x)) if x == version),
+            "{version}: {r:?}"
+        );
+    }
+}
+
+/// Capacity inside the unchanged 2 MiB / 131,072-node caps: a world the retired dense closure
+/// refused (1500 entities x 8 immutable slots) is admitted because only writable slots count.
+#[test]
+fn immutable_slots_do_not_count_against_the_snapshot_cap() {
+    let w = capacity_world(1500, 8);
+    let wide = Limits {
+        max_entities: 4096,
+        max_source_bytes: 4 * 1024 * 1024,
+        max_json_nodes: 400_000,
+        ..Limits::default()
+    };
+    let c = compile_world_bytes_with_limits(w.to_string().as_bytes(), wide)
+        .expect("only the one writable slot is charged");
+    assert_eq!(c.writable_slot_count(), 1);
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Athenaeum stage-1 world generator (evidence harness; NOT part of Core).
 
-Usage: gen_athenaeum.py <variant> <N>   -> writes a thinkbrain-core-exp-0 world to stdout.
+Usage: gen_athenaeum.py <variant> <N>   -> writes a thinkbrain-core-exp-1 world to stdout.
 
 Variants (identical content; they differ only in HOW the reader retrieves):
   direct  : retrieval by stable id only (`consult`, discover_when=false); the view reads the focus entry.
@@ -76,7 +76,7 @@ def build(variant, n):
                          "filter": {"op": "rel_has", "rel": "related", "from": "$self", "to": focus_ref()},
                          "label": "{$self.title}"})
     world = {
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": f"athenaeum_{variant}_{n}",
         "kinds": {
             "Concept": {"properties": {

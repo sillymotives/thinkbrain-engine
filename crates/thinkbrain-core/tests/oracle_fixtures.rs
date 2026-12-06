@@ -488,7 +488,12 @@ fn milestones_50_and_100_vary_with_possession() {
         }
         // drop the drink in a snapshot (stale-state edit): only possession changes
         let mut snap: J = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
-        snap["props"]["player"]["has_drink"] = json!(false);
+        // `false` is the initial value, so the canonical sparse form of "no drink" omits the key.
+        let player = snap["props"]["player"].as_object_mut().unwrap();
+        player.remove("has_drink");
+        if player.is_empty() {
+            snap["props"].as_object_mut().unwrap().remove("player");
+        }
         s.restore_snapshot_bytes(snap.to_string().as_bytes())
             .unwrap();
         let (o, _) = act(&mut s, "drink");

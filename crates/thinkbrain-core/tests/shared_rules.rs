@@ -70,40 +70,6 @@ fn set_name(entity: &str, text: &str) -> J {
 
 // ---- schema gating -----------------------------------------------------------------------
 
-#[test]
-fn exp0_worlds_reject_exp1_constructs() {
-    let mut w = world(
-        json!({}),
-        json!([{ "op": "emit", "text": "hi" }]),
-        json!([]),
-    );
-    w["schema_version"] = json!("thinkbrain-core-exp-0");
-    let e = compile(&w, Limits::default()).unwrap_err();
-    assert!(e.iter().any(|d| d.contains("blocks")), "{e:?}");
-
-    let mut w = world(
-        json!({}),
-        json!([{ "op": "call", "block": "b", "args": {} }]),
-        json!([]),
-    );
-    w.as_object_mut().unwrap().remove("blocks");
-    w["schema_version"] = json!("thinkbrain-core-exp-0");
-    assert!(compile(&w, Limits::default()).is_err());
-}
-
-#[test]
-fn exp1_identity_differs_from_exp0() {
-    let w = world(
-        json!({}),
-        json!([{ "op": "emit", "text": "hi" }]),
-        json!([]),
-    );
-    let c = compile(&w, Limits::default()).unwrap();
-    let plain = Limits::default().execution_profile_id();
-    assert_ne!(c.execution_profile_id(), plain);
-    assert_eq!(c.schema_version(), "thinkbrain-core-exp-1");
-}
-
 // ---- lexical isolation (condition 2) -----------------------------------------------------
 
 #[test]
@@ -724,7 +690,7 @@ fn long_caller_first_chain_compiles_linearly_and_runs_on_the_heap_stack() {
     let w = world(blocks, root, json!([]));
     let big = |d: usize| Limits {
         max_blocks: 5_000,
-        max_effect_depth: Some(d),
+        max_effect_depth: d,
         max_effect_steps: 10_000,
         ..Limits::workshop_experimental()
     };
@@ -772,7 +738,7 @@ fn dense_diamond_compiles_without_expansion_and_exhausts_the_effect_budget() {
         }
     }
     let lim = Limits {
-        max_effect_depth: Some(32),
+        max_effect_depth: 32,
         max_blocks: 64,
         ..Limits::workshop_experimental()
     };
@@ -791,31 +757,10 @@ fn dense_diamond_compiles_without_expansion_and_exhausts_the_effect_budget() {
     assert_eq!(s.export_snapshot_json().unwrap(), before);
 }
 
-#[test]
-fn exp0_world_cannot_acquire_exp1_profile_identity() {
-    let mut w = world(json!({}), json!([{ "op": "emit", "text": "x" }]), json!([]));
-    w.as_object_mut().unwrap().remove("blocks");
-    w["schema_version"] = json!("thinkbrain-core-exp-0");
-    let l = Limits {
-        max_effect_depth: Some(8),
-        ..Limits::default()
-    };
-    let e = codes(compile(&w, l));
-    assert!(
-        e.iter().any(|d| d.starts_with("UnsupportedSchemaVersion@")),
-        "{e:?}"
-    );
-    // and an exp-0 world compiled normally keeps the exp-0 identity
-    let c = compile(&w, Limits::default()).unwrap();
-    assert_eq!(
-        c.execution_profile_id(),
-        Limits::default().execution_profile_id()
-    );
-}
-
-/// Computed independently (Python hashlib) from the documented canonical form + exp-1 prefix.
+/// Computed independently by tools/palimpsest/golden_identity.py (no Rust run) from the documented
+/// canonical form and the single sparse-persistence prefix.
 const EXP1_CONSERVATIVE_PROFILE_ID: &str =
-    "afef11d8c902fd8b8d4e458d5b71bca6f136b99471284ad1a7711d4ed9df6c36";
+    "4d27100c197340319b58fbd86600d409aa2f6315c497ef54272c4106e7d1997c";
 
 #[test]
 fn exp1_conservative_profile_identity_is_pinned() {

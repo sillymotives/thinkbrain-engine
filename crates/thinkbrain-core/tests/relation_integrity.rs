@@ -39,7 +39,7 @@ fn act(id: &str, bindings: &[(&str, &str)]) -> Event {
 
 fn world(actions: Vec<Value>) -> Vec<u8> {
     serde_json::to_vec(&json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "relation_integrity",
         "kinds": {
             "Source": {"properties": {

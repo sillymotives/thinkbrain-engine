@@ -447,7 +447,7 @@ fn scenario_f_the_relay_tape_full_qualification_and_snapshot_continuation() {
 fn media_cue_compile_time_validation_rejects_malformed_urls_channels_and_alt_text() {
     let make_cue_world = |cue_effect: JsonValue| {
         json!({
-            "schema_version": "thinkbrain-core-exp-0",
+            "schema_version": "thinkbrain-core-exp-1",
             "world_id": "cue_validation",
             "kinds": { "Desk": { "properties": { "note": { "type": "text", "max_bytes": 64, "default": "" } } } },
             "entities": [{ "id": "desk", "kind": "Desk" }],
@@ -574,7 +574,7 @@ fn media_cue_compile_time_validation_rejects_malformed_urls_channels_and_alt_tex
 #[test]
 fn media_cue_runtime_budgets_rollback_and_blank_template_rejection() {
     let world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "cue_budgets",
         "kinds": {
             "Rig": {

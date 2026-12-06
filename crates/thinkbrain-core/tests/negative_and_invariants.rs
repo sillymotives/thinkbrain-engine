@@ -26,7 +26,7 @@ fn act(action_id: &str, pairs: &[(&str, &str)]) -> Event {
 #[test]
 fn absent_relation_target_semantics_in_predicates_effects_and_views() {
     let world_json = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "absent_rel_test",
       "kinds": {
         "Actor": { "properties": { "flag": { "type": "bool", "default": false } } },
@@ -119,7 +119,7 @@ fn absent_relation_target_semantics_in_predicates_effects_and_views() {
 fn incompatible_property_references_compile_time_and_runtime() {
     // 1. Compile-time: unknown property on exact kind, type mismatch, entity_ref rejected, chained 2-hop rejected.
     let bad_prop = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_prop",
       "kinds": { "A": { "properties": { "x": { "type": "int", "default": 0 } } } },
       "entities": [{ "id": "a1", "kind": "A" }],
@@ -138,7 +138,7 @@ fn incompatible_property_references_compile_time_and_runtime() {
     );
 
     let bad_type_copy = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_copy",
       "kinds": { "A": { "properties": { "x": { "type": "int", "default": 0 }, "s": { "type": "text", "max_bytes": 16, "default": "" } } } },
       "entities": [{ "id": "a1", "kind": "A" }],
@@ -156,7 +156,7 @@ fn incompatible_property_references_compile_time_and_runtime() {
     );
 
     let bad_entity_ref_type = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_ref_prop",
       "kinds": { "A": { "properties": { "target": { "type": "entity_ref", "default": "a1" } } } },
       "entities": [{ "id": "a1", "kind": "A" }],
@@ -172,7 +172,7 @@ fn incompatible_property_references_compile_time_and_runtime() {
 
     // 2. Runtime: multi-kind 1-hop rel_target resolves to a kind lacking `summary`.
     let runtime_incompat = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "multi_kind_prop",
       "kinds": {
         "Actor": { "properties": { "name": { "type": "text", "max_bytes": 32, "default": "A" }, "touched": { "type": "bool", "default": false } } },
@@ -240,7 +240,7 @@ fn incompatible_property_references_compile_time_and_runtime() {
 fn arithmetic_overflow_underflow_and_unknown_bound_policy() {
     // Unknown bound policy must fail compilation (never silently default to clamp!).
     let bad_policy = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_policy",
       "kinds": { "C": { "properties": { "n": { "type": "int", "default": 0, "overflow_policy": "rejetc" } } } },
       "entities": [{ "id": "c", "kind": "C" }],
@@ -256,7 +256,7 @@ fn arithmetic_overflow_underflow_and_unknown_bound_policy() {
     // Extreme i64::MAX + 1 and i64::MIN - 1 under both clamp and reject policies.
     let overflow_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "arith_bounds",
           "kinds": {{
             "Counter": {{
@@ -389,7 +389,7 @@ fn execution_budgets_enforced_across_eligibility_execution_observation_and_enume
 #[test]
 fn refusal_outputs_never_disclose_rolled_back_or_provisional_state() {
     let world_json = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "refusal_disclosure_check",
       "kinds": {
         "Vault": {
@@ -519,15 +519,10 @@ fn complete_snapshot_validation_negative_matrix_preserves_active_session() {
         |e| matches!(e, RestoreError::UnknownEntity(id) if id == "ghost"),
     );
 
-    let mut v = base_val.clone();
-    v["props"].as_object_mut().unwrap().remove("brass_key");
-    assert_reject(
-        &mut session,
-        serde_json::to_string(&v).unwrap().as_bytes(),
-        |e| matches!(e, RestoreError::MissingEntity(id) if id == "brass_key"),
-    );
+    // (Dense-only "missing entity" case retired: in the sparse format an entity with no
+    // deviations is simply absent, which is the canonical state, not an error.)
 
-    // 6. Unknown property, missing property, wrong type, over-max_bytes text
+    // 6. Unknown property, wrong type, over-max_bytes text
     let mut v = base_val.clone();
     v["props"]["iron_door"]["extra"] = serde_json::json!(true);
     assert_reject(
@@ -536,16 +531,7 @@ fn complete_snapshot_validation_negative_matrix_preserves_active_session() {
         |e| matches!(e, RestoreError::UnknownProperty { .. }),
     );
 
-    let mut v = base_val.clone();
-    v["props"]["iron_door"]
-        .as_object_mut()
-        .unwrap()
-        .remove("locked");
-    assert_reject(
-        &mut session,
-        serde_json::to_string(&v).unwrap().as_bytes(),
-        |e| matches!(e, RestoreError::MissingProperty { .. }),
-    );
+    // (Dense-only "missing property" case retired for the same reason.)
 
     let mut v = base_val.clone();
     v["props"]["iron_door"]["locked"] = serde_json::json!("not_a_bool");
@@ -556,11 +542,12 @@ fn complete_snapshot_validation_negative_matrix_preserves_active_session() {
     );
 
     let mut v = base_val.clone();
-    v["props"]["player"]["name"] = serde_json::json!("X".repeat(100));
+    v["props"]["player"] = serde_json::json!({ "name": "Clerk" });
     assert_reject(
         &mut session,
         serde_json::to_string(&v).unwrap().as_bytes(),
-        |e| matches!(e, RestoreError::InvalidPropertyValue { .. }),
+        // An immutable slot is world data, never snapshot data -- even when the value is unchanged.
+        |e| matches!(e, RestoreError::ImmutablePropertyModified { .. }),
     );
 
     // 7. Unknown relation, endpoint kind mismatch, many_to_one cardinality violation
@@ -611,7 +598,7 @@ fn complete_snapshot_validation_negative_matrix_preserves_active_session() {
 fn compiler_rejects_cycles_while_true_immutable_mutation_and_digest_stability() {
     // 1. Circular predicate rejected at compile time.
     let cyclic = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "cyclic_preds",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -630,7 +617,7 @@ fn compiler_rejects_cycles_while_true_immutable_mutation_and_digest_stability() 
 
     // 2. while_true trigger rejected cleanly.
     let while_true = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_trigger",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -662,7 +649,7 @@ fn compiler_rejects_cycles_while_true_immutable_mutation_and_digest_stability() 
 fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_conflicts() {
     // 1. Misspelled rule guard "whne" must NEVER silently become an unconditional rule!
     let typo_rule_guard = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "typo_guard",
       "kinds": { "A": { "properties": { "x": { "type": "bool", "default": false } } } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -684,7 +671,7 @@ fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_confl
 
     // 2. Misspelled bound policy key ("overflw_policy") in int property rejected.
     let typo_policy_key = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "typo_policy_key",
       "kinds": { "A": { "properties": { "n": { "type": "int", "default": 0, "overflw_policy": "reject" } } } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -699,7 +686,7 @@ fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_confl
 
     // 3. Malformed optional fields (non-string action.category, non-string view text section title).
     let bad_category = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_cat",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -717,7 +704,7 @@ fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_confl
     );
 
     let bad_view_title = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_vtitle",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -737,7 +724,7 @@ fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_confl
 
     // 4. Conflicting text representations ("text" combined with "fallback" or "variants").
     let conflicting_text = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "conflict_text",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -757,7 +744,7 @@ fn strict_nested_schema_rejects_unknown_keys_typos_malformed_optionals_and_confl
 
     // 5. Unknown nested key inside predicate op & effect op.
     let bad_pred_key = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "bad_pred_key",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -780,7 +767,7 @@ fn bounded_observation_empty_short_circuit_intermediate_steps_depth_and_metadata
     }
     let empty_set_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "empty_short_circuit",
           "kinds": {{ "A": {{ "properties": {{}} }}, "B": {{ "properties": {{}} }}, "C": {{ "properties": {{}} }} }},
           "entities": [{}],
@@ -816,7 +803,7 @@ fn bounded_observation_empty_short_circuit_intermediate_steps_depth_and_metadata
     }
     let dense_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "intermediate_budget",
           "kinds": {{ "A": {{ "properties": {{}} }}, "B": {{ "properties": {{}} }}, "C": {{ "properties": {{}} }} }},
           "entities": [{}],
@@ -845,7 +832,7 @@ fn bounded_observation_empty_short_circuit_intermediate_steps_depth_and_metadata
 
     // 3. Predicate call depth bound enforced in BOTH step() and observe().
     let deep_pred_world = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "deep_pred",
       "kinds": { "A": { "properties": {} } },
       "entities": [{ "id": "a", "kind": "A" }],
@@ -903,13 +890,17 @@ fn snapshot_closure_large_defaults_and_growing_mutable_relations() {
     }
     let large_defaults_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "large_defaults",
           "kinds": {{
             "Doc": {{ "properties": {{ "body": {{ "type": "text", "max_bytes": 1024, "default": "{big_default}" }} }} }}
           }},
           "entities": [{}],
-          "actions": []
+          "actions": [{{
+            "id": "edit", "label": "Edit", "params": {{}},
+            "allow_when": {{ "op": "true" }}, "discover_when": {{ "op": "true" }},
+            "rules": [{{ "effects": [{{ "op": "set_prop", "entity": "doc_0", "prop": "body", "value": "x" }}] }}]
+          }}]
         }}"#,
         ents.join(",")
     );
@@ -922,8 +913,26 @@ fn snapshot_closure_large_defaults_and_growing_mutable_relations() {
     };
     let w_big = compile_world_bytes_with_limits(large_defaults_world.as_bytes(), lim_tight_src)
         .expect("compile under coherent snapshot closure");
-    let s_big = Session::new(w_big.clone(), 1);
-    let snap = s_big.export_snapshot_json().expect("export");
+    // `body` is writable (an action sets it), so the closure charges every Doc for it. A snapshot
+    // holding a full-size value in each is larger than the source limit and must round-trip.
+    let mut s_big = Session::new(w_big.clone(), 1);
+    let mut doc: serde_json::Value =
+        serde_json::from_str(&s_big.export_snapshot_json().expect("export")).unwrap();
+    for i in 0..48 {
+        doc["props"][format!("doc_{i}")] = serde_json::json!({ "body": "B".repeat(1024) });
+    }
+    s_big
+        .restore_snapshot_bytes(serde_json::to_string(&doc).unwrap().as_bytes())
+        .expect("full-size values restore");
+    // One byte over the declared max_bytes is refused, and nothing changes.
+    let before = s_big.export_snapshot_json().unwrap();
+    doc["props"]["doc_7"]["body"] = serde_json::json!("B".repeat(1025));
+    assert!(matches!(
+        s_big.restore_snapshot_bytes(serde_json::to_string(&doc).unwrap().as_bytes()),
+        Err(RestoreError::InvalidPropertyValue { .. })
+    ));
+    assert_eq!(s_big.export_snapshot_json().unwrap(), before);
+    let snap = before;
     assert!(
         snap.len() > 48 * 1024,
         "expanded snapshot ({}) must exceed max_source_bytes (16 KiB)",
@@ -950,7 +959,7 @@ fn snapshot_closure_large_defaults_and_growing_mutable_relations() {
 
     // 3. Growing mutable many_to_many relation store round-trips cleanly and enforces max_mutable_edges.
     let graph_world = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "growing_rels",
       "kinds": { "Node": { "properties": {} } },
       "relations": {
@@ -1065,7 +1074,7 @@ fn discovery_and_refusal_safety_hidden_vs_nonexistent_and_rng_provisional_branch
     // 2. Refusal branches influenced by RNG (`choose_weighted`) or provisional mutation MUST NOT
     //    disclose which rolled-back branch ran in player-facing output.
     let rng_branch_world = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "rng_refusal_branch",
       "kinds": { "Die": { "properties": { "flag": { "type": "bool", "default": false } } } },
       "entities": [{ "id": "d", "kind": "Die" }],
@@ -1156,7 +1165,7 @@ fn transactional_boundaries_checked_step_overflow_and_metered_rng_rejection_samp
 
     let rng_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "metered_rejection",
           "kinds": {{ "Die": {{ "properties": {{ "val": {{ "type": "int", "default": 0, "overflow_policy": "clamp", "underflow_policy": "clamp" }} }} }} }},
           "entities": [{{ "id": "d", "kind": "Die" }}],
@@ -1223,13 +1232,17 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     }
     let escaped_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "escaped_defaults",
           "kinds": {{
             "Note": {{ "properties": {{ "body": {{ "type": "text", "max_bytes": 512, "default": {escaped_literal} }} }} }}
           }},
           "entities": [{}],
-          "actions": []
+          "actions": [{{
+            "id": "edit", "label": "Edit", "params": {{}},
+            "allow_when": {{ "op": "true" }}, "discover_when": {{ "op": "true" }},
+            "rules": [{{ "effects": [{{ "op": "set_prop", "entity": "e_0", "prop": "body", "value": "x" }}] }}]
+          }}]
         }}"#,
         ents.join(",")
     );
@@ -1256,7 +1269,18 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     };
     let w_esc = compile_world_bytes_with_limits(escaped_world.as_bytes(), lim_ok)
         .expect("compile under coherent 6x bound");
-    let s_esc = Session::new(w_esc.clone(), 1);
+    // A different, equally nasty value in every entity (a value equal to the default is not stored).
+    let mut alt = nasty.clone();
+    alt.replace_range(0..1, "\u{0002}");
+    let mut s_esc = Session::new(w_esc.clone(), 1);
+    let mut esc_doc: serde_json::Value =
+        serde_json::from_str(&s_esc.export_snapshot_json().expect("export")).unwrap();
+    for i in 0..20 {
+        esc_doc["props"][format!("e_{i}")] = serde_json::json!({ "body": alt });
+    }
+    s_esc
+        .restore_snapshot_bytes(serde_json::to_string(&esc_doc).unwrap().as_bytes())
+        .expect("escaped values restore");
     let snap = s_esc.export_snapshot_json().expect("export");
     assert!(
         snap.len() > 32 * 1024 && snap.len() <= 80 * 1024,
@@ -1269,7 +1293,7 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
         .expect("escaped snapshot must restore cleanly");
     assert_eq!(
         s_esc2.inspect_debug().props["e_0"]["body"],
-        Value::Text(nasty)
+        Value::Text(alt)
     );
 
     // 2. Relation-map metadata overhead: many mutable relations with long names must be counted
@@ -1282,7 +1306,7 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     }
     let meta_rels_world = format!(
         r#"{{
-          "schema_version": "thinkbrain-core-exp-0",
+          "schema_version": "thinkbrain-core-exp-1",
           "world_id": "rel_meta_closure",
           "kinds": {{ "N": {{ "properties": {{}} }} }},
           "relations": {{ {} }},
@@ -1291,10 +1315,11 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
         }}"#,
         rel_defs.join(",")
     );
-    // Envelope (1024) + 32 * (~34 + 32) ~= 3,136 B. A 2,000 B cap must fail closed at compile time!
+    // Compact closure: envelope (512) + world id + 32 * (6 + 34-byte name) ~= 1.8 KB. A 1,500 B cap
+    // must fail closed at compile time, while 2,048 B must admit it and the real export must fit.
     let lim_small_meta = Limits {
         max_mutable_edges: 0,
-        max_snapshot_bytes: 2_000,
+        max_snapshot_bytes: 1_500,
         ..Default::default()
     };
     let err = compile_world_bytes_with_limits(meta_rels_world.as_bytes(), lim_small_meta)
@@ -1306,14 +1331,14 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     );
     let lim_ok_meta = Limits {
         max_mutable_edges: 0,
-        max_snapshot_bytes: 4_096,
+        max_snapshot_bytes: 2_048,
         ..Default::default()
     };
     let w_meta = compile_world_bytes_with_limits(meta_rels_world.as_bytes(), lim_ok_meta)
         .expect("compile with coherent relation metadata bound");
     let s_meta = Session::new(w_meta.clone(), 0);
     let m_snap = s_meta.export_snapshot_json().expect("export");
-    assert!(m_snap.len() <= 4_096);
+    assert!(m_snap.len() <= 2_048);
     let mut s_meta2 = Session::new(w_meta, 0);
     s_meta2
         .restore_snapshot_bytes(m_snap.as_bytes())
@@ -1325,7 +1350,7 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     //    - A minimal relation-less world has source depth 3 (`entities[0].id`) and snapshot depth 2
     //      (`props.n0`): compiles + round-trips cleanly at depth 3.
     let shallow_rel_world = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "depth_coherence",
       "kinds": { "N": { "properties": {} } },
       "relations": { "link": { "from_kinds": ["N"], "to_kinds": ["N"], "cardinality": "many_to_one", "mutable": true } },
@@ -1356,7 +1381,7 @@ fn snapshot_closure_escaped_text_6x_bound_relation_metadata_and_depth_coherence(
     assert_eq!(s_d4_restored.inspect_debug(), s_d4.inspect_debug());
 
     let minimal_depth3_world = r#"{
-      "schema_version": "thinkbrain-core-exp-0",
+      "schema_version": "thinkbrain-core-exp-1",
       "world_id": "depth3_minimal",
       "kinds": { "N": {} },
       "entities": [{ "id": "n0", "kind": "N" }],
