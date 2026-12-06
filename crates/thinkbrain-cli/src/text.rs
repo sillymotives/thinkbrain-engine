@@ -95,16 +95,16 @@ impl Adapter {
             == Some("thinkbrain-text-exp-1");
         drop(parsed);
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
-        let (world_id, source_routes, grammar) = if compositional {
+        let (world_id, source_routes, grammar_source) = if compositional {
             let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
-            if source.schema_version != "thinkbrain-text-exp-1"
-                || world["world_id"].as_str() != Some(source.world_id.as_str())
-                || source.routes.len() > MAX_ROUTES
-            {
-                return Err("invalid alias schema, world identity or route count".to_owned());
+            if source.schema_version != "thinkbrain-text-exp-1" {
+                return Err("invalid alias schema".to_owned());
             }
-            let grammar = grammar::Grammar::compile(&world, source.lexicon, source.patterns)?;
-            (source.world_id, source.routes, Some(grammar))
+            (
+                source.world_id,
+                source.routes,
+                Some((source.lexicon, source.patterns)),
+            )
         } else {
             let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-0" {
@@ -116,6 +116,9 @@ impl Adapter {
         {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
+        let grammar = grammar_source
+            .map(|(lexicon, patterns)| grammar::Grammar::compile(&world, lexicon, patterns))
+            .transpose()?;
         let entities = world["entities"]
             .as_array()
             .ok_or_else(|| "missing world entities".to_owned())?;
