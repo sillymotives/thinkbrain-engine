@@ -267,6 +267,12 @@ fn composition_limits_and_deterministic_lowering() {
             "rules": [{"effects": [{"op": "emit", "text": "Custom restore."}]}]
         }
     }]);
+    assert!(
+        lower(&source, &normal)
+            .unwrap_err()
+            .contains("action requires allow_when")
+    );
+    source["replacements"][0]["declaration"]["allow_when"] = json!({"op": "true"});
     let bytes = lower(&source, &normal).unwrap();
     let mut s = Session::new(compile_world_bytes(&bytes).unwrap(), 42);
     assert_eq!(committed(&mut s, "relay_restore", &[]), ["Custom restore."]);
