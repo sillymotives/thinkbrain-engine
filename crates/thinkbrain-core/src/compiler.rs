@@ -36,8 +36,19 @@ pub fn compile_world_bytes_with_limits(
     limits: Limits,
 ) -> Result<CompiledWorld, CompileError> {
     // The parsed JSON tree is the largest transient allocation. `compile_world_data` owns it
-    // and drops it on return, so it is gone before canonical serialization and hashing.
+    // and drops it on return, so it is gone before the checks below.
     let (data, limits) = compile_world_data(raw, limits)?;
+
+    // The snapshot closure is charged only for slots the compiler proves writable, so it needs
+    // the compiled actions, triggers and blocks. It runs BEFORE the canonical document is built
+    // and hashed: a world the closure refuses never allocates canonical bytes or a digest
+    // (GEM-022 M-03; pinned by tests/rejection_cost.rs).
+    let writable = crate::writeset::derive_write_set(&data);
+    let mut diags = Vec::new();
+    check_sparse_snapshot_closure(&data, &limits, &writable, &mut diags);
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
 
     let canonical = serde_json::to_vec(&data).map_err(|e| CompileError {
         diagnostics: vec![diag(
@@ -47,15 +58,7 @@ pub fn compile_world_bytes_with_limits(
         )],
     })?;
     let digest = hex_lower(&Sha256::digest(&canonical));
-
-    // The snapshot closure is charged only for slots the compiler proves writable, so it needs
-    // the compiled actions, triggers and blocks.
-    let writable = crate::writeset::derive_write_set(&data);
-    let mut diags = Vec::new();
-    check_sparse_snapshot_closure(&data, &limits, &writable, &mut diags);
-    if !diags.is_empty() {
-        return Err(CompileError { diagnostics: diags });
-    }
+    drop(canonical);
 
     Ok(CompiledWorld {
         digest,
