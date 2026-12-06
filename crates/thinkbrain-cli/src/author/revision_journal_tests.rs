@@ -78,7 +78,8 @@ fn prototype(capacity: usize) -> Vec<u8> {
     let initial = core["initial_relations"].as_array_mut().unwrap();
     initial.push(json!({"rel": "journal_cursor", "from": "journal_control", "to": slot(0)}));
     for i in 0..capacity {
-        initial.push(json!({"rel": "journal_next", "from": slot(i), "to": slot((i + 1) % capacity)}));
+        initial
+            .push(json!({"rel": "journal_next", "from": slot(i), "to": slot((i + 1) % capacity)}));
     }
     if core.get("blocks").is_none() {
         core["blocks"] = json!({});
@@ -116,9 +117,12 @@ fn prototype(capacity: usize) -> Vec<u8> {
             if effects.first().is_some_and(|e| {
                 e["op"] == "set_prop" && e["entity"] == state.as_str() && e["prop"] == "official"
             }) {
-                effects.insert(0, json!({"op": "call", "block": block, "args": {
-                    "slot": {"rel_target": "journal_cursor", "of": "journal_control"}
-                }}));
+                effects.insert(
+                    0,
+                    json!({"op": "call", "block": block, "args": {
+                        "slot": {"rel_target": "journal_cursor", "of": "journal_control"}
+                    }}),
+                );
                 patched += 1;
             }
         }
@@ -130,12 +134,18 @@ fn prototype(capacity: usize) -> Vec<u8> {
 }
 
 fn event(id: &str) -> Event {
-    Event::PlayerAction { action_id: id.to_owned(), bindings: Default::default() }
+    Event::PlayerAction {
+        action_id: id.to_owned(),
+        bindings: Default::default(),
+    }
 }
 
 fn commit(session: &mut Session, id: &str) {
     let outcome = session.step(event(id));
-    assert!(matches!(outcome, StepOutcome::Committed { .. }), "{id}: {outcome:?}");
+    assert!(
+        matches!(outcome, StepOutcome::Committed { .. }),
+        "{id}: {outcome:?}"
+    );
 }
 
 fn int(value: &thinkbrain_core::Value) -> i64 {
@@ -251,7 +261,10 @@ fn verify_ring(capacity: usize) {
         if expected.len() > capacity {
             expected.pop_front();
         }
-        assert_eq!(history(&session, capacity), expected.iter().cloned().collect::<Vec<_>>());
+        assert_eq!(
+            history(&session, capacity),
+            expected.iter().cloned().collect::<Vec<_>>()
+        );
         assert_eq!(session.inspect_debug(), replay.inspect_debug());
         if i == capacity - 1 || i == capacity {
             session = roundtrip(&session, &bytes);
@@ -261,7 +274,10 @@ fn verify_ring(capacity: usize) {
     let obs = serde_json::to_string(&final_session.observe().unwrap()).unwrap();
     assert!(!obs.contains("journal_slot"));
     assert!(!obs.contains("journal_control"));
-    assert_eq!(history(&final_session, capacity), history(&session, capacity));
+    assert_eq!(
+        history(&final_session, capacity),
+        history(&session, capacity)
+    );
 }
 
 #[test]
