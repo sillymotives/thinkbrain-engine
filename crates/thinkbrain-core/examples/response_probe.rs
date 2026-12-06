@@ -53,6 +53,13 @@ fn main() {
     let bytes = std::fs::read(world_path).unwrap();
     let queries: Vec<Value> = serde_json::from_slice(&std::fs::read(queries_path).unwrap()).unwrap();
     let rss0 = rss_kb();
+    let hwm0 = hwm_kb();
+    if a.get(4).is_some_and(|m| m == "compile") {
+        let t = Instant::now();
+        let r = compile_world_bytes_with_limits(&bytes, limits(profile));
+        println!("{}", json!({"bytes": bytes.len(), "ok": r.is_ok(), "compile_ms": t.elapsed().as_millis(), "peak_extra_mib": (hwm_kb().saturating_sub(hwm0)) as f64 / 1024.0, "retained_mib": (rss_kb().saturating_sub(rss0)) as f64 / 1024.0}));
+        return;
+    }
     let t0 = Instant::now();
     let world = match compile_world_bytes_with_limits(&bytes, limits(profile)) {
         Ok(w) => w,
@@ -102,6 +109,10 @@ fn main() {
         "rss_after_compile_kb": rss1.saturating_sub(rss0),
         "step_ns": { "p50": pick(0.5), "p95": pick(0.95), "max": *times.last().unwrap(), "mean": times.iter().sum::<u64>() / times.len() as u64 },
     }));
+}
+
+fn hwm_kb() -> usize {
+    std::fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find(|l| l.starts_with("VmHWM")).and_then(|l| l.split_whitespace().nth(1)?.parse().ok())).unwrap_or(0)
 }
 
 fn rss_kb() -> usize {
