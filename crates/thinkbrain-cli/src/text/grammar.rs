@@ -462,4 +462,106 @@ mod tests {
             Resolution::Unknown
         );
     }
+
+    #[test]
+    fn required_visibility_is_checked_at_compile_and_resolution() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let mut source = sidecar();
+        source["patterns"] = json!([{
+            "template": "sip {target}", "action_id": "drink_bartender",
+            "requires_visible": ["wall"]
+        }]);
+        assert!(matches!(
+            compile(&raw, &source).resolve("sip bartender", &obs),
+            Resolution::Event(_)
+        ));
+        source["patterns"][0]["requires_visible"] = json!(["hidden_item"]);
+        assert_eq!(
+            compile(&raw, &source).resolve("sip bartender", &obs),
+            Resolution::Unknown
+        );
+        source["patterns"][0]["requires_visible"] = json!(["absent_entity"]);
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+        source["patterns"][0]["requires_visible"] =
+            json!((0..16).map(|n| format!("doc_{n:02}")).collect::<Vec<_>>());
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+    }
+
+    #[test]
+    fn exact_and_grammar_events_compete_without_priority() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let mut source = sidecar();
+        source["routes"][0]["action_id"] = json!("torch_bartender");
+        assert_eq!(
+            compile(&raw, &source).resolve("drink bartender", &obs),
+            Resolution::Ambiguous
+        );
+    }
+
+    #[test]
+    fn suffix_literals_and_visible_wrong_kind_nouns() {
+        let mut w: Value = serde_json::from_slice(&world()).unwrap();
+        w["kinds"]["Marker"] = json!({});
+        w["entities"].as_array_mut().unwrap().push(json!({
+            "id": "marker", "kind": "Marker"
+        }));
+        w["views"].as_array_mut().unwrap().push(json!({
+            "id": "markers", "title": "Markers",
+            "sections": [{
+                "kind": "entity_list", "title": "Markers",
+                "entity_kind": "Marker", "filter": {"op": "true"}, "label": "Marker"
+            }]
+        }));
+        let raw = serde_json::to_vec(&w).unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        assert!(obs.views.iter().any(|view| view.sections.iter().any(|section| {
+            matches!(section, thinkbrain_core::ObservedSection::EntityList { items, .. }
+                if items.iter().any(|item| item.entity_id == "marker"))
+        })));
+        let mut source = sidecar();
+        source["patterns"] = json!([{
+            "template": "drink {target} slowly", "action_id": "drink_bartender"
+        }]);
+        source["lexicon"].as_array_mut().unwrap().extend([
+            json!({"phrase": "bartender", "entity": "marker"}),
+            json!({"phrase": "marker", "entity": "marker"}),
+        ]);
+        let adapter = compile(&raw, &source);
+        assert!(matches!(
+            adapter.resolve("drink bartender slowly", &obs),
+            Resolution::Event(Event::PlayerAction { bindings, .. })
+                if bindings["target"] == "bartender"
+        ));
+        assert_eq!(adapter.resolve("drink marker slowly", &obs), Resolution::Unknown);
+        assert_eq!(adapter.resolve("drink bartender quickly", &obs), Resolution::Unknown);
+    }
+
+    #[test]
+    fn exact_exp0_stays_strict_and_exp1_requires_matching_world() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let mut source = json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": sidecar()["routes"]
+        });
+        assert!(matches!(
+            compile(&raw, &source).resolve("drink bartender", &obs),
+            Resolution::Event(_)
+        ));
+        for field in ["lexicon", "patterns"] {
+            source[field] = json!([]);
+            assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+            source.as_object_mut().unwrap().remove(field);
+        }
+        let mut source = sidecar();
+        source["world_id"] = json!("different_world");
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+    }
 }
