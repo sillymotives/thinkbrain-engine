@@ -60,6 +60,25 @@ impl Serialize for DecimalU64 {
     }
 }
 
+/// Strictly parse a canonical base-10 unsigned 64-bit decimal string.
+///
+/// Accepts `"0"` or `"[1-9][0-9]*"` within `u64`. Rejects the empty string, a leading `+` or `-`,
+/// leading zeros (`"00"`, `"01"`), whitespace, non-ASCII digits and overflow, so one number has
+/// exactly one spelling. The unsigned twin of [`parse_canonical_i64`].
+pub fn parse_canonical_u64(s: &str) -> Result<u64, String> {
+    if s.is_empty() {
+        return Err("empty unsigned integer string".to_owned());
+    }
+    if s.len() > 1 && s.starts_with('0') {
+        return Err(format!("leading zeros forbidden in integer string {s:?}"));
+    }
+    if !s.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("invalid unsigned integer string {s:?}"));
+    }
+    s.parse::<u64>()
+        .map_err(|_| format!("unsigned u64 overflow for {s:?}"))
+}
+
 impl<'de> Deserialize<'de> for DecimalU64 {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Visitor;
@@ -75,9 +94,9 @@ impl<'de> Deserialize<'de> for DecimalU64 {
             }
 
             fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
-                v.parse::<u64>()
+                parse_canonical_u64(v)
                     .map(DecimalU64)
-                    .map_err(|_| E::custom(format!("invalid u64 decimal string: {v:?}")))
+                    .map_err(|e| E::custom(format!("invalid u64 decimal string: {e}")))
             }
         }
         deserializer.deserialize_any(Visitor)
@@ -237,6 +256,43 @@ pub fn choose<T>(state: u64, values: &[T]) -> Result<(u64, &T), RngError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn canonical_u64_has_exactly_one_spelling() {
+        use super::parse_canonical_u64 as p;
+        assert_eq!(p("0"), Ok(0));
+        assert_eq!(p("7"), Ok(7));
+        assert_eq!(p("18446744073709551615"), Ok(u64::MAX));
+        for bad in [
+            "",
+            "00",
+            "01",
+            "+1",
+            "-0",
+            "-1",
+            " 1",
+            "1 ",
+            "1_0",
+            "0x1",
+            "１",
+            "١",
+            "1e3",
+            "18446744073709551616",
+            "99999999999999999999999",
+        ] {
+            assert!(p(bad).is_err(), "{bad:?} must be refused");
+        }
+    }
+
+    #[test]
+    fn decimal_u64_strings_are_strict_but_raw_integers_still_work() {
+        let ok: DecimalU64 = serde_json::from_str("\"12\"").unwrap();
+        assert_eq!(ok.0, 12);
+        assert!(serde_json::from_str::<DecimalU64>("\"012\"").is_err());
+        assert!(serde_json::from_str::<DecimalU64>("\"+12\"").is_err());
+        let raw: DecimalU64 = serde_json::from_str("12").unwrap();
+        assert_eq!(raw.0, 12);
+    }
+
     use super::*;
 
     #[test]

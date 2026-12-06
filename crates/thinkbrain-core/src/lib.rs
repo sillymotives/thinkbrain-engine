@@ -28,7 +28,9 @@ pub use profile::{
     PersistenceParameters, ProfileMismatch, SnapshotFormat, WORKSHOP_EXPERIMENTAL_MAX_JSON_NODES,
     WORKSHOP_EXPERIMENTAL_MAX_SOURCE_BYTES,
 };
-pub use rng::{DecimalI64, DecimalU64, MeteredRngError, RngError, parse_canonical_i64};
+pub use rng::{
+    DecimalI64, DecimalU64, MeteredRngError, RngError, parse_canonical_i64, parse_canonical_u64,
+};
 pub use session::Session;
 #[cfg(feature = "athenaeum-instrument")]
 pub use session::instrument;

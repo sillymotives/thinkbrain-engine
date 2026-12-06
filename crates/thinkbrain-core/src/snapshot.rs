@@ -744,14 +744,8 @@ fn parse_decimal_u64(raw: Option<&JsonVal>, field: &str) -> Result<u64, RestoreE
             reason: "must be a lossless decimal string".to_owned(),
         });
     };
-    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(RestoreError::InvalidU64 {
-            field: field.to_owned(),
-            reason: format!("invalid unsigned decimal string {s:?}"),
-        });
-    }
-    s.parse::<u64>().map_err(|_| RestoreError::InvalidU64 {
+    crate::rng::parse_canonical_u64(s).map_err(|reason| RestoreError::InvalidU64 {
         field: field.to_owned(),
-        reason: format!("u64 overflow for {s:?}"),
+        reason,
     })
 }

@@ -600,10 +600,6 @@ fn only_the_canonical_bytes_of_a_state_restore() {
         ("trailing newline", format!("{snap}\n")),
         ("leading BOM-free space", format!(" {snap}")),
         (
-            "DecimalU64 leading zero",
-            snap.replace("\"step\": \"4\"", "\"step\": \"04\""),
-        ),
-        (
             "escaped text value",
             snap.replace("\"grr\"", "\"gr\\u0072\""),
         ),
@@ -626,6 +622,30 @@ fn only_the_canonical_bytes_of_a_state_restore() {
     }
     let mut t = sparse();
     t.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+}
+
+/// GEM-021 M-05: a header integer with a second spelling fails fast with `InvalidU64`, before
+/// any props or relations are parsed, not late as a generic non-canonical-bytes refusal.
+#[test]
+fn header_integers_have_one_spelling_and_fail_fast() {
+    let mut s = sparse();
+    script(&mut s);
+    let snap = s.export_snapshot_json().unwrap();
+    for (field, from, to) in [
+        ("step", "\"step\": \"4\"", "\"step\": \"04\""),
+        ("step", "\"step\": \"4\"", "\"step\": \"+4\""),
+        ("rng_seed", "\"rng_seed\": \"7\"", "\"rng_seed\": \"007\""),
+        ("rng_state", "\"rng_state\": \"7\"", "\"rng_state\": \" 7\""),
+        ("step", "\"step\": \"4\"", "\"step\": 4"),
+    ] {
+        assert!(snap.contains(from), "{from}");
+        let mut t = sparse();
+        let r = t.restore_snapshot_bytes(snap.replace(from, to).as_bytes());
+        match r {
+            Err(RestoreError::InvalidU64 { field: f, .. }) => assert_eq!(f, field),
+            other => panic!("{to}: {other:?}"),
+        }
+    }
 }
 
 // ---- GEM-021 M-02: strict relation loading is O(E log E) and aborts at the cap ----
