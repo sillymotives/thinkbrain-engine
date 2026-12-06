@@ -1,4 +1,4 @@
-//! Optional, narrow creator-side text adapter. Exact authored phrases only.
+//! Optional creator-side text adapter. Exact phrases and bounded compositional grammar.
 //! The player-facing resolver sees observations, never debug state.
 
 use crate::presentation;
@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
 use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
+
+mod grammar;
 
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
@@ -35,6 +37,17 @@ struct RouteSource {
     requires_visible: Vec<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GrammarFile {
+    schema_version: String,
+    world_id: String,
+    #[serde(default)]
+    routes: Vec<RouteSource>,
+    lexicon: Vec<grammar::NounSource>,
+    patterns: Vec<grammar::PatternSource>,
+}
+
 struct Route {
     event: Event,
     required: BTreeSet<String>,
@@ -43,6 +56,7 @@ struct Route {
 pub(crate) struct Adapter {
     world_id: String,
     routes: BTreeMap<String, Vec<Route>>,
+    grammar: Option<grammar::Grammar>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -72,16 +86,39 @@ impl Adapter {
     // Called only with already compiled, strictly validated Core JSON.
     // Raw declarations are used for creator validation, not runtime resolution.
     pub(crate) fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
-        parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
+        let parsed = parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
             .map_err(|e| e.to_string())?;
-        let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+        let compositional = parsed
+            .as_obj()
+            .and_then(|obj| obj.get("schema_version"))
+            .and_then(|value| value.as_str())
+            == Some("thinkbrain-text-exp-1");
+        drop(parsed);
         let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
-        if source.schema_version != "thinkbrain-text-exp-0"
-            || world["world_id"].as_str() != Some(source.world_id.as_str())
-            || source.routes.len() > MAX_ROUTES
+        let (world_id, source_routes, grammar_source) = if compositional {
+            let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+            if source.schema_version != "thinkbrain-text-exp-1" {
+                return Err("invalid alias schema".to_owned());
+            }
+            (
+                source.world_id,
+                source.routes,
+                Some((source.lexicon, source.patterns)),
+            )
+        } else {
+            let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
+            if source.schema_version != "thinkbrain-text-exp-0" {
+                return Err("invalid alias schema".to_owned());
+            }
+            (source.world_id, source.routes, None)
+        };
+        if world["world_id"].as_str() != Some(world_id.as_str()) || source_routes.len() > MAX_ROUTES
         {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
+        let grammar = grammar_source
+            .map(|(lexicon, patterns)| grammar::Grammar::compile(&world, lexicon, patterns))
+            .transpose()?;
         let entities = world["entities"]
             .as_array()
             .ok_or_else(|| "missing world entities".to_owned())?;
@@ -96,7 +133,7 @@ impl Adapter {
         };
 
         let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
-        for route in source.routes {
+        for route in source_routes {
             let phrase = normalise(&route.phrase)
                 .filter(|p| p != "q" && p != "quit" && !p.bytes().all(|b| b.is_ascii_digit()))
                 .ok_or_else(|| "invalid or reserved alias phrase".to_owned())?;
@@ -142,8 +179,9 @@ impl Adapter {
             });
         }
         Ok(Self {
-            world_id: source.world_id,
+            world_id,
             routes,
+            grammar,
         })
     }
 
@@ -154,9 +192,7 @@ impl Adapter {
         let Some(phrase) = normalise(input) else {
             return Resolution::Unknown;
         };
-        let Some(routes) = self.routes.get(&phrase) else {
-            return Resolution::Unknown;
-        };
+        let routes = self.routes.get(&phrase).map_or(&[][..], Vec::as_slice);
         let mut visible = BTreeSet::new();
         for affordance in &observation.affordances {
             visible.extend(affordance.bindings.values().map(String::as_str));
@@ -185,9 +221,13 @@ impl Adapter {
                 found = Some(&route.event);
             }
         }
-        found.map_or(Resolution::Unknown, |event| {
-            Resolution::Event(event.clone())
-        })
+        if let Some(grammar) = &self.grammar {
+            grammar.resolve(&phrase, &visible, found.cloned())
+        } else {
+            found.map_or(Resolution::Unknown, |event| {
+                Resolution::Event(event.clone())
+            })
+        }
     }
 }
 

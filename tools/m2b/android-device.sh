@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Default: strict offline emulator. Explicit physical-arm64 mode permits wireless ADB.
-# Does not change device network settings or uninstall apps.
+# Does not change device network settings or uninstall apps unless the CI-only
+# emulator wrapper explicitly requests post-install radio setup.
 set -euo pipefail
 if [[ $# -lt 3 || $# -gt 4 ]]; then
     echo "Usage: $0 APK NATIVE_JSON OUT_DIR [offline-emulator|physical-arm64]" >&2
@@ -41,6 +42,10 @@ adb shell getprop ro.product.cpu.abilist > "$out/abis.txt"
 adb shell getconf PAGE_SIZE > "$out/page-size.txt"
 adb install -r "$apk"
 adb shell am force-stop "$pkg"
+if [[ "${THINKBRAIN_CI_OFFLINE_RADIOS:-}" == 1 ]]; then
+    test "$mode" = offline-emulator
+    bash tools/m2b/android-radio-setup.sh "$out" post-install
+fi
 # Raw mode preserves the final result code even when the result bundle has stream text.
 adb shell am instrument -w -r -e mode "$mode" "$pkg/.ProbeInstrumentation" | tr -d '\r' | tee "$out/instrumentation.txt"
 if ! grep -Fxq 'LANDFALL_PASS' "$out/instrumentation.txt" ||
