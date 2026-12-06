@@ -1287,8 +1287,7 @@ fn last_orders_hydration_is_free_and_preserves_the_beasts() {
             .contains("The monster problem has become a hydration problem.")
     );
     assert!(
-        committed_lines(&mut session, "pet", &[("target", "beasts")])
-            .contains("Still thirsty.")
+        committed_lines(&mut session, "pet", &[("target", "beasts")]).contains("Still thirsty.")
     );
     let thirsty = saved_state(&session);
     assert_eq!(thirsty["props"]["player"]["beast_pet_count"], "2");
@@ -1353,10 +1352,7 @@ fn last_orders_hydration_is_free_and_preserves_the_beasts() {
             .contains("There is no fight left to have.")
     );
     let named_torch = [("item", "torch"), ("target", "beasts")];
-    assert!(
-        committed_lines(&mut session, "use_on", &named_torch)
-            .contains("Neither wakes.")
-    );
+    assert!(committed_lines(&mut session, "use_on", &named_torch).contains("Neither wakes."));
     let after = saved_state(&session);
     for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
         assert_eq!(after[field], peaceful[field], "{field}");
@@ -1366,7 +1362,10 @@ fn last_orders_hydration_is_free_and_preserves_the_beasts() {
     assert!(room_text(&session).contains("something enormous snores."));
     committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
     assert!(room_text(&session).contains("entirely unthreatening now"));
-    assert_eq!(saved_state(&session)["props"]["player"]["sword_taken"], true);
+    assert_eq!(
+        saved_state(&session)["props"]["player"]["sword_taken"],
+        true
+    );
 }
 
 #[test]
