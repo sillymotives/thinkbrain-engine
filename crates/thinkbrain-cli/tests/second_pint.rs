@@ -272,7 +272,7 @@ fn last_orders_production_metadata_and_topology() {
         serde_json::from_str(&session.export_snapshot_json().unwrap()).unwrap();
     for (kind, group, count) in [
         ("Room", "rooms", 5),
-        ("Item", "items", 7),
+        ("Item", "items", 8),
         ("Character", "characters", 4),
     ] {
         let mut seen = 0;
@@ -967,4 +967,168 @@ fn last_orders_static_scenery_routes_do_not_expose_remote_targets() {
     );
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert_eq!(transcript.matches("Committed step ").count(), 6);
+}
+
+#[test]
+fn last_orders_impossible_drink_matches_the_production_derived_oracle() {
+    let compiled = compile_world_bytes(&core()).unwrap();
+    let original: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/rules_shared/thirst.json")).unwrap();
+    for room in [
+        "root_cellar",
+        "cave_entrance",
+        "cave_chamber",
+        "forest_path",
+    ] {
+        let mut session = Session::new(compiled.clone(), 42);
+        if room == "forest_path" {
+            committed_lines(&mut session, "move", &[("exit", "tavern_east")]);
+        } else {
+            if room != "root_cellar" {
+                committed_lines(&mut session, "drink", &[]);
+            }
+            committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+            if room != "root_cellar" {
+                committed_lines(&mut session, "take", &[("item", "torch")]);
+                committed_lines(&mut session, "use_key", &[("item", "old_key")]);
+                if room == "cave_chamber" {
+                    committed_lines(&mut session, "move", &[("exit", "mouth_north")]);
+                }
+            }
+        }
+        let mut reference = original.clone();
+        reference["initial_relations"][0]["to"] = serde_json::json!(room);
+        let mut oracle = Session::new(
+            compile_world_bytes(&serde_json::to_vec(&reference).unwrap()).unwrap(),
+            42,
+        );
+        let before = saved_state(&session);
+        for attempt in 1..=1002 {
+            let actual = committed_lines(&mut session, "drink", &[]);
+            let expected = committed_lines(&mut oracle, "drink", &[]);
+            assert_eq!(actual, expected, "{room} attempt {attempt}");
+            let state = saved_state(&session);
+            assert_eq!(
+                state["props"]["drink_history"]["failed_drink_attempts"],
+                attempt.to_string()
+            );
+            assert_eq!(
+                state["props"]["player"]["coins"],
+                before["props"]["player"]["coins"]
+            );
+            assert_eq!(
+                state["props"]["player"]["drinks_bought"],
+                before["props"]["player"]["drinks_bought"]
+            );
+            let owned = state["rels"]["contained_in"]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(["impossible_drink", "player"]));
+            assert_eq!(owned, attempt >= 20);
+            assert!(state["ended"].is_null());
+            if matches!(attempt, 19 | 20 | 49 | 99 | 999) {
+                let snapshot = session.export_snapshot_json().unwrap();
+                session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+                assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+            }
+        }
+        let lines = committed_lines(&mut session, "drink_impossible", &[]);
+        assert!(lines.contains("You were thirsty."));
+        let state = saved_state(&session);
+        assert_eq!(state["props"]["player"]["victory"], true);
+        assert_eq!(state["ended"], "impossible_drink");
+        assert!(
+            !state["rels"]["contained_in"]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(["impossible_drink", "player"]))
+        );
+        let before = session.export_snapshot_json().unwrap();
+        assert!(!matches!(
+            session.step(event("drink_impossible", &[])),
+            StepOutcome::Committed { .. }
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), before);
+    }
+}
+
+#[test]
+fn last_orders_impossible_drink_text_and_counter_boundary() {
+    let mut session = last_orders_session();
+    assert_refusal(
+        &mut session,
+        "drink_impossible",
+        "You do not have an Impossible Drink.",
+    );
+    committed_lines(&mut session, "drink", &[]);
+    assert_eq!(
+        saved_state(&session)["props"]["drink_history"]["failed_drink_attempts"],
+        "0"
+    );
+    committed_lines(&mut session, "move", &[("exit", "tavern_north")]);
+    let mut snapshot = saved_state(&session);
+    snapshot["props"]["drink_history"]["failed_drink_attempts"] =
+        serde_json::json!("9223372036854775807");
+    session
+        .restore_snapshot_bytes(&serde_json::to_vec(&snapshot).unwrap())
+        .unwrap();
+    let before = session.export_snapshot_json().unwrap();
+    assert!(!matches!(
+        session.step(event("drink", &[])),
+        StepOutcome::Committed { .. }
+    ));
+    assert_eq!(session.export_snapshot_json().unwrap(), before);
+
+    let script = format!(
+        "drink impossible\nnorth\nbuy drink\n{}drink the impossible drink\n",
+        "drink\n".repeat(20)
+    );
+    let transcript = play(&script);
+    contains_all(
+        &transcript,
+        &[
+            "You do not have an Impossible Drink.",
+            "Attempt 1: You reach for a glass",
+            "Twenty attempts. Reality has filed a complaint.",
+            "You were thirsty.",
+            "You win.",
+            "The adventure has ended.",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert_eq!(
+        transcript
+            .matches("A sealed drink appears in your hand.")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn last_orders_purchase_phrases_do_not_require_parser_conventions() {
+    for phrase in [
+        "buy drink",
+        "buy a drink",
+        "buy the drink",
+        "buy an ale",
+        "purchase a drink",
+        "buy a drink from the bartender",
+        "buy a drink from bartender",
+    ] {
+        let script = format!("{phrase}\nnorth\ntake torch\nuse key\nq\n");
+        let transcript = play(&script);
+        contains_all(
+            &transcript,
+            &["One drink, one favour", "The iron door groans open"],
+        );
+        assert!(!transcript.contains("Command not understood."), "{phrase}");
+        assert_eq!(transcript.matches("One drink, one favour").count(), 1);
+        assert_eq!(transcript.matches("Committed step ").count(), 4);
+        assert!(!transcript.contains("The adventure has ended."));
+    }
+    // An explicit purchase is not the bare, off-premises thirst action.
+    let transcript = play("north\nbuy a drink from the bartender\nq\n");
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert_eq!(transcript.matches("Committed step ").count(), 1);
+    assert!(!transcript.contains("Attempt 1:"));
 }
