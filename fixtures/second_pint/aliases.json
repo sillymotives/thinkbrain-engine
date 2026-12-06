@@ -137,10 +137,7 @@
     },
     {
       "phrase": "drink",
-      "action_id": "drink",
-      "requires_visible": [
-        "bartender"
-      ]
+      "action_id": "drink"
     },
     {
       "phrase": "buy drink",
@@ -1864,6 +1861,53 @@
       "bindings": {
         "target": "bushes"
       }
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "buy the drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy an ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from the bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
     }
   ]
 }
