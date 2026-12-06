@@ -611,8 +611,7 @@ mod tests {
                 if let Some(id) = row["event"]["action_id"].as_str() {
                     let event = Event::PlayerAction {
                         action_id: id.to_owned(),
-                        bindings: serde_json::from_value(row["event"]["bindings"].clone())
-                            .unwrap(),
+                        bindings: serde_json::from_value(row["event"]["bindings"].clone()).unwrap(),
                     };
                     assert!(matches!(
                         session.step(event),
