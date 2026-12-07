@@ -1012,6 +1012,20 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
         ("forest_path", "lick", "path", 331),
         ("forest_path", "pet_scenery", "path", 332),
         ("forest_path", "sit", "path", 333),
+        ("root_cellar", "poke", "cellar_door", 53),
+        ("root_cellar", "kick", "cellar_door", 55),
+        ("cave_chamber", "inspect", "bones", 69),
+        ("cave_entrance", "inspect", "eyes", 70),
+        ("cave_chamber", "inspect", "den", 71),
+        ("cave_entrance", "poke", "eyes", 72),
+        ("root_cellar", "inspect", "cellar_door", 137),
+        ("root_cellar", "lick", "cellar_door", 138),
+        ("root_cellar", "pet_scenery", "cellar_door", 139),
+        ("root_cellar", "sit", "cellar_door", 140),
+        ("cave_entrance", "pet_scenery", "eyes", 152),
+        ("cave_entrance", "kick", "eyes", 286),
+        ("cave_entrance", "lick", "eyes", 287),
+        ("cave_entrance", "sit", "eyes", 288),
     ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
@@ -1943,7 +1957,13 @@ fn last_orders_floor_routes_follow_the_player_between_rooms() {
 fn last_orders_room_surfaces_resolve_only_in_their_own_rooms() {
     let mut session = last_orders_session();
     let before = session.export_snapshot_json().unwrap();
-    for target in ["torch_bracket", "mouth_wall", "den_darkness", "forest", "path"] {
+    for target in [
+        "torch_bracket",
+        "mouth_wall",
+        "den_darkness",
+        "forest",
+        "path",
+    ] {
         assert!(matches!(
             session.step(event("inspect", &[("target", target)])),
             StepOutcome::Refused(_)
@@ -1972,4 +1992,155 @@ fn last_orders_room_surfaces_resolve_only_in_their_own_rooms() {
     );
     assert_eq!(transcript.matches("Command not understood.").count(), 2);
     assert!(!transcript.contains("Be more specific."));
+}
+
+fn assert_context_scenery(session: &mut Session, action: &str, target: &str, expected: &[&str]) {
+    let before = saved_state(session);
+    assert_eq!(
+        committed_lines(session, action, &[("target", target)]),
+        expected.join("\n"),
+        "{action}/{target}"
+    );
+    let after = saved_state(session);
+    for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+        assert_eq!(before[field], after[field], "{action}/{target}/{field}");
+    }
+    let snapshot = session.export_snapshot_json().unwrap();
+    session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+}
+
+fn assert_all_context_scenery(session: &mut Session, target: &str, expected: &[&str]) {
+    for action in ["inspect", "poke", "kick", "lick", "pet_scenery", "sit"] {
+        assert_context_scenery(session, action, target, expected);
+    }
+}
+
+#[test]
+fn last_orders_open_door_overrides_every_standalone_verb() {
+    let mut s = last_orders_session();
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("inspect", &[("target", "cellar_door")])),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    committed_lines(&mut s, "drink", &[]);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    assert_context_scenery(
+        &mut s,
+        "pet_scenery",
+        "cellar_door",
+        &["You pat the iron door. It remains locked but may now feel supported."],
+    );
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut s, "move", &[("exit", "mouth_west")]);
+    assert_all_context_scenery(
+        &mut s,
+        "cellar_door",
+        &[
+            "The heavy iron door stands open now.",
+            "The lock that once blocked the cave has been reduced to historical context.",
+        ],
+    );
+    let text = play(
+        "drink\nnorth\nexamine iron door\ntake torch\nuse key\nwest\n\
+         pat cellar door\nq\n",
+    );
+    contains_all(
+        &text,
+        &[
+            "subtlety a security vulnerability",
+            "reduced to historical context",
+        ],
+    );
+    assert!(!text.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_eyes_and_den_reflect_permanent_defeat() {
+    let mut s = last_orders_session();
+    enter_beast_den(&mut s);
+    committed_lines(&mut s, "pound_chest", &[]);
+    assert_context_scenery(
+        &mut s,
+        "inspect",
+        "bones",
+        &[
+            "You inspect the bones scattered around the den.",
+            "Several were knocked out of place during the fight.",
+            "The aftermath has achieved its own archaeology.",
+        ],
+    );
+    assert_context_scenery(
+        &mut s,
+        "inspect",
+        "den",
+        &[
+            "You inspect the beast den after the fight.",
+            "The nest is disturbed and permanently empty now.",
+            "One deep impact mark in the stone records where the argument ended.",
+        ],
+    );
+    committed_lines(&mut s, "move", &[("exit", "den_south")]);
+    assert_all_context_scenery(
+        &mut s,
+        "eyes",
+        &[
+            "There are no glowing eyes in the cave mouth now.",
+            "Whatever watched you from the darkness has stayed gone.",
+        ],
+    );
+}
+
+#[test]
+fn last_orders_eyes_distinguish_eviction_return_and_sleep() {
+    let mut s = last_orders_session();
+    boot_den(&mut s);
+    committed_lines(&mut s, "ignite_boot", &[]);
+    committed_lines(&mut s, "use_boot_beasts", &[]);
+    committed_lines(&mut s, "move", &[("exit", "den_south")]);
+    assert_all_context_scenery(
+        &mut s,
+        "eyes",
+        &[
+            "There are no glowing eyes watching from the cave mouth right now.",
+            "Their absence feels temporary. Apparently flaming footwear is an eviction notice, not a change of address.",
+        ],
+    );
+    committed_lines(&mut s, "move", &[("exit", "mouth_north")]);
+    committed_lines(&mut s, "pet", &[("target", "beasts")]);
+    committed_lines(&mut s, "pet", &[("target", "beasts")]);
+    committed_lines(&mut s, "move", &[("exit", "den_south")]);
+    assert_all_context_scenery(
+        &mut s,
+        "eyes",
+        &[
+            "A familiar pair of glowing eyes watches from deeper in the cave again.",
+            "Apparently the footwear dispute did not terminate the tenancy.",
+        ],
+    );
+    for exit in ["mouth_west", "cellar_south"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    committed_lines(&mut s, "give_boot", &[("target", "bartender")]);
+    committed_lines(&mut s, "ask_about_beasts", &[("target", "bartender")]);
+    for exit in ["tavern_north", "cellar_east", "mouth_north"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "beast_drink"), ("target", "beasts")],
+    );
+    committed_lines(&mut s, "move", &[("exit", "den_south")]);
+    assert_all_context_scenery(
+        &mut s,
+        "eyes",
+        &[
+            "There are no glowing eyes watching from the cave mouth now.",
+            "A distant, ridiculous snore confirms where their owners went.",
+        ],
+    );
 }

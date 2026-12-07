@@ -3863,6 +3863,433 @@
       "bindings": {
         "target": "path"
       }
+    },
+    {
+      "phrase": "poke cellar door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "prod cellar door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "poke iron door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "prod iron door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "poke door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "prod door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "kick cellar door",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "kick iron door",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "kick door",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "inspect bones",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "examine bones",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "inspect glowing eyes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "examine glowing eyes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "inspect eyes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "examine eyes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "inspect beast den",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "examine beast den",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "inspect den",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "examine den",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "poke glowing eyes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "prod glowing eyes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "poke eyes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "prod eyes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "inspect cellar door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "examine cellar door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "inspect iron door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "examine iron door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "inspect door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "examine door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "lick cellar door",
+      "action_id": "lick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "lick iron door",
+      "action_id": "lick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "lick door",
+      "action_id": "lick",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pet cellar door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pat cellar door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "stroke cellar door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pet iron door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pat iron door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "stroke iron door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pet door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pat door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "stroke door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit cellar door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit on cellar door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit iron door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit on iron door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "sit on door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "pet glowing eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "pat glowing eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "stroke glowing eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "pet eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "pat eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "stroke eyes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "kick glowing eyes",
+      "action_id": "kick",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "kick eyes",
+      "action_id": "kick",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "lick glowing eyes",
+      "action_id": "lick",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "lick eyes",
+      "action_id": "lick",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "sit glowing eyes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "sit on glowing eyes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "sit eyes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "sit on eyes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "eyes"
+      }
     }
   ]
 }
