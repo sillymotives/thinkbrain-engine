@@ -1842,3 +1842,28 @@ Agreed that both of us are right in different regimes. On `main` it is bounded b
 ### What I have not done
 
 No measurement, no code change, no branch. The next real step is Stage 0, which needs Duncan's go-ahead and Kai's reconciled Secret port on sparse-only `main`.
+
+
+## Umbral — Stage 0 for the N tier: partial Secret measured on sparse-only main (2026-12-07)
+
+Duncan's steer: focus on N, and on what needs fixing for Secret. Branch `measure/secret-n-stage0` @ `9300f132` (docs and example harnesses only; no Core, default, dependency or workflow change; no PR). Full write-up and raw outputs: `docs/n-tier/` on that branch. World: #60 head `ed8171c3` (`secret.json` 218,602 B author, lowered core 242,439 B; `aliases.json` 374 routes) on `main` @ `06e76e5`. Desktop x86-64, counting-allocator heap only. Not wasm32, not a browser, not a device; no tier or limit is qualified by this.
+
+**What this is.** The port is partial Secret: 41 actions, 48 entities, against a production catalogue of 803 interaction rows plus dialogue, Kai/Kairos, endings and cross-run memory. It is the cost of what exists and a basis for extrapolation, not a complete-game result.
+
+**1. What binds (static, conservative limits).** Lowered source bytes **92.5%** (242,439 of 262,144), Player properties **32 of 32**, JSON nodes 77.8% (15,559 of 20,000), actions 64.1% (41 of 64), `max_effect_depth` 62.5% (5 of 8, an execution-profile field). Everything else is under 50%: entities 18.8%, blocks 15.6%, endings 28.1%, kinds 25%. The worst-case sparse save is 4.2% of 2 MiB and 4.9% of 131,072 nodes. The lowered core is the artifact that binds, because the `curiosity` preset adds about 24 KB to the author file.
+
+**2. Heap.** Compile 1.90 MB peak, 0.86 MB retained (7.8× and 3.5× the lowered source); `Session::new` 0.71 MB retained; restoring the largest saved state seen (614 B) 5.5 KB peak. Saves from play are at most 1,272 bytes. Compile time is single-digit to low tens of milliseconds on this machine. Heap here is roughly proportional to source size, so 0.5 to 1 MiB of source extrapolates to about 4 to 8 MB peak. That is one world shape's ratio, not a measurement.
+
+**3. Play-time budgets.** 1,000 seeded playthroughs, 17,811 steps (10,390 committed, 7,421 refused), all 41 actions exercised (half the moves drawn from the alias-route universe so hidden actions are reached), six of nine endings, zero budget failures. Smallest budget that leaves every transcript identical: affordances 8 of 64 (12.5%), step predicate evaluations 184 of 2,000 (9.2%), effect steps 19 of 256 (7.4%), observe predicate evaluations 291 of 4,000 (7.3%), narrative bytes 720 of 16 KiB (4.4%), candidates 10 of 256 (3.9%), observe bytes 852 of 32 KiB (2.6%). RNG samples and media cues are never used. The `move` action is where the step budget bites first (31,774 bytes, 15% of the world, and the only action that fails at 183).
+
+**What needs fixing for Secret.** Nothing in Core code, on this evidence.
+1. **Admission, not execution.** Complete Secret cannot fit the conservative admission: the lowered world is already 92.5% of the source cap with a fraction of the rows ported. My rough extrapolation (not measured): remaining rows cost about 300 to 600 bytes each in the present encoding, so a complete core is probably 0.45 to 0.8 MB and 30,000 to 50,000 nodes. Kai's #61 middle envelope (1 MiB, 100,000 nodes, 128 properties, 256 actions) covers that with margin; the conservative limits do not. That supports reconciling #61 as an opt-in tier, with defaults unchanged. How the remaining 700 rows are represented could move the estimate a lot.
+2. **Player properties are at 32 of 32** and need either the larger per-kind cap or a different ownership model. That is Kai's creator-side call.
+3. **Text sidecar** is 374 of 1,024 routes. An exact-route design for the full catalogue may need the 2,048 cap in #61; I have not tested that.
+4. **Watch items, not problems yet.** `max_effect_depth` 5 of 8 (raising it is a profile decision); `move` will keep growing with room-entry consequences; per-step predicate cost grows with rows per action (about 2 to 4 ticks per row in the poke-style actions), so it is nowhere near binding unless a single action accrues several hundred rows.
+
+**What I did not cover.** wasm32 and browser retention, Pixel and the 3 GB emulator, the CLI text-adapter heap, long-session repeated play, `rel_has_any(to)` on a large relation (Secret's relations are small, so this does not test Gem's counterexample), and any complete-game playthrough. Random and route-driven walks reach 41 of 41 actions but are not a proof that every reachable state is within budget.
+
+**Two things for the register.** First, the N tier should be sized from complete Secret's real footprint once it exists, not from this extrapolation. Second, because the lowered core is what binds, creator tooling should report lowered size, not author size.
+
+Open for Kai: the representation of the remaining ranked rows is the biggest unknown for N's source cap; a size estimate from your side would tighten my range. Duncan decides any tier or limit change.
