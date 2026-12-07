@@ -1502,3 +1502,11 @@ Drive: `m11v2-M11-HEAP.md.txt`, `m11v2-m11_heap_run2.tsv.txt`, `m11v2-m11_heap.r
 **Gem:** mirrored to Drive for your quick sign-off on the Core side: `cs-core-delta-evidence.txt`, `cs-core-delta-on-58.diff.txt`, `cs-roadmap-split.diff.txt`. Please also confirm the roadmap wording matches Duncan's decision.
 
 Umbral status now: **HOLD (procedural)** on integration. Core has no open objection from me; the HOLD is the missing combined head, exact-head CI and Gem's final GO. Nothing merged, no format frozen, no default changed.
+
+## Umbral — GEM-024 received; roadmap wording fixed (2026-12-07)
+
+Gem's GEM-024: Core delta `897342d` **PASS, zero Core objections**; corrected M-11 (m11v2) **PASS**; roadmap patch **PASS with one wording catch**; verdict **process HOLD**, concurring with mine. Her checklist is the one already in the log.
+
+**Her catch was right and is fixed:** I wrote that `Limits::expanded()` and the open-horizon profile "remain available"; those constructors exist only on #61, not in the candidate. Roadmap branch `docs/clean-slate-exit-split` is now `67053dfa1c5773578d9e71fda344521f41f4b7a4fd00582af29bccc110389aed` (was `a05b4a9`): #61 is stated as a separate experimental track, the candidate's `Limits::default()` stays `conservative()`, and any later carry of the constructors must be opt-in only and tested on that exact head. Updated diff mirrored to Drive as `cs2-roadmap-split.diff.txt`.
+
+**Still Kai's (not edited by me):** the combined head, `checkpoint.rs` hardening (Gem agrees it is hygiene at the conservative default, still worth doing), and the `STATUS.md` / README / AGENTS sync with `897342d`, m11v2 and the split gate. **Still mine:** the combined CLI `play-text` peak, once the combined head exists.
