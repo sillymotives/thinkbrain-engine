@@ -5766,6 +5766,3579 @@
         "bartender_boot",
         "bartender"
       ]
+    },
+    {
+      "phrase": "examine bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect the bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "examine the bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at the bartender",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "examine barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect the barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "examine the barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at the barkeep",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "examine innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect the innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "examine the innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "look at the innkeeper",
+      "action_id": "inspect_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "poke bartender",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod bartender",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "poke the bartender",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod the bartender",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "poke barkeep",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod barkeep",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "poke the barkeep",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod the barkeep",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "poke innkeeper",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod innkeeper",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "poke the innkeeper",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "prod the innkeeper",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick bartender",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick the bartender",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick barkeep",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick the barkeep",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick innkeeper",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "kick the innkeeper",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet the bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat the bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke the bartender",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet the barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat the barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke the barkeep",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pet the innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "pat the innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "stroke the innkeeper",
+      "action_id": "pet",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on bartender",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit bartender",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on the bartender",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit the bartender",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on barkeep",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit barkeep",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on the barkeep",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit the barkeep",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on innkeeper",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit innkeeper",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit on the innkeeper",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "sit the innkeeper",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "inspect beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect the beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine the beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at the beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect the beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine the beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at the beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect cave beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine cave beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at cave beast",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect cave beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine cave beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at cave beasts",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect creature",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine creature",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at creature",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect creatures",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine creatures",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at creatures",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect monster",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine monster",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at monster",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect monsters",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "examine monsters",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "look at monsters",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke the beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod the beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke the beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod the beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke cave beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod cave beast",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke cave beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod cave beasts",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke creature",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod creature",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke creatures",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod creatures",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke monster",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod monster",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "poke monsters",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "prod monsters",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick beasts",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick beast",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick the beasts",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick the beast",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick cave beast",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick cave beasts",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick creature",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick creatures",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick monster",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "kick monsters",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick the beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste the beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick the beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste the beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick cave beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste cave beast",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick cave beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste cave beasts",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick creature",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste creature",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick creatures",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste creatures",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick monster",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste monster",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "lick monsters",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "taste monsters",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet the beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat the beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke the beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet the beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat the beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke the beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet cave beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat cave beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke cave beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet cave beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat cave beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke cave beasts",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet creature",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat creature",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke creature",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet creatures",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat creatures",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke creatures",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet monster",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat monster",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke monster",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet monsters",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pat monsters",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "stroke monsters",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on the beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit the beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on the beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit the beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on cave beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit cave beast",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on cave beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit cave beasts",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on creature",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit creature",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on creatures",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit creatures",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on monster",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit monster",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit on monsters",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "sit monsters",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "examine raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "look at raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "inspect raider",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "examine raider",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "look at raider",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "inspect the raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "examine the raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "look at the raiders",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "inspect bandits",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "examine bandits",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "look at bandits",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "inspect bandit",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "examine bandit",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "look at bandit",
+      "action_id": "inspect_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "poke raiders",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "prod raiders",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "poke raider",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "prod raider",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "poke the raiders",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "prod the raiders",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "poke bandits",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "prod bandits",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "poke bandit",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "prod bandit",
+      "action_id": "poke_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "kick raiders",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "kick raider",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "kick the raiders",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "kick bandits",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "kick bandit",
+      "action_id": "kick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "lick raiders",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "taste raiders",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "lick raider",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "taste raider",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "lick the raiders",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "taste the raiders",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "lick bandits",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "taste bandits",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "lick bandit",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "taste bandit",
+      "action_id": "lick_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pet raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pat raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "stroke raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pet raider",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pat raider",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "stroke raider",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pet the raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pat the raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "stroke the raiders",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pet bandits",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pat bandits",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "stroke bandits",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pet bandit",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pat bandit",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "stroke bandit",
+      "action_id": "pet",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit on raiders",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit raiders",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit on raider",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit raider",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit on the raiders",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit the raiders",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit on bandits",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit bandits",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit on bandit",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "sit bandit",
+      "action_id": "sit_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "give impossible drink to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the bartender",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the barkeep",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the innkeeper",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to cave beast",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to cave beasts",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to creature",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to creatures",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to monster",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to monsters",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "beasts"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to raider",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the raiders",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to bandits",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to bandit",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "raiders"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to kai",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible drink to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible drink to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give the impossible drink to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer the impossible drink to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "give impossible to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "offer impossible to kai the dragon",
+      "action_id": "give_impossible",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "phrase": "use sword on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use sword on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on the bartender",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use sword on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use sword on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on the barkeep",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use sword on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use sword on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show sword on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub sword on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use blade on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show blade on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub blade on the innkeeper",
+      "action_id": "use_sword_bartender",
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
     }
   ]
 }

@@ -2623,3 +2623,201 @@ fn last_orders_boot_ignition_is_not_restitution() {
     contains_all(&text, &["weaponised my own boot", "enough fire"]);
     assert!(!text.contains("Command not understood."));
 }
+
+#[test]
+fn last_orders_character_flavour_preserves_rank_and_locality() {
+    let mut s = last_orders_session();
+    let bartender = [("target", "bartender")];
+    assert!(committed_lines(&mut s, "inspect_bartender", &[]).contains("His apron has survived"));
+    committed_lines(&mut s, "steal", &bartender);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("poke_character", &bartender)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "torch"), ("target", "bartender")],
+    );
+    assert!(committed_lines(&mut s, "inspect_bartender", &[]).contains("Stop auditing me."));
+    assert!(committed_lines(&mut s, "pet", &bartender).contains("Affection is closed."));
+    assert!(
+        committed_lines(&mut s, "poke_character", &bartender)
+            .contains("visual summary is devastatingly efficient")
+    );
+    let text = play(
+        "steal from bartender\nnorth\ntake torch\nsouth\nuse torch on bartender\n\
+         examine barkeep\nprod bartender\nstroke bartender\nq\n",
+    );
+    contains_all(
+        &text,
+        &["Stop auditing me.", "visual summary", "Affection is closed."],
+    );
+    assert!(!text.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_beast_verbs_distinguish_lethal_and_safe_states() {
+    let compiled = compile_secret(&core());
+    for (action, expected) in [
+        ("poke_character", "Peer review is immediate"),
+        ("lick_character", "having found common ground"),
+        ("kick_character", "excellent footwork"),
+        ("sit_character", "seating experiment ends"),
+    ] {
+        let mut s = Session::new(compiled.clone(), 42);
+        enter_beast_den(&mut s);
+        let beasts = [("target", "beasts")];
+        let text = committed_lines(&mut s, action, &beasts);
+        assert!(text.contains(expected));
+        assert_eq!(saved_state(&s)["ended"], "cave_mauling");
+    }
+    let mut s = Session::new(compiled, 42);
+    enter_beast_den(&mut s);
+    let beasts = [("target", "beasts")];
+    committed_lines(&mut s, "pet", &beasts);
+    committed_lines(&mut s, "pet", &beasts);
+    assert!(committed_lines(&mut s, "inspect_character", &beasts).contains("customer service"));
+    assert!(committed_lines(&mut s, "poke_character", &beasts).contains("disappointment"));
+    assert!(committed_lines(&mut s, "sit_character", &beasts).contains("beverage order"));
+    assert!(saved_state(&s)["ended"].is_null());
+    let text = play("drink\nnorth\ntake torch\nuse key\nnorth\nlick beast\nq\n");
+    contains_all(&text, &["having found common ground", "You lose."]);
+    assert!(!text.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_sword_combat_and_raider_rank_preserve_custody() {
+    let mut s = last_orders_session();
+    committed_lines(&mut s, "steal", &[("target", "bartender")]);
+    enter_beast_den(&mut s);
+    committed_lines(&mut s, "pound_chest", &[]);
+    committed_lines(&mut s, "take", &[("item", "sword")]);
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("use_sword_bartender", &[])),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    for exit in ["den_south", "mouth_west", "cellar_south"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "torch"), ("target", "bartender")],
+    );
+    let response = committed_lines(&mut s, "use_sword_bartender", &[]);
+    contains_all(
+        &response,
+        &["NOW THIS IS HOSPITALITY.", "Sword meets chair.", "already have the cellar key"],
+    );
+    assert_eq!(saved_state(&s)["props"]["player"]["bartender_defeated"], true);
+    assert!(committed_lines(&mut s, "inspect_bartender", &[]).contains("findings sealed"));
+    assert!(committed_lines(&mut s, "use_sword_bartender", &[]).contains("already surrendered"));
+    committed_lines(&mut s, "move", &[("exit", "tavern_east")]);
+    let raiders = [("target", "raiders")];
+    assert!(
+        committed_lines(&mut s, "inspect_character", &raiders)
+            .contains("fear the answers are chronological")
+    );
+    assert!(saved_state(&s)["ended"].is_null());
+    assert!(
+        saved_state(&s)["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["sword", "player"]))
+    );
+}
+
+#[test]
+fn last_orders_impossible_gifts_are_consumed_once_without_winning() {
+    let mut s = last_orders_session();
+    let bartender = [("target", "bartender")];
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    for _ in 0..20 {
+        committed_lines(&mut s, "drink", &[]);
+    }
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("give_impossible", &bartender)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    let text = committed_lines(&mut s, "give_impossible", &bartender);
+    assert!(text.contains("I preferred being on fire."));
+    let state = saved_state(&s);
+    assert_eq!(
+        state["props"]["drink_history"]["impossible_recipient"],
+        "bartender"
+    );
+    assert!(state["ended"].is_null());
+    assert_eq!(state["props"]["player"]["victory"], false);
+    assert!(
+        !state["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["impossible_drink", "player"]))
+    );
+    let saved = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(saved.as_bytes()).unwrap();
+    assert!(matches!(
+        s.step(event("give_impossible", &bartender)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), saved);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut s, "drink", &[]);
+    assert!(
+        !saved_state(&s)["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["impossible_drink", "player"]))
+    );
+}
+
+#[test]
+fn last_orders_impossible_gifts_keep_recipient_specific_context() {
+    let thirst = "drink\n".repeat(20);
+    let den = "drink\nnorth\ntake torch\nuse key\nnorth\n";
+    for (script, expected) in [
+        (
+            format!("east\n{thirst}offer impossible drink to bandit\nq\n"),
+            "four raiders",
+        ),
+        (
+            format!("{den}{thirst}give impossible drink to beast\nq\n"),
+            "Metaphysics is not diplomacy.",
+        ),
+        (
+            format!("{den}{thirst}pet beasts\npet beasts\ngive impossible to beasts\nq\n"),
+            "They are still thirsty.",
+        ),
+        (
+            format!(
+                "{den}{thirst}pet beasts\npet beasts\nsouth\nwest\nsouth\n\
+                 speak bartender\nnorth\neast\nnorth\nuse beast drink on beasts\n\
+                 offer impossible drink to beasts\nq\n"
+            ),
+            "dreamed themselves a new playmate",
+        ),
+        (
+            format!(
+                "north\n{thirst}south\n{CURIOSITY}west\n\
+                 offer impossible drink to kai\nq\n"
+            ),
+            "take notes.",
+        ),
+    ] {
+        let text = play(&script);
+        assert!(text.contains(expected), "{text}");
+        assert!(!text.contains("Command not understood."), "{text}");
+        assert!(!text.contains("The adventure has ended."), "{text}");
+    }
+}
