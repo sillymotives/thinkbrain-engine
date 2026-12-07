@@ -2656,7 +2656,11 @@ fn last_orders_character_flavour_preserves_rank_and_locality() {
     );
     contains_all(
         &text,
-        &["Stop auditing me.", "visual summary", "Affection is closed."],
+        &[
+            "Stop auditing me.",
+            "visual summary",
+            "Affection is closed.",
+        ],
     );
     assert!(!text.contains("Command not understood."));
 }
@@ -2715,9 +2719,16 @@ fn last_orders_sword_combat_and_raider_rank_preserve_custody() {
     let response = committed_lines(&mut s, "use_sword_bartender", &[]);
     contains_all(
         &response,
-        &["NOW THIS IS HOSPITALITY.", "Sword meets chair.", "already have the cellar key"],
+        &[
+            "NOW THIS IS HOSPITALITY.",
+            "Sword meets chair.",
+            "already have the cellar key",
+        ],
     );
-    assert_eq!(saved_state(&s)["props"]["player"]["bartender_defeated"], true);
+    assert_eq!(
+        saved_state(&s)["props"]["player"]["bartender_defeated"],
+        true
+    );
     assert!(committed_lines(&mut s, "inspect_bartender", &[]).contains("findings sealed"));
     assert!(committed_lines(&mut s, "use_sword_bartender", &[]).contains("already surrendered"));
     committed_lines(&mut s, "move", &[("exit", "tavern_east")]);
