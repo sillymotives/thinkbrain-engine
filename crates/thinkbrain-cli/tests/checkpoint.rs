@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use thinkbrain_core::Limits;
 
 struct Scratch(PathBuf);
 impl Scratch {
@@ -171,13 +172,47 @@ fn checkpoint_refuses_overwrite_bad_load_and_conflicting_options() {
             .success()
     );
     assert!(!fresh.exists());
-    fs::write(&bad, vec![b' '; 256 * 1024 + 1]).unwrap();
-    assert!(
-        !invoke(&world, &fresh, &["--events", bad.to_str().unwrap()])
-            .status
-            .success()
-    );
-    assert!(!fresh.exists());
+}
+
+#[test]
+fn checkpoint_enforces_selected_event_source_byte_limit() {
+    let tmp = Scratch::new();
+    let input = tmp.file("events.json");
+    let world = world();
+    for (name, limit, admission) in [
+        ("default", Limits::default().max_source_bytes, &[][..]),
+        (
+            "conservative",
+            256 * 1024,
+            &["--admission", "conservative"][..],
+        ),
+    ] {
+        // Valid JSON at the byte ceiling must be accepted; a single trailing
+        // space above it must fail for size, not for JSON syntax.
+        let mut raw = b"[]".to_vec();
+        raw.resize(limit, b' ');
+        fs::write(&input, &raw).unwrap();
+        let mut args = vec!["--events", input.to_str().unwrap()];
+        args.extend_from_slice(admission);
+        let accepted = tmp.file(&format!("{name}-accepted.json"));
+        let report = success(invoke(&world, &accepted, &args));
+        assert_eq!(report["committed"], 0);
+        assert!(accepted.exists());
+
+        raw.push(b' ');
+        fs::write(&input, &raw).unwrap();
+        let refused = tmp.file(&format!("{name}-refused.json"));
+        let result = invoke(&world, &refused, &args);
+        assert!(!result.status.success());
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        let expected = format!(
+            "parsing events: JSON payload size {} exceeds limit {limit}",
+            limit + 1
+        );
+        assert!(stderr.contains(&expected), "{stderr}");
+        assert!(!refused.exists());
+    }
+    assert_no_temporary_files(&tmp);
 }
 
 fn assert_no_temporary_files(tmp: &Scratch) {
