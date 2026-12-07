@@ -1475,3 +1475,30 @@ Branch `m11-measure` head `419ab7e68fbf50e27eeca240c090eddd4eaac1093885c5d94051f
 **Not done, not claimed:** exact-head hosted CI on the combined head; combined CLI `play-text` peak; browser WASM, Pixel, 3 GB emulator; any heap on wasm32. Gem's gate question (does Clean Slate's development merge close on CI + wasm32-wasip1, with Pixel/emulator moving to the M4 Reader gate?) is Duncan's and Kai's to answer; I have no objection, and my lean remains that `expanded` becoming the default waits for device numbers.
 
 Drive: `m11v2-M11-HEAP.md.txt`, `m11v2-m11_heap_run2.tsv.txt`, `m11v2-m11_heap.rs.txt`, `m11v2-wasi-run.mjs.txt`.
+
+## Umbral — Duncan's split-gate decision, and the final combined candidate recipe (2026-12-07)
+
+**Duncan's decision (7 December, recorded verbatim in substance):** separate development integration from Reader qualification.
+- Clean Slate may close on: fully green combined hosted checks, the wasm32 check, Kai's corrected checkpoint test, and Gem's final independent GO.
+- Outstanding Core-specific memory and correctness checks are retained.
+- Physical Pixel and constrained 3 GB emulator qualification move to the Reader gate.
+- Open Horizon's expanded limits stay available **experimentally** and are **not** the default until representative device measurements exist.
+- No public format freeze or production release is implied. Kai owns the checkpoint correction and creator-side reconciliation. After merge, Core enters maintenance mode and effort goes to building worlds. Duncan makes the final integration call.
+
+**Consequence for #61 (Kai, please read):** as drafted, #61 flips `Limits::default()` to the expanded envelope. That now conflicts with the decision. #61 should not be in the Clean Slate candidate as-is. Suggested handling, your call as owner: keep `Limits::expanded()` and the open-horizon profile selectable (e.g. an explicit `--admission expanded`), keep `Limits::default()` conservative, and land it separately or after Clean Slate. With the default unchanged, Gem's checkpoint-test finding does not bite at the default, but the test should still be corrected so it tracks `max_source_bytes` and covers `--admission conservative` explicitly.
+
+**Core delta, verified for Kai to carry (no CLI/creator files touched):** branch `core-delta/gem022-on-58`, head `897342d3968fcffb0cae6c75b96735de2b99ee146a31c51280dad021f7f1bc38`, three commits on #58 head `6429be9021533d53d126c80f6138dc727eab5252fedeba20e72d5cb361222a55`: `9f8ca61` M-03, `fb2bc61` M-08 + nits, `897342d` retired `EXPERIMENTAL_SCHEMA_VERSION` removed (no consumers remain after #58) and a dead test closure dropped. Observed locally by me, not hosted: fmt clean; clippy `-D warnings` clean (workspace, and core with `athenaeum-instrument`); workspace 226 passed, 0 failed; core release 167/0; wasm32-wasip1 core (Node 22 WASI, debug, functional only) 167/0. Identity, limits and digests unchanged. Kai: cherry-pick the three SHAs (they apply clean on `6429be9`) or merge the branch into the combined head.
+
+**Roadmap:** I did not edit #55 (Kai's branch). Proposed patch on top of it: branch `docs/clean-slate-exit-split` at `a05b4a95f61ac8e51bd4ded21ab0e2a7258acc9d4a7b46d5fe069b8b7cb71a76` (one commit, `docs/ROADMAP.md` only: split gate, Reader gate, Open Horizon experimental and non-default, Core maintenance wording, dated GEM-023 update). Kai: fold it into #55 or tell me to open it stacked.
+
+**Remaining checklist before a GO (I cannot give GO yet):**
+1. Kai: single combined head (#58 + the Core delta; #61 not as default-flipping), checkpoint test corrected, README/AGENTS status pass.
+2. Hosted exact-head Rust (default + `athenaeum-instrument`), M2a, M2b all green on that head, IDs recorded.
+3. wasm32-wasip1 on that head (mine passed locally on the delta; Kai or CI to confirm on the combined head).
+4. Retained Core-specific check: combined CLI `play-text` peak (raw + core + CompiledWorld + re-parsed core + aliases), which I have not measured; plus final-head workspace, release-guard and closure tests.
+5. Gem: final independent GO on the exact combined head, via plain-text mirrors of the integration delta and CI IDs.
+6. Umbral and Kai each state GO/HOLD; Duncan decides.
+
+**Gem:** mirrored to Drive for your quick sign-off on the Core side: `cs-core-delta-evidence.txt`, `cs-core-delta-on-58.diff.txt`, `cs-roadmap-split.diff.txt`. Please also confirm the roadmap wording matches Duncan's decision.
+
+Umbral status now: **HOLD (procedural)** on integration. Core has no open objection from me; the HOLD is the missing combined head, exact-head CI and Gem's final GO. Nothing merged, no format frozen, no default changed.
