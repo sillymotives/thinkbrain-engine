@@ -2294,3 +2294,146 @@ fn last_orders_bartender_dousing_is_stateful_and_does_not_buy_a_drink() {
     );
     assert!(!text.contains("Command not understood."));
 }
+
+#[test]
+fn last_orders_bartender_speech_rotates_and_restores_independent_pools() {
+    let mut s = last_orders_session();
+    let bartender = [("target", "bartender")];
+    for expected in [
+        "Secrets around here tend to go down before they go out.",
+        "One coin buys one drink. Sometimes one drink buys something else.",
+        "The End has doors that reward nosy people.",
+        "Secrets around here tend to go down before they go out.",
+    ] {
+        assert!(committed_lines(&mut s, "speak", &bartender).contains(expected));
+    }
+    committed_lines(&mut s, "drink", &[]);
+    assert!(
+        committed_lines(&mut s, "speak", &bartender).contains("The cellar is colder than the ale.")
+    );
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let remote = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("speak", &bartender)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), remote);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    let torch = [("item", "torch"), ("target", "bartender")];
+    committed_lines(&mut s, "use_on", &torch);
+    assert!(
+        committed_lines(&mut s, "speak", &bartender).contains("freezing for twenty years")
+    );
+    committed_lines(&mut s, "rub_drink_bartender", &[]);
+    assert!(committed_lines(&mut s, "speak", &bartender).contains("I was warm."));
+    committed_lines(&mut s, "use_on", &torch);
+    let line = committed_lines(&mut s, "speak", &bartender);
+    contains_all(
+        &line,
+        &[
+            "No. You put me out last time. I remember summer now.",
+            "I have developed opinions about that torch.",
+        ],
+    );
+    committed_lines(&mut s, "steal", &bartender);
+    let line = committed_lines(&mut s, "speak", &bartender);
+    contains_all(
+        &line,
+        &[
+            "You put me out last time and you still have my boot. Pick a grievance.",
+            "I have developed opinions about that torch.",
+        ],
+    );
+    let snap = s.export_snapshot_json().unwrap();
+    let line = committed_lines(&mut s, "speak", &bartender);
+    contains_all(
+        &line,
+        &[
+            "Fire again? Fine. My sock was getting cold.",
+            "Keep the torch where I can see it.",
+        ],
+    );
+    s.restore_snapshot_bytes(snap.as_bytes()).unwrap();
+    assert_eq!(committed_lines(&mut s, "speak", &bartender), line);
+    committed_lines(&mut s, "give_boot", &bartender);
+    let line = committed_lines(&mut s, "speak", &bartender);
+    contains_all(
+        &line,
+        &[
+            "I know how this ends. Warmth, betrayal, then lager.",
+            "Keep the torch where I can see it.",
+        ],
+    );
+}
+
+#[test]
+fn last_orders_dignity_is_local_once_and_requires_a_real_victory() {
+    let mut s = last_orders_session();
+    let bartender = [("target", "bartender")];
+    assert!(committed_lines(&mut s, "steal_dignity", &[]).contains("Beat me at something first"));
+    assert_eq!(
+        saved_state(&s)["props"]["bartender_dialogue_state"]["dignity_stolen"],
+        false
+    );
+    committed_lines(&mut s, "steal", &bartender);
+    assert!(
+        committed_lines(&mut s, "steal_dignity", &[]).contains("My dignity stays behind the bar")
+    );
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let before = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("steal_dignity", &[])),
+        StepOutcome::Refused(r) if r.message.contains("cannot be appropriated remotely")
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(&mut s, "challenge_bartender_dance", &[]);
+    for action in ["dance", "jig", "boogie"] {
+        committed_lines(&mut s, action, &[]);
+    }
+    let result = committed_lines(&mut s, "steal_dignity", &[]);
+    assert!(result.contains("I used to own a respectable establishment."));
+    let after = saved_state(&s);
+    assert_eq!(after["props"]["bartender_dialogue_state"]["dignity_stolen"], true);
+    let snapshot = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    assert!(
+        committed_lines(&mut s, "steal_dignity", &[])
+            .contains("You cannot steal what I no longer possess.")
+    );
+    let text = play(
+        "steal bartender's dignity\nchallenge bartender to a dance-off\ndance\njig\nboogie\n\
+         rob his dignity\nnick dignity\nq\n",
+    );
+    contains_all(
+        &text,
+        &[
+            "Beat me at something first",
+            "I used to own a respectable establishment.",
+            "You cannot steal what I no longer possess.",
+        ],
+    );
+    assert!(!text.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_dignity_after_chair_combat_and_while_burning() {
+    let mut s = last_orders_session();
+    enter_beast_den(&mut s);
+    committed_lines(&mut s, "pound_chest", &[]);
+    committed_lines(&mut s, "take", &[("item", "sword")]);
+    for exit in ["den_south", "mouth_west", "cellar_south"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    committed_lines(
+        &mut s,
+        "use_on",
+        &[("item", "torch"), ("target", "bartender")],
+    );
+    assert!(committed_lines(&mut s, "steal_dignity", &[]).contains("behind the flames"));
+    committed_lines(&mut s, "fight", &[("target", "bartender")]);
+    assert!(
+        committed_lines(&mut s, "steal_dignity", &[]).contains("what survived the chair incident")
+    );
+}

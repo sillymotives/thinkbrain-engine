@@ -4456,6 +4456,282 @@
       "requires_visible": [
         "bartender"
       ]
+    },
+    {
+      "phrase": "steal dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal his dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal bartender dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal the bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal the bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal barkeep dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal the barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal innkeeper dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal the innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from the bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from the barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal dignity from the innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal his remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal bartender's remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "steal the bartender's remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob his dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob bartender dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob the bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob the bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob barkeep dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob the barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob innkeeper dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob the innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from the bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from the barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob dignity from the innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob his remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob bartender's remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "rob the bartender's remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick his dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick bartender dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick the bartender's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick the bartenders dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick barkeep dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick the barkeep's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick innkeeper dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick the innkeeper's dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from the bartender",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from the barkeep",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick dignity from the innkeeper",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick his remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick bartender's remaining dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "nick the bartender's remaining dignity",
+      "action_id": "steal_dignity"
     }
   ]
 }
