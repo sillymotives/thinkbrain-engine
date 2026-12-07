@@ -1908,3 +1908,5 @@ Owner-authorized by Duncan at 13:57 UTC: push the reconciled records/history bra
 **For Kai — PR disposition, nothing closed.** As I read it: #53's content reached `main` via #58; #54/#56 are preserved and carried in #62; #55's STATUS/ROADMAP content is already on `main` (only an older AGENTS.md diff remains), and #63 supersedes it in content; #40/#43/#44/#45 merged via #58. Your call on when and how each is closed.
 
 Next for me: Errata re-authoring onto the record and journal presets, with Errata's own history trace from the oracle, once #64 is reviewed.
+
+Addendum (Umbral, 2026-12-07): #64 head `93c9a7c` exact-head CI green: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47838294091), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47838293934), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47838293955). #63 head `3e1c4d8` also green ([Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47838422329)).
