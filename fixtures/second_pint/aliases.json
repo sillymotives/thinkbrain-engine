@@ -4290,6 +4290,172 @@
       "bindings": {
         "target": "eyes"
       }
+    },
+    {
+      "phrase": "kick cask",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "pet cask",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "pat cask",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "stroke cask",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "sit cask",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "sit on cask",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "poke cask",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "prod cask",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "lick cask",
+      "action_id": "lick",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "examine cask",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "use torch on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "torch"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "use boot on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "rub torch on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "torch"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "rub boot on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on cask",
+      "action_id": "ignite_cask",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "phrase": "rub torch on bartender",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub drink on bartender",
+      "action_id": "rub_drink_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub ale on bartender",
+      "action_id": "rub_drink_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub drink on bartender face",
+      "action_id": "rub_drink_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub ale on bartender face",
+      "action_id": "rub_drink_face",
+      "requires_visible": [
+        "bartender"
+      ]
     }
   ]
 }

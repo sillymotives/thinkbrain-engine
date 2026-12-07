@@ -1026,6 +1026,11 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
         ("cave_entrance", "kick", "eyes", 286),
         ("cave_entrance", "lick", "eyes", 287),
         ("cave_entrance", "sit", "eyes", 288),
+        ("root_cellar", "kick", "cask", 56),
+        ("root_cellar", "pet_scenery", "cask", 59),
+        ("root_cellar", "sit", "cask", 60),
+        ("root_cellar", "poke", "cask", 265),
+        ("root_cellar", "lick", "cask", 266),
     ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
@@ -2143,4 +2148,149 @@ fn last_orders_eyes_distinguish_eviction_return_and_sleep() {
             "A distant, ridiculous snore confirms where their owners went.",
         ],
     );
+}
+
+#[test]
+fn last_orders_cask_scorch_and_terminal_path() {
+    for item in ["torch", "bartender_boot"] {
+        let mut s = last_orders_session();
+        let bindings = [("item", item)];
+        let before = s.export_snapshot_json().unwrap();
+        assert!(matches!(
+            s.step(event("ignite_cask", &bindings)),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), before);
+        if item == "bartender_boot" {
+            committed_lines(&mut s, "steal", &[("target", "bartender")]);
+        }
+        committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+        assert!(
+            committed_lines(&mut s, "inspect", &[("target", "cask")])
+                .contains("handwriting that became illegal")
+        );
+        committed_lines(&mut s, "take", &[("item", "torch")]);
+        if item == "bartender_boot" {
+            let cold = s.export_snapshot_json().unwrap();
+            assert!(matches!(
+                s.step(event("ignite_cask", &bindings)),
+                StepOutcome::Refused(_)
+            ));
+            assert_eq!(s.export_snapshot_json().unwrap(), cold);
+            committed_lines(&mut s, "ignite_boot", &[]);
+        }
+        let response = committed_lines(&mut s, "ignite_cask", &bindings);
+        assert!(response.contains("Doing that again would be a decision."));
+        assert_eq!(
+            saved_state(&s)["props"]["root_cellar"]["cask_scorched"],
+            true
+        );
+        assert!(saved_state(&s)["ended"].is_null());
+        assert!(room_text(&s).contains("fresh black scorch mark"));
+        assert_all_context_scenery(
+            &mut s,
+            "cask",
+            &[
+                "One cask carries a fresh black scorch where you tested the torch.",
+                "Something alcoholic sloshes inside with newly relevant menace.",
+            ],
+        );
+        committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+        let remote = s.export_snapshot_json().unwrap();
+        assert!(matches!(
+            s.step(event("ignite_cask", &bindings)),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), remote);
+        committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+        let snapshot = s.export_snapshot_json().unwrap();
+        s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+        let ending = committed_lines(&mut s, "ignite_cask", &bindings);
+        assert!(ending.contains("Ending: Last Orders"));
+        assert!(ending.contains(if item == "bartender_boot" {
+            "YOU TOOK MY BOOT AND MY PUB?"
+        } else {
+            "...what did you do?"
+        }));
+        assert_eq!(saved_state(&s)["ended"], "last_orders");
+    }
+    let text = play("north\ntake torch\nuse torch on cask\ninspect cask\nrub torch on cask\n");
+    contains_all(
+        &text,
+        &["fresh black scorch", "Ending: Last Orders", "You lose."],
+    );
+    assert!(!text.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_bartender_dousing_is_stateful_and_does_not_buy_a_drink() {
+    for stolen in [false, true] {
+        let mut s = last_orders_session();
+        let torch = [("item", "torch"), ("target", "bartender")];
+        let before = s.export_snapshot_json().unwrap();
+        assert!(matches!(
+            s.step(event("rub_drink_bartender", &[])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), before);
+        committed_lines(&mut s, "drink", &[]);
+        if stolen {
+            committed_lines(&mut s, "steal", &[("target", "bartender")]);
+        }
+        committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+        committed_lines(&mut s, "take", &[("item", "torch")]);
+        let remote = s.export_snapshot_json().unwrap();
+        assert!(matches!(
+            s.step(event("rub_drink_face", &[])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), remote);
+        committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+        assert!(
+            committed_lines(&mut s, "use_on", &torch)
+                .contains("freezing for twenty years")
+        );
+        assert!(committed_lines(&mut s, "use_on", &torch).contains("already on fire"));
+        let before = saved_state(&s);
+        let response = committed_lines(&mut s, "rub_drink_face", &[]);
+        assert!(response.contains("I was warm."));
+        assert!(response.contains(if stolen {
+            "I miss normal customers."
+        } else {
+            "Refreshing. I hate it."
+        }));
+        let after = saved_state(&s);
+        for field in ["coins", "drinks_bought", "bartender_boot_stolen"] {
+            assert_eq!(
+                before["props"]["player"][field],
+                after["props"]["player"][field]
+            );
+        }
+        assert_eq!(before["rels"], after["rels"]);
+        assert_eq!(after["props"]["player"]["bartender_on_fire"], false);
+        assert_eq!(after["props"]["player"]["bartender_hostile"], stolen);
+        assert_eq!(after["props"]["bartender"]["extinguished"], true);
+        assert_eq!(after["props"]["bartender"]["was_extinguished"], true);
+        assert!(room_text(&s).contains("smell of damp wool"));
+        let snapshot = s.export_snapshot_json().unwrap();
+        s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+        assert!(
+            committed_lines(&mut s, "rub_drink_bartender", &[]).contains(if stolen {
+                "moisturizing me with lager"
+            } else {
+                "spreading stain"
+            })
+        );
+        committed_lines(&mut s, "use_on", &torch);
+        let again = saved_state(&s);
+        assert_eq!(again["props"]["player"]["bartender_on_fire"], true);
+        assert_eq!(again["props"]["bartender"]["extinguished"], false);
+        assert_eq!(again["props"]["bartender"]["was_extinguished"], true);
+    }
+    let text = play(
+        "drink\nnorth\ntake torch\nsouth\nuse torch on bartender\n\
+         rub ale on bartender face\nrub torch on bartender\nq\n",
+    );
+    contains_all(&text, &["I was warm.", "Refreshing. I hate it.", "damp wool"]);
+    assert!(!text.contains("Command not understood."));
 }
