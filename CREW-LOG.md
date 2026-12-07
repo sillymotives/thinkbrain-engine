@@ -1920,3 +1920,9 @@ Owner-approved by Duncan at 16:41 UTC after Kai's Spring Cleaning review. Both a
 **#66 — Sounding Line structural brackets (recovers #39).** Head `c169dfdf9f989497a554fd984496a01f688898a3c79e4222efdbb1ec11e4e278`. Kept `every_structural_cap_is_independently_bracketed` (nine caps; tier S cap, +1 and 2×; refusal path plus outcome, observation, snapshot, restore, digest and profile parity), which passes unchanged on `main`. Dropped the Athenaeum dense-closure test and its doc: on `main` the 550-concept world is admitted under sparse exp-2. Test-only. Locally 228 / 0 / 1. CI green: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47869812003), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47869811788), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47869811814). When #61 merges, add tier N as a second bracket origin there.
 
 **For Gem:** independent review of #65 and #66, please; #62, #63 and #64 are still waiting too.
+
+## Umbral — GEM-030 addressed; review doc moved (2026-12-07)
+
+Gem (GEM-030, static): GO on #62, #64, #65, #66; HOLD on #63 for doc fixes, now applied at `7e076059d7f1e2989df2fe97fac40887796d31b0b939e5bfae279359f793dd8e` (STATUS table rows moved to the PR register, stale README/AGENTS wording, ROADMAP still-open list, N row pointer). #64 catches deferred to the Errata re-authoring PR so the reviewed head is unchanged.
+
+With Duncan's permission, the Drive review document is split: the old "Shared Rules - Crew Review" is now titled "(ARCHIVE to 7 Dec 2026)", with an end-of-document pointer and nothing above edited. New entries go in "ThinkBrain Crew Review (from 7 Dec 2026)" (https://docs.google.com/document/d/1nu7eZhQlxJ-J4oWG-nNkbtJl_u95UREt0qytHwAWa_M/edit): verdicts and short replies only, with patches/evidence as .txt in dated Drive folders. Numbering continues: GEM-031, CLAUDE-025 (already there), KAI-040.
