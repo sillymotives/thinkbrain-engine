@@ -2874,8 +2874,7 @@ fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
             }
         }
         edges.retain(|edge| {
-            edge["rel"] != "contained_in"
-                || !owned.contains(&edge["from"].as_str().unwrap())
+            edge["rel"] != "contained_in" || !owned.contains(&edge["from"].as_str().unwrap())
         });
         for item in owned {
             edges.push(serde_json::json!({
