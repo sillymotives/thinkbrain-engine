@@ -1,0 +1,790 @@
+{
+  "source_commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+  "cases": [
+    {
+      "type": "static",
+      "ordinal": 13,
+      "action": "use_portable_character",
+      "item": "old key",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 63,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 67,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 113,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 227,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 141,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 131,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 233,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 235,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 140,
+      "action": "use_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 144,
+      "action": "use_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 129,
+      "action": "use_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 134,
+      "action": "use_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 240,
+      "action": "use_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 415,
+      "action": "use_portable_character",
+      "item": "torch",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 59,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 65,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 52,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 35,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 431,
+      "action": "use_portable_character",
+      "item": "beast drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 481,
+      "action": "use_portable_character",
+      "item": "old key",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 636,
+      "action": "use_portable_character",
+      "item": "sword",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 57,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 45,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 26,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 27,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 28,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 29,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 30,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 25,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 70,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 77,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 89,
+      "action": "use_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 124,
+      "action": "use_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 110,
+      "action": "use_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 79,
+      "action": "use_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 97,
+      "action": "use_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 126,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 117,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 91,
+      "action": "use_portable_character",
+      "item": "crumpled map",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 95,
+      "action": "use_portable_character",
+      "item": "old key",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 117,
+      "action": "use_portable_bartender_face",
+      "item": "old key",
+      "target": "bartender face",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 119,
+      "action": "use_portable_bartender_face",
+      "item": "bartender's left boot",
+      "target": "bartender face",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 108,
+      "action": "use_coin_character",
+      "item": "coin",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 423,
+      "action": "use_coin_character",
+      "item": "coin",
+      "target": "raiders",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 111,
+      "action": "use_coin_character",
+      "item": "coin",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 115,
+      "action": "use_coin_character",
+      "item": "coin",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 93,
+      "action": "use_coin_character",
+      "item": "coin",
+      "target": "beasts",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 115,
+      "action": "use_coin_bartender_face",
+      "item": "coin",
+      "target": "bartender face",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 111,
+      "action": "use_drink_character",
+      "item": "drink",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 7,
+      "action": "use_drink_bartender_face",
+      "item": "drink",
+      "target": "bartender face",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 110,
+      "action": "use_mug_character",
+      "item": "mug",
+      "target": "bartender",
+      "verb": "use"
+    },
+    {
+      "type": "static",
+      "ordinal": 14,
+      "action": "rub_portable_character",
+      "item": "old key",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 64,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 46,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 36,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 114,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 228,
+      "action": "rub_portable_character",
+      "item": "impossible drink",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 236,
+      "action": "rub_portable_character",
+      "item": "beast drink",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 130,
+      "action": "rub_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 241,
+      "action": "rub_portable_character",
+      "item": "bartender's left boot",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 142,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 146,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 132,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 135,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 421,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 637,
+      "action": "rub_portable_character",
+      "item": "torch",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 71,
+      "action": "rub_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 78,
+      "action": "rub_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 90,
+      "action": "rub_portable_character",
+      "item": "impossible drink",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 80,
+      "action": "rub_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 98,
+      "action": "rub_portable_character",
+      "item": "sword",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 92,
+      "action": "rub_portable_character",
+      "item": "crumpled map",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 116,
+      "action": "rub_portable_character",
+      "item": "old key",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 96,
+      "action": "rub_portable_character",
+      "item": "old key",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 100,
+      "action": "rub_portable_character",
+      "item": "torch",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 106,
+      "action": "rub_portable_character",
+      "item": "beast drink",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 38,
+      "action": "rub_portable_bartender_face",
+      "item": "beast drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 432,
+      "action": "rub_portable_bartender_face",
+      "item": "beast drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 66,
+      "action": "rub_portable_bartender_face",
+      "item": "impossible drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 34,
+      "action": "rub_portable_bartender_face",
+      "item": "impossible drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 32,
+      "action": "rub_portable_bartender_face",
+      "item": "impossible drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 33,
+      "action": "rub_portable_bartender_face",
+      "item": "impossible drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 31,
+      "action": "rub_portable_bartender_face",
+      "item": "impossible drink",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 109,
+      "action": "rub_coin_character",
+      "item": "coin",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 632,
+      "action": "rub_coin_character",
+      "item": "coin",
+      "target": "raiders",
+      "verb": "rub"
+    },
+    {
+      "type": "ranked",
+      "ordinal": 94,
+      "action": "rub_coin_character",
+      "item": "coin",
+      "target": "beasts",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 116,
+      "action": "rub_coin_bartender_face",
+      "item": "coin",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 8,
+      "action": "rub_mug_character",
+      "item": "mug",
+      "target": "bartender",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 118,
+      "action": "rub_mug_bartender_face",
+      "item": "mug",
+      "target": "bartender face",
+      "verb": "rub"
+    },
+    {
+      "type": "static",
+      "ordinal": 245,
+      "action": "inspect_bartender_face",
+      "item": null,
+      "target": "bartender face",
+      "verb": "inspect"
+    },
+    {
+      "type": "static",
+      "ordinal": 246,
+      "action": "poke_bartender_face",
+      "item": null,
+      "target": "bartender face",
+      "verb": "poke"
+    },
+    {
+      "type": "static",
+      "ordinal": 247,
+      "action": "kick_bartender_face",
+      "item": null,
+      "target": "bartender face",
+      "verb": "kick"
+    },
+    {
+      "type": "static",
+      "ordinal": 248,
+      "action": "pet_bartender_face",
+      "item": null,
+      "target": "bartender face",
+      "verb": "pet"
+    },
+    {
+      "type": "static",
+      "ordinal": 249,
+      "action": "sit_bartender_face",
+      "item": null,
+      "target": "bartender face",
+      "verb": "sit"
+    }
+  ],
+  "excluded": {
+    "static": [
+      6,
+      112,
+      23,
+      24,
+      86
+    ],
+    "ranked": [
+      37,
+      81,
+      82,
+      103,
+      104,
+      99,
+      105,
+      101,
+      102,
+      118,
+      121,
+      122,
+      112,
+      148
+    ]
+  }
+}

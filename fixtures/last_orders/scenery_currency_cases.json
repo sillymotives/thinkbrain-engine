@@ -1,0 +1,792 @@
+{
+  "source_commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+  "cases": [
+    {
+      "ordinal": 27,
+      "room": "tavern",
+      "action": "inspect",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 89,
+      "room": "forest_path",
+      "action": "inspect",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 90,
+      "room": "forest_path",
+      "action": "inspect",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 161,
+      "room": "cave_chamber",
+      "action": "inspect",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 125,
+      "room": "tavern",
+      "action": "poke",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 162,
+      "room": "cave_chamber",
+      "action": "poke",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 334,
+      "room": "forest_path",
+      "action": "poke",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 339,
+      "room": "forest_path",
+      "action": "poke",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 74,
+      "room": "cave_chamber",
+      "action": "kick",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 126,
+      "room": "tavern",
+      "action": "kick",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 335,
+      "room": "forest_path",
+      "action": "kick",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 340,
+      "room": "forest_path",
+      "action": "kick",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 127,
+      "room": "tavern",
+      "action": "lick",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 301,
+      "room": "cave_chamber",
+      "action": "lick",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 336,
+      "room": "forest_path",
+      "action": "lick",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 341,
+      "room": "forest_path",
+      "action": "lick",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 128,
+      "room": "tavern",
+      "action": "pet_scenery",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 302,
+      "room": "cave_chamber",
+      "action": "pet_scenery",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 337,
+      "room": "forest_path",
+      "action": "pet_scenery",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 342,
+      "room": "forest_path",
+      "action": "pet_scenery",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 129,
+      "room": "tavern",
+      "action": "sit",
+      "target": "tavern_sign",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 303,
+      "room": "cave_chamber",
+      "action": "sit",
+      "target": "den_stone",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 338,
+      "room": "forest_path",
+      "action": "sit",
+      "target": "raider_spoon",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 520,
+      "room": "forest_path",
+      "action": "sit",
+      "target": "raider_fork",
+      "source": "standalone"
+    },
+    {
+      "ordinal": 64,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "target": "den_stone",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 87,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_spoon",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 88,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_fork",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 182,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "impossible_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 184,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "crumpled_map",
+      "source": "portable"
+    },
+    {
+      "ordinal": 186,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 188,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 192,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "beast_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 202,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "target": "den_stone",
+      "item": "impossible_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 319,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "target": "den_stone",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 349,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "torch",
+      "source": "portable"
+    },
+    {
+      "ordinal": 401,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "target": "den_stone",
+      "item": "torch",
+      "source": "portable"
+    },
+    {
+      "ordinal": 410,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_spoon",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 417,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_fork",
+      "item": "torch",
+      "source": "portable"
+    },
+    {
+      "ordinal": 475,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_fork",
+      "item": "crumpled_map",
+      "source": "portable"
+    },
+    {
+      "ordinal": 558,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "target": "den_stone",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 570,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_spoon",
+      "item": "beast_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 574,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_spoon",
+      "item": "crumpled_map",
+      "source": "portable"
+    },
+    {
+      "ordinal": 576,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_fork",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 578,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "target": "tavern_sign",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 629,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "target": "raider_fork",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 65,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "target": "den_stone",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 183,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "target": "tavern_sign",
+      "item": "impossible_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 185,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "target": "tavern_sign",
+      "item": "crumpled_map",
+      "source": "portable"
+    },
+    {
+      "ordinal": 187,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "target": "tavern_sign",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 189,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "target": "tavern_sign",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 203,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "target": "den_stone",
+      "item": "impossible_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 211,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "target": "den_stone",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 348,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "target": "tavern_sign",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 411,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_fork",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 416,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_spoon",
+      "item": "torch",
+      "source": "portable"
+    },
+    {
+      "ordinal": 482,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_spoon",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 484,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_fork",
+      "item": "sword",
+      "source": "portable"
+    },
+    {
+      "ordinal": 559,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "target": "den_stone",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 571,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_spoon",
+      "item": "beast_drink",
+      "source": "portable"
+    },
+    {
+      "ordinal": 575,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_spoon",
+      "item": "crumpled_map",
+      "source": "portable"
+    },
+    {
+      "ordinal": 577,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_fork",
+      "item": "old_key",
+      "source": "portable"
+    },
+    {
+      "ordinal": 628,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "target": "raider_spoon",
+      "item": "bartender_boot",
+      "source": "portable"
+    },
+    {
+      "ordinal": 9,
+      "room": "tavern",
+      "action": "use_coin_scenery",
+      "target": "tavern_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 45,
+      "room": "root_cellar",
+      "action": "use_coin_scenery",
+      "target": "cask",
+      "source": "coin"
+    },
+    {
+      "ordinal": 49,
+      "room": "root_cellar",
+      "action": "use_coin_scenery",
+      "target": "cellar_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 62,
+      "room": "cave_entrance",
+      "action": "use_coin_scenery",
+      "target": "mouth_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 82,
+      "room": "forest_path",
+      "action": "use_coin_scenery",
+      "target": "tree",
+      "source": "coin"
+    },
+    {
+      "ordinal": 194,
+      "room": "tavern",
+      "action": "use_coin_scenery",
+      "target": "chair",
+      "source": "coin"
+    },
+    {
+      "ordinal": 317,
+      "room": "cave_chamber",
+      "action": "use_coin_scenery",
+      "target": "bones",
+      "source": "coin"
+    },
+    {
+      "ordinal": 359,
+      "room": "tavern",
+      "action": "use_coin_scenery",
+      "target": "tavern_sign",
+      "source": "coin"
+    },
+    {
+      "ordinal": 360,
+      "room": "tavern",
+      "action": "use_coin_scenery",
+      "target": "tavern_door",
+      "source": "coin"
+    },
+    {
+      "ordinal": 375,
+      "room": "root_cellar",
+      "action": "use_coin_scenery",
+      "target": "cellar_door",
+      "source": "coin"
+    },
+    {
+      "ordinal": 391,
+      "room": "cave_entrance",
+      "action": "use_coin_scenery",
+      "target": "darkness",
+      "source": "coin"
+    },
+    {
+      "ordinal": 394,
+      "room": "cave_chamber",
+      "action": "use_coin_scenery",
+      "target": "den_darkness",
+      "source": "coin"
+    },
+    {
+      "ordinal": 471,
+      "room": "cave_chamber",
+      "action": "use_coin_scenery",
+      "target": "den",
+      "source": "coin"
+    },
+    {
+      "ordinal": 534,
+      "room": "tavern",
+      "action": "use_coin_scenery",
+      "target": "tavern_lantern",
+      "source": "coin"
+    },
+    {
+      "ordinal": 544,
+      "room": "root_cellar",
+      "action": "use_coin_scenery",
+      "target": "torch_bracket",
+      "source": "coin"
+    },
+    {
+      "ordinal": 554,
+      "room": "cave_entrance",
+      "action": "use_coin_scenery",
+      "target": "mouth_stone",
+      "source": "coin"
+    },
+    {
+      "ordinal": 562,
+      "room": "cave_chamber",
+      "action": "use_coin_scenery",
+      "target": "den_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 572,
+      "room": "forest_path",
+      "action": "use_coin_scenery",
+      "target": "raider_fork",
+      "source": "coin"
+    },
+    {
+      "ordinal": 607,
+      "room": "cave_entrance",
+      "action": "use_coin_scenery",
+      "target": "eyes",
+      "source": "coin"
+    },
+    {
+      "ordinal": 633,
+      "room": "forest_path",
+      "action": "use_coin_scenery",
+      "target": "raider_spoon",
+      "source": "coin"
+    },
+    {
+      "ordinal": 620,
+      "room": "cave_chamber",
+      "action": "use_coin_item",
+      "target": "sword",
+      "source": "coin"
+    },
+    {
+      "ordinal": 425,
+      "room": "tavern",
+      "action": "use_drink_scenery",
+      "target": "chair",
+      "source": "drink"
+    },
+    {
+      "ordinal": 427,
+      "room": "tavern",
+      "action": "use_drink_scenery",
+      "target": "trophies",
+      "source": "drink"
+    },
+    {
+      "ordinal": 429,
+      "room": "tavern",
+      "action": "use_drink_scenery",
+      "target": "tavern_door",
+      "source": "drink"
+    },
+    {
+      "ordinal": 10,
+      "room": "tavern",
+      "action": "rub_coin_scenery",
+      "target": "tavern_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 46,
+      "room": "root_cellar",
+      "action": "rub_coin_scenery",
+      "target": "cask",
+      "source": "coin"
+    },
+    {
+      "ordinal": 63,
+      "room": "cave_entrance",
+      "action": "rub_coin_scenery",
+      "target": "mouth_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 83,
+      "room": "forest_path",
+      "action": "rub_coin_scenery",
+      "target": "tree",
+      "source": "coin"
+    },
+    {
+      "ordinal": 195,
+      "room": "tavern",
+      "action": "rub_coin_scenery",
+      "target": "chair",
+      "source": "coin"
+    },
+    {
+      "ordinal": 318,
+      "room": "cave_chamber",
+      "action": "rub_coin_scenery",
+      "target": "den",
+      "source": "coin"
+    },
+    {
+      "ordinal": 376,
+      "room": "root_cellar",
+      "action": "rub_coin_scenery",
+      "target": "damp_stone",
+      "source": "coin"
+    },
+    {
+      "ordinal": 392,
+      "room": "cave_entrance",
+      "action": "rub_coin_scenery",
+      "target": "eyes",
+      "source": "coin"
+    },
+    {
+      "ordinal": 424,
+      "room": "forest_path",
+      "action": "rub_coin_scenery",
+      "target": "mud",
+      "source": "coin"
+    },
+    {
+      "ordinal": 472,
+      "room": "cave_chamber",
+      "action": "rub_coin_scenery",
+      "target": "bones",
+      "source": "coin"
+    },
+    {
+      "ordinal": 535,
+      "room": "tavern",
+      "action": "rub_coin_scenery",
+      "target": "tavern_lantern",
+      "source": "coin"
+    },
+    {
+      "ordinal": 545,
+      "room": "root_cellar",
+      "action": "rub_coin_scenery",
+      "target": "torch_bracket",
+      "source": "coin"
+    },
+    {
+      "ordinal": 555,
+      "room": "cave_entrance",
+      "action": "rub_coin_scenery",
+      "target": "mouth_stone",
+      "source": "coin"
+    },
+    {
+      "ordinal": 563,
+      "room": "cave_chamber",
+      "action": "rub_coin_scenery",
+      "target": "den_wall",
+      "source": "coin"
+    },
+    {
+      "ordinal": 573,
+      "room": "forest_path",
+      "action": "rub_coin_scenery",
+      "target": "raider_fork",
+      "source": "coin"
+    },
+    {
+      "ordinal": 606,
+      "room": "cave_entrance",
+      "action": "rub_coin_scenery",
+      "target": "darkness",
+      "source": "coin"
+    },
+    {
+      "ordinal": 621,
+      "room": "cave_chamber",
+      "action": "rub_coin_scenery",
+      "target": "den_darkness",
+      "source": "coin"
+    },
+    {
+      "ordinal": 408,
+      "room": "cave_chamber",
+      "action": "rub_coin_item",
+      "target": "sword",
+      "source": "coin"
+    },
+    {
+      "ordinal": 426,
+      "room": "tavern",
+      "action": "rub_drink_scenery",
+      "target": "tavern_sign",
+      "source": "drink"
+    },
+    {
+      "ordinal": 428,
+      "room": "tavern",
+      "action": "rub_drink_scenery",
+      "target": "tavern_lantern",
+      "source": "drink"
+    },
+    {
+      "ordinal": 430,
+      "room": "tavern",
+      "action": "rub_drink_scenery",
+      "target": "tavern_floor",
+      "source": "drink"
+    }
+  ]
+}
