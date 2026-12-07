@@ -274,7 +274,6 @@ mod tests {
             "dead": int(9), "never": int(9), "shared": int(9), "only_k": int(9)
         });
         let l_props = json!({ "shared": int(9) });
-        let on_k = |op: serde_json::Value| op;
         json!({
             "schema_version": "thinkbrain-core-exp-1", "world_id": "write_forms",
             "kinds": { "K": { "properties": k_props }, "L": { "properties": l_props },
@@ -297,8 +296,8 @@ mod tests {
                 "allow_when": { "op": "true" }, "discover_when": { "op": "true" },
                 "rules": [
                   { "effects": [
-                    on_k(json!({ "op": "copy_prop", "from_entity": "$k", "from_prop": "cp_src",
-                                 "to_entity": "$k", "to_prop": "cp_dst" })),
+                    { "op": "copy_prop", "from_entity": "$k", "from_prop": "cp_src",
+                      "to_entity": "$k", "to_prop": "cp_dst" },
                     { "op": "adjust_int_by_prop", "entity": "$k", "prop": "by_dst",
                       "mode": "add", "by_entity": "$k", "by_prop": "by_src" },
                     { "op": "roll_int", "entity": "$k", "prop": "roll", "min": 1, "max": 5 },
