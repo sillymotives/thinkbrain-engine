@@ -3167,7 +3167,7 @@ fn last_orders_personal_space_character_operands_and_face_routes() {
             "Do I look coin-operated?",
             "A complete economic cycle.",
             "Still a key.",
-            "immediate professional consequences",
+            "I gave you access to the plot.",
             "Looks accurate.",
             "Do not make this one shorter.",
             "Cartographic towelling.",
@@ -3203,7 +3203,7 @@ fn last_orders_character_item_rank_preserves_noncombat_and_custody() {
     );
     assert!(
         committed_lines(&mut s, "rub_portable_character", &map)
-            .contains("the boot tells us what you did there")
+            .contains("The boot tells us what you did there")
     );
     let state = saved_state(&s);
     assert_eq!(state["props"]["player"]["raiders_defeated"], false);
