@@ -228,6 +228,11 @@ pub(crate) struct RelStore {
     pub(crate) edges: BTreeMap<String, BTreeSet<(String, String)>>,
 }
 
+/// Scratch index for [`RelStore::insert_strict_initial`]: relation name to (target to source),
+/// used only by one_to_one relations.
+#[derive(Default)]
+pub(crate) struct StrictTargets(BTreeMap<String, BTreeMap<String, String>>);
+
 impl RelStore {
     pub(crate) fn canonical_pair(def: &RelDef, from: &str, to: &str) -> (String, String) {
         if def.symmetric && from > to {
@@ -306,17 +311,29 @@ impl RelStore {
         }
     }
 
+    /// Strict bulk load of one edge into a store that was populated only through this method.
+    /// `targets` is the scratch index for one_to_one relations (target to source), so every check
+    /// is a logarithmic lookup and loading E edges is O(E log E), not O(E^2). The messages and
+    /// the order of the two one_to_one checks (source first, then target) are unchanged.
     pub(crate) fn insert_strict_initial(
         &mut self,
         def: &RelDef,
         from: &str,
         to: &str,
+        targets: &mut StrictTargets,
     ) -> Result<(), String> {
         let set = self.edges.entry(def.name.clone()).or_default();
         let pair = Self::canonical_pair(def, from, to);
+        let existing_to_for = |set: &BTreeSet<(String, String)>| -> Option<String> {
+            // The first edge in (from, to) order with this `from`, as a full scan's `find` returns.
+            set.range((from.to_owned(), String::new())..)
+                .next()
+                .filter(|(f, _)| f == from)
+                .map(|(_, t)| t.clone())
+        };
         match def.cardinality {
             Cardinality::ManyToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some(existing_to) = existing_to_for(set)
                     && existing_to != to
                 {
                     return Err(format!(
@@ -328,7 +345,7 @@ impl RelStore {
                 Ok(())
             }
             Cardinality::OneToOne => {
-                if let Some((_, existing_to)) = set.iter().find(|(f, _)| f == from)
+                if let Some(existing_to) = existing_to_for(set)
                     && existing_to != to
                 {
                     return Err(format!(
@@ -336,7 +353,8 @@ impl RelStore {
                         def.name
                     ));
                 }
-                if let Some((existing_from, _)) = set.iter().find(|(_, t)| t == to)
+                let by_target = targets.0.entry(def.name.clone()).or_default();
+                if let Some(existing_from) = by_target.get(to)
                     && existing_from != from
                 {
                     return Err(format!(
@@ -344,6 +362,7 @@ impl RelStore {
                         def.name
                     ));
                 }
+                by_target.insert(to.to_owned(), from.to_owned());
                 set.insert(pair);
                 Ok(())
             }
@@ -376,6 +395,19 @@ impl RelStore {
         self.edges.values().map(BTreeSet::len).sum()
     }
 
+    /// Borrowed, sorted edge lists for serialization: no per-edge `String` clones.
+    pub(crate) fn export_sorted_ref(&self) -> BTreeMap<&str, Vec<(&str, &str)>> {
+        self.edges
+            .iter()
+            .map(|(k, set)| {
+                (
+                    k.as_str(),
+                    set.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect(),
+                )
+            })
+            .collect()
+    }
+
     pub(crate) fn export_sorted(&self) -> BTreeMap<String, Vec<(String, String)>> {
         self.edges
             .iter()
@@ -404,7 +436,7 @@ pub(crate) struct Tx {
     pub(crate) step: u64,
     pub(crate) rng_state: u64,
     pub(crate) ended: Option<String>,
-    pub(crate) props: BTreeMap<String, BTreeMap<String, Value>>,
+    props: BTreeMap<String, BTreeMap<String, Value>>,
     /// Copy-on-write: only relations this transaction touched (full edge set of that relation).
     pub(crate) rels: RelStore,
 }
@@ -420,11 +452,37 @@ impl Tx {
         }
     }
 
-    pub(crate) fn write_prop(&mut self, entity: &str, prop: &str, value: Value) {
+    /// Read-only view of a value this transaction has written (the write path stays private).
+    pub(crate) fn written_prop(&self, entity: &str, prop: &str) -> Option<&Value> {
+        self.props.get(entity).and_then(|m| m.get(prop))
+    }
+
+    /// Every runtime property write goes through here. Under sparse persistence the slot must be in
+    /// the compiler-derived write-set, otherwise the write is refused and the step aborts
+    /// atomically. Release-build check; no external metadata is trusted.
+    pub(crate) fn write_prop(
+        &mut self,
+        world: &CompiledWorld,
+        entity: &str,
+        prop: &str,
+        value: Value,
+    ) -> Result<(), String> {
+        let kind = world
+            .data
+            .entities
+            .get(entity)
+            .map(|e| e.kind.as_str())
+            .ok_or_else(|| format!("write to unknown entity {entity:?}"))?;
+        if !world.writable.allows(kind, prop) {
+            return Err(format!(
+                "write to {entity}.{prop} (kind {kind:?}) is outside the compiler-derived write-set"
+            ));
+        }
         self.props
             .entry(entity.to_owned())
             .or_default()
             .insert(prop.to_owned(), value);
+        Ok(())
     }
 
     fn touch_rel(&mut self, base: &RelStore, def: &RelDef) {
@@ -476,9 +534,10 @@ impl WorldState {
                 mutable_rels.edges.entry(rel.name.clone()).or_default();
             }
         }
+        let mut targets = StrictTargets::default();
         for edge in &world.data.initial_mutable_edges {
             if let Some(def) = world.data.relations.get(&edge.rel) {
-                let _ = mutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+                let _ = mutable_rels.insert_strict_initial(def, &edge.from, &edge.to, &mut targets);
             }
         }
         Self {
@@ -501,13 +560,7 @@ impl WorldState {
         self.props
             .get(entity)
             .and_then(|m| m.get(prop))
-            .or_else(|| {
-                world
-                    .data
-                    .entities
-                    .get(entity)
-                    .and_then(|e| e.initial_props.get(prop))
-            })
+            .or_else(|| world.initial_prop(entity, prop))
     }
 
     /// Full (dense) property view: every entity, every property, in canonical order.
@@ -520,38 +573,21 @@ impl WorldState {
             .entities
             .iter()
             .map(|(eid, edef)| {
-                let m = edef
-                    .initial_props
-                    .iter()
-                    .map(|(p, base)| {
-                        let v = self.props.get(eid).and_then(|m| m.get(p)).unwrap_or(base);
-                        (p.clone(), v.clone())
+                let m = world.data.kinds[&edef.kind]
+                    .default_values
+                    .keys()
+                    .filter_map(|p| {
+                        let v = self
+                            .props
+                            .get(eid)
+                            .and_then(|m| m.get(p))
+                            .or_else(|| world.initial_prop(eid, p))?;
+                        Some((p.clone(), v.clone()))
                     })
                     .collect();
                 (eid.clone(), m)
             })
             .collect()
-    }
-
-    /// Canonical sparse form of a dense property map: drop every value equal to the initial one.
-    pub(crate) fn sparse_from_full(
-        world: &CompiledWorld,
-        full: BTreeMap<String, BTreeMap<String, Value>>,
-    ) -> BTreeMap<String, BTreeMap<String, Value>> {
-        let mut out = BTreeMap::new();
-        for (eid, m) in full {
-            let Some(edef) = world.data.entities.get(&eid) else {
-                continue;
-            };
-            let kept: BTreeMap<String, Value> = m
-                .into_iter()
-                .filter(|(p, v)| edef.initial_props.get(p) != Some(v))
-                .collect();
-            if !kept.is_empty() {
-                out.insert(eid, kept);
-            }
-        }
-        out
     }
 
     /// Commit a transaction. Keeps the sparse form canonical (a write equal to the initial
@@ -561,9 +597,8 @@ impl WorldState {
         self.rng_state = tx.rng_state;
         self.ended = tx.ended;
         for (eid, writes) in tx.props {
-            let base = world.data.entities.get(&eid).map(|e| &e.initial_props);
             for (p, v) in writes {
-                if base.and_then(|b| b.get(&p)) == Some(&v) {
+                if world.initial_prop(&eid, &p) == Some(&v) {
                     if let Some(m) = self.props.get_mut(&eid) {
                         m.remove(&p);
                         if m.is_empty() {

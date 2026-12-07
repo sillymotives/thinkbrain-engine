@@ -4,13 +4,11 @@ use crate::compiler_expr::CompileCtx;
 use crate::json_strict::{JsonObj, JsonVal, parse_strict_json};
 use crate::model::{
     ActionDef, ActionRule, BlockDef, BoundPolicy, Cardinality, CompileDiagnostic, CompileError,
-    CompiledWorld, DEFAULT_MAX_EFFECT_DEPTH, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION,
-    EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef, KindDef, Limits, ParamScope,
-    PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef, Value, ViewDef,
-    ViewSectionDef, WorldData,
+    CompiledWorld, DiagnosticCode, EXPERIMENTAL_SCHEMA_VERSION_1, Effect, EndingDef, EntityDef,
+    KindDef, Limits, ParamScope, PredDef, PropType, PropertyEntryDef, RelDef, RelEdge, TriggerDef,
+    Value, ViewDef, ViewSectionDef, WorldData, WriteSet,
 };
-use crate::snapshot::PROFILE_ID_FIELD_WORST_BYTES;
-use crate::state::RelStore;
+use crate::state::{RelStore, StrictTargets};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,8 +36,19 @@ pub fn compile_world_bytes_with_limits(
     limits: Limits,
 ) -> Result<CompiledWorld, CompileError> {
     // The parsed JSON tree is the largest transient allocation. `compile_world_data` owns it
-    // and drops it on return, so it is gone before canonical serialization and hashing.
+    // and drops it on return, so it is gone before the checks below.
     let (data, limits) = compile_world_data(raw, limits)?;
+
+    // The snapshot closure is charged only for slots the compiler proves writable, so it needs
+    // the compiled actions, triggers and blocks. It runs BEFORE the canonical document is built
+    // and hashed: a world the closure refuses never allocates canonical bytes or a digest
+    // (GEM-022 M-03; pinned by tests/rejection_cost.rs).
+    let writable = crate::writeset::derive_write_set(&data);
+    let mut diags = Vec::new();
+    check_sparse_snapshot_closure(&data, &limits, &writable, &mut diags);
+    if !diags.is_empty() {
+        return Err(CompileError { diagnostics: diags });
+    }
 
     let canonical = serde_json::to_vec(&data).map_err(|e| CompileError {
         diagnostics: vec![diag(
@@ -49,15 +58,17 @@ pub fn compile_world_bytes_with_limits(
         )],
     })?;
     let digest = hex_lower(&Sha256::digest(&canonical));
+    drop(canonical);
 
     Ok(CompiledWorld {
         digest,
         data,
         limits,
+        writable,
     })
 }
 
-fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limits), CompileError> {
+fn compile_world_data(raw: &[u8], limits: Limits) -> Result<(WorldData, Limits), CompileError> {
     let parsed = match parse_strict_json(
         raw,
         limits.max_source_bytes,
@@ -88,16 +99,14 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
 
     let mut diags = Vec::new();
 
-    let mut exp1 = false;
     match root.get("schema_version").and_then(JsonVal::as_str) {
-        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION => {}
-        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => exp1 = true,
+        Some(v) if v == EXPERIMENTAL_SCHEMA_VERSION_1 => {}
         Some(v) => {
             diags.push(diag(
                 DiagnosticCode::UnsupportedSchemaVersion,
                 "$.schema_version",
                 format!(
-                    "unsupported schema_version {v:?}; expected {EXPERIMENTAL_SCHEMA_VERSION:?}"
+                    "unsupported schema_version {v:?}; expected {EXPERIMENTAL_SCHEMA_VERSION_1:?}"
                 ),
             ));
             return Err(CompileError { diagnostics: diags });
@@ -112,21 +121,8 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         }
     }
 
-    if exp1 && limits.max_effect_depth.is_none() {
-        limits.max_effect_depth = Some(DEFAULT_MAX_EFFECT_DEPTH);
-    }
-    if !exp1 && limits.max_effect_depth.is_some() {
-        // An exp-0 world must never acquire the exp-1 profile identity or depth pass.
-        diags.push(diag(
-            DiagnosticCode::UnsupportedSchemaVersion,
-            "$.schema_version",
-            "max_effect_depth is an exp-1 profile field; refused for an exp-0 world",
-        ));
-        return Err(CompileError { diagnostics: diags });
-    }
-
     for key in root.keys() {
-        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) || (key == "blocks" && !exp1) {
+        if !ALLOWED_ROOT_KEYS.contains(&key.as_str()) {
             diags.push(diag(
                 DiagnosticCode::InvalidSchema,
                 format!("$.{key}"),
@@ -162,14 +158,6 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         return Err(CompileError { diagnostics: diags });
     }
 
-    // Snapshot closure check: guarantee worst-case expanded valid state + max_mutable_edges
-    // fits within `max_snapshot_bytes` and `max_snapshot_nodes` so every reachable session
-    // can export and restore cleanly within limits.
-    check_snapshot_closure(&kinds, &entities, &relations, &limits, &mut diags);
-    if !diags.is_empty() {
-        return Err(CompileError { diagnostics: diags });
-    }
-
     let (pred_sigs, raw_preds) = parse_pred_signatures(root.get("predicates"), &kinds, &mut diags);
     if !diags.is_empty() {
         return Err(CompileError { diagnostics: diags });
@@ -187,7 +175,6 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
         entities: &entities,
         pred_sigs: &pred_sigs,
         block_sigs: &block_sigs,
-        exp1,
         max_expr_depth: limits.max_predicate_depth,
         diagnostics: Vec::new(),
     };
@@ -209,12 +196,7 @@ fn compile_world_data(raw: &[u8], mut limits: Limits) -> Result<(WorldData, Limi
     }
 
     let data = WorldData {
-        schema_version: if exp1 {
-            EXPERIMENTAL_SCHEMA_VERSION_1
-        } else {
-            EXPERIMENTAL_SCHEMA_VERSION
-        }
-        .to_owned(),
+        schema_version: EXPERIMENTAL_SCHEMA_VERSION_1.to_owned(),
         world_id,
         kinds,
         relations,
@@ -264,99 +246,244 @@ fn check_keys(
     ok
 }
 
-fn check_snapshot_closure(
-    kinds: &BTreeMap<String, KindDef>,
-    entities: &BTreeMap<String, EntityDef>,
-    relations: &BTreeMap<String, RelDef>,
+/// Fixed bytes of the compact exp-2 envelope, before the world id and the ending id. The exact
+/// worst case is `372 + world_id.len() + max(4, max_ending_len + 2)`: braces and commas, all ten
+/// keys, three `u64::MAX` strings (22 B each), two 64-hex strings (66 B each), the 25-byte
+/// schema version, and empty `props` and `rels`. 512 leaves a margin of at least 134 bytes for a
+/// 64-byte world id and ending id, so a later change to those lengths cannot silently undercut it.
+/// Identifiers are `[a-z][a-z0-9_]{0,63}`, so no key or identifier is ever escaped.
+const SPARSE_ENVELOPE_FIXED_BYTES: usize = 512;
+
+/// One kind's contribution to the worst-case sparse snapshot: how many entities it has, the sum of
+/// their id lengths, and for each writable slot `(property-name length, value bound)`. A value
+/// bound of `None` means the bound itself overflowed `usize`.
+struct SparseKindBound {
+    count: usize,
+    id_len_sum: usize,
+    slots: Vec<(usize, Option<usize>)>,
+}
+
+struct SparseBoundInputs {
+    envelope: usize,
+    world_id_len: usize,
+    max_ending_len: usize,
+    kinds: Vec<SparseKindBound>,
+    mutable_rel_name_lens: Vec<usize>,
+    has_mutable_rel: bool,
+    max_eid_len: usize,
+    max_mutable_edges: usize,
+}
+
+/// Worst-case `(bytes, nodes)` of a sparse snapshot. Every operation is checked, so an overflow
+/// returns `None` (the caller refuses the world) instead of panicking in debug or wrapping in
+/// release. Constants mirror the compact exporter's layout (no whitespace).
+fn sparse_worst_case(i: &SparseBoundInputs) -> Option<(usize, usize)> {
+    let mut bytes = i
+        .envelope
+        .checked_add(i.world_id_len)?
+        .checked_add(i.max_ending_len)?;
+    // root object + its ten values.
+    let mut nodes = 17usize;
+    for k in &i.kinds {
+        let (mut slot_bytes, mut slot_nodes) = (0usize, 0usize);
+        for (pname_len, val_bound) in &k.slots {
+            // `,"<pname>":<value>` = name + value + comma + two quotes + colon.
+            let one = pname_len.checked_add((*val_bound)?)?.checked_add(4)?;
+            slot_bytes = slot_bytes.checked_add(one)?;
+            slot_nodes = slot_nodes.checked_add(1)?;
+        }
+        // `,"<eid>":{<slots>}` = id + 6 per entity (comma, quotes, colon, braces), one object node.
+        let kind_bytes = k
+            .count
+            .checked_mul(slot_bytes.checked_add(6)?)?
+            .checked_add(k.id_len_sum)?;
+        let kind_nodes = k.count.checked_mul(slot_nodes.checked_add(1)?)?;
+        bytes = bytes.checked_add(kind_bytes)?;
+        nodes = nodes.checked_add(kind_nodes)?;
+    }
+    for name_len in &i.mutable_rel_name_lens {
+        // `,"<rname>":[]` = name + 6, one array node.
+        bytes = bytes.checked_add(name_len.checked_add(6)?)?;
+        nodes = nodes.checked_add(1)?;
+    }
+    if i.has_mutable_rel {
+        // `,["<from>","<to>"]` = 2 ids + 8 (comma, brackets, four quotes, inner comma); nodes: the
+        // pair array and its two strings.
+        let edge_bytes = i.max_eid_len.checked_mul(2)?.checked_add(8)?;
+        bytes = bytes.checked_add(i.max_mutable_edges.checked_mul(edge_bytes)?)?;
+        nodes = nodes.checked_add(i.max_mutable_edges.checked_mul(3)?)?;
+    }
+    Some((bytes, nodes))
+}
+
+#[cfg(test)]
+mod sparse_bound_tests {
+    use super::*;
+
+    fn one_kind(
+        count: usize,
+        id_len_sum: usize,
+        slots: Vec<(usize, Option<usize>)>,
+    ) -> SparseBoundInputs {
+        SparseBoundInputs {
+            envelope: SPARSE_ENVELOPE_FIXED_BYTES,
+            world_id_len: 0,
+            max_ending_len: 0,
+            kinds: vec![SparseKindBound {
+                count,
+                id_len_sum,
+                slots,
+            }],
+            mutable_rel_name_lens: vec![],
+            has_mutable_rel: false,
+            max_eid_len: 0,
+            max_mutable_edges: 0,
+        }
+    }
+
+    #[test]
+    fn ordinary_inputs_are_exact() {
+        // 2 entities, ids total 6, one slot: name 4 + value 5 + 4 = 13 per entity, +6 each.
+        let (b, n) = sparse_worst_case(&one_kind(2, 6, vec![(4, Some(5))])).unwrap();
+        assert_eq!(b, SPARSE_ENVELOPE_FIXED_BYTES + 2 * (13 + 6) + 6);
+        assert_eq!(n, 17 + 2 * (1 + 1));
+        // a mutable relation and edges: name 3 + 6; each edge 2*4 + 8.
+        let mut r = one_kind(0, 0, vec![]);
+        r.mutable_rel_name_lens = vec![3];
+        r.has_mutable_rel = true;
+        r.max_eid_len = 4;
+        r.max_mutable_edges = 10;
+        r.world_id_len = 5;
+        r.max_ending_len = 7;
+        let (b, n) = sparse_worst_case(&r).unwrap();
+        assert_eq!(b, SPARSE_ENVELOPE_FIXED_BYTES + 5 + 7 + (3 + 6) + 10 * 16);
+        assert_eq!(n, 17 + 1 + 30);
+    }
+
+    #[test]
+    fn every_overflow_site_fails_closed_without_panicking() {
+        let m = usize::MAX;
+        // value bound that already overflowed
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, None)])).is_none());
+        // name + value + 4 (comma, two quotes, colon)
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(1, Some(m - 1))])).is_none());
+        // slot_bytes accumulation
+        assert!(
+            sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 30)), (0, Some(m - 30))]))
+                .is_none()
+        );
+        // slot_bytes + 6 (per-entity comma, quotes, colon, braces)
+        assert!(sparse_worst_case(&one_kind(1, 0, vec![(0, Some(m - 4 - 4))])).is_none());
+        // count * per-entity
+        assert!(sparse_worst_case(&one_kind(m, 0, vec![(1, Some(5))])).is_none());
+        // + id_len_sum
+        assert!(sparse_worst_case(&one_kind(1, m, vec![(1, Some(5))])).is_none());
+        // + running total across kinds
+        let mut two = one_kind(1, m / 2, vec![]);
+        two.kinds.push(SparseKindBound {
+            count: 1,
+            id_len_sum: m / 2,
+            slots: vec![],
+        });
+        assert!(sparse_worst_case(&two).is_none());
+        // relation names
+        let mut r = one_kind(0, 0, vec![]);
+        r.mutable_rel_name_lens = vec![m];
+        assert!(sparse_worst_case(&r).is_none());
+        // edge terms
+        let mut e = one_kind(0, 0, vec![]);
+        e.has_mutable_rel = true;
+        e.max_eid_len = m / 2;
+        assert!(sparse_worst_case(&e).is_none());
+        e.max_eid_len = 8;
+        e.max_mutable_edges = m;
+        assert!(sparse_worst_case(&e).is_none());
+        e.max_mutable_edges = m / 3 + 1;
+        assert!(sparse_worst_case(&e).is_none());
+    }
+}
+
+/// Sparse (`thinkbrain-snapshot-exp-2`) worst-case snapshot closure. Aggregates per kind (the
+/// writable-slot bytes and nodes of a kind are computed once, then multiplied by the entity
+/// count and entity-id length sum of that kind), so cost is O(|K|*|P| + |E|). All arithmetic is
+/// checked: an overflow is reported as `LimitExceeded`, so a huge custom `max_snapshot_*` cannot
+/// admit a world through saturation.
+fn check_sparse_snapshot_closure(
+    data: &WorldData,
     limits: &Limits,
+    ws: &WriteSet,
     diags: &mut Vec<CompileDiagnostic>,
 ) {
-    let has_mutable_rel = relations.values().any(|r| r.mutable);
-    let has_any_prop = entities
-        .values()
-        .any(|e| kinds.get(&e.kind).is_some_and(|k| !k.properties.is_empty()));
-    // Exact JSON nesting depth required to parse a valid snapshot:
-    // - depth 4: `rels.<rel>[i][0]` (when any mutable relation exists)
-    // - depth 3: `props.<entity>.<prop>` (when any entity has properties)
-    // - depth 2: `props.<entity>` (minimal property-less, mutable-relation-less world)
-    let required_depth = if has_mutable_rel {
-        4
-    } else if has_any_prop {
-        3
-    } else {
-        2
-    };
-    if limits.max_json_depth < required_depth {
+    let (world_id, endings) = (data.world_id.as_str(), data.endings.as_slice());
+    let (kinds, entities, relations) = (&data.kinds, &data.entities, &data.relations);
+    let overflow = |diags: &mut Vec<CompileDiagnostic>| {
         diags.push(diag(
             DiagnosticCode::LimitExceeded,
             "$",
-            format!(
-                "max_json_depth ({}) is below required snapshot nesting depth ({required_depth})",
-                limits.max_json_depth
-            ),
+            "worst-case expanded snapshot size overflows the platform integer width",
         ));
-    }
-
-    // Mathematically conservative upper bound on pretty-printed JSON bytes and JSON AST nodes
-    // for the largest reachable valid snapshot of this world.
-    // Envelope covers root object + top-level keys (`snapshot_schema_version`, `world_id`,
-    // `world_digest`, `execution_profile_id`, `step`, `rng_seed`, `rng_state`, `ended`, `props`,
-    // `rels`) + formatting. The profile-identity line is accounted explicitly (one string node).
-    let mut worst_bytes: usize = 1024usize.saturating_add(PROFILE_ID_FIELD_WORST_BYTES);
-    let mut worst_nodes: usize = 16 + 1;
-
+    };
+    let has_mutable_rel = relations.values().any(|r| r.mutable);
+    // Per kind with at least one writable slot: (entities, sum of entity-id lengths).
+    let mut per_kind: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for (eid, edef) in entities {
-        // Pretty-printed entity entry: `    "<eid>": {\n    },\n`
-        worst_bytes = worst_bytes.saturating_add(eid.len().saturating_add(32));
-        worst_nodes = worst_nodes.saturating_add(1);
-        if let Some(kdef) = kinds.get(&edef.kind) {
+        if ws.kind_has_any(&edef.kind) {
+            let e = per_kind.entry(edef.kind.as_str()).or_default();
+            // Bounded by the entity count, but kept checked so no input can wrap.
+            let (Some(n), Some(l)) = (e.0.checked_add(1), e.1.checked_add(eid.len())) else {
+                overflow(diags);
+                return;
+            };
+            *e = (n, l);
+        }
+    }
+    let mut bounds = SparseBoundInputs {
+        kinds: Vec::new(),
+        envelope: SPARSE_ENVELOPE_FIXED_BYTES,
+        world_id_len: world_id.len(),
+        max_ending_len: endings.iter().map(|e| e.id.len()).max().unwrap_or(0),
+        mutable_rel_name_lens: relations
+            .values()
+            .filter(|r| r.mutable)
+            .map(|r| r.name.len())
+            .collect(),
+        has_mutable_rel,
+        max_eid_len: entities.keys().map(String::len).max().unwrap_or(0),
+        max_mutable_edges: limits.max_mutable_edges,
+    };
+    for (kind, (count, id_len_sum)) in &per_kind {
+        let mut slots = Vec::new();
+        if let Some(kdef) = kinds.get(*kind) {
             for (pname, pt) in &kdef.properties {
-                worst_nodes = worst_nodes.saturating_add(1);
+                if !ws.allows(kind, pname) {
+                    continue;
+                }
                 let val_bound = match pt {
-                    PropType::Bool { .. } => 5, // "false"
-                    PropType::Int { .. } => 22, // "\"-9223372036854775808\"" (canonical DecimalI64 string)
-                    PropType::Enum { values, .. } => {
-                        // Enum variants are ASCII identifiers [a-z0-9_], zero JSON escaping.
-                        values
-                            .iter()
-                            .map(String::len)
-                            .max()
-                            .unwrap_or(0)
-                            .saturating_add(2)
-                    }
-                    // JSON escaping can expand any ASCII control byte (0x00..=0x1F) to 6 bytes
-                    // (`\u00XX`), plus 2 enclosing quote bytes.
+                    PropType::Bool { .. } => Some(5),
+                    PropType::Int { .. } => Some(22),
+                    PropType::Enum { values, .. } => values
+                        .iter()
+                        .map(String::len)
+                        .max()
+                        .unwrap_or(0)
+                        .checked_add(2),
                     PropType::Text { max_bytes, .. } => {
-                        max_bytes.saturating_mul(6).saturating_add(2)
+                        max_bytes.checked_mul(6).and_then(|v| v.checked_add(2))
                     }
                 };
-                // Pretty-printed property entry: `      "<pname>": <val>,\n`
-                worst_bytes = worst_bytes
-                    .saturating_add(pname.len())
-                    .saturating_add(val_bound)
-                    .saturating_add(24);
+                slots.push((pname.len(), val_bound));
             }
         }
+        bounds.kinds.push(SparseKindBound {
+            count: *count,
+            id_len_sum: *id_len_sum,
+            slots,
+        });
     }
-
-    for rel in relations.values() {
-        if rel.mutable {
-            // Relation-map entry metadata: `    "<rel>": [\n    ],\n` + 1 JSON array node.
-            worst_bytes = worst_bytes.saturating_add(rel.name.len().saturating_add(32));
-            worst_nodes = worst_nodes.saturating_add(1);
-        }
-    }
-
-    if has_mutable_rel {
-        // Entity IDs are ASCII [a-z0-9_] (zero JSON escaping). Each pretty-printed edge
-        // `      [\n        "<from>",\n        "<to>"\n      ],\n` uses <= 2*max_eid_len + 48 bytes
-        // and 3 JSON AST nodes (pair array + 2 strings).
-        let max_eid_len = entities.keys().map(String::len).max().unwrap_or(0);
-        let edge_bytes = max_eid_len.saturating_mul(2).saturating_add(48);
-        worst_bytes =
-            worst_bytes.saturating_add(limits.max_mutable_edges.saturating_mul(edge_bytes));
-        worst_nodes = worst_nodes.saturating_add(limits.max_mutable_edges.saturating_mul(3));
-    }
+    let Some((worst_bytes, worst_nodes)) = sparse_worst_case(&bounds) else {
+        overflow(diags);
+        return;
+    };
 
     if worst_bytes > limits.max_snapshot_bytes {
         diags.push(diag(
@@ -572,6 +699,10 @@ fn parse_kinds(
             kname.clone(),
             KindDef {
                 name: kname.clone(),
+                default_values: properties
+                    .iter()
+                    .map(|(n, pt)| (n.clone(), pt.default_value()))
+                    .collect(),
                 properties,
             },
         );
@@ -1103,10 +1234,8 @@ fn parse_entities(
             ));
             continue;
         };
-        let mut initial_props = BTreeMap::new();
-        for (pname, pt) in &kdef.properties {
-            initial_props.insert(pname.clone(), pt.default_value());
-        }
+        // Only values that differ from the kind default are stored.
+        let mut prop_overrides = BTreeMap::new();
         if let Some(praw) = obj.get("props") {
             let Some(pobj) = praw.as_obj() else {
                 diags.push(diag(
@@ -1140,8 +1269,8 @@ fn parse_entities(
                     Some(v) => {
                         if let Err(msg) = pt.validate_value(&v) {
                             diags.push(diag(DiagnosticCode::OutOfBounds, &ppath, msg));
-                        } else {
-                            initial_props.insert(pname.clone(), v);
+                        } else if kdef.default_values.get(pname) != Some(&v) {
+                            prop_overrides.insert(pname.clone(), v);
                         }
                     }
                     None => diags.push(diag(
@@ -1157,7 +1286,7 @@ fn parse_entities(
             EntityDef {
                 id: id.to_owned(),
                 kind: kname.to_owned(),
-                initial_props,
+                prop_overrides,
             },
         );
     }
@@ -1173,6 +1302,8 @@ fn parse_initial_relations(
 ) -> (Vec<RelEdge>, Vec<RelEdge>) {
     let mut mutable_store = RelStore::default();
     let mut immutable_store = RelStore::default();
+    let mut mutable_targets = StrictTargets::default();
+    let mut immutable_targets = StrictTargets::default();
     let Some(rval) = raw else {
         return (Vec::new(), Vec::new());
     };
@@ -1255,12 +1386,17 @@ fn parse_initial_relations(
             ));
             continue;
         }
-        let store = if rdef.mutable {
-            &mut mutable_store
+        let (store, targets) = if rdef.mutable {
+            // Stop loading past the cap: the count diagnostic below already reports it, and an
+            // unbounded hostile list must not keep costing work.
+            if mutable_store.total_edges() > limits.max_mutable_edges {
+                continue;
+            }
+            (&mut mutable_store, &mut mutable_targets)
         } else {
-            &mut immutable_store
+            (&mut immutable_store, &mut immutable_targets)
         };
-        if let Err(msg) = store.insert_strict_initial(rdef, from, to) {
+        if let Err(msg) = store.insert_strict_initial(rdef, from, to, targets) {
             diags.push(diag(DiagnosticCode::CardinalityViolation, &ipath, msg));
         }
     }
@@ -1674,9 +1810,7 @@ fn analyze_blocks(
     limits: &Limits,
     ctx: &mut CompileCtx<'_>,
 ) {
-    let Some(max_depth) = limits.max_effect_depth else {
-        return;
-    };
+    let max_depth = limits.max_effect_depth;
     let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (name, b) in blocks {
         let mut c = BTreeSet::new();

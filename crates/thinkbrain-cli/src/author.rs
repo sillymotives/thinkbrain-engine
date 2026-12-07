@@ -4,11 +4,8 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
-use thinkbrain_core::{
-    EXPERIMENTAL_SCHEMA_VERSION, Limits, compile_world_bytes_with_limits, parse_strict_json,
-};
+use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
 
-const AUTHOR_VERSION: &str = "thinkbrain-author-exp-0";
 const AUTHOR_VERSION_1: &str = "thinkbrain-author-exp-1";
 const MAPS: &[&str] = &["kinds", "relations", "predicates"];
 const ARRAYS: &[&str] = &[
@@ -306,17 +303,11 @@ struct Composer {
 }
 
 impl Composer {
-    fn new(
-        world_id: String,
-        mut raw: Map<String, Value>,
-        limits: Limits,
-        schema: &str,
-    ) -> LowerResult<Self> {
+    fn new(world_id: String, mut raw: Map<String, Value>, limits: Limits) -> LowerResult<Self> {
         check_id(&world_id)?;
         for key in raw.keys() {
-            let known = MAPS.contains(&key.as_str())
-                || ARRAYS.contains(&key.as_str())
-                || (schema == EXPERIMENTAL_SCHEMA_VERSION_1 && key == "blocks");
+            let known =
+                MAPS.contains(&key.as_str()) || ARRAYS.contains(&key.as_str()) || key == "blocks";
             if !known {
                 return Err(format!("unknown core fragment section {key:?}"));
             }
@@ -362,7 +353,10 @@ impl Composer {
                 }
             }
         }
-        raw.insert("schema_version".to_owned(), json!(schema));
+        raw.insert(
+            "schema_version".to_owned(),
+            json!(EXPERIMENTAL_SCHEMA_VERSION_1),
+        );
         raw.insert("world_id".to_owned(), json!(world_id));
         let core = Value::Object(raw);
         let usage = measure(&core, &limits)?;
@@ -501,10 +495,7 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         .as_obj()
         .and_then(|root| root.get("schema_version"))
         .and_then(thinkbrain_core::JsonVal::as_str);
-    if matches!(
-        schema,
-        Some(EXPERIMENTAL_SCHEMA_VERSION) | Some(EXPERIMENTAL_SCHEMA_VERSION_1)
-    ) {
+    if schema == Some(EXPERIMENTAL_SCHEMA_VERSION_1) {
         validate_core(raw, limits)?;
         return Ok(raw.to_vec());
     }
@@ -515,12 +506,10 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         presets,
         replacements,
     } = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
-    let core_schema = match schema_version.as_str() {
-        AUTHOR_VERSION => EXPERIMENTAL_SCHEMA_VERSION,
-        AUTHOR_VERSION_1 => EXPERIMENTAL_SCHEMA_VERSION_1,
-        _ => return Err(format!("unsupported authoring schema {schema_version:?}")),
-    };
-    let mut composer = Composer::new(world_id, core, limits.clone(), core_schema)?;
+    if schema_version != AUTHOR_VERSION_1 {
+        return Err(format!("unsupported authoring schema {schema_version:?}"));
+    }
+    let mut composer = Composer::new(world_id, core, limits.clone())?;
     let mut instances = BTreeSet::new();
     for preset in presets {
         check_id(preset.id())?;
@@ -998,9 +987,14 @@ mod tests {
         );
 
         let mut old: Value = serde_json::from_slice(source).unwrap();
-        old["schema_version"] = json!(AUTHOR_VERSION);
+        old["schema_version"] = json!("thinkbrain-author-exp-0");
         let err = emit_core(&serde_json::to_vec(&old).unwrap(), &Limits::default()).unwrap_err();
-        assert!(err.contains("unknown core fragment section"), "{err}");
+        assert!(err.contains("unsupported authoring schema"), "{err}");
+
+        // Raw Core exp-0 is retired as well, not silently translated.
+        let mut old_core: Value = serde_json::from_slice(&core).unwrap();
+        old_core["schema_version"] = json!("thinkbrain-core-exp-0");
+        assert!(emit_core(&serde_json::to_vec(&old_core).unwrap(), &Limits::default()).is_err());
     }
 
     #[test]

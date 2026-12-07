@@ -6,8 +6,8 @@
 
 ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-> **Current status (M3a — The Clerk's Workshop):** M2b merged at `242b1ebb8a43b` ([PR #11](https://github.com/sillymotives/thinkbrain-rust/pull/11), [post-merge Landfall CI #47182242651](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47182242651)). The [M3a lowering design](docs/M3A-CLERKS-WORKSHOP.md) is merged ([PR #13](https://github.com/sillymotives/thinkbrain-rust/pull/13)) and M3a.1 spatial foundations are merged ([PR #14](https://github.com/sillymotives/thinkbrain-rust/pull/14), `0c5090334b0e`; see the [spatial authoring guide](docs/M3A1-SPATIAL-AUTHORING.md)). [Grand Consolidation](docs/GRAND-CONSOLIDATION.md) is the active review effort: this branch combines the resource, sparse-state, shared-rule and early adventure experiments, pending exact-head combined qualification and owner approval. Later M3 slices remain gated on owner approval. See [qualification evidence](docs/M2B-QUALIFICATION.md). The internal Android qualification app and WASM probe are not the Reader or public ABI.
-> **Experimental notice:** This unmerged consolidation candidate supports `thinkbrain-core-exp-0` for oracle comparisons and experimental `thinkbrain-core-exp-1`, `thinkbrain-snapshot-exp-1`, and corresponding authoring schemas. These contracts are **experimental and not yet frozen**. This private repository has not yet applied a public software release or authorized app-store distribution.
+> **Current status (M3, The Clerk's Workshop):** M2 and M3a.0/1 are merged; [Grand Consolidation #33](https://github.com/sillymotives/thinkbrain-rust/pull/33) and [Lean Shipwright #42](https://github.com/sillymotives/thinkbrain-rust/pull/42) are now on main (`0cb4ad73f68e`). This Clean Slate integration candidate brings together the [Errata world](docs/M3-ERRATA-CONVERSION.md), [compositional text](docs/TEXT-ADAPTER-EXP1.md) and [creator checkpoints](docs/CREATOR-CHECKPOINTS.md). Generic record/deduction and dialogue presets, supplemental parity and Stranger's Quill II remain open. [Deep Horizon #52](https://github.com/sillymotives/thinkbrain-rust/pull/52) is independent experimental capacity work. See [integration evidence](docs/M3-CREATOR-INTEGRATION.md) and the [roadmap](docs/ROADMAP.md). The Android/WASM probes are not the Reader or public ABI.
+> **Experimental notice:** The engine and creator formats are still development formats, not public commitments. The merged baseline supports Core exp-0/exp-1 and dense snapshot exp-1; this candidate admits Core/author exp-1 only and uses sparse, canonical-or-reject snapshot exp-2 as its sole persistence format. Text sidecars retain independent exp-0/exp-1 versions. Conservative admission remains the default; wider creator envelopes are explicit experiments, not qualified Reader tiers. Development integration requires exact combined-head CI, WASI, Core memory evidence and independent review. Physical Pixel and constrained 3 GB emulator qualification belong to the Reader gate. No release, app-store distribution, or public contract freeze authorized.
 
 ---
 
@@ -35,6 +35,19 @@ cargo run --locked -p thinkbrain-cli -- play fixtures/scenarios/locked_door.json
 ```
 
 In `play`, enter a displayed action number or `q` / `quit`. EOF exits cleanly; invalid input does not advance the world. Numbered choices are refreshed after each attempt. Text-only transcripts present committed media alternatives in their original order. Hidden actions can still be tested through `run --events`, which accepts explicit typed events. The `--json` workflow remains a creator interface and may include author diagnostics; do not present it directly to players.
+
+---
+
+## Creator integration preview
+
+The draft creator tools can play the source-derived Errata fixture using its compact compositional sidecar:
+
+```sh
+cargo run --locked -p thinkbrain-cli -- play-text fixtures/errata/world.json --aliases fixtures/errata/grammar.json --seed 101
+cargo run --locked -p thinkbrain-cli -- checkpoint fixtures/errata/world.json --seed 101 --out /tmp/errata-new-save.json
+```
+
+Use a new output path for every checkpoint. See [text adapter](docs/TEXT-ADAPTER-EXP1.md), [checkpoint guide](docs/CREATOR-CHECKPOINTS.md) and [qualification plan](docs/M3-CREATOR-INTEGRATION.md). These are draft creator capabilities, not a frozen package or Reader contract.
 
 ---
 
@@ -71,7 +84,7 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 | [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) | Accepted product direction, intended MPL-2.0 licence, creator independence, and nominal paid official player |
 | [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) | Accepted core runtime primitives, transactional semantics, observation safety, and 3 micro-scenario specifications |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Accepted three-phase roadmap (Phase I First Product, Phase II Full Stack Recovery, Phase III Storefront & Ecosystem), gates, and preserved R0/R1a history |
-| [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Standalone experimental authoring specification (`thinkbrain-core-exp-0`) with a minimal runnable example |
+| [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Historical exp-0 authoring reference; not the current candidate's runnable schema |
 | [`docs/STAGE2-MEASUREMENTS-AND-TRACES.md`](docs/STAGE2-MEASUREMENTS-AND-TRACES.md) | Historical Stage 2 desktop binary sizes (`600.0 KiB` raw / `284.0 KiB` gzip-9), scenario traces, and confidentiality boundary |
 | [`docs/M1A-MEASUREMENTS.md`](docs/M1A-MEASUREMENTS.md) | Mission M1a desktop binary sizes, commerce proof, `DecimalI64` contract, and limitations |
 | [`docs/M1B-MEASUREMENTS.md`](docs/M1B-MEASUREMENTS.md) | Mission M1b desktop binary sizes, transactional `MediaCue` proof, 6-world qualification, and M2/M3 follow-ups |

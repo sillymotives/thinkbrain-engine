@@ -21,7 +21,7 @@ fn compile(w: &J, l: Limits) -> Result<CompiledWorld, Vec<(DiagnosticCode, Strin
 /// kinds are visited in sorted name order, so swapping the names swaps which kind comes first.
 fn bounds_world(lo: &str, hi: &str, literal: J, prop: J) -> J {
     json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "mixed_bounds",
         "kinds": {
             lo: { "properties": { "v": { "type": "int", "default": 0, "min": 0, "max": 10 },
@@ -95,7 +95,7 @@ fn hub_world(noise: usize) -> J {
         rels.push(json!({ "rel": "tag", "from": format!("n{i:04}"), "to": "hub" }));
     }
     json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "hub",
         "kinds": { "Hub": {}, "Wanted": {}, "Noise": {} },
         "relations": { "tag": { "from_kinds": ["Wanted", "Noise"], "to_kinds": ["Hub"],

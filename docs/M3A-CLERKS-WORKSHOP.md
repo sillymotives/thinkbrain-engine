@@ -1,6 +1,6 @@
 # M3a — The Clerk's Workshop: lowering design and parity contract
 
-**Status:** Proposed design, not an implemented or frozen schema. Owner authorized beginning M3; this draft is held for design review. No runtime changes in this slice.
+**Status:** Historical accepted M3a.0 design (#13). Spatial lowering (#14) and Grand Consolidation (#33) are merged. The current M3 creator integration combines the source-derived Errata fixture, compositional text and checkpoints in a draft; M3a.2 generic records/deductions and M3a.3 generic dialogue remain implementation tasks. The design below remains the acceptance reference, not a claim of a frozen schema or completed M3. See [creator integration](M3-CREATOR-INTEGRATION.md).
 
 ## 1. Qualified baseline and source provenance
 

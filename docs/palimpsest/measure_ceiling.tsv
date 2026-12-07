@@ -1,0 +1,7 @@
+shape	mode	max_concepts	worst_bytes_per_concept	compile_ms_at_max	export_bytes_all_touched	export_ms	restore_ms
+light 4x24+1w	dense	2712	~773	5.3	275878	2.11	7.29
+light 4x24+1w	sparse	24501	~85	56.0	75254	0.59	1.84
+medium 8x24+1w	dense	1435	~1461	4.0	237464	1.72	5.40
+medium 8x24+1w	sparse	24501	~85	68.5	75254	0.58	2.23
+heavy 12x48+2w	dense	533	~3934	2.2	132437	1.02	2.76
+heavy 12x48+2w	sparse	15724	~133	63.7	109254	0.77	3.00

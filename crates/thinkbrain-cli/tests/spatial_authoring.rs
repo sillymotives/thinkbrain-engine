@@ -216,7 +216,10 @@ fn composed_instances_and_raw_fragments_remain_independent() {
 #[test]
 fn strict_input_collisions_unknown_fields_and_limits_fail_closed() {
     let original: Value = serde_json::from_str(SOURCE).unwrap();
-    rejected(br#"{"schema_version":"thinkbrain-author-exp-0","schema_version":"thinkbrain-author-exp-0"}"#);
+    rejected(br#"{"schema_version":"thinkbrain-author-exp-1","schema_version":"thinkbrain-author-exp-1"}"#);
+    let mut retired = original.clone();
+    retired["schema_version"] = json!("thinkbrain-author-exp-0");
+    rejected(&serde_json::to_vec(&retired).unwrap());
     rejected(&vec![
         b' ';
         thinkbrain_core::Limits::default().max_source_bytes + 1

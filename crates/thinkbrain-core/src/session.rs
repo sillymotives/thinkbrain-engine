@@ -52,6 +52,14 @@ enum TxAbort {
     BudgetExceeded(String),
 }
 
+/// Release-build write-set guard failure (never a `debug_assert!`): an atomic engine refusal.
+fn write_set_refusal(detail: String) -> TxAbort {
+    TxAbort::EngineRefusal {
+        debug_code: "immutable_property_write".to_owned(),
+        debug_detail: detail,
+    }
+}
+
 impl From<EvalError> for TxAbort {
     fn from(err: EvalError) -> Self {
         match err {
@@ -95,9 +103,11 @@ impl Session {
                 immutable_rels.edges.entry(rel.name.clone()).or_default();
             }
         }
+        let mut targets = crate::state::StrictTargets::default();
         for edge in &world.data.immutable_edges {
             if let Some(def) = world.data.relations.get(&edge.rel) {
-                let _ = immutable_rels.insert_strict_initial(def, &edge.from, &edge.to);
+                let _ =
+                    immutable_rels.insert_strict_initial(def, &edge.from, &edge.to, &mut targets);
             }
         }
         let state = WorldState::from_compiled(&world, seed);
@@ -531,9 +541,9 @@ impl Session {
                             new_scope.insert(pname.clone(), eid);
                         }
                     }
-                    if max_depth.is_some_and(|m| stack.len() > m) {
+                    if stack.len() > max_depth {
                         return Err(TxAbort::BudgetExceeded(format!(
-                            "effect nesting depth budget ({max_depth:?}) exceeded"
+                            "effect nesting depth budget ({max_depth}) exceeded"
                         )));
                     }
                     scopes.push(new_scope);
@@ -566,9 +576,9 @@ impl Session {
                         Some(otherwise.as_slice())
                     });
                     if let Some(effs) = chosen {
-                        if max_depth.is_some_and(|m| stack.len() > m) {
+                        if stack.len() > max_depth {
                             return Err(TxAbort::BudgetExceeded(format!(
-                                "effect nesting depth budget ({max_depth:?}) exceeded"
+                                "effect nesting depth budget ({max_depth}) exceeded"
                             )));
                         }
                         stack.push(Frame {
@@ -626,7 +636,9 @@ impl Session {
                         });
                     }
                     *tainted = true;
-                    provisional.write_prop(&eid, prop, value.clone());
+                    provisional
+                        .write_prop(&self.world, &eid, prop, value.clone())
+                        .map_err(write_set_refusal)?;
                 }
                 Effect::CopyProp {
                     from_entity,
@@ -687,7 +699,9 @@ impl Session {
                         }
                     };
                     *tainted = true;
-                    provisional.write_prop(&dst_id, to_prop, final_val);
+                    provisional
+                        .write_prop(&self.world, &dst_id, to_prop, final_val)
+                        .map_err(write_set_refusal)?;
                 }
                 Effect::AdjustInt {
                     entity,
@@ -740,7 +754,9 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    provisional.write_prop(&eid, prop, Value::Int(next));
+                    provisional
+                        .write_prop(&self.world, &eid, prop, Value::Int(next))
+                        .map_err(write_set_refusal)?;
                 }
                 Effect::AdjustIntByProp {
                     entity,
@@ -808,7 +824,9 @@ impl Session {
                         budget,
                     )?;
                     *tainted = true;
-                    provisional.write_prop(&eid, prop, Value::Int(next));
+                    provisional
+                        .write_prop(&self.world, &eid, prop, Value::Int(next))
+                        .map_err(write_set_refusal)?;
                 }
                 Effect::SetRel { rel, from, to } => {
                     let (fid, tid) = {
@@ -951,7 +969,9 @@ impl Session {
                         *tainted,
                         budget,
                     )?;
-                    provisional.write_prop(&eid, prop, Value::Int(bounded));
+                    provisional
+                        .write_prop(&self.world, &eid, prop, Value::Int(bounded))
+                        .map_err(write_set_refusal)?;
                 }
                 Effect::ChooseWeighted { options } => {
                     let total: u128 = options.iter().map(|o| u128::from(o.weight)).sum();
@@ -975,9 +995,9 @@ impl Session {
                     for opt in options {
                         let w = u64::from(opt.weight);
                         if pick < w {
-                            if max_depth.is_some_and(|m| stack.len() > m) {
+                            if stack.len() > max_depth {
                                 return Err(TxAbort::BudgetExceeded(format!(
-                                    "effect nesting depth budget ({max_depth:?}) exceeded"
+                                    "effect nesting depth budget ({max_depth}) exceeded"
                                 )));
                             }
                             stack.push(Frame {

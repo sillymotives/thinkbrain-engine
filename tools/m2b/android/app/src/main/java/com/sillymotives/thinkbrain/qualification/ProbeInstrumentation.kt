@@ -36,20 +36,42 @@ class ProbeInstrumentation : Instrumentation() {
             check(Manifest.permission.INTERNET !in (info.requestedPermissions ?: emptyArray()))
             check(targetContext.checkSelfPermission(Manifest.permission.INTERNET) ==
                 PackageManager.PERMISSION_DENIED)
-            val airplaneSetting = Settings.Global.getInt(
-                targetContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, -1
-            )
-            // WIFI_ON is a persisted policy, not a boolean radio state.
-            val wifiState = checkNotNull(
-                targetContext.getSystemService(WifiManager::class.java)
-            ).wifiState
-            val airplaneMode = airplaneSetting == 1
-            val wifiOff = wifiState == WifiManager.WIFI_STATE_DISABLED
             val process64Bit = Process.is64Bit()
+            val wifiManager = checkNotNull(
+                targetContext.getSystemService(WifiManager::class.java)
+            )
+            fun airplaneEnabled(): Boolean = Settings.Global.getInt(
+                targetContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, -1
+            ) == 1
+
+            // Shell status and WifiManager may briefly disagree during emulator boot.
+            // Require a stable interval of the actual app-visible radio state before
+            // entering native replay. Never toggle radios from instrumentation.
+            var airplaneMode = airplaneEnabled()
+            var wifiState = wifiManager.wifiState
+            var radioWaitMs = 0L
             when (mode) {
                 "offline-emulator" -> {
-                    check(airplaneMode) { "Enable airplane mode" }
-                    check(wifiOff) { "Wi-Fi must be disabled, actual state=" + wifiState }
+                    val startedWaiting = SystemClock.elapsedRealtime()
+                    var stableSince: Long? = null
+                    while (true) {
+                        airplaneMode = airplaneEnabled()
+                        wifiState = wifiManager.wifiState
+                        val now = SystemClock.elapsedRealtime()
+                        radioWaitMs = now - startedWaiting
+                        if (airplaneMode && wifiState == WifiManager.WIFI_STATE_DISABLED) {
+                            val since = stableSince ?: now
+                            stableSince = since
+                            if (now - since >= 2_000L) break
+                        } else {
+                            stableSince = null
+                        }
+                        check(radioWaitMs < 30_000L) {
+                            "Offline radio state did not settle: airplane=" +
+                                airplaneMode + ", wifiState=" + wifiState
+                        }
+                        SystemClock.sleep(250)
+                    }
                 }
                 "physical-arm64" -> {
                     check(Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a" && process64Bit) {
@@ -58,9 +80,16 @@ class ProbeInstrumentation : Instrumentation() {
                 }
                 else -> error("Unknown qualification mode: " + mode)
             }
+            val wifiOff = wifiState == WifiManager.WIFI_STATE_DISABLED
             val started = SystemClock.elapsedRealtimeNanos()
             val report = NativeProbe.runReport()
             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+            if (mode == "offline-emulator") {
+                check(airplaneEnabled()) { "Airplane mode changed during replay" }
+                check(wifiManager.wifiState == WifiManager.WIFI_STATE_DISABLED) {
+                    "Wi-Fi changed during replay, actual state=" + wifiManager.wifiState
+                }
+            }
             val parsed = JSONObject(report.toString(Charsets.UTF_8))
             check(parsed.getJSONArray("traces").length() == 12)
             check(parsed.getJSONArray("unsigned").getString(2) == "18446744073709551615")
@@ -77,6 +106,7 @@ class ProbeInstrumentation : Instrumentation() {
                 .put("airplane_mode", airplaneMode)
                 .put("wifi_off", wifiOff)
                 .put("wifi_radio_state", wifiState)
+                .put("radio_settle_ms", radioWaitMs)
                 .put("internet_permission", false)
                 .put("fixture_seed_runs", 12)
                 .toString())

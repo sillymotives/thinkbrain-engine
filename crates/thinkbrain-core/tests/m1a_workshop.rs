@@ -193,7 +193,7 @@ fn commerce_atomic_rollback_and_clamping_hazard_proof() {
     // World 1: Debit buyer FIRST, then credit seller (who overflows max=100).
     // Proves atomic rollback of buyer.coins AND confidentiality scrubbing when tainted!
     let atomic_world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "commerce_atomic_rollback",
         "kinds": {
             "Actor": {
@@ -328,7 +328,7 @@ fn commerce_atomic_rollback_and_clamping_hazard_proof() {
 #[test]
 fn prop_cmp_prop_and_adjust_int_by_prop_semantics_and_extremes() {
     let world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "arith_and_cmp",
         "kinds": {
             "Box": {
@@ -490,7 +490,7 @@ fn prop_cmp_prop_and_adjust_int_by_prop_semantics_and_extremes() {
 
     // Compile-time negative checks: non-int prop in prop_cmp_prop, invalid mode in adjust_int_by_prop
     let bad_cmp = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "bad_cmp",
         "kinds": { "Box": { "properties": { "tag": { "type": "text", "max_bytes": 8, "default": "" }, "n": { "type": "int", "default": 0 } } } },
         "entities": [{ "id": "x", "kind": "Box" }],
@@ -509,7 +509,7 @@ fn prop_cmp_prop_and_adjust_int_by_prop_semantics_and_extremes() {
     );
 
     let bad_mode = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "bad_mode",
         "kinds": { "Box": { "properties": { "n": { "type": "int", "default": 0 } } } },
         "entities": [{ "id": "x", "kind": "Box" }],
@@ -535,7 +535,7 @@ fn prop_cmp_prop_and_adjust_int_by_prop_semantics_and_extremes() {
 #[test]
 fn rel_has_any_directed_symmetric_and_compile_validation() {
     let world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "occupancy_test",
         "kinds": {
             "Chamber": { "properties": { "drained": { "type": "bool", "default": false } } },
@@ -691,7 +691,7 @@ fn param_scopes_prevent_cartesian_blowup_preserve_experimentation_and_enforce_bu
             json!({ "item": "Item", "seller": "Merchant" })
         };
         json!({
-            "schema_version": "thinkbrain-core-exp-0",
+            "schema_version": "thinkbrain-core-exp-1",
             "world_id": "scoped_market",
             "kinds": {
                 "Room": { "properties": {} },
@@ -777,7 +777,7 @@ fn param_scopes_prevent_cartesian_blowup_preserve_experimentation_and_enforce_bu
 fn param_scope_compile_time_rejects_cycles_and_self_reference() {
     let make = |params: JsonValue| {
         json!({
-            "schema_version": "thinkbrain-core-exp-0",
+            "schema_version": "thinkbrain-core-exp-1",
             "world_id": "cycle_scope",
             "kinds": { "Node": { "properties": {} } },
             "relations": {
@@ -838,7 +838,7 @@ fn discover_when_false_bypasses_enumeration_budget_while_allowing_explicit_step(
 
     let make_world = |discover_false: bool| {
         json!({
-            "schema_version": "thinkbrain-core-exp-0",
+            "schema_version": "thinkbrain-core-exp-1",
             "world_id": "hidden_experimentation_bypass",
             "kinds": {
                 "Item": { "properties": {} },
@@ -938,7 +938,7 @@ fn discover_when_false_bypasses_enumeration_budget_while_allowing_explicit_step(
 #[test]
 fn diegetic_bound_text_respects_taint_and_rng_confidentiality() {
     let world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "bound_confidentiality",
         "kinds": {
             "Meter": {
@@ -1073,7 +1073,7 @@ fn decimal_i64_lossless_across_authoring_snapshots_and_dtos() {
     let huge_neg = -huge_pos;
 
     let world = json!({
-        "schema_version": "thinkbrain-core-exp-0",
+        "schema_version": "thinkbrain-core-exp-1",
         "world_id": "decimal_i64_world",
         "kinds": {
             "Ledger": {
@@ -1171,14 +1171,11 @@ fn decimal_i64_lossless_across_authoring_snapshots_and_dtos() {
     // Surface 2: Snapshot encodes PropType::Int as canonical DecimalI64 strings and round-trips losslessly
     let snap_str = s.export_snapshot_json().expect("export snapshot");
     let snap_json: JsonValue = serde_json::from_str(&snap_str).expect("parse snapshot json");
-    assert_eq!(
-        snap_json["props"]["vault"]["min_edge"],
-        json!("-9223372036854775808")
-    );
-    assert_eq!(
-        snap_json["props"]["vault"]["max_edge"],
-        json!("9223372036854775807")
-    );
+    // The i64 extremes live in immutable slots: they are world data (covered by the digest), never
+    // snapshot data. Their lossless value is asserted through `DebugInspection` above and survives
+    // the restore below (`s2.inspect_debug() == dbg`).
+    assert!(snap_json["props"]["vault"].get("min_edge").is_none());
+    assert!(snap_json["props"]["vault"].get("max_edge").is_none());
     assert_eq!(
         snap_json["props"]["vault"]["beyond_f64"],
         json!("9007199254740993")

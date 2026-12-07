@@ -199,7 +199,7 @@ impl<'a> WorldView<'a> {
             .map(|e| e.kind.as_str())
             .unwrap_or("<unknown>");
         self.tx
-            .and_then(|tx| tx.props.get(entity_id).and_then(|m| m.get(prop)))
+            .and_then(|tx| tx.written_prop(entity_id, prop))
             .or_else(|| self.state.prop(self.world, entity_id, prop))
             .ok_or_else(|| EvalError::IncompatiblePropertyReference {
                 entity: entity_id.to_owned(),
