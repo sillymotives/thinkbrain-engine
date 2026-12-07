@@ -284,13 +284,15 @@ fn admission_profile_is_explicit_and_applied_to_reading_and_compilation() {
     assert_eq!(explicit.stdout, formerly_too_big);
     let workshop = thinkbrain_core::Limits::workshop_experimental();
     let at_expanded = padded(HANDWRITTEN, expanded.max_source_bytes);
-    assert!(compile_input_with(&at_expanded, &["--admission", "expanded"]).status.success());
+    assert!(
+        compile_input_with(&at_expanded, &["--admission", "expanded"])
+            .status
+            .success()
+    );
     let over_conservative = padded(HANDWRITTEN, expanded.max_source_bytes + 1);
     let expanded_refusal = compile_input_with(&over_conservative, &["--admission", "expanded"]);
     assert!(!expanded_refusal.status.success());
-    assert!(
-        String::from_utf8_lossy(&expanded_refusal.stderr).contains("exceeds limit 1048576")
-    );
+    assert!(String::from_utf8_lossy(&expanded_refusal.stderr).contains("exceeds limit 1048576"));
     assert!(over_conservative.len() <= workshop.max_source_bytes);
 
     // Default: refused for the byte limit, and the refusal names that limit.
