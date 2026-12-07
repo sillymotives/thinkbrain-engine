@@ -48,8 +48,17 @@ fn refused(s: &mut Session, id: &str, bindings: &[(&str, &str)]) -> String {
 }
 
 fn props(s: &Session) -> Value {
-    let state: Value = serde_json::from_str(&s.export_snapshot_json().unwrap()).unwrap();
-    state["props"].clone()
+    // Effective values via the author/debug view, not the sparse snapshot wire
+    // layout, which omits properties still at their declared defaults.
+    let mut out = serde_json::Map::new();
+    for (entity, fields) in s.inspect_debug().props {
+        let fields = fields
+            .into_iter()
+            .map(|(name, typed)| (name, serde_json::to_value(typed).unwrap()["value"].clone()))
+            .collect();
+        out.insert(entity, Value::Object(fields));
+    }
+    Value::Object(out)
 }
 
 fn restored(s: &Session) -> Session {
