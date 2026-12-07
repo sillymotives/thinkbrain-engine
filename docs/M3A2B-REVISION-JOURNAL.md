@@ -1,5 +1,7 @@
 # M3a.2b: bounded global revision journal feasibility
 
+> **Superseded for authoring by the [journal preset](M3A2B-JOURNAL-PRESET.md).** This probe and its tests are kept as historical evidence.
+
 **Status:** test-only creator-side feasibility candidate, not an author preset, complete Errata history, schema freeze or Core change. Stacked on #54 at aecb4be387247c2a5b0e94f74ebe04c8d5a90accb1ca53dbe73ee09cd751a942. No new limits, dependencies or product milestone.
 
 Frozen Python reference `2a358130`, `src/thinkbrain/declarative_v2/living_records.py::commit_record_state`, appends {turn, record, from, to, revision} and evicts the oldest entries globally (default 64). This test isolates retention, cross-record order, atomic append and replay; it deliberately records a journal **sequence**, not Python's turn.

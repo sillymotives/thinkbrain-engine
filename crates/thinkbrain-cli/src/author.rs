@@ -6,6 +6,9 @@ use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
 use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
 
+mod journal;
+#[cfg(test)]
+mod journal_tests;
 mod records;
 #[cfg(test)]
 mod records_tests;
@@ -54,6 +57,7 @@ enum Preset {
     Discoveries(Discoveries),
     Record(records::Record),
     Deductions(records::Deductions),
+    Journal(journal::Journal),
 }
 
 impl Preset {
@@ -63,6 +67,7 @@ impl Preset {
             Self::Discoveries(spec) => &spec.id,
             Self::Record(spec) => &spec.id,
             Self::Deductions(spec) => &spec.id,
+            Self::Journal(spec) => &spec.id,
         }
     }
 }
@@ -290,6 +295,7 @@ fn section_limit(section: &str, limits: &Limits) -> usize {
         "triggers" => limits.max_triggers,
         "views" => limits.max_views,
         "endings" => limits.max_endings,
+        "blocks" => limits.max_blocks,
         _ => limits.max_json_nodes,
     }
 }
@@ -414,6 +420,27 @@ impl Composer {
         Ok(())
     }
 
+    /// Create an empty `blocks` map on first use, charging its bytes.
+    fn ensure_blocks(&mut self) -> LowerResult<()> {
+        if self.core.get("blocks").is_none() {
+            let empty = json!({});
+            self.usage = self.usage.grow(
+                measure(&empty, &self.limits)?,
+                "blocks".len() + 4,
+                &self.limits,
+            )?;
+            self.core["blocks"] = empty;
+        }
+        Ok(())
+    }
+
+    /// Owner of a generated declaration, if a preset created it.
+    fn owner(&self, section: &str, id: &str) -> Option<&str> {
+        self.owners
+            .get(&(section.to_owned(), id.to_owned()))
+            .map(String::as_str)
+    }
+
     fn edge(&mut self, rel: &str, from: &str, to: &str) -> LowerResult<()> {
         let edge = json!({"rel": rel, "from": from, "to": to});
         let items = self.core["initial_relations"]
@@ -531,6 +558,7 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
             Preset::Discoveries(spec) => lower_discoveries(&mut composer, spec)?,
             Preset::Record(spec) => records::lower_record(&mut composer, spec)?,
             Preset::Deductions(spec) => records::lower_deductions(&mut composer, spec)?,
+            Preset::Journal(spec) => journal::lower_journal(&mut composer, spec)?,
         }
     }
     for replacement in replacements {

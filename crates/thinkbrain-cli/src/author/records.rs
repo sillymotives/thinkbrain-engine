@@ -30,6 +30,9 @@ pub(super) struct Record {
     commit_guards: Vec<Guard>,
     #[serde(default)]
     on_commit: Vec<Value>,
+    /// Optional journal preset (declared earlier) that receives one entry per commit.
+    #[serde(default)]
+    journal: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -113,7 +116,7 @@ fn push_effects(list: &mut BoundedList, effects: &[Value], limits: &Limits) -> L
 
 // Check structural expansion before building declarations. The Composer then
 // charges every declaration and BoundedList charges every generated rule/effect.
-fn preflight(c: &Composer, section: &str, added: usize) -> LowerResult<()> {
+pub(super) fn preflight(c: &Composer, section: &str, added: usize) -> LowerResult<()> {
     let existing = c.core[section].as_array().map_or_else(
         || c.core[section].as_object().map_or(0, |m| m.len()),
         Vec::len,
@@ -185,6 +188,15 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
     preflight(c, "actions", count)?;
     preflight(c, "kinds", 1)?;
     preflight(c, "entities", 1)?;
+    if let Some(journal) = &spec.journal {
+        if c.owner("kinds", &super::journal::slot_kind(journal)) != Some(journal.as_str()) {
+            return Err(format!(
+                "record {:?} names journal {journal:?}, which must be declared by an earlier journal preset",
+                spec.id
+            ));
+        }
+        preflight(c, "blocks", 1)?;
+    }
 
     let mut names = BTreeSet::new();
     for value in &spec.values {
@@ -266,6 +278,25 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
             ),
         ],
     )?;
+    let append = if let Some(journal) = &spec.journal {
+        let block = format!("{}_journal_append", spec.id);
+        c.ensure_blocks()?;
+        c.add(
+            &spec.id,
+            "blocks",
+            &block,
+            json!({
+                "params": {"slot": super::journal::slot_kind(journal)},
+                "effects": super::journal::append_effects(journal, &spec.id, &state, &values)
+            }),
+        )?;
+        Some(json!({"op": "call", "block": block, "args": {
+            "slot": {"rel_target": super::journal::cursor(journal),
+                "of": super::journal::control(journal)}
+        }}))
+    } else {
+        None
+    };
     let mut rules = BoundedList::new();
     rules.push(
         rule(
@@ -285,6 +316,10 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
     }
     for value in &spec.values {
         let mut effects = BoundedList::new();
+        // Append first: it captures the old official value before it changes.
+        if let Some(call) = &append {
+            effects.push(call.clone(), &limits)?;
+        }
         effects.push(set_prop(&state, "official", json!(value.id)), &limits)?;
         effects.push(set_prop(&state, "pending", json!("none")), &limits)?;
         effects.push(

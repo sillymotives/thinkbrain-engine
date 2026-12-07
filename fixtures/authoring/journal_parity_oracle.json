@@ -1,0 +1,1053 @@
+{
+ "generator": "tools/journal/oracle_history.py",
+ "oracle": "sillymotives/think-brain-engine@2a3581306b2c4bad1125395189d96da60248e233",
+ "runs": [
+  {
+   "history_cap": 2,
+   "steps": [
+    {
+     "command": "stamp spillway",
+     "first_line": "There is no pending draft for REG-01 (Spillway Load Rating).",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 1
+    },
+    {
+     "command": "amend spillway to sound",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): CONDEMNED -> SOUND.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 2
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "You need the Operator Badge before committing REG-01.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 3
+    },
+    {
+     "command": "look",
+     "first_line": "Control Desk",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 4
+    },
+    {
+     "command": "take badge",
+     "first_line": "Taken: Operator Badge.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 5
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "The north spillway locks into certified load posture.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 6
+    },
+    {
+     "command": "dance",
+     "first_line": "Nothing interesting happens.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 7
+    },
+    {
+     "command": "amend valve to open",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): CLOSED -> OPEN.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 8
+    },
+    {
+     "command": "stamp valve",
+     "first_line": "The drainage tunnel empties with a hollow rush.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 2,
+     "turn": 9
+    },
+    {
+     "command": "redact spillway",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): SOUND -> REDACTED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 2,
+     "turn": 10
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "Committed REG-01 (Spillway Load Rating): SOUND -> REDACTED.",
+     "history": [
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 11
+    },
+    {
+     "command": "discard valve",
+     "first_line": "There is no pending draft for REG-02 (Bypass Valve Directive).",
+     "history": [
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 12
+    },
+    {
+     "command": "restore spillway",
+     "first_line": "Drafted restoration for REG-01 (Spillway Load Rating): -> CONDEMNED.",
+     "history": [
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 13
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "Committed REG-01 (Spillway Load Rating): REDACTED -> CONDEMNED.",
+     "history": [
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 14
+    },
+    {
+     "command": "amend valve to closed",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 15
+    },
+    {
+     "command": "discard valve",
+     "first_line": "Discarded pending draft for REG-02 (Bypass Valve Directive).",
+     "history": [
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 16
+    },
+    {
+     "command": "amend valve to closed",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 17
+    },
+    {
+     "command": "stamp valve",
+     "first_line": "Committed REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      },
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 5,
+     "turn": 18
+    },
+    {
+     "command": "amend spillway to sound",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): CONDEMNED -> SOUND.",
+     "history": [
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      },
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 5,
+     "turn": 19
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "The north spillway locks into certified load posture.",
+     "history": [
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      },
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 4,
+       "to": "SOUND",
+       "turn": 20
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 6,
+     "turn": 20
+    }
+   ]
+  },
+  {
+   "history_cap": 64,
+   "steps": [
+    {
+     "command": "stamp spillway",
+     "first_line": "There is no pending draft for REG-01 (Spillway Load Rating).",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 1
+    },
+    {
+     "command": "amend spillway to sound",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): CONDEMNED -> SOUND.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 2
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "You need the Operator Badge before committing REG-01.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 3
+    },
+    {
+     "command": "look",
+     "first_line": "Control Desk",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 4
+    },
+    {
+     "command": "take badge",
+     "first_line": "Taken: Operator Badge.",
+     "history": [],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 0,
+     "turn": 5
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "The north spillway locks into certified load posture.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 6
+    },
+    {
+     "command": "dance",
+     "first_line": "Nothing interesting happens.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 7
+    },
+    {
+     "command": "amend valve to open",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): CLOSED -> OPEN.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 1,
+     "turn": 8
+    },
+    {
+     "command": "stamp valve",
+     "first_line": "The drainage tunnel empties with a hollow rush.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 2,
+     "turn": 9
+    },
+    {
+     "command": "redact spillway",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): SOUND -> REDACTED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 2,
+     "turn": 10
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "Committed REG-01 (Spillway Load Rating): SOUND -> REDACTED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 11
+    },
+    {
+     "command": "discard valve",
+     "first_line": "There is no pending draft for REG-02 (Bypass Valve Directive).",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 12
+    },
+    {
+     "command": "restore spillway",
+     "first_line": "Drafted restoration for REG-01 (Spillway Load Rating): -> CONDEMNED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      }
+     ],
+     "official": {
+      "REG-01": "REDACTED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 3,
+     "turn": 13
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "Committed REG-01 (Spillway Load Rating): REDACTED -> CONDEMNED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 14
+    },
+    {
+     "command": "amend valve to closed",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 15
+    },
+    {
+     "command": "discard valve",
+     "first_line": "Discarded pending draft for REG-02 (Bypass Valve Directive).",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 16
+    },
+    {
+     "command": "amend valve to closed",
+     "first_line": "Drafted REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "OPEN",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 4,
+     "turn": 17
+    },
+    {
+     "command": "stamp valve",
+     "first_line": "Committed REG-02 (Bypass Valve Directive): OPEN -> CLOSED.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      },
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 5,
+     "turn": 18
+    },
+    {
+     "command": "amend spillway to sound",
+     "first_line": "Drafted REG-01 (Spillway Load Rating): CONDEMNED -> SOUND.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      },
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      }
+     ],
+     "official": {
+      "REG-01": "CONDEMNED",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 5,
+     "turn": 19
+    },
+    {
+     "command": "stamp spillway",
+     "first_line": "The north spillway locks into certified load posture.",
+     "history": [
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 1,
+       "to": "SOUND",
+       "turn": 6
+      },
+      {
+       "from": "CLOSED",
+       "record": "REG-02",
+       "revision": 1,
+       "to": "OPEN",
+       "turn": 9
+      },
+      {
+       "from": "SOUND",
+       "record": "REG-01",
+       "revision": 2,
+       "to": "REDACTED",
+       "turn": 11
+      },
+      {
+       "from": "REDACTED",
+       "record": "REG-01",
+       "revision": 3,
+       "to": "CONDEMNED",
+       "turn": 14
+      },
+      {
+       "from": "OPEN",
+       "record": "REG-02",
+       "revision": 2,
+       "to": "CLOSED",
+       "turn": 18
+      },
+      {
+       "from": "CONDEMNED",
+       "record": "REG-01",
+       "revision": 4,
+       "to": "SOUND",
+       "turn": 20
+      }
+     ],
+     "official": {
+      "REG-01": "SOUND",
+      "REG-02": "CLOSED",
+      "REG-03": "IDLE"
+     },
+     "total_commits": 6,
+     "turn": 20
+    }
+   ]
+  }
+ ],
+ "seed": 40,
+ "story": "tests/test_engine_005b_living_records.py::_hydro_registry_story"
+}
