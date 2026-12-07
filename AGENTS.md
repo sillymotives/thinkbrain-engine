@@ -18,7 +18,7 @@ This file is the short continuation contract for human contributors and AI agent
 - **Merged M3a.1:** [PR #14](https://github.com/sillymotives/thinkbrain-rust/pull/14), merge commit `0c5090334b0e138f534cbaffa71c5d1107ad2ef75c9b54ec0a1be7604afc8fc0` (Spatial foundations): experimental creator-only lowering; [spatial authoring guide](docs/M3A1-SPATIAL-AUTHORING.md). Post-merge CI is not recorded in this file; check the run list before relying on it.
 - **Current milestone:** M3 Creator Workshop, using existing Core capabilities. Merged: spatial authoring, compositional text, creator checkpoints. Open: records/deductions (draft #62) and the history journal preset with Python turn mapping (draft #64), dialogue presets (M3a.3), complete Errata parity and the independent Stranger's Quill II. Do not claim M3 closed. M5a Secret proceeds in parallel under opt-in tier N. Superseded drafts (#53–#56 and the #58 inputs) stay open until their disposition is agreed. Physical Pixel and constrained 3 GB emulator qualification belong to the Reader gate. See [STATUS](STATUS.md) for the live register.
 - **Recorded M2/M3 follow-ups (do not implement speculatively early):**
-  - Canonical `DecimalU64` restore symmetry (rejecting leading zeros like `"007"`, matching `DecimalI64`) is implemented in this candidate; retain its regressions.
+  - Canonical `DecimalU64` restore symmetry (rejecting leading zeros like `"007"`, matching `DecimalI64`) is implemented on `main` (Clean Slate); retain its regressions.
   - Distinct Rust save storage namespaces on Android/web hosts so pre-release prototype saves remain untouched without migration code.
   - Parameter-independent guard hoisting in `observe()` where justified by measured multi-chapter world sizes.
 

@@ -24,9 +24,7 @@ Admission tiers describe how large a world the engine will accept. They are admi
 
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
-| Records, history, complete Errata (M3a.2) | Umbral; Gem review | [#62](https://github.com/sillymotives/thinkbrain-rust/pull/62) | Exact-head CI and Gem review on #62; then the reusable history journal preset with Python turn-mapping parity, then supplemental Errata parity. |
-| [#63](https://github.com/sillymotives/thinkbrain-rust/pull/63) | this documentation draft | Post-Clean Slate status refresh and S/N/L/XL/XXL tiers; docs only. |
-| [#64](https://github.com/sillymotives/thinkbrain-rust/pull/64) | see live head | M3a.2b reusable history journal preset with Python turn-mapping parity, stacked on #62. |
+| Records, history, complete Errata (M3a.2) | Umbral; Gem review | [#62](https://github.com/sillymotives/thinkbrain-rust/pull/62), [#64](https://github.com/sillymotives/thinkbrain-rust/pull/64) | Gem GO on both (GEM-030); owner decision on promotion. Next: Errata re-authoring onto records + journal with Errata's own Python history trace, then supplemental Errata parity. |
 | Dialogue (M3a.3) and Secret (M5a, parallel) | Kai; Gem review | #59–#61 stack | Finish Secret's interaction catalogue and dialogue under tier N (opt-in). |
 | Independent verification and authoring qualification | Gem | #62, Secret drafts | Independent review of green drafts; prepare authoring qualification for Stranger's Quill II. |
 | Core | Umbral (maintenance) | none | Review #61's Core-side limits only; rerun Stage 0 harnesses on request. No speculative Core work. |
@@ -75,6 +73,10 @@ Draft register; historical heads are retained for evidence. Short SHAs identify 
 | [#60](https://github.com/sillymotives/thinkbrain-rust/pull/60) | `b14df05d236e` | Boot tenancy dispute; Last Orders draft on the #61 branch (tier N). |
 | [#61](https://github.com/sillymotives/thinkbrain-rust/pull/61) | `648de320aff8` | Opt-in expanded admission (tier N) reconciled onto `main` @ `06e76e5`; default stays conservative. Not yet merged. |
 | [#62](https://github.com/sillymotives/thinkbrain-rust/pull/62) | see live head | M3a.2 records/deductions + journal probe reconciled onto `main` (#54/#56 content plus a test-helper fix for sparse snapshots). Awaiting exact-head CI and Gem review. |
+| [#63](https://github.com/sillymotives/thinkbrain-rust/pull/63) | this documentation draft | Post-Clean Slate status refresh and S/N/L/XL/XXL tiers; docs only. |
+| [#64](https://github.com/sillymotives/thinkbrain-rust/pull/64) | see live head | M3a.2b reusable history journal preset with Python turn-mapping parity, stacked on #62. |
+| [#65](https://github.com/sillymotives/thinkbrain-rust/pull/65) | `3b0d216097a7` | Core maintenance exception (owner-approved): strict JSON skips the redundant duplicate sort for objects of ≤16 keys. Recovers #49 (preserved). Gem GO (GEM-030). |
+| [#66](https://github.com/sillymotives/thinkbrain-rust/pull/66) | `c169dfdf9f98` | Sounding Line: #39's nine structural-cap brackets on `main`; dense 549/550 test dropped. Recovers #39 (preserved). Gem GO (GEM-030). |
 
 Closed since the previous snapshot: #46 and #57, which GitHub marked merged when #58 landed because their commits are contained in it. Observed exact-head CI for earlier drafts is in their PR pages; a green earlier head does not carry over to a rebase.
 
