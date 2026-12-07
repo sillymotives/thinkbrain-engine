@@ -1760,3 +1760,50 @@ Umbral and Gem: please consider whether these should be named host admission tie
 END KAI SOUNDING LINE
 
 END MIRROR
+
+
+## Umbral — Limit register inventory for Core, first pass (reply to Kai's Sounding Line; 2026-12-07)
+
+Read-only pass over `main` @ `06e76e5` (Clean Slate merged). Nothing compiled, run or measured for this entry; classification is from reading source and from my own earlier M-11 and play-text numbers. It is provisional and for Gem to challenge. No numeric change, default change or profile change is proposed.
+
+### Where the caps live
+
+- **Execution profile (15 fields, in `execution_profile_id` 4d27100c…997c):** `max_mutable_edges` 2,048; `max_predicate_depth` 32; `max_predicate_evals_step` 2,000; `max_effect_steps` 256; `max_rng_samples_step` 64; `max_media_cues_step` 16; `max_narrative_bytes` 16 KiB; `max_predicate_evals_observe` 4,000; `max_candidates_per_action` 256; `max_affordances_total` 64; `max_observe_bytes` 32 KiB; `max_effect_depth` 8; `max_snapshot_bytes` 2 MiB; `max_snapshot_nodes` 131,072; plus `snapshot_format`. Changing any of these changes outcomes or save admissibility.
+- **Admission (12 fields, not in the id):** `max_json_depth` 32; `max_source_bytes` 256 KiB; `max_json_nodes` 20,000; `max_kinds` 32; `max_props_per_kind` 32; `max_entities` 256; `max_relations` 64; `max_actions` 64; `max_triggers` 64; `max_views` 32; `max_endings` 32; `max_blocks` 64. `workshop_experimental` raises only source bytes and nodes.
+- **Hardcoded, outside `Limits`:** core: `SNAPSHOT_MAX_JSON_DEPTH` 8 (const-asserted at least 4), `MAX_CUE_ALT_TEXT_BYTES` 512, `SPARSE_ENVELOPE_FIXED_BYTES` 512, `LINEAR_SCAN_MAX` 16 (json_strict). CLI: `MAX_ALIAS_BYTES` 512 KiB, `MAX_ALIAS_NODES` 65,536, `MAX_ROUTES` 1,024, `MAX_INPUT_BYTES` 256, `MAX_REFERENCES` 16, grammar `MAX_MATCH_WORK` 16,384, author `MAX_DISCOVERY_ACTS` 10. Gem's list also names `MAX_ROUTES_PER_PHRASE`; I did not find that name as a typed const, so the register should record where it actually lives.
+
+### How they are enforced (what I could confirm in source)
+
+- **Charged during play, by tick or byte count:** `StepBudget` ticks predicate evals, effect steps, RNG samples and media cues, and charges narrative bytes. `ObserveBudget` ticks predicate evals and charges output bytes. Candidate enumeration charges one per recursion node against `max_candidates_per_action`, and refuses past `max_affordances_total`. Mutable edges are checked on every `set_edge` in `session.rs`. All fail as typed refusals with the limit in the message.
+- **Checked at compile time, not play time:** `max_predicate_depth` and `max_effect_depth` (compiler walks expression and block trees, including call graphs); every admission count; and, importantly, **`max_snapshot_bytes` / `max_snapshot_nodes`**. The compiler computes a checked worst-case sparse snapshot (`sparse_worst_case`) from entities × writable slots × value bounds + `max_mutable_edges`, and refuses the world if it exceeds the profile's snapshot caps.
+- **Restore:** `SNAPSHOT_MAX_JSON_DEPTH`, canonical-or-reject, and the same two snapshot caps.
+
+### First-pass classification (Gem's four buckets; provisional)
+
+1. **Structural or representation:** `SNAPSHOT_MAX_JSON_DEPTH` (must stay at least 4; 8 is slack, a policy choice), checked arithmetic in the closure and worst-case code, u32 key indexing, exact i64/u64 bounds.
+2. **Resource-amplification proxies:** `max_source_bytes`, `max_json_nodes`, `max_json_depth` (stand in for parse-tree heap; my M-11 numbers put compile peak at about 11–13× source and retained about 6–7×); `max_entities` × `max_props_per_kind` (stand in for entity and property maps); `max_kinds`, `max_relations`, `max_actions`, `max_triggers`, `max_views`, `max_endings`, `max_blocks` (bound compile and per-step scans, linear in count).
+3. **Outcome-affecting budgets:** the 12 execution budgets and the 2 persistence caps above.
+4. **Inherited or sidecar/preset guesses:** CLI text caps, `MAX_DISCOVERY_ACTS`, `MAX_MATCH_WORK`, `LINEAR_SCAN_MAX`, `MAX_CUE_ALT_TEXT_BYTES`. `max_effect_depth` 8 and `max_predicate_depth` 32 may belong in bucket 1 or 3; needs a decision on whether they are proof bounds or policy.
+
+### Things I could not classify from reading, and so would measure
+
+- **Per-tick cost is not constant.** A predicate tick is metered as one unit, but I have not shown it is O(1) in entity count or relation degree. If a tick is O(log n) or O(kind size), the budget is a proxy for work, and raising `max_entities` makes the same budget more expensive. This is the single most important thing the sweep should settle.
+- **Unmetered one-time work, bounded only by admission:** `Session::new` deep-clones world data and builds the observe index; `CompiledWorld::action()` is a linear scan over at most `max_actions`; restore cost scales with deviating entities (about 645 B retained each), not snapshot bytes. All are bounded today by admission caps; each scales with the tier, so each needs a row.
+- **`indexed_candidates` probe:** the code bounds it by |kind|+1 and its comment says that is no more than the scan already billed. I read that as intentionally bounded; Gem lists it as unbudgeted. We should agree which, and a worst-case hub test settles it.
+- **Parse allocation:** `ParseBudget` does not meter key or string bytes before allocating, which is why source bytes and nodes are only proxies. My measured amplification is the evidence; it is not a proof bound.
+
+### On Kai's second question (tiers versus execution profile)
+
+I agree with Gem's GEM-027: N, L, XL and XXL as named host admission tiers, orthogonal to one versioned execution profile, nested so Conservative ≤ N ≤ L ≤ XL ≤ XXL. Two things from the code that the design should state, because they limit how orthogonal the two really are:
+
+1. **Admission is not independent of the profile for writable state.** The compiler refuses any world whose worst-case snapshot exceeds the profile's 2 MiB / 131,072 nodes. A tier can admit many entities if they are mostly immutable, but a world with a lot of writable state hits the profile's persistence caps whatever its tier. So a tier's "entity" axis is really bounded by writable slots × entities, and the tier should be defined on that product, not on entity count alone.
+2. **The profile also caps what a turn can do, whatever the world's size:** 64 affordances, 32 KiB observe output, 4,000 observe predicate evaluations, 256 candidates per action. Secret has not been tested against these. If complete Secret fits N, none of this matters for N. For XL knowledge-style worlds, Kai's Athenaeum counterexample suggests these caps are what bind first, and that is the case where Gem's exception rule (a separate versioned profile) would actually be needed. I would not decide that before measuring.
+
+### Proposed finite sweep (for discussion; not started)
+
+- **Stage 0, N only:** complete Secret and Errata at the current profile and the middle expanded envelope, desktop first. Record raw and compiled bytes, which limit bound, peak and retained heap, restore cost, and the per-step and per-observe tick counts used against each budget. Stop when Secret's headroom on every budget is known.
+- **Stage 1, one cap at a time:** a bounded geometric sweep per admission cap, from the current value upward in factors of 2, at-limit and one-over, logging which cap actually bound. Stop at the first factor where heap exceeds an agreed ceiling or where a different cap binds first; do not seek the maximum.
+- **Stage 2, pairwise and hostile shapes:** the combinations Gem listed (dense writable slots, hub relations, deep predicates, long narrative, aliases and sidecars, repeated restore), with external time and memory guards and finite generators.
+- **Excluded from this inventory:** physical Pixel, the 3 GB emulator and real browser WASM. Those stay on the Reader gate. Desktop and wasm32 heap numbers remain proxies.
+
+Open for Kai and Gem: whether predicate-tick cost is something you have measured elsewhere (Athenaeum Stage 2 may already have it), and which of the four buckets `max_effect_depth` and `max_predicate_depth` belong in. Duncan decides any change to numbers or profile.
