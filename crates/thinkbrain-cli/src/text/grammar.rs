@@ -1,49 +1,171 @@
 //! Bounded creator-side compositional grammar. No Core or debug-state dependency.
-use super::{MAX_REFERENCES, Resolution, normalise};
+use super::{
+    MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, Resolution, WorldDecl, normalise,
+};
 use serde::Deserialize;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use thinkbrain_core::Event;
 
-// Count pattern trials, token comparisons, visible lookup candidates and bindings.
+// Count pattern trials, token comparisons, visible lookup candidates, pair checks and bindings.
 // Token length and string comparisons are additionally bounded by MAX_INPUT_BYTES.
 // Exhaustion refuses the entire command rather than selecting a partial result.
 const MAX_MATCH_WORK: usize = 16_384;
+const MAX_PHRASE_GROUPS: usize = 256;
+const MAX_PHRASE_GROUP_VARIANTS: usize = 64;
+const MAX_GROUP_REFS_PER_TEMPLATE: usize = 2;
+const MAX_OPTIONALS_PER_TEMPLATE: usize = 2;
+const MAX_EXPANDED_TEMPLATES_PER_PATTERN: usize = 128;
+const MAX_COMPILED_PATTERNS: usize = 4_096;
+const MAX_LEXICON_ENTRIES: usize = 8_192;
+const MAX_PAIR_RULES: usize = 1_024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct NounSource {
-    phrase: String,
+    #[serde(default)]
+    phrase: Option<String>,
+    #[serde(default)]
+    phrases: Vec<String>,
     entity: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SlotSpec {
+    #[serde(default)]
+    allow: Vec<String>,
+    #[serde(default)]
+    exclude: Vec<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct PatternSource {
-    template: String,
+    #[serde(default)]
+    template: Option<String>,
+    #[serde(default)]
+    templates: Vec<String>,
     action_id: String,
     #[serde(default)]
+    bindings: BTreeMap<String, String>,
+    #[serde(default)]
+    slots: BTreeMap<String, SlotSpec>,
+    #[serde(default)]
+    allow_pairs: Vec<[String; 2]>,
+    #[serde(default)]
+    exclude_pairs: Vec<[String; 2]>,
+    #[serde(default)]
     requires_visible: Vec<String>,
+    #[serde(default)]
+    requires_any_visible: Vec<String>,
+    #[serde(default)]
+    fallback: bool,
 }
 
+#[derive(Clone)]
+enum SlotFilter {
+    Any,
+    Allow(BTreeSet<String>),
+    Exclude(BTreeSet<String>),
+}
+
+impl SlotFilter {
+    fn permits(&self, entity_id: &str) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Allow(set) => set.contains(entity_id),
+            Self::Exclude(set) => !set.contains(entity_id),
+        }
+    }
+}
+
+#[derive(Clone)]
 struct Slot {
     name: String,
-    kind: String,
+    // None means match-only slot (checks visibility & allowlist, does not bind a Core param).
+    kind: Option<String>,
+    filter: SlotFilter,
+}
+
+#[derive(Clone)]
+enum PairFilter {
+    Any,
+    Allow(BTreeMap<String, BTreeSet<String>>),
+    Exclude(BTreeMap<String, BTreeSet<String>>),
+}
+
+impl PairFilter {
+    fn permits(&self, a: &str, b: &str) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Allow(map) => map.get(a).is_some_and(|rhs| rhs.contains(b)),
+            Self::Exclude(map) => !map.get(a).is_some_and(|rhs| rhs.contains(b)),
+        }
+    }
+}
+
+struct ZeroSlotPattern {
+    event: Event,
+    required: BTreeSet<String>,
+    required_any: BTreeSet<String>,
+    fallback: bool,
 }
 
 struct Pattern {
     action_id: String,
+    fixed_bindings: BTreeMap<String, String>,
     slots: Vec<Slot>,
     // Literal token segments before, between and after slots.
     literals: Vec<Vec<String>>,
+    pair_filter: PairFilter,
     required: BTreeSet<String>,
+    required_any: BTreeSet<String>,
+    fallback: bool,
 }
 
 pub(super) struct Grammar {
     // Normalized noun -> entity ID -> validated kind.
     nouns: BTreeMap<String, BTreeMap<String, String>>,
-    // Index by the first literal token, never enumerate global patterns at runtime.
+    // Zero-slot expanded templates indexed by exact normalized phrase for O(log N) lookup.
+    exact_patterns: BTreeMap<String, Vec<ZeroSlotPattern>>,
+    // 1- or 2-slot patterns indexed by the first literal token; primary stored before fallback.
     patterns: BTreeMap<String, Vec<Pattern>>,
+}
+
+#[derive(Clone)]
+enum RawToken {
+    Literal(String),
+    Slot(String),
+}
+
+enum MatchState {
+    None,
+    One(Event),
+    Ambiguous,
+}
+
+impl MatchState {
+    fn record(&mut self, event: Event) -> bool {
+        match self {
+            Self::None => {
+                *self = Self::One(event);
+                false
+            }
+            Self::One(prev) => {
+                if *prev != event {
+                    *self = Self::Ambiguous;
+                    true
+                } else {
+                    false
+                }
+            }
+            Self::Ambiguous => true,
+        }
+    }
+
+    fn is_some(&self) -> bool {
+        !matches!(self, Self::None)
+    }
 }
 
 fn charge(work: &mut usize, amount: usize) -> Result<(), ()> {
@@ -64,98 +186,413 @@ fn token_slice_matches(words: &[&str], start: usize, literal: &[String]) -> bool
         .is_some_and(|slice| same_tokens(slice, literal))
 }
 
+fn is_valid_group_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+}
+
+fn has_template_syntax(s: &str) -> bool {
+    s.contains(['{', '}', '[', ']', '@'])
+}
+
+fn visibility_ok(
+    required: &BTreeSet<String>,
+    required_any: &BTreeSet<String>,
+    visible: &BTreeSet<&str>,
+) -> bool {
+    required.iter().all(|id| visible.contains(id.as_str()))
+        && (required_any.is_empty() || required_any.iter().any(|id| visible.contains(id.as_str())))
+}
+
+fn compile_phrase_groups(
+    raw_groups: BTreeMap<String, Vec<String>>,
+) -> Result<BTreeMap<String, Vec<Vec<String>>>, String> {
+    if raw_groups.len() > MAX_PHRASE_GROUPS {
+        return Err("phrase group count limit exceeded".to_owned());
+    }
+    let mut compiled = BTreeMap::new();
+    for (name, variants) in raw_groups {
+        if !is_valid_group_name(&name) {
+            return Err("invalid phrase group name".to_owned());
+        }
+        if variants.is_empty() || variants.len() > MAX_PHRASE_GROUP_VARIANTS {
+            return Err("phrase group must contain 1..=64 variants".to_owned());
+        }
+        let mut parsed = Vec::with_capacity(variants.len());
+        for raw in variants {
+            let norm = normalise(&raw)
+                .filter(|p| !has_template_syntax(p))
+                .ok_or_else(|| "invalid phrase group variant".to_owned())?;
+            let tokens: Vec<String> = norm.split_whitespace().map(str::to_owned).collect();
+            parsed.push(tokens);
+        }
+        compiled.insert(name, parsed);
+    }
+    Ok(compiled)
+}
+
+fn expand_template(
+    raw: &str,
+    groups: &BTreeMap<String, Vec<Vec<String>>>,
+    budget_remaining: usize,
+) -> Result<Vec<Vec<RawToken>>, String> {
+    let norm = normalise(raw).ok_or_else(|| "invalid pattern template".to_owned())?;
+    let mut group_refs = 0usize;
+    let mut optionals = 0usize;
+    let mut acc: Vec<Vec<RawToken>> = vec![Vec::new()];
+
+    for word in norm.split_whitespace() {
+        if let Some(name) = word.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+            if name.is_empty() || has_template_syntax(name) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawToken::Slot(name.to_owned()));
+            }
+        } else if let Some(group_name) = word.strip_prefix('@') {
+            group_refs += 1;
+            if group_refs > MAX_GROUP_REFS_PER_TEMPLATE {
+                return Err("too many phrase group references in template".to_owned());
+            }
+            let variants = groups
+                .get(group_name)
+                .ok_or_else(|| "unknown phrase group reference".to_owned())?;
+            let next_len = acc
+                .len()
+                .checked_mul(variants.len())
+                .ok_or_else(|| "pattern template expansion overflow".to_owned())?;
+            if next_len > budget_remaining {
+                return Err("pattern template expansion limit exceeded".to_owned());
+            }
+            let mut next = Vec::with_capacity(next_len);
+            for seq in &acc {
+                for variant in variants {
+                    let mut grown = seq.clone();
+                    grown.extend(variant.iter().cloned().map(RawToken::Literal));
+                    next.push(grown);
+                }
+            }
+            acc = next;
+        } else if let Some(opt) = word.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            optionals += 1;
+            if optionals > MAX_OPTIONALS_PER_TEMPLATE {
+                return Err("too many optional tokens in template".to_owned());
+            }
+            if opt.is_empty() || has_template_syntax(opt) {
+                return Err("invalid optional literal token".to_owned());
+            }
+            let next_len = acc
+                .len()
+                .checked_mul(2)
+                .ok_or_else(|| "pattern template expansion overflow".to_owned())?;
+            if next_len > budget_remaining {
+                return Err("pattern template expansion limit exceeded".to_owned());
+            }
+            let mut next = Vec::with_capacity(next_len);
+            for seq in acc {
+                let mut with_opt = seq.clone();
+                with_opt.push(RawToken::Literal(opt.to_owned()));
+                next.push(with_opt);
+                next.push(seq);
+            }
+            acc = next;
+        } else {
+            if has_template_syntax(word) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawToken::Literal(word.to_owned()));
+            }
+        }
+    }
+    Ok(acc)
+}
+
+fn parse_expanded_tokens(tokens: &[RawToken]) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
+    let mut literals: Vec<Vec<String>> = vec![Vec::new()];
+    let mut slot_names = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut byte_len = 0usize;
+    for tok in tokens {
+        match tok {
+            RawToken::Slot(name) => {
+                if slot_names.len() == 2 || !seen.insert(name.as_str()) {
+                    return Err("pattern must use at most two distinct slots".to_owned());
+                }
+                slot_names.push(name.clone());
+                literals.push(Vec::new());
+            }
+            RawToken::Literal(word) => {
+                byte_len = byte_len.saturating_add(word.len() + 1);
+                literals.last_mut().unwrap().push(word.clone());
+            }
+        }
+    }
+    if literals[0].is_empty() || byte_len > MAX_INPUT_BYTES + 1 {
+        return Err("pattern must begin with a literal".to_owned());
+    }
+    let first = &literals[0][0];
+    if first == "q" || first == "quit" || first.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("reserved pattern prefix".to_owned());
+    }
+    Ok((slot_names, literals))
+}
+
 impl Grammar {
     pub(super) fn compile(
-        world: &Value,
+        world: &WorldDecl,
+        raw_phrases: BTreeMap<String, Vec<String>>,
         nouns: Vec<NounSource>,
         patterns: Vec<PatternSource>,
     ) -> Result<Self, String> {
-        let kinds: BTreeMap<&str, &str> = world["entities"]
-            .as_array()
-            .ok_or("missing world entities")?
-            .iter()
-            .filter_map(|e| Some((e["id"].as_str()?, e["kind"].as_str()?)))
-            .collect();
-        let actions: BTreeMap<&str, &Value> = world["actions"]
-            .as_array()
-            .ok_or("missing world actions")?
-            .iter()
-            .filter_map(|a| Some((a["id"].as_str()?, a)))
-            .collect();
+        let groups = compile_phrase_groups(raw_phrases)?;
         let mut compiled = Self {
             nouns: BTreeMap::new(),
+            exact_patterns: BTreeMap::new(),
             patterns: BTreeMap::new(),
         };
+
+        let mut lexicon_count = 0usize;
         for noun in nouns {
-            let phrase = normalise(&noun.phrase)
-                .filter(|p| !p.contains(['{', '}']))
-                .ok_or("invalid noun phrase")?;
-            let kind = kinds
+            let kind = world
+                .entity_kinds
                 .get(noun.entity.as_str())
                 .ok_or("noun references unknown entity")?;
-            compiled
-                .nouns
-                .entry(phrase)
-                .or_default()
-                .insert(noun.entity, (*kind).to_owned());
+            let phrase_list: Vec<String> = match (noun.phrase, noun.phrases.is_empty()) {
+                (Some(single), true) => vec![single],
+                (None, false) => noun.phrases,
+                _ => return Err("noun must specify either phrase or non-empty phrases".to_owned()),
+            };
+            for raw_phrase in phrase_list {
+                lexicon_count += 1;
+                if lexicon_count > MAX_LEXICON_ENTRIES {
+                    return Err("lexicon entry limit exceeded".to_owned());
+                }
+                let phrase = normalise(&raw_phrase)
+                    .filter(|p| !p.contains(['{', '}']))
+                    .ok_or("invalid noun phrase")?;
+                compiled
+                    .nouns
+                    .entry(phrase)
+                    .or_default()
+                    .insert(noun.entity.clone(), kind.clone());
+            }
         }
+
+        let mut compiled_pattern_count = 0usize;
         for source in patterns {
-            let action = actions
+            let params = world
+                .action_params
                 .get(source.action_id.as_str())
                 .ok_or("pattern references unknown action")?;
-            let params = action
-                .get("params")
-                .and_then(Value::as_object)
-                .ok_or("pattern action has no parameter map")?;
-            let template = normalise(&source.template).ok_or("invalid pattern template")?;
-            let mut literals: Vec<Vec<String>> = vec![Vec::new()];
-            let mut slots = Vec::new();
-            let mut seen = BTreeSet::new();
-            for word in template.split_whitespace() {
-                if let Some(name) = word.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
-                    if slots.len() == 2 || !seen.insert(name) {
-                        return Err("pattern must use one or two distinct slots".to_owned());
-                    }
-                    let definition = params.get(name).ok_or("unknown pattern slot")?;
-                    let kind = definition
-                        .as_str()
-                        .or_else(|| definition.get("kind").and_then(Value::as_str))
-                        .ok_or("invalid pattern slot kind")?;
-                    slots.push(Slot {
-                        name: name.to_owned(),
-                        kind: kind.to_owned(),
-                    });
-                    literals.push(Vec::new());
-                } else {
-                    if word.contains(['{', '}']) {
-                        return Err("slots must be whole tokens".to_owned());
-                    }
-                    literals.last_mut().unwrap().push(word.to_owned());
+
+            let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
+                (Some(single), true) => vec![single],
+                (None, false) => source.templates,
+                _ => {
+                    return Err(
+                        "pattern must specify either template or non-empty templates".to_owned(),
+                    );
                 }
+            };
+
+            let mut expanded_all = Vec::new();
+            for raw in &raw_templates {
+                let remaining =
+                    MAX_EXPANDED_TEMPLATES_PER_PATTERN.saturating_sub(expanded_all.len());
+                if remaining == 0 {
+                    return Err("pattern template expansion limit exceeded".to_owned());
+                }
+                let mut part = expand_template(raw, &groups, remaining)?;
+                expanded_all.append(&mut part);
             }
-            if slots.is_empty() || slots.len() != params.len() || literals[0].is_empty() {
-                return Err("pattern must begin with a literal and bind all parameters".to_owned());
+
+            // Validate fixed bindings against Core action parameters and entity kinds.
+            let mut required: BTreeSet<String> = BTreeSet::new();
+            for (param, entity) in &source.bindings {
+                let expected = params
+                    .get(param)
+                    .ok_or("pattern fixed binding references unknown parameter")?;
+                if world.entity_kinds.get(entity.as_str()) != Some(expected) {
+                    return Err("pattern fixed binding kind mismatch".to_owned());
+                }
+                required.insert(entity.clone());
             }
-            let first = &literals[0][0];
-            if first == "q" || first == "quit" || first.bytes().all(|b| b.is_ascii_digit()) {
-                return Err("reserved pattern prefix".to_owned());
+            for id in source.requires_visible {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err("invalid pattern visibility references".to_owned());
+                }
+                required.insert(id);
             }
-            let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
-            if required.len() + slots.len() > MAX_REFERENCES
-                || required.iter().any(|id| !kinds.contains_key(id.as_str()))
+            let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
+            if required_any
+                .iter()
+                .any(|id| !world.entity_kinds.contains_key(id.as_str()))
             {
                 return Err("invalid pattern visibility references".to_owned());
             }
-            compiled
-                .patterns
-                .entry(first.clone())
-                .or_default()
-                .push(Pattern {
-                    action_id: source.action_id,
-                    slots,
-                    literals,
-                    required,
-                });
+
+            // Parse all expanded templates and verify uniform slot order.
+            let mut parsed_variants = Vec::with_capacity(expanded_all.len());
+            let mut canonical_slot_names: Option<Vec<String>> = None;
+            for tokens in &expanded_all {
+                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+                if let Some(expected_slots) = &canonical_slot_names {
+                    if *expected_slots != slot_names {
+                        return Err("all templates in a pattern must use the same slots".to_owned());
+                    }
+                } else {
+                    canonical_slot_names = Some(slot_names);
+                }
+                parsed_variants.push(literals);
+            }
+            let slot_names = canonical_slot_names.unwrap_or_default();
+
+            if required.len() + required_any.len() + slot_names.len() > MAX_REFERENCES {
+                return Err("invalid pattern visibility references".to_owned());
+            }
+
+            // Reject undeclared slot specs (catches typos in `slots` keys).
+            for spec_key in source.slots.keys() {
+                if !slot_names.iter().any(|s| s == spec_key) {
+                    return Err("slot specification references unused slot".to_owned());
+                }
+            }
+
+            // Build validated Slot definitions and verify parameter coverage.
+            let mut compiled_slots = Vec::with_capacity(slot_names.len());
+            let mut bound_count = 0usize;
+            for name in &slot_names {
+                if source.bindings.contains_key(name) {
+                    return Err("slot cannot duplicate a fixed binding".to_owned());
+                }
+                let spec = source.slots.get(name);
+                if let Some(s) = spec
+                    && !s.allow.is_empty()
+                    && !s.exclude.is_empty()
+                {
+                    return Err("slot cannot specify both allow and exclude".to_owned());
+                }
+                if let Some(expected_kind) = params.get(name) {
+                    bound_count += 1;
+                    let filter = if let Some(s) = spec {
+                        if !s.allow.is_empty() {
+                            let mut set = BTreeSet::new();
+                            for id in &s.allow {
+                                if world.entity_kinds.get(id.as_str()) != Some(expected_kind) {
+                                    return Err("slot allowlist entity kind mismatch".to_owned());
+                                }
+                                set.insert(id.clone());
+                            }
+                            SlotFilter::Allow(set)
+                        } else if !s.exclude.is_empty() {
+                            let mut set = BTreeSet::new();
+                            for id in &s.exclude {
+                                if world.entity_kinds.get(id.as_str()) != Some(expected_kind) {
+                                    return Err("slot denylist entity kind mismatch".to_owned());
+                                }
+                                set.insert(id.clone());
+                            }
+                            SlotFilter::Exclude(set)
+                        } else {
+                            SlotFilter::Any
+                        }
+                    } else {
+                        SlotFilter::Any
+                    };
+                    compiled_slots.push(Slot {
+                        name: name.clone(),
+                        kind: Some(expected_kind.clone()),
+                        filter,
+                    });
+                } else {
+                    // Non-parameter slot: must be explicitly declared with a non-empty allowlist.
+                    let Some(s) = spec.filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
+                    else {
+                        return Err("unknown pattern slot".to_owned());
+                    };
+                    let mut set = BTreeSet::new();
+                    for id in &s.allow {
+                        if !world.entity_kinds.contains_key(id.as_str()) {
+                            return Err("match slot references unknown entity".to_owned());
+                        }
+                        set.insert(id.clone());
+                    }
+                    compiled_slots.push(Slot {
+                        name: name.clone(),
+                        kind: None,
+                        filter: SlotFilter::Allow(set),
+                    });
+                }
+            }
+
+            if bound_count + source.bindings.len() != params.len() {
+                return Err("pattern must begin with a literal and bind all parameters".to_owned());
+            }
+
+            // Validate pair-level combination restrictions.
+            if !source.allow_pairs.is_empty() && !source.exclude_pairs.is_empty() {
+                return Err("pattern cannot specify both allow_pairs and exclude_pairs".to_owned());
+            }
+            let pair_filter = if !source.allow_pairs.is_empty() {
+                if compiled_slots.len() != 2 || source.allow_pairs.len() > MAX_PAIR_RULES {
+                    return Err("invalid allow_pairs restriction".to_owned());
+                }
+                let set = validate_pairs(&compiled_slots, source.allow_pairs, world)?;
+                PairFilter::Allow(set)
+            } else if !source.exclude_pairs.is_empty() {
+                if compiled_slots.len() != 2 || source.exclude_pairs.len() > MAX_PAIR_RULES {
+                    return Err("invalid exclude_pairs restriction".to_owned());
+                }
+                let set = validate_pairs(&compiled_slots, source.exclude_pairs, world)?;
+                PairFilter::Exclude(set)
+            } else {
+                PairFilter::Any
+            };
+
+            for literals in parsed_variants {
+                compiled_pattern_count += 1;
+                if compiled_pattern_count > MAX_COMPILED_PATTERNS {
+                    return Err("compiled pattern count limit exceeded".to_owned());
+                }
+                if compiled_slots.is_empty() {
+                    let phrase = literals[0].join(" ");
+                    let bucket = compiled.exact_patterns.entry(phrase).or_default();
+                    if bucket.len() >= MAX_ROUTES_PER_PHRASE {
+                        return Err("pattern per-phrase limit exceeded".to_owned());
+                    }
+                    bucket.push(ZeroSlotPattern {
+                        event: Event::PlayerAction {
+                            action_id: source.action_id.clone(),
+                            bindings: source.bindings.clone(),
+                        },
+                        required: required.clone(),
+                        required_any: required_any.clone(),
+                        fallback: source.fallback,
+                    });
+                } else {
+                    let first = literals[0][0].clone();
+                    compiled.patterns.entry(first).or_default().push(Pattern {
+                        action_id: source.action_id.clone(),
+                        fixed_bindings: source.bindings.clone(),
+                        slots: compiled_slots.clone(),
+                        literals,
+                        pair_filter: pair_filter.clone(),
+                        required: required.clone(),
+                        required_any: required_any.clone(),
+                        fallback: source.fallback,
+                    });
+                }
+            }
+        }
+
+        // Order primary patterns before fallback patterns in each prefix bucket so primary
+        // resolution finishes before fallback patterns consume match work.
+        for bucket in compiled.patterns.values_mut() {
+            bucket.sort_by_key(|p| p.fallback);
         }
         Ok(compiled)
     }
@@ -165,7 +602,7 @@ impl Grammar {
     fn candidates<'a>(
         &'a self,
         words: &[&str],
-        kind: &str,
+        slot: &Slot,
         visible: &BTreeSet<&str>,
         work: &mut usize,
     ) -> Result<Vec<&'a str>, ()> {
@@ -177,30 +614,34 @@ impl Grammar {
         Ok(visible
             .iter()
             .filter_map(|id| entries.get_key_value(*id))
-            .filter(|(_, k)| k.as_str() == kind)
+            .filter(|(id, k)| {
+                slot.kind
+                    .as_deref()
+                    .is_none_or(|expected| k.as_str() == expected)
+                    && slot.filter.permits(id.as_str())
+            })
             .map(|(id, _)| id.as_str())
             .collect())
     }
 
-    // Return true once two distinct visible events have been found.
-    fn add(
-        found: &mut Option<Event>,
+    fn record_event(
+        state: &mut MatchState,
         action_id: &str,
-        bindings: BTreeMap<String, String>,
+        fixed_bindings: &BTreeMap<String, String>,
+        extra: &[(&Slot, &str)],
         work: &mut usize,
     ) -> Result<bool, ()> {
         charge(work, 1)?;
-        let candidate = Event::PlayerAction {
-            action_id: action_id.to_owned(),
-            bindings,
-        };
-        match found {
-            Some(previous) => Ok(previous != &candidate),
-            None => {
-                *found = Some(candidate);
-                Ok(false)
+        let mut bindings = fixed_bindings.clone();
+        for (slot, entity) in extra {
+            if slot.kind.is_some() {
+                bindings.insert(slot.name.clone(), (*entity).to_owned());
             }
         }
+        Ok(state.record(Event::PlayerAction {
+            action_id: action_id.to_owned(),
+            bindings,
+        }))
     }
 
     fn match_pattern(
@@ -208,7 +649,7 @@ impl Grammar {
         pattern: &Pattern,
         words: &[&str],
         visible: &BTreeSet<&str>,
-        found: &mut Option<Event>,
+        target: &mut MatchState,
         work: &mut usize,
     ) -> Result<bool, ()> {
         charge(work, 1 + words.len())?;
@@ -220,21 +661,19 @@ impl Grammar {
         if end <= prefix.len()
             || !token_slice_matches(words, 0, prefix)
             || !token_slice_matches(words, end, suffix)
-            || !pattern
-                .required
-                .iter()
-                .all(|id| visible.contains(id.as_str()))
+            || !visibility_ok(&pattern.required, &pattern.required_any, visible)
         {
             return Ok(false);
         }
         let middle = &words[prefix.len()..end];
         let first = &pattern.slots[0];
         if pattern.slots.len() == 1 {
-            for id in self.candidates(middle, &first.kind, visible, work)? {
-                if Self::add(
-                    found,
+            for id in self.candidates(middle, first, visible, work)? {
+                if Self::record_event(
+                    target,
                     &pattern.action_id,
-                    [(first.name.clone(), id.to_owned())].into_iter().collect(),
+                    &pattern.fixed_bindings,
+                    &[(first, id)],
                     work,
                 )? {
                     return Ok(true);
@@ -252,22 +691,22 @@ impl Grammar {
             if next >= middle.len() || !token_slice_matches(middle, split, between) {
                 continue;
             }
-            let left = self.candidates(&middle[..split], &first.kind, visible, work)?;
+            let left = self.candidates(&middle[..split], first, visible, work)?;
             if left.is_empty() {
                 continue;
             }
-            let right = self.candidates(&middle[next..], &second.kind, visible, work)?;
+            let right = self.candidates(&middle[next..], second, visible, work)?;
             for a in &left {
                 for b in &right {
-                    if Self::add(
-                        found,
+                    charge(work, 1)?;
+                    if !pattern.pair_filter.permits(a, b) {
+                        continue;
+                    }
+                    if Self::record_event(
+                        target,
                         &pattern.action_id,
-                        [
-                            (first.name.clone(), (*a).to_owned()),
-                            (second.name.clone(), (*b).to_owned()),
-                        ]
-                        .into_iter()
-                        .collect(),
+                        &pattern.fixed_bindings,
+                        &[(first, *a), (second, *b)],
                         work,
                     )? {
                         return Ok(true);
@@ -282,28 +721,98 @@ impl Grammar {
         &self,
         phrase: &str,
         visible: &BTreeSet<&str>,
-        mut found: Option<Event>,
+        found: Option<Event>,
     ) -> Resolution {
+        let mut primary = match found {
+            Some(ev) => MatchState::One(ev),
+            None => MatchState::None,
+        };
+        let mut fallback = MatchState::None;
+        let mut work = 0usize;
+
+        if let Some(exact) = self.exact_patterns.get(phrase) {
+            for pat in exact {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&pat.required, &pat.required_any, visible) {
+                    continue;
+                }
+                if pat.fallback {
+                    let _ = fallback.record(pat.event.clone());
+                } else if primary.record(pat.event.clone()) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
+
         let words: Vec<&str> = phrase.split_whitespace().collect();
-        let mut work = 0;
         if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
             for pattern in patterns {
-                match self.match_pattern(pattern, &words, visible, &mut found, &mut work) {
-                    Ok(true) => return Resolution::Ambiguous,
+                if pattern.fallback && primary.is_some() {
+                    break;
+                }
+                let target = if pattern.fallback {
+                    &mut fallback
+                } else {
+                    &mut primary
+                };
+                match self.match_pattern(pattern, &words, visible, target, &mut work) {
+                    Ok(true) => {
+                        if !pattern.fallback {
+                            return Resolution::Ambiguous;
+                        }
+                        // Fallback ambiguity still fails closed; primary bucket is already done.
+                        return Resolution::Ambiguous;
+                    }
                     Ok(false) => {}
                     Err(()) => return Resolution::Unknown,
                 }
             }
         }
-        found.map_or(Resolution::Unknown, Resolution::Event)
+
+        match primary {
+            MatchState::Ambiguous => Resolution::Ambiguous,
+            MatchState::One(ev) => Resolution::Event(ev),
+            MatchState::None => match fallback {
+                MatchState::Ambiguous => Resolution::Ambiguous,
+                MatchState::One(ev) => Resolution::Event(ev),
+                MatchState::None => Resolution::Unknown,
+            },
+        }
     }
+}
+
+fn validate_pairs(
+    slots: &[Slot],
+    pairs: Vec<[String; 2]>,
+    world: &WorldDecl,
+) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
+    let mut map: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for [a, b] in pairs {
+        for (entity, slot) in [(&a, &slots[0]), (&b, &slots[1])] {
+            let Some(kind) = world.entity_kinds.get(entity.as_str()) else {
+                return Err("pair rule references unknown entity".to_owned());
+            };
+            if let Some(expected) = &slot.kind
+                && kind != expected
+            {
+                return Err("pair rule entity kind mismatch".to_owned());
+            }
+            if !slot.filter.permits(entity.as_str()) {
+                return Err("pair rule entity disallowed by slot filter".to_owned());
+            }
+        }
+        map.entry(a).or_default().insert(b);
+    }
+    Ok(map)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::text::Adapter;
-    use serde_json::json;
+    use serde_json::{Value, json};
     use thinkbrain_core::{Limits, Session, StepOutcome, compile_world_bytes};
 
     fn world() -> Vec<u8> {
@@ -327,6 +836,14 @@ mod tests {
             "discover_when": {"op": "false"},
             "allow_when": {"op": "true"},
             "rules": [{"effects": [{"op": "emit", "text": "Compared."}]}]
+        }));
+        world["actions"].as_array_mut().unwrap().push(json!({
+            "id": "special_pair",
+            "label": "Special pair",
+            "params": {},
+            "discover_when": {"op": "false"},
+            "allow_when": {"op": "true"},
+            "rules": [{"effects": [{"op": "emit", "text": "Special."}]}]
         }));
         serde_json::to_vec(&world).unwrap()
     }
@@ -565,7 +1082,7 @@ mod tests {
             compile(&raw, &source).resolve("drink bartender", &obs),
             Resolution::Event(_)
         ));
-        for field in ["lexicon", "patterns"] {
+        for field in ["lexicon", "patterns", "phrases"] {
             source[field] = json!([]);
             assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
             source.as_object_mut().unwrap().remove(field);
@@ -573,6 +1090,289 @@ mod tests {
         let mut source = sidecar();
         source["world_id"] = json!("different_world");
         assert!(Adapter::compile(&raw, &serde_json::to_vec(&source).unwrap()).is_err());
+    }
+
+    #[test]
+    fn phrase_groups_optionals_compact_lexicon_and_match_only_slots() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let source = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "inspect": ["inspect", "examine", "look at"],
+                "salute": ["salute", "hail"]
+            },
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender", "barkeep"]},
+                {"entity": "wall", "phrases": ["wall", "stone wall"]},
+                {"entity": "hidden_item", "phrases": ["relic", "hidden relic"]}
+            ],
+            "patterns": [
+                {
+                    "template": "@inspect [the] {target}",
+                    "action_id": "drink_bartender",
+                    "slots": {"target": {"allow": ["bartender"]}}
+                },
+                {
+                    "templates": ["@salute [the] {who}", "wave at [the] {who}"],
+                    "action_id": "special_pair",
+                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}}
+                },
+                {
+                    "template": "@salute [the] room",
+                    "action_id": "special_pair",
+                    "requires_any_visible": ["hidden_item", "wall"]
+                }
+            ]
+        });
+        let adapter = compile(&raw, &source);
+        let expected_drink = Resolution::Event(Event::PlayerAction {
+            action_id: "drink_bartender".to_owned(),
+            bindings: [("target".to_owned(), "bartender".to_owned())]
+                .into_iter()
+                .collect(),
+        });
+        for cmd in [
+            "inspect bartender",
+            "examine the barkeep",
+            "look at the bartender",
+            "look at barkeep",
+        ] {
+            assert_eq!(adapter.resolve(cmd, &obs), expected_drink, "{cmd}");
+        }
+        // Wall is visible and in lexicon, but excluded by `target` allowlist.
+        assert_eq!(adapter.resolve("inspect wall", &obs), Resolution::Unknown);
+
+        // Zero-parameter action via match-only slot and 0-slot phrase group.
+        let expected_special = Resolution::Event(Event::PlayerAction {
+            action_id: "special_pair".to_owned(),
+            bindings: BTreeMap::new(),
+        });
+        for cmd in [
+            "salute bartender",
+            "hail the barkeep",
+            "wave at bartender",
+            "salute room",
+            "hail the room",
+        ] {
+            assert_eq!(adapter.resolve(cmd, &obs), expected_special, "{cmd}");
+        }
+        // Hidden entity in match-only slot never resolves.
+        assert_eq!(adapter.resolve("salute relic", &obs), Resolution::Unknown);
+    }
+
+    #[test]
+    fn pair_restrictions_fixed_bindings_and_explicit_fallback_precedence() {
+        let raw = world();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let source = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [
+                {"entity": "doc_00", "phrases": ["alpha"]},
+                {"entity": "doc_01", "phrases": ["beta"]},
+                {"entity": "doc_02", "phrases": ["gamma"]},
+                {"entity": "hidden_item", "phrases": ["ghost"]},
+                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "wall", "phrases": ["wall"]}
+            ],
+            "patterns": [
+                {
+                    "template": "pair {x} with {y}",
+                    "action_id": "special_pair",
+                    "slots": {
+                        "x": {"allow": ["doc_00"]},
+                        "y": {"allow": ["doc_01"]}
+                    }
+                },
+                {
+                    "template": "pair {a} with {b}",
+                    "action_id": "compare",
+                    "exclude_pairs": [["doc_02", "doc_02"]],
+                    "fallback": true
+                },
+                {
+                    "template": "check {a} against {b}",
+                    "action_id": "compare",
+                    "allow_pairs": [["doc_00", "doc_01"], ["doc_01", "doc_02"]]
+                },
+                {
+                    "template": "poke {who}",
+                    "action_id": "torch_bartender",
+                    "bindings": {"target": "bartender"},
+                    "slots": {"who": {"allow": ["bartender"]}},
+                    "requires_visible": ["hidden_item"]
+                },
+                {
+                    "template": "poke {target}",
+                    "action_id": "drink_bartender",
+                    "fallback": true
+                }
+            ]
+        });
+        let adapter = compile(&raw, &source);
+
+        // Primary special_pair wins over fallback compare for (doc_00, doc_01).
+        assert_eq!(
+            adapter.resolve("pair alpha with beta", &obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "special_pair".to_owned(),
+                bindings: BTreeMap::new(),
+            })
+        );
+        // General fallback handles other pairs cleanly.
+        assert_eq!(
+            adapter.resolve("pair beta with gamma", &obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "compare".to_owned(),
+                bindings: [
+                    ("a".to_owned(), "doc_01".to_owned()),
+                    ("b".to_owned(), "doc_02".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+        // Excluded pair is refused atomically.
+        assert_eq!(
+            adapter.resolve("pair gamma with gamma", &obs),
+            Resolution::Unknown
+        );
+        // allow_pairs admits listed pairs and rejects unlisted ones.
+        assert!(matches!(
+            adapter.resolve("check alpha against beta", &obs),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "compare"
+        ));
+        assert_eq!(
+            adapter.resolve("check alpha against gamma", &obs),
+            Resolution::Unknown
+        );
+        // Hidden primary (requires hidden_item) never shadows visible fallback or leaks existence.
+        assert_eq!(
+            adapter.resolve("poke bartender", &obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "drink_bartender".to_owned(),
+                bindings: [("target".to_owned(), "bartender".to_owned())]
+                    .into_iter()
+                    .collect(),
+            })
+        );
+
+        // Two distinct visible fallback patterns still yield explicit ambiguity.
+        let ambig_fallback = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
+            "patterns": [
+                {"template": "tap {target}", "action_id": "drink_bartender", "fallback": true},
+                {"template": "tap {target}", "action_id": "torch_bartender", "fallback": true}
+            ]
+        });
+        assert_eq!(
+            compile(&raw, &ambig_fallback).resolve("tap bartender", &obs),
+            Resolution::Ambiguous
+        );
+    }
+
+    #[test]
+    fn babel_grammar_bounds_and_malformed_declarations_fail_closed() {
+        let raw = world();
+        let check_err = |doc: Value| {
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&doc).unwrap()).is_err(),
+                "expected compile error for {doc}"
+            );
+        };
+        // Both phrase and phrases in lexicon.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"phrase": "a", "phrases": ["b"], "entity": "bartender"}],
+            "patterns": []
+        }));
+        // Unknown phrase group.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{"template": "@missing {target}", "action_id": "drink_bartender"}]
+        }));
+        // Recursive phrase group (@ inside phrases).
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"a": ["@b"], "b": ["drink"]},
+            "lexicon": [],
+            "patterns": [{"template": "@a {target}", "action_id": "drink_bartender"}]
+        }));
+        // Expansion limit overflow (64 * 64 = 4096 > 128 per pattern).
+        let big: Vec<String> = (0..64).map(|i| format!("w{i}")).collect();
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"a": big, "b": (0..64).map(|i| format!("x{i}")).collect::<Vec<_>>()},
+            "lexicon": [],
+            "patterns": [{"template": "@a @b {target}", "action_id": "drink_bartender"}]
+        }));
+        // Both allow and exclude on same slot.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{
+                "template": "drink {target}",
+                "action_id": "drink_bartender",
+                "slots": {"target": {"allow": ["bartender"], "exclude": ["wall"]}}
+            }]
+        }));
+        // Both allow_pairs and exclude_pairs.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{
+                "template": "compare {a} with {b}",
+                "action_id": "compare",
+                "allow_pairs": [["doc_00", "doc_01"]],
+                "exclude_pairs": [["doc_01", "doc_00"]]
+            }]
+        }));
+        // Pair rule on 1-slot pattern.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{
+                "template": "drink {target}",
+                "action_id": "drink_bartender",
+                "allow_pairs": [["bartender", "bartender"]]
+            }]
+        }));
+        // Unused slot spec key.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{
+                "template": "drink {target}",
+                "action_id": "drink_bartender",
+                "slots": {"typo": {"allow": ["bartender"]}}
+            }]
+        }));
+        // Slot duplicating a fixed binding.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [],
+            "patterns": [{
+                "template": "drink {target}",
+                "action_id": "drink_bartender",
+                "bindings": {"target": "bartender"}
+            }]
+        }));
     }
 
     #[test]
