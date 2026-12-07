@@ -1,0 +1,27 @@
+field	current	min_to_compile	utilisation
+max_source_bytes	262144	242439	92.5%
+max_json_depth	32	15	46.9%
+max_json_nodes	20000	15559	77.8%
+max_kinds	32	8	25.0%
+max_props_per_kind	32	32	100.0%
+max_entities	256	48	18.8%
+max_relations	64	5	7.8%
+max_mutable_edges	2048	7	0.3%
+max_actions	64	41	64.1%
+max_triggers	64	4	6.2%
+max_views	32	1	3.1%
+max_endings	32	9	28.1%
+max_blocks	64	10	15.6%
+max_effect_depth	8	5	62.5%
+max_predicate_depth	32	3	9.4%
+max_predicate_evals_step	2000	0 (not bound at compile)	-
+max_effect_steps	256	0 (not bound at compile)	-
+max_rng_samples_step	64	0 (not bound at compile)	-
+max_media_cues_step	16	0 (not bound at compile)	-
+max_narrative_bytes	16384	0 (not bound at compile)	-
+max_predicate_evals_observe	4000	0 (not bound at compile)	-
+max_candidates_per_action	256	0 (not bound at compile)	-
+max_affordances_total	64	0 (not bound at compile)	-
+max_observe_bytes	32768	0 (not bound at compile)	-
+max_snapshot_bytes	2097152	87330	4.2%
+max_snapshot_nodes	131072	6367	4.9%

@@ -1,0 +1,3 @@
+ATTR step_pred_budget=183: over=2 by_action={"move": 2}
+ATTR step_pred_budget=120: over=687 by_action={"inspect": 10, "kick": 6, "move": 626, "pet_scenery": 18, "sit": 4, "speak": 23}
+ATTR step_pred_budget=60: over=1000 by_action={"ask_about_basin": 6, "ask_about_beast_drink": 7, "ask_about_beasts": 6, "ask_bartender_key": 6, "boogie": 6, "challenge_bartender_dance": 7, "dance": 6, "drink": 110, "drink_bartender": 7, "drink_chai": 110, "fight": 110, "inspect": 24, "inspect_bartender": 6, "jig": 7, "kick": 25, "lick": 25, "look": 110, "move": 219, "pet": 7, "pet_scenery": 26, "poke": 24, "sit": 25, "speak": 109, "steal": 6, "threaten_bartender": 6}
