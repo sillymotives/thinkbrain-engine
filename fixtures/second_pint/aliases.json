@@ -3170,6 +3170,699 @@
       "bindings": {
         "target": "forest_floor"
       }
+    },
+    {
+      "phrase": "inspect trophies",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "examine trophies",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "inspect lantern",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "examine lantern",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "poke trophies",
+      "action_id": "poke",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "prod trophies",
+      "action_id": "poke",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "inspect torch bracket",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "examine torch bracket",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "lick wall",
+      "action_id": "lick",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "lick wall",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "poke lantern",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "prod lantern",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "pet lantern",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "pat lantern",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "stroke lantern",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "inspect wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "examine wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "kick wall",
+      "action_id": "kick",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "pet wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "pat wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "stroke wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "sit wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "sit on wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "inspect wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "examine wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "pet wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "pat wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "stroke wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "inspect path",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "examine path",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "poke path",
+      "action_id": "poke",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "prod path",
+      "action_id": "poke",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "kick trophies",
+      "action_id": "kick",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "lick trophies",
+      "action_id": "lick",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "pet trophies",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "pat trophies",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "stroke trophies",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "sit trophies",
+      "action_id": "sit",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "sit on trophies",
+      "action_id": "sit",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "kick lantern",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "lick lantern",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "sit lantern",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "sit on lantern",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "poke torch bracket",
+      "action_id": "poke",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "prod torch bracket",
+      "action_id": "poke",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "kick torch bracket",
+      "action_id": "kick",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "lick torch bracket",
+      "action_id": "lick",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "pet torch bracket",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "pat torch bracket",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "stroke torch bracket",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "sit torch bracket",
+      "action_id": "sit",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "sit on torch bracket",
+      "action_id": "sit",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "inspect stone",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "examine stone",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "poke stone",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "prod stone",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "kick stone",
+      "action_id": "kick",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "lick stone",
+      "action_id": "lick",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "pet stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "pat stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "stroke stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "sit stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "sit on stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "kick wall",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "sit wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "sit on wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "inspect darkness",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "examine darkness",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "poke darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "prod darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "kick darkness",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "lick darkness",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "pet darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "pat darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "stroke darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "sit darkness",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "sit on darkness",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "inspect forest",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "examine forest",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "poke forest",
+      "action_id": "poke",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "prod forest",
+      "action_id": "poke",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "kick forest",
+      "action_id": "kick",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "lick forest",
+      "action_id": "lick",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "pet forest",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "pat forest",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "stroke forest",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "sit forest",
+      "action_id": "sit",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "sit on forest",
+      "action_id": "sit",
+      "bindings": {
+        "target": "forest"
+      }
+    },
+    {
+      "phrase": "kick path",
+      "action_id": "kick",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "lick path",
+      "action_id": "lick",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "pet path",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "pat path",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "stroke path",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "sit path",
+      "action_id": "sit",
+      "bindings": {
+        "target": "path"
+      }
+    },
+    {
+      "phrase": "sit on path",
+      "action_id": "sit",
+      "bindings": {
+        "target": "path"
+      }
     }
   ]
 }

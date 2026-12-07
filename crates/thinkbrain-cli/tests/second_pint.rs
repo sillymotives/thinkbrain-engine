@@ -958,6 +958,60 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
         ("forest_path", "lick", "forest_floor", 527),
         ("forest_path", "pet_scenery", "forest_floor", 528),
         ("forest_path", "sit", "forest_floor", 529),
+        ("tavern", "inspect", "trophies", 28),
+        ("tavern", "inspect", "tavern_lantern", 29),
+        ("tavern", "poke", "trophies", 31),
+        ("root_cellar", "inspect", "torch_bracket", 51),
+        ("cave_entrance", "lick", "mouth_wall", 75),
+        ("cave_chamber", "lick", "den_wall", 76),
+        ("tavern", "poke", "tavern_lantern", 130),
+        ("tavern", "pet_scenery", "tavern_lantern", 131),
+        ("cave_entrance", "inspect", "mouth_wall", 144),
+        ("cave_entrance", "poke", "mouth_wall", 145),
+        ("cave_entrance", "kick", "mouth_wall", 146),
+        ("cave_entrance", "pet_scenery", "mouth_wall", 147),
+        ("cave_entrance", "sit", "mouth_wall", 148),
+        ("cave_chamber", "inspect", "den_wall", 163),
+        ("cave_chamber", "poke", "den_wall", 164),
+        ("cave_chamber", "pet_scenery", "den_wall", 165),
+        ("forest_path", "inspect", "path", 176),
+        ("forest_path", "poke", "path", 177),
+        ("tavern", "kick", "trophies", 253),
+        ("tavern", "lick", "trophies", 254),
+        ("tavern", "pet_scenery", "trophies", 255),
+        ("tavern", "sit", "trophies", 256),
+        ("tavern", "kick", "tavern_lantern", 257),
+        ("tavern", "lick", "tavern_lantern", 258),
+        ("tavern", "sit", "tavern_lantern", 259),
+        ("root_cellar", "poke", "torch_bracket", 273),
+        ("root_cellar", "kick", "torch_bracket", 274),
+        ("root_cellar", "lick", "torch_bracket", 275),
+        ("root_cellar", "pet_scenery", "torch_bracket", 276),
+        ("root_cellar", "sit", "torch_bracket", 277),
+        ("cave_entrance", "inspect", "mouth_stone", 295),
+        ("cave_entrance", "poke", "mouth_stone", 296),
+        ("cave_entrance", "kick", "mouth_stone", 297),
+        ("cave_entrance", "lick", "mouth_stone", 298),
+        ("cave_entrance", "pet_scenery", "mouth_stone", 299),
+        ("cave_entrance", "sit", "mouth_stone", 300),
+        ("cave_chamber", "kick", "den_wall", 304),
+        ("cave_chamber", "sit", "den_wall", 305),
+        ("cave_chamber", "inspect", "den_darkness", 306),
+        ("cave_chamber", "poke", "den_darkness", 307),
+        ("cave_chamber", "kick", "den_darkness", 308),
+        ("cave_chamber", "lick", "den_darkness", 309),
+        ("cave_chamber", "pet_scenery", "den_darkness", 310),
+        ("cave_chamber", "sit", "den_darkness", 311),
+        ("forest_path", "inspect", "forest", 321),
+        ("forest_path", "poke", "forest", 322),
+        ("forest_path", "kick", "forest", 323),
+        ("forest_path", "lick", "forest", 324),
+        ("forest_path", "pet_scenery", "forest", 325),
+        ("forest_path", "sit", "forest", 326),
+        ("forest_path", "kick", "path", 330),
+        ("forest_path", "lick", "path", 331),
+        ("forest_path", "pet_scenery", "path", 332),
+        ("forest_path", "sit", "path", 333),
     ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
@@ -1882,5 +1936,40 @@ fn last_orders_floor_routes_follow_the_player_between_rooms() {
         previous = index;
     }
     assert!(!transcript.contains("Command not understood."));
+    assert!(!transcript.contains("Be more specific."));
+}
+
+#[test]
+fn last_orders_room_surfaces_resolve_only_in_their_own_rooms() {
+    let mut session = last_orders_session();
+    let before = session.export_snapshot_json().unwrap();
+    for target in ["torch_bracket", "mouth_wall", "den_darkness", "forest", "path"] {
+        assert!(matches!(
+            session.step(event("inspect", &[("target", target)])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), before);
+    }
+    let transcript = play(
+        "drink\ninspect trophies\nprod lantern\ninspect forest\nnorth\n\
+         examine torch bracket\ntake torch\nuse key\ninspect wall\ninspect stone\n\
+         north\ninspect wall\npat darkness\nsouth\nwest\nsouth\neast\n\
+         inspect forest\nprod path\ninspect trophies\nq\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "exhausted dignity of former side quests",
+            "fear or poor maintenance",
+            "somehow looks accusatory",
+            "unreasonable quantity of geological confidence",
+            "premium example of the local product",
+            "extremely hostile guestbook",
+            "For a moment, the void feels seen.",
+            "refusing to be individually audited",
+            "Navigation remains unchanged.",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 2);
     assert!(!transcript.contains("Be more specific."));
 }
