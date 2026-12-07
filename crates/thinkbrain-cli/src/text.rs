@@ -49,7 +49,7 @@ impl AliasLimits {
             Self {
                 max_bytes: 1024 * 1024,
                 max_nodes: 131_072,
-                max_routes: 2_048,
+                max_routes: 4_096,
             }
         } else {
             Self::conservative()
@@ -462,22 +462,60 @@ mod capacity_tests {
     #[test]
     fn selected_expanded_and_horizon_route_limits_are_bounded() {
         let core = fixture_core();
-        for (admission, count) in [
-            (AdmissionLimits::expanded(), 2_048),
-            (AdmissionLimits::workshop_open_horizon(), 8_192),
+        let conservative = AliasLimits::for_admission(AdmissionLimits::conservative());
+        assert_eq!(conservative.max_bytes, MAX_ALIAS_BYTES);
+        assert_eq!(conservative.max_nodes, MAX_ALIAS_NODES);
+        assert_eq!(conservative.max_routes, MAX_ROUTES);
+
+        let conservative_world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let expanded_world = thinkbrain_core::compile_world_bytes_with_limits(
+            &core,
+            thinkbrain_core::Limits::expanded(),
+        )
+        .unwrap();
+        assert_eq!(
+            conservative_world.world_digest(),
+            expanded_world.world_digest()
+        );
+        assert_eq!(
+            conservative_world.execution_profile_id(),
+            expanded_world.execution_profile_id()
+        );
+
+        for (admission, count, expected_bytes, expected_nodes) in [
+            (AdmissionLimits::expanded(), 4_096, 1024 * 1024, 131_072),
+            (
+                AdmissionLimits::workshop_open_horizon(),
+                8_192,
+                4 * 1024 * 1024,
+                524_288,
+            ),
         ] {
             let limits = AliasLimits::for_admission(admission);
             assert_eq!(limits.max_routes, count);
+            assert_eq!(limits.max_bytes, expected_bytes);
+            assert_eq!(limits.max_nodes, expected_nodes);
             let bytes = sidecar(ordinary_routes(count));
+            assert!(bytes.len() <= limits.max_bytes);
             let adapter = Adapter::compile_with_limits(&core, &bytes, limits).unwrap();
-            let session = Session::new(thinkbrain_core::compile_world_bytes(&core).unwrap(), 42);
-            assert!(matches!(
-                adapter.resolve(
-                    &format!("sample bartender {}", count - 1),
-                    &session.observe().unwrap()
-                ),
-                Resolution::Event(_)
-            ));
+            let session = Session::new(expanded_world.clone(), 42);
+            let obs = session.observe().unwrap();
+            for index in [0, count / 2, count - 1] {
+                assert_eq!(
+                    adapter.resolve(&format!("sample bartender {index}"), &obs),
+                    Resolution::Event(Event::PlayerAction {
+                        action_id: "drink_bartender".to_owned(),
+                        bindings: [("target".to_owned(), "bartender".to_owned())]
+                            .into_iter()
+                            .collect(),
+                    })
+                );
+            }
+            assert_eq!(
+                adapter.resolve(&format!("sample bartender {count}"), &obs),
+                Resolution::Unknown
+            );
+            // Conservative default still refuses expanded route counts.
             assert!(Adapter::compile(&core, &bytes).is_err());
             assert!(
                 Adapter::compile_with_limits(&core, &sidecar(ordinary_routes(count + 1)), limits)
@@ -499,8 +537,54 @@ mod capacity_tests {
             padded.resize(limits.max_bytes, b' ');
             assert!(Adapter::compile_with_limits(&core, &padded, limits).is_ok());
             padded.push(b' ');
-            assert!(Adapter::compile_with_limits(&core, &padded, limits).is_err());
+            assert!(
+                Adapter::compile_with_limits(&core, &padded, limits)
+                    .err()
+                    .unwrap()
+                    .contains("JSON payload size")
+            );
+            let over_nodes = serde_json::to_vec(&json!({
+                "schema_version": "thinkbrain-text-exp-0",
+                "world_id": "curiosity_workshop",
+                "routes": [],
+                "invalid": vec![0; limits.max_nodes + 1]
+            }))
+            .unwrap();
+            assert!(over_nodes.len() <= limits.max_bytes);
+            assert!(
+                Adapter::compile_with_limits(&core, &over_nodes, limits)
+                    .err()
+                    .unwrap()
+                    .contains("JSON node count")
+            );
         }
+
+        // Compositional exp-1 sidecars obey the same expanded exact-route ceiling.
+        let expanded_limits = AliasLimits::for_admission(AdmissionLimits::expanded());
+        let grammar_at_cap = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"phrase": "bartender", "entity": "bartender"}],
+            "patterns": [{"template": "sip {target}", "action_id": "drink_bartender"}],
+            "routes": ordinary_routes(4_096)
+        }))
+        .unwrap();
+        assert!(Adapter::compile_with_limits(&core, &grammar_at_cap, expanded_limits).is_ok());
+        assert!(Adapter::compile(&core, &grammar_at_cap).is_err());
+        let grammar_over_cap = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"phrase": "bartender", "entity": "bartender"}],
+            "patterns": [{"template": "sip {target}", "action_id": "drink_bartender"}],
+            "routes": ordinary_routes(4_097)
+        }))
+        .unwrap();
+        assert!(
+            Adapter::compile_with_limits(&core, &grammar_over_cap, expanded_limits)
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
     }
 
     #[test]
