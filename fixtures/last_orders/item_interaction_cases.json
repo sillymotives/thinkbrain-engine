@@ -1,0 +1,1685 @@
+{
+  "source_commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+  "cases": [
+    {
+      "ordinal": 11,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "mug"
+    },
+    {
+      "ordinal": 12,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "mug"
+    },
+    {
+      "ordinal": 15,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 16,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 17,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "chair"
+    },
+    {
+      "ordinal": 18,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "bar"
+    },
+    {
+      "ordinal": 19,
+      "room": "tavern",
+      "action": "use_item_item",
+      "item": "old_key",
+      "target": "bartender_boot"
+    },
+    {
+      "ordinal": 20,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "chair"
+    },
+    {
+      "ordinal": 21,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 41,
+      "room": "root_cellar",
+      "action": "use_item_item",
+      "item": "old_key",
+      "target": "torch"
+    },
+    {
+      "ordinal": 42,
+      "room": "root_cellar",
+      "action": "rub_item_item",
+      "item": "old_key",
+      "target": "torch"
+    },
+    {
+      "ordinal": 43,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 44,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 66,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "bartender_boot",
+      "target": "sword"
+    },
+    {
+      "ordinal": 67,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "bones"
+    },
+    {
+      "ordinal": 68,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 80,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "forest"
+    },
+    {
+      "ordinal": 81,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "tree"
+    },
+    {
+      "ordinal": 84,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "tree"
+    },
+    {
+      "ordinal": 85,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "tree"
+    },
+    {
+      "ordinal": 178,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "bar"
+    },
+    {
+      "ordinal": 179,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "bar"
+    },
+    {
+      "ordinal": 180,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 181,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 193,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "bar"
+    },
+    {
+      "ordinal": 196,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "chair"
+    },
+    {
+      "ordinal": 197,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "chair"
+    },
+    {
+      "ordinal": 198,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 199,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 200,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 201,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 204,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "bones"
+    },
+    {
+      "ordinal": 205,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "bones"
+    },
+    {
+      "ordinal": 208,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "bones"
+    },
+    {
+      "ordinal": 209,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "den_wall"
+    },
+    {
+      "ordinal": 210,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "bones"
+    },
+    {
+      "ordinal": 212,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "cask"
+    },
+    {
+      "ordinal": 213,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "cask"
+    },
+    {
+      "ordinal": 214,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 215,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 216,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 217,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 218,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "cask"
+    },
+    {
+      "ordinal": 219,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 220,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "cask"
+    },
+    {
+      "ordinal": 221,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 222,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "cask"
+    },
+    {
+      "ordinal": 223,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 225,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 226,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "cask"
+    },
+    {
+      "ordinal": 229,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "tree"
+    },
+    {
+      "ordinal": 230,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "tree"
+    },
+    {
+      "ordinal": 234,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "tree"
+    },
+    {
+      "ordinal": 242,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "tree"
+    },
+    {
+      "ordinal": 243,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "bushes"
+    },
+    {
+      "ordinal": 244,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "path"
+    },
+    {
+      "ordinal": 320,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "bones"
+    },
+    {
+      "ordinal": 345,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "chair"
+    },
+    {
+      "ordinal": 346,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 347,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "bar"
+    },
+    {
+      "ordinal": 350,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 351,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "bar"
+    },
+    {
+      "ordinal": 352,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "tavern_floor"
+    },
+    {
+      "ordinal": 353,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "bar"
+    },
+    {
+      "ordinal": 354,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "chair"
+    },
+    {
+      "ordinal": 355,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 356,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "mug"
+    },
+    {
+      "ordinal": 357,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 358,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 363,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 364,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 365,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 366,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 367,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 368,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 369,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 370,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "cask"
+    },
+    {
+      "ordinal": 371,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 372,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 373,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 374,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "cask"
+    },
+    {
+      "ordinal": 377,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 378,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 379,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 380,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 381,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 382,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 383,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 384,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 385,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 386,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 387,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 388,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 389,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 390,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 393,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "den"
+    },
+    {
+      "ordinal": 395,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 396,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "bartender_boot",
+      "target": "torch"
+    },
+    {
+      "ordinal": 397,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "den_wall"
+    },
+    {
+      "ordinal": 398,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "den"
+    },
+    {
+      "ordinal": 399,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "bones"
+    },
+    {
+      "ordinal": 400,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "torch",
+      "target": "sword"
+    },
+    {
+      "ordinal": 402,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 403,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "den"
+    },
+    {
+      "ordinal": 404,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "old_key",
+      "target": "sword"
+    },
+    {
+      "ordinal": 405,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "den"
+    },
+    {
+      "ordinal": 406,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 407,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "forest_floor"
+    },
+    {
+      "ordinal": 409,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "forest_floor"
+    },
+    {
+      "ordinal": 413,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "bushes"
+    },
+    {
+      "ordinal": 418,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "mud"
+    },
+    {
+      "ordinal": 419,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "bushes"
+    },
+    {
+      "ordinal": 420,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "path"
+    },
+    {
+      "ordinal": 433,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "mug"
+    },
+    {
+      "ordinal": 434,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "chair"
+    },
+    {
+      "ordinal": 435,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 436,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 437,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 438,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 439,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 440,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "cellar_floor"
+    },
+    {
+      "ordinal": 441,
+      "room": "root_cellar",
+      "action": "use_item_item",
+      "item": "crumpled_map",
+      "target": "torch"
+    },
+    {
+      "ordinal": 442,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 443,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 444,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 445,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 446,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 447,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 448,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "damp_stone"
+    },
+    {
+      "ordinal": 449,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 450,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 451,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 452,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 453,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 454,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 455,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 456,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 457,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 458,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 459,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "mouth_wall"
+    },
+    {
+      "ordinal": 460,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 461,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "impossible_drink",
+      "target": "sword"
+    },
+    {
+      "ordinal": 462,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 463,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 464,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "den_floor"
+    },
+    {
+      "ordinal": 465,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "den"
+    },
+    {
+      "ordinal": 466,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "beast_drink",
+      "target": "sword"
+    },
+    {
+      "ordinal": 467,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 468,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "den_floor"
+    },
+    {
+      "ordinal": 469,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "crumpled_map",
+      "target": "sword"
+    },
+    {
+      "ordinal": 470,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "den_wall"
+    },
+    {
+      "ordinal": 473,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "mud"
+    },
+    {
+      "ordinal": 474,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "bushes"
+    },
+    {
+      "ordinal": 476,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "mud"
+    },
+    {
+      "ordinal": 477,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "tree"
+    },
+    {
+      "ordinal": 478,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "mud"
+    },
+    {
+      "ordinal": 479,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "bushes"
+    },
+    {
+      "ordinal": 480,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "path"
+    },
+    {
+      "ordinal": 483,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "tree"
+    },
+    {
+      "ordinal": 530,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "mug"
+    },
+    {
+      "ordinal": 531,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "mug"
+    },
+    {
+      "ordinal": 532,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 533,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "tavern_wall"
+    },
+    {
+      "ordinal": 536,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 537,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 538,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 539,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 540,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 541,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 542,
+      "room": "root_cellar",
+      "action": "use_item_item",
+      "item": "beast_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 543,
+      "room": "root_cellar",
+      "action": "rub_item_item",
+      "item": "beast_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 548,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 549,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "stairs"
+    },
+    {
+      "ordinal": 550,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 551,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 552,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 553,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 556,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 557,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 560,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "bones"
+    },
+    {
+      "ordinal": 561,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "beast_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 564,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "crumpled_map",
+      "target": "torch"
+    },
+    {
+      "ordinal": 565,
+      "room": "cave_chamber",
+      "action": "rub_item_item",
+      "item": "crumpled_map",
+      "target": "torch"
+    },
+    {
+      "ordinal": 566,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "bones"
+    },
+    {
+      "ordinal": 567,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "bones"
+    },
+    {
+      "ordinal": 568,
+      "room": "forest_path",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "forest"
+    },
+    {
+      "ordinal": 569,
+      "room": "forest_path",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "forest"
+    },
+    {
+      "ordinal": 579,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 580,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 581,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 582,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 583,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 584,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "mug"
+    },
+    {
+      "ordinal": 585,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "mug"
+    },
+    {
+      "ordinal": 586,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 587,
+      "room": "tavern",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 588,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "trophies"
+    },
+    {
+      "ordinal": 589,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "tavern_lantern"
+    },
+    {
+      "ordinal": 590,
+      "room": "root_cellar",
+      "action": "use_item_item",
+      "item": "bartender_boot",
+      "target": "torch"
+    },
+    {
+      "ordinal": 591,
+      "room": "root_cellar",
+      "action": "rub_item_item",
+      "item": "bartender_boot",
+      "target": "torch"
+    },
+    {
+      "ordinal": 592,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "cellar_wall"
+    },
+    {
+      "ordinal": 593,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "beast_drink",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 594,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "cask"
+    },
+    {
+      "ordinal": 595,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 596,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 597,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 598,
+      "room": "root_cellar",
+      "action": "use_item_item",
+      "item": "impossible_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 599,
+      "room": "root_cellar",
+      "action": "rub_item_item",
+      "item": "impossible_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 600,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "cask"
+    },
+    {
+      "ordinal": 602,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 603,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "bartender_boot",
+      "target": "mouth_floor"
+    },
+    {
+      "ordinal": 604,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 605,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 608,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 609,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 610,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 611,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 612,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 613,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "torch",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 614,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "den"
+    },
+    {
+      "ordinal": 615,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "bartender_boot",
+      "target": "sword"
+    },
+    {
+      "ordinal": 616,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "bartender_boot",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 617,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "den"
+    },
+    {
+      "ordinal": 618,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "beast_drink",
+      "target": "sword"
+    },
+    {
+      "ordinal": 619,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "beast_drink",
+      "target": "den_darkness"
+    },
+    {
+      "ordinal": 622,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "crumpled_map",
+      "target": "den"
+    },
+    {
+      "ordinal": 623,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "impossible_drink",
+      "target": "den"
+    },
+    {
+      "ordinal": 624,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "impossible_drink",
+      "target": "torch"
+    },
+    {
+      "ordinal": 625,
+      "room": "cave_chamber",
+      "action": "rub_item_scenery",
+      "item": "sword",
+      "target": "den"
+    },
+    {
+      "ordinal": 638,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "tavern_door"
+    },
+    {
+      "ordinal": 639,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "chair"
+    },
+    {
+      "ordinal": 640,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "torch",
+      "target": "mug"
+    },
+    {
+      "ordinal": 642,
+      "room": "root_cellar",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "cellar_door"
+    },
+    {
+      "ordinal": 643,
+      "room": "root_cellar",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "torch_bracket"
+    },
+    {
+      "ordinal": 645,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "darkness"
+    },
+    {
+      "ordinal": 646,
+      "room": "cave_entrance",
+      "action": "use_item_scenery",
+      "item": "old_key",
+      "target": "mouth_stone"
+    },
+    {
+      "ordinal": 647,
+      "room": "cave_entrance",
+      "action": "rub_item_scenery",
+      "item": "old_key",
+      "target": "eyes"
+    },
+    {
+      "ordinal": 648,
+      "room": "cave_chamber",
+      "action": "use_item_scenery",
+      "item": "sword",
+      "target": "bones"
+    },
+    {
+      "ordinal": 649,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "torch",
+      "target": "sword"
+    },
+    {
+      "ordinal": 650,
+      "room": "cave_chamber",
+      "action": "use_item_item",
+      "item": "old_key",
+      "target": "sword"
+    }
+  ]
+}

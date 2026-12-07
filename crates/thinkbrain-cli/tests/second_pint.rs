@@ -2832,3 +2832,153 @@ fn last_orders_impossible_gifts_keep_recipient_specific_context() {
         assert!(!text.contains("The adventure has ended."), "{text}");
     }
 }
+
+#[test]
+fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
+    let payload: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/last_orders/interaction_payload.json"
+    ))
+    .unwrap();
+    let register: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/last_orders/item_interaction_cases.json"
+    ))
+    .unwrap();
+    assert_eq!(register["source_commit"], payload["source_commit"]);
+    let cases = register["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 240);
+    let owned = [
+        "old_key",
+        "torch",
+        "sword",
+        "bartender_boot",
+        "crumpled_map",
+        "beast_drink",
+        "impossible_drink",
+    ];
+    let lowered = core();
+    let mut checked = 0;
+    // Synthetic admission contexts test the literal table independently of
+    // progression. The separate playable-route test proves real acquisition.
+    for room in [
+        "tavern",
+        "root_cellar",
+        "cave_entrance",
+        "cave_chamber",
+        "forest_path",
+    ] {
+        let mut raw: serde_json::Value = serde_json::from_slice(&lowered).unwrap();
+        let edges = raw["initial_relations"].as_array_mut().unwrap();
+        for edge in edges.iter_mut() {
+            if edge["rel"] == "located_in" && edge["from"] == "player" {
+                edge["to"] = serde_json::json!(room);
+            }
+        }
+        edges.retain(|edge| {
+            edge["rel"] != "contained_in"
+                || !owned.contains(&edge["from"].as_str().unwrap())
+        });
+        for item in owned {
+            edges.push(serde_json::json!({
+                "rel": "contained_in", "from": item, "to": "player"
+            }));
+        }
+        let compiled = compile_secret(&serde_json::to_vec(&raw).unwrap());
+        let mut session = Session::new(compiled, 42);
+        for case in cases.iter().filter(|case| case["room"] == room) {
+            let ordinal = case["ordinal"].as_u64().unwrap() as usize;
+            let action = case["action"].as_str().unwrap();
+            let item = case["item"].as_str().unwrap();
+            let target = case["target"].as_str().unwrap();
+            let expected = payload["static"][ordinal]["lines"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|line| line.as_str().unwrap())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let before = saved_state(&session);
+            for _ in 0..2 {
+                let actual =
+                    committed_lines(&mut session, action, &[("item", item), ("target", target)]);
+                assert_eq!(actual, expected, "source row {ordinal}");
+                let after = saved_state(&session);
+                for field in ["props", "rels", "rng_state", "rng_seed", "ended"] {
+                    assert_eq!(before[field], after[field], "row {ordinal}/{field}");
+                }
+            }
+            checked += 1;
+        }
+        let snapshot = session.export_snapshot_json().unwrap();
+        session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+        assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
+    }
+    assert_eq!(checked, 240);
+}
+
+#[test]
+fn last_orders_item_catalogue_guards_ownership_scope_and_authored_pairs() {
+    let mut s = last_orders_session();
+    let key_chair = [("item", "old_key"), ("target", "chair")];
+    let missing = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("rub_item_scenery", &key_chair)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), missing);
+    committed_lines(&mut s, "drink", &[]);
+    let line = committed_lines(&mut s, "rub_item_scenery", &key_chair);
+    assert!(line.contains("chair has survived worse customers"));
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let remote = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("rub_item_scenery", &key_chair)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), remote);
+    let key_torch = [("item", "old_key"), ("target", "torch")];
+    assert!(committed_lines(&mut s, "use_item_item", &key_torch).contains("secondary profession"));
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    assert!(committed_lines(&mut s, "rub_item_item", &key_torch).contains("burning timber"));
+    let unsupported = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event(
+            "use_item_item",
+            &[("item", "old_key"), ("target", "old_key")]
+        )),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), unsupported);
+    committed_lines(&mut s, "use_key", &[("item", "old_key")]);
+    let wrong_room = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("use_item_item", &key_torch)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), wrong_room);
+}
+
+#[test]
+fn last_orders_item_text_routes_preserve_existing_special_mechanics() {
+    let text = play(
+        "drink\nrub key on chair\nsteal from bartender\nuse boot on wall\n\
+         north\nuse key on torch\ntake torch\nrub old key on torch\n\
+         use torch on boot\nuse boot on damp stone\nuse torch on cask\n\
+         use key on cellar door\nuse torch on wall\nq\n",
+    );
+    contains_all(
+        &text,
+        &[
+            "chair has survived worse customers",
+            "boot becomes spiritually worse",
+            "secondary profession",
+            "burning timber",
+            "leather catches",
+            "The fire goes out.",
+            "dry oak blackens",
+            "iron door groans open",
+            "Scratches appear",
+        ],
+    );
+    assert!(!text.contains("Command not understood."), "{text}");
+    assert!(!text.contains("The adventure has ended."), "{text}");
+}
