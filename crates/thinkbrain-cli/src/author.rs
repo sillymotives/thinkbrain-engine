@@ -6,6 +6,12 @@ use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
 use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
 
+mod records;
+#[cfg(test)]
+mod records_tests;
+#[cfg(test)]
+mod revision_journal_tests;
+
 const AUTHOR_VERSION_1: &str = "thinkbrain-author-exp-1";
 const MAPS: &[&str] = &["kinds", "relations", "predicates"];
 const ARRAYS: &[&str] = &[
@@ -46,6 +52,8 @@ struct Replacement {
 enum Preset {
     Spatial(Spatial),
     Discoveries(Discoveries),
+    Record(records::Record),
+    Deductions(records::Deductions),
 }
 
 impl Preset {
@@ -53,6 +61,8 @@ impl Preset {
         match self {
             Self::Spatial(spec) => &spec.id,
             Self::Discoveries(spec) => &spec.id,
+            Self::Record(spec) => &spec.id,
+            Self::Deductions(spec) => &spec.id,
         }
     }
 }
@@ -519,6 +529,8 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         match preset {
             Preset::Spatial(spec) => lower_spatial(&mut composer, spec)?,
             Preset::Discoveries(spec) => lower_discoveries(&mut composer, spec)?,
+            Preset::Record(spec) => records::lower_record(&mut composer, spec)?,
+            Preset::Deductions(spec) => records::lower_deductions(&mut composer, spec)?,
         }
     }
     for replacement in replacements {

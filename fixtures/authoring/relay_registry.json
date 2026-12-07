@@ -1,0 +1,407 @@
+{
+  "schema_version": "thinkbrain-author-exp-1",
+  "world_id": "relay_registry",
+  "core": {
+    "kinds": {
+      "Control": {
+        "properties": {
+          "authorised": {
+            "type": "bool",
+            "default": false
+          },
+          "relay_on": {
+            "type": "bool",
+            "default": false
+          },
+          "trip": {
+            "type": "bool",
+            "default": false
+          },
+          "confirmed": {
+            "type": "bool",
+            "default": false
+          }
+        }
+      },
+      "Evidence": {
+        "properties": {
+          "name": {
+            "type": "text",
+            "default": "",
+            "max_bytes": 48
+          },
+          "visible": {
+            "type": "bool",
+            "default": false
+          }
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "panel",
+        "kind": "Control"
+      },
+      {
+        "id": "log",
+        "kind": "Evidence",
+        "props": {
+          "name": "Relay log",
+          "visible": true
+        }
+      },
+      {
+        "id": "map",
+        "kind": "Evidence",
+        "props": {
+          "name": "Wiring plan",
+          "visible": true
+        }
+      },
+      {
+        "id": "sealed",
+        "kind": "Evidence",
+        "props": {
+          "name": "Sealed maintenance note"
+        }
+      },
+      {
+        "id": "weather",
+        "kind": "Evidence",
+        "props": {
+          "name": "Weather report",
+          "visible": true
+        }
+      }
+    ],
+    "actions": [
+      {
+        "id": "authorise",
+        "label": "authorise",
+        "params": {},
+        "discover_when": {
+          "op": "false"
+        },
+        "allow_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "panel",
+                "prop": "authorised",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "arm_trip",
+        "label": "arm_trip",
+        "params": {},
+        "discover_when": {
+          "op": "false"
+        },
+        "allow_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "panel",
+                "prop": "trip",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "disarm_trip",
+        "label": "disarm_trip",
+        "params": {},
+        "discover_when": {
+          "op": "false"
+        },
+        "allow_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "panel",
+                "prop": "trip",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reveal",
+        "label": "reveal",
+        "params": {},
+        "discover_when": {
+          "op": "false"
+        },
+        "allow_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "set_prop",
+                "entity": "sealed",
+                "prop": "visible",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "desk",
+        "title": "Relay desk",
+        "sections": [
+          {
+            "kind": "entity_list",
+            "title": "Available evidence",
+            "entity_kind": "Evidence",
+            "filter": {
+              "op": "prop_eq",
+              "entity": "$self",
+              "prop": "visible",
+              "value": true
+            },
+            "label": "{$self.name}"
+          },
+          {
+            "kind": "property_list",
+            "title": "Registry",
+            "entries": [
+              {
+                "entity": "relay_record",
+                "prop": "official",
+                "label": "Relay setting"
+              },
+              {
+                "entity": "relay_record",
+                "prop": "pending",
+                "label": "Proposed setting"
+              },
+              {
+                "entity": "relay_record",
+                "prop": "revisions",
+                "label": "Revisions"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "variants": [
+              {
+                "when": {
+                  "op": "prop_eq",
+                  "entity": "analysis_insight_alignment",
+                  "prop": "seen",
+                  "value": true
+                },
+                "text": "The relay map confirms the sequence."
+              }
+            ],
+            "fallback": ""
+          }
+        ]
+      }
+    ]
+  },
+  "presets": [
+    {
+      "kind": "record",
+      "id": "relay",
+      "initial": "isolated",
+      "max_revisions": 2,
+      "discover_when": {
+        "op": "true"
+      },
+      "values": [
+        {
+          "id": "isolated",
+          "on_commit": [
+            {
+              "op": "set_prop",
+              "entity": "panel",
+              "prop": "relay_on",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "online",
+          "draft_lines": [
+            "Proposed: online."
+          ],
+          "commit_lines": [
+            "Relay energised."
+          ],
+          "on_commit": [
+            {
+              "op": "set_prop",
+              "entity": "panel",
+              "prop": "relay_on",
+              "value": true
+            },
+            {
+              "op": "first_match",
+              "arms": [
+                {
+                  "when": {
+                    "op": "prop_eq",
+                    "entity": "panel",
+                    "prop": "trip",
+                    "value": true
+                  },
+                  "effects": [
+                    {
+                      "op": "reject",
+                      "code": "trip",
+                      "text": "Trip interlock refuses the change."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sealed",
+          "draftable": false
+        }
+      ],
+      "commit_guards": [
+        {
+          "deny_when": {
+            "op": "not",
+            "item": {
+              "op": "prop_eq",
+              "entity": "panel",
+              "prop": "authorised",
+              "value": true
+            }
+          },
+          "text": "An operator signature is required."
+        }
+      ]
+    },
+    {
+      "kind": "record",
+      "id": "channel",
+      "initial": "one",
+      "max_revisions": 3,
+      "values": [
+        {
+          "id": "one"
+        },
+        {
+          "id": "two"
+        }
+      ]
+    },
+    {
+      "kind": "deductions",
+      "id": "analysis",
+      "evidence_kind": "Evidence",
+      "allow_when": {
+        "op": "and",
+        "items": [
+          {
+            "op": "prop_eq",
+            "entity": "$a",
+            "prop": "visible",
+            "value": true
+          },
+          {
+            "op": "prop_eq",
+            "entity": "$b",
+            "prop": "visible",
+            "value": true
+          }
+        ]
+      },
+      "self_lines": [
+        "The same sheet proves nothing new."
+      ],
+      "no_match_lines": [
+        "The documents do not agree."
+      ],
+      "pairs": [
+        {
+          "id": "alignment",
+          "evidence": [
+            "log",
+            "map"
+          ],
+          "first_lines": [
+            "The relay timing matches the plan."
+          ],
+          "repeat_lines": [
+            "The alignment is already established."
+          ],
+          "on_discover": [
+            {
+              "op": "set_prop",
+              "entity": "panel",
+              "prop": "confirmed",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "maintenance",
+          "evidence": [
+            "log",
+            "sealed"
+          ],
+          "first_lines": [
+            "A maintenance note explains the bypass."
+          ],
+          "repeat_lines": [
+            "The bypass is already recorded."
+          ],
+          "on_discover": [
+            {
+              "op": "first_match",
+              "arms": [
+                {
+                  "when": {
+                    "op": "prop_eq",
+                    "entity": "panel",
+                    "prop": "trip",
+                    "value": true
+                  },
+                  "effects": [
+                    {
+                      "op": "reject",
+                      "code": "trip",
+                      "text": "The review cannot proceed while the interlock is armed."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
