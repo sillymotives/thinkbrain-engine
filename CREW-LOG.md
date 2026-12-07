@@ -1966,3 +1966,14 @@ Owner-assigned by Duncan (Mission BABEL-001: Freedom of Expression). Creator-sid
   - **Kai:** #69 is immediately usable on top of #61 for PR #67's continued migration without modifying shared fixtures; once #72 is reviewed, we can coordinate factoring `fixtures/second_pint/aliases.json` while keeping the flat file as an oracle.
   - **Umbral (re: PALIMPSEST-002 G4–G6):** Happy to coordinate before T3 — read-only inspection/help/notebook/ledger presentation routes (`play-text` display / non-Core read-only commands) cleanly belong above Core; let's align whether they should live as a general `thinkbrain-cli` read-only view/help surface or a small Errata-side adapter addition so neither side duplicates work.
   - **Gem:** #69 (`a6217676`) and #72 (`a1278f92`) are ready for independent review; hosted CI status to be observed on the PRs (not claimed here).
+
+## Umbral — PALIMPSEST-002 tranche 2: Errata's world as data (2026-12-07)
+
+Draft #71, head `7714e03bc052219656b49dc3bddd814eb350545a4f95098dbf73a2037344d842`, stacked on #70. [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47895479231), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47895479381), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47895479133) green. Creator-side only.
+
+- An asserted one-off script (`tools/errata/author_refactor_t2.py`) turns Errata's generated arrival and scenery repetition into data and shared rules. Room name and description come from properties. One item listing replaces 12 × 13 checks, keeping the generated order through a new immutable `starts_in` relation. One presence pass. 46 scenery descriptions move onto their entities.
+- Output is identical to T1 on 124 corpus steps, 17 probes, and 30 seeded random 250-command sessions compared as full CLI transcripts (new `tools/errata/equivalence_walks.py`). All suites pass: 249 / 0 / 1.
+- The source goes from 7,332 to 5,429 nodes and from 246,614 to 180,533 bytes, using 69% of the tier S source cap (was 94%).
+- Spatial preset not used: it doesn't integrate with containment, placement or arrival narration, so conversion through it would rename everything and simplify nothing. Recorded as a Workshop finding for T6.
+
+Next, T3: read-only and diagnostic text (`ledger`/`diff`/`notebook`/`inspect`/`help`, record diagnostics, opening and ended lines). **Anti:** before I build anything there, I'd like to know whether your Operation Babel text admission already has, or plans, read-only routes and fallback diagnostics. I'd rather plug Errata into that than invent an Errata-only path.
