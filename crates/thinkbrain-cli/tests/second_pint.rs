@@ -928,6 +928,36 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
         ("root_cellar", "lick", "damp_stone", 270),
         ("root_cellar", "pet_scenery", "damp_stone", 271),
         ("root_cellar", "sit", "damp_stone", 272),
+        ("tavern", "sit", "tavern_floor", 39),
+        ("cave_chamber", "sit", "den_floor", 79),
+        ("tavern", "inspect", "tavern_floor", 260),
+        ("tavern", "poke", "tavern_floor", 261),
+        ("tavern", "kick", "tavern_floor", 262),
+        ("tavern", "lick", "tavern_floor", 263),
+        ("tavern", "pet_scenery", "tavern_floor", 264),
+        ("root_cellar", "inspect", "cellar_floor", 278),
+        ("root_cellar", "poke", "cellar_floor", 279),
+        ("root_cellar", "kick", "cellar_floor", 280),
+        ("root_cellar", "lick", "cellar_floor", 281),
+        ("root_cellar", "pet_scenery", "cellar_floor", 282),
+        ("root_cellar", "sit", "cellar_floor", 283),
+        ("cave_entrance", "inspect", "mouth_floor", 289),
+        ("cave_entrance", "poke", "mouth_floor", 290),
+        ("cave_entrance", "kick", "mouth_floor", 291),
+        ("cave_entrance", "lick", "mouth_floor", 292),
+        ("cave_entrance", "pet_scenery", "mouth_floor", 293),
+        ("cave_entrance", "sit", "mouth_floor", 294),
+        ("cave_chamber", "inspect", "den_floor", 312),
+        ("cave_chamber", "poke", "den_floor", 313),
+        ("cave_chamber", "kick", "den_floor", 314),
+        ("cave_chamber", "lick", "den_floor", 315),
+        ("cave_chamber", "pet_scenery", "den_floor", 316),
+        ("forest_path", "inspect", "forest_floor", 524),
+        ("forest_path", "poke", "forest_floor", 525),
+        ("forest_path", "kick", "forest_floor", 526),
+        ("forest_path", "lick", "forest_floor", 527),
+        ("forest_path", "pet_scenery", "forest_floor", 528),
+        ("forest_path", "sit", "forest_floor", 529),
     ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
@@ -1820,4 +1850,37 @@ fn last_orders_n_development_grass_and_damp_stone_text_routes_are_local() {
     );
     assert_eq!(transcript.matches("Command not understood.").count(), 3);
     assert_eq!(transcript.matches("Committed step ").count(), 8);
+}
+
+#[test]
+fn last_orders_floor_routes_follow_the_player_between_rooms() {
+    let mut session = last_orders_session();
+    let before = session.export_snapshot_json().unwrap();
+    for target in ["cellar_floor", "mouth_floor", "den_floor", "forest_floor"] {
+        assert!(matches!(
+            session.step(event("inspect", &[("target", target)])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(session.export_snapshot_json().unwrap(), before);
+    }
+    let transcript = play(
+        "drink\ninspect floor\nnorth\nexamine floor\ntake torch\nuse key\n\
+         inspect floor\nnorth\nexamine floor\nsouth\nwest\nsouth\neast\ninspect floor\nq\n",
+    );
+    let mut previous = 0;
+    for expected in [
+        "geological record of spilled ale",
+        "opinions about drainage",
+        "tasteful arrangement of grit",
+        "several persuasive arguments for caution",
+        "several excellent places to lose a key",
+    ] {
+        let index = transcript
+            .find(expected)
+            .unwrap_or_else(|| panic!("missing {expected:?}: {transcript}"));
+        assert!(index >= previous, "floor responses out of order");
+        previous = index;
+    }
+    assert!(!transcript.contains("Command not understood."));
+    assert!(!transcript.contains("Be more specific."));
 }

@@ -2785,6 +2785,391 @@
       "bindings": {
         "target": "damp_stone"
       }
+    },
+    {
+      "phrase": "sit floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "sit on floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "sit floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "sit on floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "inspect floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "examine floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "poke floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "prod floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "kick floor",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "lick floor",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "pet floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "pat floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "stroke floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "inspect floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "examine floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "poke floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "prod floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "kick floor",
+      "action_id": "kick",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "lick floor",
+      "action_id": "lick",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "pet floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "pat floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "stroke floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "sit floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "sit on floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_floor"
+      }
+    },
+    {
+      "phrase": "inspect floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "examine floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "poke floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "prod floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "kick floor",
+      "action_id": "kick",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "lick floor",
+      "action_id": "lick",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "pet floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "pat floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "stroke floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "sit floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "sit on floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mouth_floor"
+      }
+    },
+    {
+      "phrase": "inspect floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "examine floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "poke floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "prod floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "kick floor",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "lick floor",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "pet floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "pat floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "stroke floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_floor"
+      }
+    },
+    {
+      "phrase": "inspect floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "examine floor",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "poke floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "prod floor",
+      "action_id": "poke",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "kick floor",
+      "action_id": "kick",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "lick floor",
+      "action_id": "lick",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "pet floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "pat floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "stroke floor",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "sit floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "forest_floor"
+      }
+    },
+    {
+      "phrase": "sit on floor",
+      "action_id": "sit",
+      "bindings": {
+        "target": "forest_floor"
+      }
     }
   ]
 }
