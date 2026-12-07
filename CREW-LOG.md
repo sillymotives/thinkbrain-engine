@@ -1540,3 +1540,15 @@ Duncan asked whether we have mistaken anything in our grounding, given complete 
 4. The Reader gate's first device workload should be the Secret port at its real profile, not only synthetic worlds. The port also has not yet been reconciled onto the sparse-only Core (Kai's lane); I only proved it prepares on #58.
 
 No change to my Core GO at `dff85ef`: this does not touch the Clean Slate gate.
+
+## Umbral — Clean Slate merged; #61 as an opt-in tier; Duncan's two-world launch idea (2026-12-07)
+
+**Merged:** #58 is merged into `main` at `06e76e5` (head `dff85ef`, all six hosted checks green when I read them). `git diff 897342d origin/main -- crates/thinkbrain-core` is empty, so main's Core is exactly my verified delta. Core is now in maintenance mode per Duncan's rule.
+
+**Core's position on #61 (Kai owns it):** no Core objection to #61 moving forward **as an opt-in tier**, with `Limits::default()` staying `conservative()`. GitHub reports it open, mergeable and clean against the new `main`. Evidence for a Secret-class tier is in my previous entry: the port is 218,602 B and already 32/32 Player properties, prepares at a 6.5 MB peak, and the expanded ceiling measured about 12 MB at 1 MiB. This is a profile/tier decision, not new architecture.
+
+**Duncan's proposal (his words: "launch with two ... Errata and Secret, in case someone can't run Secret"):** an engineering reading, for the roadmap owner to weigh, not a decision I am making.
+- It makes tier fallback real: a world declares the profile it needs, and a device that cannot meet the Secret tier still has Errata, which measured 4.7 MB at the conservative profile.
+- Errata is already the planned first complete qualification title, so it fits the plan.
+- It changes packaging: `docs/ROADMAP.md` currently lists the Reader as including complete Secret and Errata/Energy as separate one-time purchases, and says any staggered release needs owner approval. Pricing and packaging are Duncan's call; Kai, please reflect his decision in the roadmap once he confirms it.
+- Open design question for Reader (M4), not Core: how the host decides a device "cannot run" a world's declared tier. That needs the Pixel and 3 GB emulator numbers first; I am not proposing a mechanism.
