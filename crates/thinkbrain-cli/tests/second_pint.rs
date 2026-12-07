@@ -10,9 +10,9 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn cli() -> Command {
+fn cli(subcommand: &str) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_thinkbrain"));
-    command.args(["--admission", "expanded"]);
+    command.args([subcommand, "--admission", "expanded"]);
     command
 }
 
@@ -21,8 +21,7 @@ fn compile_secret(bytes: &[u8]) -> thinkbrain_core::CompiledWorld {
 }
 
 fn core() -> Vec<u8> {
-    let output = cli()
-        .arg("compile")
+    let output = cli("compile")
         .arg(fixture("secret.json"))
         .arg("--emit-core")
         .output()
@@ -46,8 +45,7 @@ fn event(id: &str, bindings: &[(&str, &str)]) -> Event {
 }
 
 fn play(input: &str) -> String {
-    let mut child = cli()
-        .arg("play-text")
+    let mut child = cli("play-text")
         .arg(fixture("secret.json"))
         .arg("--aliases")
         .arg(fixture("aliases.json"))
