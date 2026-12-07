@@ -3150,3 +3150,151 @@ fn last_orders_missing_scenery_preserves_defeat_overlay_and_scoped_aliases() {
     );
     assert!(!text.contains("Command not understood."), "{text}");
 }
+
+#[test]
+fn last_orders_personal_space_character_operands_and_face_routes() {
+    let text = play(
+        "inspect bartender face\nuse coin on bartender face\nuse mug on bartender\n\
+         drink\nuse key on bartender face\nrub ale on bartender face\nlick bartender face\n\
+         north\ntake coin\ntake torch\nsouth\nbuy map\nuse map on bartender\n\
+         use torch on bartender\nuse map on bartender\nrub ale on bartender\n\
+         rub map on bartender\nnorth\nuse map on bartender\nq\n",
+    );
+    contains_all(
+        &text,
+        &[
+            "weathered look",
+            "Do I look coin-operated?",
+            "A complete economic cycle.",
+            "Still a key.",
+            "immediate professional consequences",
+            "Looks accurate.",
+            "Do not make this one shorter.",
+            "Cartographic towelling.",
+        ],
+    );
+    assert_eq!(text.matches("Command not understood.").count(), 1);
+    // Ale on the face records the same one-time event as licking.
+    assert!(!text.contains("definition of skincare"));
+}
+
+#[test]
+fn last_orders_character_item_rank_preserves_noncombat_and_custody() {
+    let mut s = last_orders_session();
+    let bartender = [("target", "bartender")];
+    let raiders = [("target", "raiders")];
+    let map = [("item", "crumpled_map"), ("target", "raiders")];
+    committed_lines(&mut s, "drink", &[]);
+    committed_lines(&mut s, "steal", &bartender);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(&mut s, "buy_map", &[]);
+    let remote = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event("use_portable_character", &map)),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), remote);
+    committed_lines(&mut s, "move", &[("exit", "tavern_east")]);
+    assert!(
+        committed_lines(&mut s, "use_portable_character", &map).contains("operational setbacks")
+    );
+    assert!(
+        committed_lines(&mut s, "rub_portable_character", &map)
+            .contains("the boot tells us what you did there")
+    );
+    let state = saved_state(&s);
+    assert_eq!(state["props"]["player"]["raiders_defeated"], false);
+    assert!(state["ended"].is_null());
+    assert!(
+        state["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["crumpled_map", "player"]))
+    );
+    assert!(
+        committed_lines(
+            &mut s,
+            "use_portable_character",
+            &[("item", "bartender_boot"), raiders[0]]
+        )
+        .contains("Armour for a very large hand.")
+    );
+}
+
+#[test]
+fn last_orders_beast_item_rank_and_rub_hydration_are_transactional() {
+    let mut s = last_orders_session();
+    let beasts = [("target", "beasts")];
+    let key = [("item", "old_key"), beasts[0]];
+    let map = [("item", "crumpled_map"), beasts[0]];
+    committed_lines(&mut s, "drink", &[]);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(&mut s, "buy_map", &[]);
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    committed_lines(&mut s, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut s, "move", &[("exit", "mouth_north")]);
+    assert!(committed_lines(&mut s, "use_portable_character", &map).contains("map may actually"));
+    assert_eq!(
+        saved_state(&s)["props"]["interaction_history"]["map_chewed_by_beasts"],
+        true
+    );
+    committed_lines(&mut s, "pet", &beasts);
+    committed_lines(&mut s, "pet", &beasts);
+    assert!(committed_lines(&mut s, "use_portable_character", &key).contains("Locksmithing"));
+    for _ in 0..20 {
+        committed_lines(&mut s, "drink", &[]);
+    }
+    let impossible = [("item", "impossible_drink"), beasts[0]];
+    assert!(
+        committed_lines(&mut s, "use_portable_character", &impossible)
+            .contains("not a philosophical incident")
+    );
+    return_from_den(&mut s);
+    committed_lines(&mut s, "speak", &[("target", "bartender")]);
+    for exit in ["tavern_north", "cellar_east", "mouth_north"] {
+        committed_lines(&mut s, "move", &[("exit", exit)]);
+    }
+    assert!(
+        committed_lines(
+            &mut s,
+            "rub_portable_character",
+            &[("item", "beast_drink"), beasts[0]]
+        )
+        .contains("win through hydration")
+    );
+    assert!(
+        committed_lines(&mut s, "use_portable_character", &map)
+            .contains("destination it can describe accurately: here")
+    );
+    assert!(
+        committed_lines(&mut s, "rub_portable_character", &key)
+            .contains("vastly superior to locksmithing")
+    );
+    assert!(
+        committed_lines(
+            &mut s,
+            "rub_portable_character",
+            &[("item", "torch"), beasts[0]]
+        )
+        .contains("before biology becomes chemistry")
+    );
+    assert!(
+        committed_lines(&mut s, "use_portable_character", &impossible)
+            .contains("Reality has been successfully ignored.")
+    );
+    let state = saved_state(&s);
+    assert_eq!(state["props"]["player"]["beasts_asleep"], true);
+    assert!(state["ended"].is_null());
+    let inventory = state["rels"]["contained_in"].as_array().unwrap();
+    assert!(inventory.contains(&serde_json::json!(["impossible_drink", "player"])));
+    assert!(!inventory.contains(&serde_json::json!(["beast_drink", "player"])));
+    let snapshot = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    assert_eq!(s.export_snapshot_json().unwrap(), snapshot);
+}

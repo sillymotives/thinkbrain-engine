@@ -13612,6 +13612,605 @@
       "bindings": {
         "target": "tavern_floor"
       }
+    },
+    {
+      "phrase": "use old key on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use key on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use crumpled map on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use map on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use impossible drink on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use impossible on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use crumpled map on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use map on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use beast drink on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use bartender's left boot on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use boot on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use torch on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "torch",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use beast drink on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use old key on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use key on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use sword on raiders",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "sword",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use impossible drink on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use impossible on bartender",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use impossible drink on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use impossible on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use sword on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "sword",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use crumpled map on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use map on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use old key on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use key on beasts",
+      "action_id": "use_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use old key on bartender face",
+      "action_id": "use_portable_bartender_face",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use key on bartender face",
+      "action_id": "use_portable_bartender_face",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on bartender face",
+      "action_id": "use_portable_bartender_face",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use boot on bartender face",
+      "action_id": "use_portable_bartender_face",
+      "bindings": {
+        "item": "bartender_boot"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use coin on bartender",
+      "action_id": "use_coin_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use coin on raiders",
+      "action_id": "use_coin_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "use coin on beasts",
+      "action_id": "use_coin_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use coin on bartender face",
+      "action_id": "use_coin_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use drink on bartender",
+      "action_id": "use_drink_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use ale on bartender",
+      "action_id": "use_drink_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use drink on bartender face",
+      "action_id": "use_drink_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use ale on bartender face",
+      "action_id": "use_drink_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use mug on bartender",
+      "action_id": "use_mug_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub old key on bartender",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub key on bartender",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on bartender",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub map on bartender",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub impossible drink on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub impossible on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub beast drink on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub boot on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub map on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub torch on raiders",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "torch",
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub impossible drink on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub impossible on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub sword on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "sword",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub map on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub old key on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub key on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "old_key",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub torch on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "torch",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub beast drink on beasts",
+      "action_id": "rub_portable_character",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub beast drink on bartender face",
+      "action_id": "rub_portable_bartender_face",
+      "bindings": {
+        "item": "beast_drink"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub impossible drink on bartender face",
+      "action_id": "rub_portable_bartender_face",
+      "bindings": {
+        "item": "impossible_drink"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub impossible on bartender face",
+      "action_id": "rub_portable_bartender_face",
+      "bindings": {
+        "item": "impossible_drink"
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub coin on bartender",
+      "action_id": "rub_coin_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub coin on raiders",
+      "action_id": "rub_coin_character",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "rub coin on beasts",
+      "action_id": "rub_coin_character",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "rub coin on bartender face",
+      "action_id": "rub_coin_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub mug on bartender",
+      "action_id": "rub_mug_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub mug on bartender face",
+      "action_id": "rub_mug_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect bartender face",
+      "action_id": "inspect_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "poke bartender face",
+      "action_id": "poke_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "kick bartender face",
+      "action_id": "kick_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "pet bartender face",
+      "action_id": "pet_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "sit bartender face",
+      "action_id": "sit_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "sit on bartender face",
+      "action_id": "sit_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick bartender face",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste bartender face",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
     }
   ]
 }
