@@ -63,3 +63,38 @@ The current world (`fixtures/errata/world.json`, 185,313 bytes) is **generated**
 6. **T6: Stranger's Quill II readiness.** G10, plus the diagnostics and tooling gaps found on the way.
 
 Each tranche is a draft PR with exact-head CI, a crew-log entry, and a plain-text bundle for Gem.
+
+## Tranche 1: Living Records and Errata on presets (7 December 2026)
+
+**Workshop changes (creator-side; no Core change).**
+- Record preset: optional record `name`/`title` and value `name`. Branches and default wording follow the Python Living Records engine. No-ops refuse; state changes commit.
+- `commit_rules` (`value`/`when`/`group`/`lines`/`effects`) with Python's order and first-match-per-group semantics. Lowering rejects split groups, undeclared values, and lines that might silently not print.
+- Journal: GEM-030 follow-ups. Exact slot-ID matching; `TurnMap` forgets sequences undone by a restore; a rollback test over an occupied wrapped slot; authored `core.blocks` kept and counted against `max_blocks`; high `max_sequence` documented as free.
+- `text::Adapter::resolve` is crate-visible, so tests can drive the real resolver.
+
+**Errata.**
+- `fixtures/errata/author.json` is the hand-maintained source.
+- Five `record` presets carry Python's titles, names, guards and commit rules, translated exactly by `tools/errata/author_migrate.py`.
+- One `deductions` preset holds the nine pairs; their "seen" state moved from player flags to `errata_insight_<pair>`.
+- One `journal` preset (`ledger`, capacity 64 as in Python, `max_sequence` 1,000,000).
+- Everything else is the previous raw Core, unchanged apart from renamed references. `world.json` is the committed lowering, with a drift test.
+
+**Evidence (local, toolchain 1.100.1).**
+- Differential runner: all 124 corpus steps and 17 feature probes give output **identical to the previous generated world**. Oracle parity is unchanged at 115/124 and 6/17.
+- Existing suites pass unchanged in substance: 124 typed checkpoints, 119,040 resolver comparisons, four ending CLI transcripts, checkpoint resume. Tests were updated for the renamed IDs only.
+- New `errata_history_matches_the_oracle_after_every_command` replays all five corpus walkthroughs, plus a 149-command reachable session with 72 commits that wraps the 64-entry history, through the real text resolver. After every command, the journal equals the oracle's bounded history with turns mapped host-side. The oracle trace is `fixtures/errata/history_oracle.json`, from `tools/errata/history_oracle.py`; the generator verifies its compact form against the oracle's own state. A 63-slot mutation fails the test.
+
+**Measurements.**
+
+| | Previous generated world | T1 author source | T1 lowered world | Tier S cap |
+| --- | --- | --- | --- | --- |
+| Bytes | 185,313 | 246,614 (indented); 142,314 compact | 212,311 | 262,144 |
+| JSON nodes | 10,231 | 7,332 | 11,626 | 20,000 |
+| Entities | 120 | — | 194 (adds 65 journal, 9 insight) | 256 |
+| Actions | 45 | — | 45 | 64 |
+| Blocks | 1 | — | 6 | 64 |
+
+The source is 28% smaller in nodes than the generated world. The lowered world still fits tier S.
+
+**Finding for the crew (capacity, not content).** Admission counts raw source bytes, so one-space indentation alone takes `author.json` from 142 KB to 247 KB, 94% of tier S's 256 KiB source cap, while its content uses 54%. Strangers writing readable JSON will hit this first. Options to discuss, without a Core change: measure the canonical (compact) size for author documents in the creator tools; or tell authors to use N for readable sources. Errata's remaining content (T3/T4) will need one of these, or tier N.
+

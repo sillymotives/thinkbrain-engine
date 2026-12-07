@@ -13,7 +13,7 @@ Declare the journal before any record that uses it, then name it on each record:
 ```
 
 - `capacity` (1..=999): entries kept. Python's default is 64. The active tier's entity limit usually binds first: under tier S a 64-slot journal uses 65 of 256 entities.
-- `max_sequence` (positive): the most journalled commits the world allows. **Overflow policy: the commit is refused.** Once the sequence reaches its bound, the next journalled commit is a normal scrubbed refusal and changes nothing. Python has no such bound; choose one comfortably above the world's real commit count.
+- `max_sequence` (positive): the most journalled commits the world allows. **Overflow policy: the commit is refused.** Once the sequence reaches its bound, the next journalled commit is a normal scrubbed refusal and changes nothing. Python has no such bound, so choose one far above the world's real commit count. A high value such as 1,000,000 costs nothing extra: sparse snapshot closure budgets every `Int` at the same size whatever its bound (GEM-030).
 - A journal is global across every record that names it, like Python's history. Records without `journal` are not recorded.
 - An unknown journal, a journal declared after the record, or a record or other preset ID used as a journal is refused at lowering.
 
@@ -37,7 +37,7 @@ Frozen oracle `sillymotives/think-brain-engine@2a3581306b2c4bad1125395189d96da60
 | Position in history | `sequence` = Python `_tb_records_total_commits` after that commit. |
 | `turn` | **Host-side.** Mapped by the host, not stored in Core state. |
 
-Why turn is host-side: Python's `Engine._command_turn` increments `turn` for every command with a verb, including refusals, unknown verbs and observation commands, and keeps it when a commit's ripple is rolled back. Core's `step` advances only on committed events, and Core has no expression for it. Storing turn in Core would need a Core change (out of scope in maintenance mode), and even then it would not count refusals. In the oracle, history is never read by a view, condition or output (`get_record_history` has no callers), so the turn affects saved state only, not play. A host that needs Python turn numbers counts commands the same way and records which turn produced each new sequence (`TurnMap` in the tests). That mapping is host state and is not in the save.
+Why turn is host-side: Python's `Engine._command_turn` increments `turn` for every command with a verb, including refusals, unknown verbs and observation commands, and keeps it when a commit's ripple is rolled back. Core's `step` advances only on committed events, and Core has no expression for it. Storing turn in Core would need a Core change (out of scope in maintenance mode), and even then it would not count refusals. In the oracle, history is never read by a view, condition or output (`get_record_history` has no callers), so the turn affects saved state only, not play. A host that needs Python turn numbers counts commands the same way and records which turn produced each new sequence (`TurnMap` in the tests). That mapping is host state and is not in the save, so turns do not survive a restore on another host. After an in-host restore to an earlier save, `TurnMap` forgets the sequences that no longer exist, so later commits that reuse those numbers get fresh turns (GEM-030). `journal_entries` matches exact slot IDs (`<journal>_journal_slot_` plus three digits), never a bare prefix.
 
 **Evidence.** `tools/journal/oracle_history.py` runs the oracle's own `_hydro_registry_story` (seed 40) for history caps 2 and 64 over 20 commands, including refusals, a guard refusal, `look` and an unknown verb, and writes `fixtures/authoring/journal_parity_oracle.json`. The test `history_matches_frozen_python_oracle_with_host_turns` replays the same commands against an equivalent Rust world. After every command it compares the full retained history (turn, record, from, to, revision) and checks sequence == Python total commits. At the end Core's step is below Python's turn, which is the divergence the host mapping resolves. A deliberately swapped from/to capture fails this test.
 
@@ -61,7 +61,7 @@ Per journalled commit: one block call, eight effects, and two first-match select
 
 ## Still open
 
-- Errata re-authoring onto records + journal, and complete supplemental parity (Errata's own history trace).
+- Errata now uses this preset (PALIMPSEST-002 T1). Its own history matches the oracle after every corpus command and over a 72-commit wrapping session; see `docs/PALIMPSEST-002.md`.
 - Restore validates typed state, not author-level ring consistency. A tampered save can misplace the cursor or reorder sequences; behaviour stays bounded, but entries may read out of order. Not a safety issue; noted for the Reader's save trust model.
 - Python's `record_commit` effect with `explicit_value`/`bypass_guards` has no Rust equivalent yet.
 - Dialogue (M3a.3), Stranger's Quill II. Do not claim M3a.2 or M3 complete.
