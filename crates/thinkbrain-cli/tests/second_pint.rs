@@ -2443,7 +2443,13 @@ fn last_orders_dignity_after_chair_combat_and_while_burning() {
 fn last_orders_lick_rotations_and_one_shot_skincare() {
     let mut s = last_orders_session();
     let first = committed_lines(&mut s, "lick_bartender", &[]);
-    contains_all(&first, &["immediate professional consequences", "definition of skincare"]);
+    contains_all(
+        &first,
+        &[
+            "immediate professional consequences",
+            "definition of skincare",
+        ],
+    );
     let saved = s.export_snapshot_json().unwrap();
     let second = committed_lines(&mut s, "lick_bartender", &[]);
     assert!(second.contains("Twice is a policy decision."));
@@ -2468,7 +2474,10 @@ fn last_orders_lick_rotations_and_one_shot_skincare() {
     committed_lines(&mut s, "use_boot_bartender", &[]);
     assert!(committed_lines(&mut s, "lick_bartender", &[]).contains("complete inventory"));
     let text = play("lick bartender\ntaste the barkeep\nnorth\nlick bartender\nq\n");
-    contains_all(&text, &["definition of skincare", "Twice is a policy decision."]);
+    contains_all(
+        &text,
+        &["definition of skincare", "Twice is a policy decision."],
+    );
     assert_eq!(text.matches("definition of skincare").count(), 1);
     assert_eq!(text.matches("Command not understood.").count(), 1);
 }
@@ -2479,7 +2488,9 @@ fn last_orders_beast_speech_is_stateful_and_absence_is_not_presence() {
     enter_beast_den(&mut s);
     let beasts = [("target", "beasts")];
     assert!(committed_lines(&mut s, "speak", &beasts).contains("low chittering growl"));
-    assert!(committed_lines(&mut s, "speak_beasts_in_den", &[]).contains("opinions, all of them teeth"));
+    assert!(
+        committed_lines(&mut s, "speak_beasts_in_den", &[]).contains("opinions, all of them teeth")
+    );
     committed_lines(&mut s, "pet", &beasts);
     assert!(committed_lines(&mut s, "speak", &beasts).contains("confused rumbling noise"));
     committed_lines(&mut s, "pet", &beasts);
@@ -2506,7 +2517,10 @@ fn last_orders_beast_speech_is_stateful_and_absence_is_not_presence() {
     enter_beast_den(&mut s);
     committed_lines(&mut s, "pound_chest", &[]);
     let before = s.export_snapshot_json().unwrap();
-    assert!(matches!(s.step(event("speak", &beasts)), StepOutcome::Refused(_)));
+    assert!(matches!(
+        s.step(event("speak", &beasts)),
+        StepOutcome::Refused(_)
+    ));
     assert_eq!(s.export_snapshot_json().unwrap(), before);
     assert!(committed_lines(&mut s, "speak_beasts_in_den", &[]).contains("one distant drip"));
     assert!(committed_lines(&mut s, "speak_beasts_in_den", &[]).contains("no longer here"));
@@ -2514,7 +2528,10 @@ fn last_orders_beast_speech_is_stateful_and_absence_is_not_presence() {
         "speak beasts\ndrink\nnorth\ntake torch\nuse key\nnorth\nchat monster\npound chest\n\
          talk to beasts\nspeak beasts\nsouth\nspeak beasts\nq\n",
     );
-    contains_all(&text, &["low chittering growl", "one distant drip", "no longer here"]);
+    contains_all(
+        &text,
+        &["low chittering growl", "one distant drip", "no longer here"],
+    );
     assert_eq!(text.matches("Command not understood.").count(), 2);
 }
 
@@ -2561,7 +2578,10 @@ fn last_orders_boot_ignition_is_not_restitution() {
     let mut s = last_orders_session();
     let bartender = [("target", "bartender")];
     let before = s.export_snapshot_json().unwrap();
-    assert!(matches!(s.step(event("use_boot_bartender", &[])), StepOutcome::Refused(_)));
+    assert!(matches!(
+        s.step(event("use_boot_bartender", &[])),
+        StepOutcome::Refused(_)
+    ));
     assert_eq!(s.export_snapshot_json().unwrap(), before);
     committed_lines(&mut s, "drink", &[]);
     committed_lines(&mut s, "steal", &bartender);
@@ -2570,7 +2590,10 @@ fn last_orders_boot_ignition_is_not_restitution() {
     committed_lines(&mut s, "take", &[("item", "torch")]);
     committed_lines(&mut s, "ignite_boot", &[]);
     let remote = s.export_snapshot_json().unwrap();
-    assert!(matches!(s.step(event("use_boot_bartender", &[])), StepOutcome::Refused(_)));
+    assert!(matches!(
+        s.step(event("use_boot_bartender", &[])),
+        StepOutcome::Refused(_)
+    ));
     assert_eq!(s.export_snapshot_json().unwrap(), remote);
     committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
     let response = committed_lines(&mut s, "use_boot_bartender", &[]);
@@ -2579,10 +2602,17 @@ fn last_orders_boot_ignition_is_not_restitution() {
     assert_eq!(state["props"]["player"]["bartender_on_fire"], true);
     assert_eq!(state["props"]["bartender_boot"]["boot_on_fire"], true);
     assert_eq!(state["props"]["player"]["bartender_boot_stolen"], true);
-    assert!(state["rels"]["contained_in"].as_array().unwrap().contains(&serde_json::json!(["bartender_boot", "player"])));
+    assert!(
+        state["rels"]["contained_in"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(["bartender_boot", "player"]))
+    );
     assert!(committed_lines(&mut s, "use_boot_bartender", &[]).contains("enough fire"));
     committed_lines(&mut s, "rub_drink_bartender", &[]);
-    assert!(committed_lines(&mut s, "use_boot_bartender", &[]).contains("I hate that this helped."));
+    assert!(
+        committed_lines(&mut s, "use_boot_bartender", &[]).contains("I hate that this helped.")
+    );
     let state = saved_state(&s);
     assert_eq!(state["props"]["bartender"]["extinguished"], false);
     assert_eq!(state["props"]["bartender"]["was_extinguished"], true);
