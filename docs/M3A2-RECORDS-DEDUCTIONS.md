@@ -28,9 +28,37 @@ Use a fresh output path. The compiler emits nothing on failure; shell redirectio
 
 The author chooses the positive bounded revision maximum. Value IDs must be distinct lower-case identifiers; `none` is reserved as the pending sentinel. The initial value must be declared. Each value may specify `draftable` (default true), `draft_lines`, `commit_lines` (optional arrays of authored Core narrative templates; an explicitly empty array suppresses the default), and `on_commit` (ordered Core effects). Optional `journal` names an earlier [journal preset](M3A2B-JOURNAL-PRESET.md) that receives one entry per successful commit. At instance level optional `allow_when` (default true) applies to all generated actions; optional `discover_when` (default false) controls advertising, not permission. Set an appropriate guard when record access is restricted. No automatic record view is generated; the author controls visibility using ordinary views.
 
-Generated IDs: `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state. Drafting the official value clears any pending draft; restore stages the initial value (even if normal drafting of that value is forbidden); discard clears pending only. Draft and restore never enact official change. A no-pending discard/commit refuses. A draft of a non-draftable value refuses. A no-op draft of the current official value may commit a narrative-only logical step, as distinguished from a refusal.
+Generated IDs: `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state.
 
-Commit evaluates ordered `commit_guards` (each `{deny_when: <Core predicate>, text: <refusal template>}`) against committed state, after checking that a draft exists. First matching refusal wins. Successful commit writes official, clears pending, increments the record's revision counter, emits the selected value's commit lines, applies optional instance `on_commit` effects, then selected value `on_commit` effects. Ordinary triggers/endings follow the existing transaction. Any failure, including overflow or a rejecting causal ripple, rolls back all state and provisional output. Author-supplied effects must respect the preset-owned state; raw Core and replacement escape hatches are intentional and do not sandbox authors from their own game rules.
+### Living Records semantics and messages (PALIMPSEST-002 T1)
+
+Branches and default wording follow the frozen Python Living Records engine (`living_records.py` at `2a358130`), so a converted game needs no hand-wired messages. Optional `name` (record and value) sets the display form in player text, such as `"REC-101"` or `"SOUND"`; it defaults to the ID. Optional record `title` makes messages read `NAME (title)`; below, *R* stands for that form.
+
+| Action | Situation | Result |
+| --- | --- | --- |
+| draft *v* | *v* not draftable | refuses: "Cannot draft NAME to V." |
+| draft *v* | *v* is already official | commits; clears any pending draft: "*R* is already officially V." |
+| draft *v* | otherwise | commits; `draft_lines`, or "Drafted *R*: OLD -> V." + "Commit 'NAME' to make this amendment official." |
+| restore | official is the initial value, draft pending | commits; clears it: "Cleared pending draft for *R*; it already matches its original value (INITIAL)." |
+| restore | official is the initial value, nothing pending | refuses: "*R* already matches its original value (INITIAL)." |
+| restore | otherwise | commits; drafts the initial value: "Drafted restoration for *R*: -> INITIAL." + "Commit 'NAME' to enact the restoration." |
+| discard | nothing pending | refuses: "There is no pending draft for *R*." |
+| discard | draft pending | commits: "Discarded pending draft for *R*." |
+| commit | nothing pending | refuses: "There is no pending draft for *R*." |
+
+No-ops refuse (no state change, so no step); anything that changes state commits.
+
+Commit evaluates ordered `commit_guards` (each `{deny_when: <Core predicate>, text: <refusal template>}`) against committed state, after checking that a draft exists. First matching refusal wins. A successful commit then, in order: appends to the journal if one is named; writes official, clears pending and increments the revision counter; emits the value's `commit_lines`; applies record `on_commit`, then value `on_commit` effects; then applies `commit_rules`.
+
+`commit_rules` mirror Python's commit rules. Each is `{value?, when?, group?, lines?, effects?}`:
+- `value` limits the rule to commits of that value.
+- `when` is a Core predicate evaluated against the commit's provisional state, so it sees the new official value and the effects of earlier rules.
+- Within a `group`, only the first matching rule runs. A group's rules must be contiguous in the list, and lowering refuses one that is split.
+- `lines` are emitted before the rule's `effects`.
+
+If a value has no `commit_lines` and no rule with `lines`, a default line "Committed *R*: OLD -> NEW." is emitted. If a value has line-bearing rules that might all be skipped, lowering refuses and asks for an unconditional fallback, so output never silently disappears.
+
+Every branch and every rule lowers to ordinary Core rules and `first_match` effects; nothing runs outside the Core transaction. Any failure, including overflow or a rejecting causal ripple, rolls back all state and provisional output. Author-supplied effects must respect the preset-owned state; raw Core and replacement escape hatches are intentional and do not sandbox authors from their own game rules.
 
 ## Unordered deductions
 

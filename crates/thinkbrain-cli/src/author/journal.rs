@@ -191,7 +191,13 @@ pub(super) mod inspect {
             .inspect_debug()
             .props
             .iter()
-            .filter(|(entity, _)| entity.starts_with(&prefix))
+            // Exact slot IDs only (prefix + three digits), so a second journal or a raw
+            // entity whose ID merely starts with this prefix is never mixed in (GEM-030).
+            .filter(|(entity, _)| {
+                entity
+                    .strip_prefix(&prefix)
+                    .is_some_and(|n| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()))
+            })
             .filter_map(|(_, p)| {
                 let sequence = int(p.get("sequence")?);
                 if sequence == 0 {
@@ -241,7 +247,9 @@ pub(super) mod inspect {
     /// committed events, and Core has no expression for it, so the turn cannot
     /// live in Core state without a Core change. A host that wants Python's turn
     /// numbers counts commands the same way and calls [`TurnMap::record`] after
-    /// each command. The map is host state: it is not saved in a snapshot.
+    /// each command. The map is host state: it is not saved in a snapshot, so turn numbers do
+    /// not survive a restore on another host; after an in-host restore to an earlier save the
+    /// map forgets sequences that no longer exist.
     #[derive(Debug, Default, Clone)]
     pub(in crate::author) struct TurnMap {
         seen: i64,
@@ -252,6 +260,12 @@ pub(super) mod inspect {
         /// Attribute any sequence numbers created since the last call to `turn`.
         pub(in crate::author) fn record(&mut self, session: &Session, journal: &str, turn: u64) {
             let now = journal_sequence(session, journal);
+            if now < self.seen {
+                // The host restored an earlier save: forget turns for sequences that no longer
+                // exist, so new commits reusing those numbers get fresh turns (GEM-030).
+                self.turns.retain(|seq, _| *seq <= now);
+                self.seen = now;
+            }
             for seq in self.seen + 1..=now {
                 self.turns.insert(seq, turn);
             }

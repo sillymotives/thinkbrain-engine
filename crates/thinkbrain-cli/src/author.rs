@@ -6,6 +6,8 @@ use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
 use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
 
+#[cfg(test)]
+mod errata_history_tests;
 mod journal;
 #[cfg(test)]
 mod journal_tests;

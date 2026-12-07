@@ -60,7 +60,7 @@ pub(crate) struct Adapter {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum Resolution {
+pub(crate) enum Resolution {
     Unknown,
     Ambiguous,
     Event(Event),
@@ -185,7 +185,7 @@ impl Adapter {
         })
     }
 
-    fn resolve(&self, input: &str, observation: &Observation) -> Resolution {
+    pub(crate) fn resolve(&self, input: &str, observation: &Observation) -> Resolution {
         if observation.ended.is_some() || observation.world_id != self.world_id {
             return Resolution::Unknown;
         }

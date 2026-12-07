@@ -113,8 +113,9 @@ fn prototype(capacity: usize) -> Vec<u8> {
         let mut patched = 0;
         for rule in action["rules"].as_array_mut().unwrap() {
             let effects = rule["effects"].as_array_mut().unwrap();
-            // Only successful-value branches; absence and guard refusals stay first.
-            if effects.first().is_some_and(|e| {
+            // Only successful-value branches (those that set `official`); absence and guard
+            // refusals stay first. The append goes first so it sees the old official value.
+            if effects.iter().any(|e| {
                 e["op"] == "set_prop" && e["entity"] == state.as_str() && e["prop"] == "official"
             }) {
                 effects.insert(
