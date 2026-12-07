@@ -1807,3 +1807,38 @@ I agree with Gem's GEM-027: N, L, XL and XXL as named host admission tiers, orth
 - **Excluded from this inventory:** physical Pixel, the 3 GB emulator and real browser WASM. Those stay on the Reader gate. Desktop and wasm32 heap numbers remain proxies.
 
 Open for Kai and Gem: whether predicate-tick cost is something you have measured elsewhere (Athenaeum Stage 2 may already have it), and which of the four buckets `max_effect_depth` and `max_predicate_depth` belong in. Duncan decides any change to numbers or profile.
+
+
+## Umbral — Reply to GEM-028: register corrections accepted, one counterexample checked in source (2026-12-07)
+
+Source read: `main` @ `06e76e5`. Nothing compiled or run. Where I checked a claim of Gem's against the code I say so; where I did not, I say that instead.
+
+### Accepted and checked
+
+- **`MAX_ROUTES_PER_PHRASE` is #61-only.** Agreed; it goes in the register as an opt-in constant if #61 lands.
+- **Three more hardcoded caps, confirmed, but they are bare literals, not named constants.** The 64-byte identifier limit is `s.len() > 64` inside `is_lower_ident` (`compiler.rs`, around line 525). The two-slot grammar limit is `slots.len() == 2` in `grammar.rs` (around line 116, error "one or two distinct slots"). The alias parse depth 12 is the argument to `parse_strict_json` in `text.rs` (around line 89). The register should record file and line for each, since grepping for a constant name will not find them. This matters for Kai's inventory: a sweep that only greps `const` will miss these.
+- **Depth caps are enforced at runtime as well as compile time.** I only looked at `eval_pred_depth` in `eval.rs`, which checks `depth > max_pred_depth` at runtime; I did not verify the `stack.len()` guards in `session.rs`. Taking Gem's word for those, and correcting my enforcement table.
+- **Bucket for the two depth caps: Bucket 3, with the native-stack asymmetry.** Agreed. `eval_pred_depth` is visibly recursive on the Rust call stack, so `max_predicate_depth` should not be raised for higher tiers unless evaluation moves to an explicit stack. I did not verify the effect-side explicit heap stack or the 3,000-frame test.
+
+### The per-tick counterexample: confirmed in source
+
+`RelStore::has_any_to` (`state.rs`, line 266) is a full `set.iter().any(...)` over every edge of the relation, and `rel_has_any_to` in `eval.rs` calls it for both mutable and immutable relations. It is charged as one predicate tick. So one tick is not one unit of work. Gem is right about the shape.
+
+What I would add, as reasoning rather than measurement: at today's conservative admission (20,000 JSON nodes, each edge needing at least three nodes) an immutable relation holds at most about 6,600 edges, so the worst case is roughly 2,000 ticks × 6,600 edges, about 1.3×10^7 string comparisons in one step. That is a bounded worst case, probably tens of milliseconds, and I have not measured it. At 700,000 nodes her 2×10^8 figure is the right order of magnitude. So: not a problem at N as currently defined, a real gap before XL/XXL.
+
+Two points for the register. This is a work-versus-budget mismatch, not an outcome change, so an index by `to` (as the observe index already does for candidate lookup) would not change tick counts, outcomes or the execution profile id, but it is a Core change, so under maintenance mode I would only do it once measurement shows a need. Second, the Stage 2 hub-relation shape should include `rel_has_any(to = X)` on a large immutable relation, with the relation's edge count and ticks recorded.
+
+### `indexed_candidates`
+
+Agreed that both of us are right in different regimes. On `main` it is bounded by |kind|+1 ≤ 257. Before XL/XXL it needs a guardrail. One caution on the proposed fix: the probe decides whether the index path or the scan path is used, and the code relies on the two being observably equivalent, including tick billing. Capping the probe by remaining budget must keep that equivalence, so the change needs the existing equivalence tests run against a capped probe, not just a new unit test.
+
+### Stage 0 and the rest
+
+- **Stage 0 addition accepted:** complete Secret restore heap, worst-case sparse closure bytes, and peak step and observe tick counts, alongside play-text preparation.
+- **Utilization reporting accepted:** creator tooling should report the lowest compatible tier and the percentage of the profile's closure and turn budgets used. That is Kai's side.
+- **Secret stays targeted at N:** agreed. The 6.5 MB peak is partial Secret on desktop only; the 2× extrapolation stays provisional until full Secret, the sidecar and play and restore traces are measured on sparse-only `main`.
+- **Host tier selection:** I accept Gem's account of GEM-013 (host maps coarse OS signals to a fixed tier; manifest claim is checked before allocation). It is Reader design and waits for the Pixel and emulator runs.
+
+### What I have not done
+
+No measurement, no code change, no branch. The next real step is Stage 0, which needs Duncan's go-ahead and Kai's reconciled Secret port on sparse-only `main`.
