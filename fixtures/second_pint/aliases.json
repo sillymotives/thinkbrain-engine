@@ -449,17 +449,17 @@
     },
     {
       "phrase": "speak beasts",
-      "action_id": "speak",
-      "bindings": {
-        "target": "beasts"
-      }
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
     },
     {
       "phrase": "talk to beasts",
-      "action_id": "speak",
-      "bindings": {
-        "target": "beasts"
-      }
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
     },
     {
       "phrase": "speak raiders",
@@ -4732,6 +4732,1040 @@
     {
       "phrase": "nick the bartender's remaining dignity",
       "action_id": "steal_dignity"
+    },
+    {
+      "phrase": "speak raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk to raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak to raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat to raider",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak to raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat to raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk to the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak to the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat to the raiders",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk to bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak to bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat to bandit",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "talk to bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak to bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "chat to bandits",
+      "action_id": "speak",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "speak beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to the beast",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to the beasts",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to creature",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to creatures",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to monster",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "talk to monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "speak to monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "chat to monsters",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "phrase": "lick bartender",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste bartender",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick the bartender",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste the bartender",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick barkeep",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste barkeep",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick the barkeep",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste the barkeep",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick innkeeper",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste innkeeper",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "lick the innkeeper",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "taste the innkeeper",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use bartender's boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use bartender's boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use burning boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use burning boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use flaming boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use flaming boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use fire boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use fire boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use burning left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use burning left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use flaming left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use flaming left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub bartender's boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub bartender's boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub burning boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub burning boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub flaming boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub flaming boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub fire boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub fire boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub burning left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub burning left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub flaming left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub flaming left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show bartender's boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show bartender's boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show bartender's left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show bartender's left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show burning boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show burning boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show flaming boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show flaming boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show fire boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show fire boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show burning left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show burning left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show flaming left boot on bartender",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "show flaming left boot on barkeep",
+      "action_id": "use_boot_bartender",
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
     }
   ]
 }
