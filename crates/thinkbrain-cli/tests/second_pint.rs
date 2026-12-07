@@ -2246,10 +2246,7 @@ fn last_orders_bartender_dousing_is_stateful_and_does_not_buy_a_drink() {
         ));
         assert_eq!(s.export_snapshot_json().unwrap(), remote);
         committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
-        assert!(
-            committed_lines(&mut s, "use_on", &torch)
-                .contains("freezing for twenty years")
-        );
+        assert!(committed_lines(&mut s, "use_on", &torch).contains("freezing for twenty years"));
         assert!(committed_lines(&mut s, "use_on", &torch).contains("already on fire"));
         let before = saved_state(&s);
         let response = committed_lines(&mut s, "rub_drink_face", &[]);
@@ -2291,6 +2288,9 @@ fn last_orders_bartender_dousing_is_stateful_and_does_not_buy_a_drink() {
         "drink\nnorth\ntake torch\nsouth\nuse torch on bartender\n\
          rub ale on bartender face\nrub torch on bartender\nq\n",
     );
-    contains_all(&text, &["I was warm.", "Refreshing. I hate it.", "damp wool"]);
+    contains_all(
+        &text,
+        &["I was warm.", "Refreshing. I hate it.", "damp wool"],
+    );
     assert!(!text.contains("Command not understood."));
 }
