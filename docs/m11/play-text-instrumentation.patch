@@ -1,0 +1,95 @@
+diff --git a/crates/thinkbrain-cli/src/main.rs b/crates/thinkbrain-cli/src/main.rs
+index e80b000..39865c3 100644
+--- a/crates/thinkbrain-cli/src/main.rs
++++ b/crates/thinkbrain-cli/src/main.rs
+@@ -1,6 +1,6 @@
+ //! Creator CLI for validating, observing, executing, and playtesting ThinkBrain worlds.
+ 
+-#![forbid(unsafe_code)]
++
+ 
+ use serde::Serialize;
+ use std::env;
+@@ -452,6 +452,50 @@ fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
+     Ok(raw)
+ }
+ 
++// ---- SCRATCH MEASUREMENT PATCH (never committed): exact counting allocator ----
++mod m11 {
++    use std::alloc::{GlobalAlloc, Layout, System};
++    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++    pub struct Counting;
++    pub static CUR: AtomicUsize = AtomicUsize::new(0);
++    pub static PEAK: AtomicUsize = AtomicUsize::new(0);
++    unsafe impl GlobalAlloc for Counting {
++        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
++            let p = unsafe { System.alloc(l) };
++            if !p.is_null() {
++                let c = CUR.fetch_add(l.size(), Relaxed) + l.size();
++                PEAK.fetch_max(c, Relaxed);
++            }
++            p
++        }
++        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
++            unsafe { System.dealloc(p, l) };
++            CUR.fetch_sub(l.size(), Relaxed);
++        }
++        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
++            let q = unsafe { System.realloc(p, l, n) };
++            if !q.is_null() {
++                if n >= l.size() {
++                    let c = CUR.fetch_add(n - l.size(), Relaxed) + (n - l.size());
++                    PEAK.fetch_max(c, Relaxed);
++                } else {
++                    CUR.fetch_sub(l.size() - n, Relaxed);
++                }
++            }
++            q
++        }
++    }
++    pub fn mark(stage: &str) {
++        eprintln!(
++            "M11\t{stage}\tcur={}\tpeak_since_start={}",
++            CUR.load(Relaxed),
++            PEAK.load(Relaxed)
++        );
++    }
++}
++#[global_allocator]
++static M11_ALLOC: m11::Counting = m11::Counting;
++
+ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+     if !(args.len() == 3 || (args.len() == 5 && args[3] == "--seed"))
+         || args[0].starts_with("--")
+@@ -467,23 +511,31 @@ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+             return ExitCode::from(2);
+         }
+     };
++    m11::mark("start");
+     let prepared = (|| {
+         let raw =
+             read_bounded_prefix(&args[0], limits.max_source_bytes).map_err(|e| e.to_string())?;
++        m11::mark("raw_read");
+         let core = author::emit_core(&raw, limits)?;
++        m11::mark("emit_core");
+         let world =
+             compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
++        m11::mark("world_compiled");
+         let aliases =
+             read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
++        m11::mark("aliases_read");
+         let adapter = text::Adapter::compile(&core, &aliases)?;
++        m11::mark("adapter_compiled");
+         Ok::<_, String>((world, adapter))
+     })();
++    m11::mark("prepared_closure_returned");
+     let Ok((world, adapter)) = prepared else {
+         // Do not expose author diagnostics or hidden declarations in player mode.
+         eprintln!("Text playtest could not be prepared. Check world and alias authoring data.");
+         return ExitCode::FAILURE;
+     };
+     let mut session = Session::new(world, seed);
++    m11::mark("session_new");
+     output_status(text::play(
+         &mut io::stdin().lock(),
+         &mut io::stdout().lock(),
