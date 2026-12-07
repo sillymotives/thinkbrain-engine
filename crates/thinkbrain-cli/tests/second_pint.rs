@@ -2322,9 +2322,7 @@ fn last_orders_bartender_speech_rotates_and_restores_independent_pools() {
     committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
     let torch = [("item", "torch"), ("target", "bartender")];
     committed_lines(&mut s, "use_on", &torch);
-    assert!(
-        committed_lines(&mut s, "speak", &bartender).contains("freezing for twenty years")
-    );
+    assert!(committed_lines(&mut s, "speak", &bartender).contains("freezing for twenty years"));
     committed_lines(&mut s, "rub_drink_bartender", &[]);
     assert!(committed_lines(&mut s, "speak", &bartender).contains("I was warm."));
     committed_lines(&mut s, "use_on", &torch);
@@ -2395,7 +2393,10 @@ fn last_orders_dignity_is_local_once_and_requires_a_real_victory() {
     let result = committed_lines(&mut s, "steal_dignity", &[]);
     assert!(result.contains("I used to own a respectable establishment."));
     let after = saved_state(&s);
-    assert_eq!(after["props"]["bartender_dialogue_state"]["dignity_stolen"], true);
+    assert_eq!(
+        after["props"]["bartender_dialogue_state"]["dignity_stolen"],
+        true
+    );
     let snapshot = s.export_snapshot_json().unwrap();
     s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
     assert!(
