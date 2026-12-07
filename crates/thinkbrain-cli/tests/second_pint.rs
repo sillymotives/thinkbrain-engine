@@ -429,7 +429,6 @@ fn saved_state(session: &Session) -> serde_json::Value {
     state
 }
 
-
 fn assert_refusal(session: &mut Session, action: &str, text: &str) {
     let before = session.export_snapshot_json().unwrap();
     assert!(matches!(
@@ -1026,10 +1025,7 @@ fn last_orders_impossible_drink_matches_the_production_derived_oracle() {
         }
         let mut reference = original.clone();
         reference["initial_relations"][0]["to"] = serde_json::json!(room);
-        let mut oracle = Session::new(
-            compile_secret(&serde_json::to_vec(&reference).unwrap()),
-            42,
-        );
+        let mut oracle = Session::new(compile_secret(&serde_json::to_vec(&reference).unwrap()), 42);
         let before = saved_state(&session);
         for attempt in 1..=1002 {
             let actual = committed_lines(&mut session, "drink", &[]);
