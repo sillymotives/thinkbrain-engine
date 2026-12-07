@@ -25,6 +25,8 @@ Admission tiers describe how large a world the engine will accept. They are admi
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
 | Records, history, complete Errata (M3a.2) | Umbral; Gem review | [#62](https://github.com/sillymotives/thinkbrain-rust/pull/62) | Exact-head CI and Gem review on #62; then the reusable history journal preset with Python turn-mapping parity, then supplemental Errata parity. |
+| [#63](https://github.com/sillymotives/thinkbrain-rust/pull/63) | this documentation draft | Post-Clean Slate status refresh and S/N/L/XL/XXL tiers; docs only. |
+| [#64](https://github.com/sillymotives/thinkbrain-rust/pull/64) | see live head | M3a.2b reusable history journal preset with Python turn-mapping parity, stacked on #62. |
 | Dialogue (M3a.3) and Secret (M5a, parallel) | Kai; Gem review | #59–#61 stack | Finish Secret's interaction catalogue and dialogue under tier N (opt-in). |
 | Independent verification and authoring qualification | Gem | #62, Secret drafts | Independent review of green drafts; prepare authoring qualification for Stranger's Quill II. |
 | Core | Umbral (maintenance) | none | Review #61's Core-side limits only; rerun Stage 0 harnesses on request. No speculative Core work. |
@@ -38,7 +40,7 @@ Admission tiers describe how large a world the engine will accept. They are admi
 | Compositional text adapter | Merged |
 | Creator checkpoints | Merged |
 | Records and deductions | Reconciled onto `main` in #62 (draft) |
-| History journal | Feasibility probe in #62; reusable preset and Python turn mapping outstanding |
+| History journal | Reusable preset with Python turn mapping in #64 (draft, stacked on #62); Errata's own history trace outstanding |
 | Dialogue presets | Outstanding |
 | Complete Errata parity | Partial |
 | Stranger's Quill II | Outstanding |
