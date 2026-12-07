@@ -336,7 +336,9 @@ impl StrictVisitor<'_> {
 /// The key whose second occurrence comes first in document order, if any key repeats.
 /// Sorts a `u32` position index by (key, position); never touches or reorders `entries`.
 fn first_repeated_key(entries: &[(String, JsonVal)]) -> Option<String> {
-    if entries.len() <= 1 {
+    // The first `LINEAR_SCAN_MAX` keys were each compared with every earlier key as they were
+    // read, so a run of at most that many entries is already duplicate-free: skip the sort.
+    if entries.len() <= LINEAR_SCAN_MAX {
         return None;
     }
     // visit_map refuses objects that would not fit a u32 position index.
@@ -502,7 +504,8 @@ mod tests {
 
     #[test]
     fn duplicate_on_17th_and_18th_key_is_detected_at_key_read() {
-        // 17th key is the first to build the index; 18th is the first looked up in it.
+        // Keys 1..=16 are checked by the linear scan as they are read; the 17th and later keys are
+        // only checked when the object ends (or an error leaves it) by `first_repeated_key`.
         for dup_at in [16usize, 17, 18, 40] {
             let mut keys: Vec<String> = (0..dup_at).map(|i| format!("k{i:03}")).collect();
             keys.push("k005".to_owned());
