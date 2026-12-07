@@ -127,6 +127,11 @@
       "type": "text",
       "default": "",
       "max_bytes": 128
+     },
+     "description": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 1024
      }
     }
    },
@@ -401,35 +406,40 @@
     "id": "sc_rotunda_0",
     "kind": "Scenery",
     "props": {
-     "name": "brass desk"
+     "name": "brass desk",
+     "description": "Worn oak grooved by a century of pens. A blotter, a brass bell, and the intake tray sit neatly under the warm green lamp."
     }
    },
    {
     "id": "sc_rotunda_1",
     "kind": "Scenery",
     "props": {
-     "name": "pneumatic tube"
+     "name": "pneumatic tube",
+     "description": "The Morning Delivery Tube is still warm from dropping Folio #409 seven hours early. A brass gauge beside it trembles faintly near 23:14."
     }
    },
    {
     "id": "sc_rotunda_2",
     "kind": "Scenery",
     "props": {
-     "name": "cadastral index"
+     "name": "cadastral index",
+     "description": "A brass-and-mahogany clockwork cabinet whose tiny ivory tabs click whenever an official amendment alters Oakhaven's stone."
     }
    },
    {
     "id": "sc_rotunda_3",
     "kind": "Scenery",
     "props": {
-     "name": "clock"
+     "name": "clock",
+     "description": "The Rotunda pendulum reads 23:14—forty-six minutes before midnight. Each swing echoes gently through the quiet hall."
     }
    },
    {
     "id": "sc_rotunda_4",
     "kind": "Scenery",
     "props": {
-     "name": "intake tray"
+     "name": "intake tray",
+     "description": "A green-baize tray marked MORNING ARRIVALS. Normally empty until 06:00."
     }
    },
    {
@@ -450,28 +460,32 @@
     "id": "sc_reading_room_0",
     "kind": "Scenery",
     "props": {
-     "name": "reading tables"
+     "name": "reading tables",
+     "description": "Piles of parish rolls weighted down with brass paperweights shaped like sleeping owls."
     }
    },
    {
     "id": "sc_reading_room_1",
     "kind": "Scenery",
     "props": {
-     "name": "map chest"
+     "name": "map chest",
+     "description": "Shallow oak drawers labelled 1840–1910. Several recent sheets have nervous pencil corrections in Maren's unmistakable hand."
     }
    },
    {
     "id": "sc_reading_room_2",
     "kind": "Scenery",
     "props": {
-     "name": "green lamps"
+     "name": "green lamps",
+     "description": "Steady gas mantles humming softly above the maps."
     }
    },
    {
     "id": "sc_reading_room_3",
     "kind": "Scenery",
     "props": {
-     "name": "globe"
+     "name": "globe",
+     "description": "A brass-ringed town relief sphere of Oakhaven showing the Millrace winding beneath the northern bridge toward the Clockwork Belltower."
     }
    },
    {
@@ -485,14 +499,16 @@
     "id": "sc_bindery_0",
     "kind": "Scenery",
     "props": {
-     "name": "press"
+     "name": "press",
+     "description": "A heavy cast-iron bookbinder's press polished smooth by decades of thumbs."
     }
    },
    {
     "id": "sc_bindery_1",
     "kind": "Scenery",
     "props": {
-     "name": "ink shelves"
+     "name": "ink shelves",
+     "description": "Rows of blue-black, sepia, and sea-green Verdigris bottles neatly stoppered with waxed cork."
     }
    },
    {
@@ -506,7 +522,8 @@
     "id": "sc_bindery_3",
     "kind": "Scenery",
     "props": {
-     "name": "drying rack"
+     "name": "drying rack",
+     "description": "Freshly marbled endpapers hanging like small autumn banners."
     }
    },
    {
@@ -527,42 +544,48 @@
     "id": "sc_ledger_vault_0",
     "kind": "Scenery",
     "props": {
-     "name": "bridge ledger"
+     "name": "bridge ledger",
+     "description": "REC-101 — Millrace Bridge Load Rating. Type 'ledger' to read current entries, or 'amend bridge to sound' / 'stamp bridge'."
     }
    },
    {
     "id": "sc_ledger_vault_1",
     "kind": "Scenery",
     "props": {
-     "name": "sluice register"
+     "name": "sluice register",
+     "description": "REC-102 — Millrace Sluice Overflow Gate. Governs the lower culvert beneath Millrace Bridge."
     }
    },
    {
     "id": "sc_ledger_vault_2",
     "kind": "Scenery",
     "props": {
-     "name": "lamplight roll"
+     "name": "lamplight roll",
+     "description": "REC-103 — Town Square Lamplight Roll. Sets the gas mantles in Town Square."
     }
    },
    {
     "id": "sc_ledger_vault_3",
     "kind": "Scenery",
     "props": {
-     "name": "corridor annex"
+     "name": "corridor annex",
+     "description": "REC-104 — Sub-Archive East Annex. Marked WALLED OFF in cramped 1899 ink."
     }
    },
    {
     "id": "sc_ledger_vault_4",
     "kind": "Scenery",
     "props": {
-     "name": "charter stone"
+     "name": "charter stone",
+     "description": "REC-105 — Municipal Charter of Oakhaven, Clause 7. Its calfskin leaf resists ordinary Verdigris Ink; only Vermilion Charter Ink takes hold here."
     }
    },
    {
     "id": "sc_ledger_vault_5",
     "kind": "Scenery",
     "props": {
-     "name": "iron lectern"
+     "name": "iron lectern",
+     "description": "Five hammered-iron lecterns bolted directly into the bedrock of Oakhaven."
     }
    },
    {
@@ -576,28 +599,32 @@
     "id": "sc_portrait_gallery_0",
     "kind": "Scenery",
     "props": {
-     "name": "portraits"
+     "name": "portraits",
+     "description": "Seven generations of eyebrows, velvet collars, and brass chains of office. None of them look pleased with the night shift."
     }
    },
    {
     "id": "sc_portrait_gallery_1",
     "kind": "Scenery",
     "props": {
-     "name": "alderman frame"
+     "name": "alderman frame",
+     "description": "Alderman Vane's gilt frame sits half an inch off level, as if someone stuffed a hurried piece of paper behind the backing board."
     }
    },
    {
     "id": "sc_portrait_gallery_2",
     "kind": "Scenery",
     "props": {
-     "name": "velvet rope"
+     "name": "velvet rope",
+     "description": "Deep burgundy braid strung between brass stanchions."
     }
    },
    {
     "id": "sc_portrait_gallery_3",
     "kind": "Scenery",
     "props": {
-     "name": "plaque"
+     "name": "plaque",
+     "description": "Engraved brass: 'WHAT IS WRITTEN IN INK ENDURES IN STONE.'"
     }
    },
    {
@@ -618,14 +645,16 @@
     "id": "sc_sub_archive_0",
     "kind": "Scenery",
     "props": {
-     "name": "boiler"
+     "name": "boiler",
+     "description": "A contented cast-iron furnace banked with glowing anthracite, keeping the archive dry against the October rain."
     }
    },
    {
     "id": "sc_sub_archive_1",
     "kind": "Scenery",
     "props": {
-     "name": "pneumatic compressor"
+     "name": "pneumatic compressor",
+     "description": "Two copper bellows sighing gently—waiting for morning deliveries that should not have arrived until 06:00."
     }
    },
    {
@@ -639,7 +668,8 @@
     "id": "sc_sub_archive_3",
     "kind": "Scenery",
     "props": {
-     "name": "pressure gauge"
+     "name": "pressure gauge",
+     "description": "A round brass dial trembling at 14 PSI. A small hook underneath holds spare workshop keys."
     }
    },
    {
@@ -653,28 +683,32 @@
     "id": "sc_unlisted_corridor_0",
     "kind": "Scenery",
     "props": {
-     "name": "dusty shelves"
+     "name": "dusty shelves",
+     "description": "Bundles of 1842 land surveys tied in faded ribbon, untouched for decades."
     }
    },
    {
     "id": "sc_unlisted_corridor_1",
     "kind": "Scenery",
     "props": {
-     "name": "charcoal smudges"
+     "name": "charcoal smudges",
+     "description": "Fresh black fingerprints on the stone sill—Tamsin was here within the hour."
     }
    },
    {
     "id": "sc_unlisted_corridor_2",
     "kind": "Scenery",
     "props": {
-     "name": "hidden niche"
+     "name": "hidden niche",
+     "description": "A dry stone cubby tucked behind the 1842 cornerstone plaque."
     }
    },
    {
     "id": "sc_unlisted_corridor_3",
     "kind": "Scenery",
     "props": {
-     "name": "chalk arrows"
+     "name": "chalk arrows",
+     "description": "A tiny chalk arrow sketched beside the door, pointing back toward the bridge and belltower."
     }
    },
    {
@@ -716,7 +750,8 @@
     "id": "sc_town_square_1",
     "kind": "Scenery",
     "props": {
-     "name": "gas lamps"
+     "name": "gas lamps",
+     "description": "Cast-iron street lamps governed by the Lamplight Roll (REC-103)."
     }
    },
    {
@@ -730,7 +765,8 @@
     "id": "sc_town_square_3",
     "kind": "Scenery",
     "props": {
-     "name": "notice board"
+     "name": "notice board",
+     "description": "A rain-spotted municipal board bearing Alderman Vane's fresh notice: 'MILLRACE BRIDGE CONDEMNED EFFECTIVE DUSK — BY ORDER.'"
     }
    },
    {
@@ -751,28 +787,32 @@
     "id": "sc_sluice_cellar_0",
     "kind": "Scenery",
     "props": {
-     "name": "iron wheel"
+     "name": "iron wheel",
+     "description": "The manual sluice wheel is rusted solid—only amending REC-102 (Sluice Gate) in the Civic Ledger can persuade its iron teeth to turn."
     }
    },
    {
     "id": "sc_sluice_cellar_1",
     "kind": "Scenery",
     "props": {
-     "name": "waterline"
+     "name": "waterline",
+     "description": "Dark moss rings show how quickly the Millrace rises when the piers hold back autumn rain."
     }
    },
    {
     "id": "sc_sluice_cellar_2",
     "kind": "Scenery",
     "props": {
-     "name": "masonry piers"
+     "name": "masonry piers",
+     "description": "Thick river-stone buttresses directly beneath Millrace Bridge."
     }
    },
    {
     "id": "sc_sluice_cellar_3",
     "kind": "Scenery",
     "props": {
-     "name": "drainage grate"
+     "name": "drainage grate",
+     "description": "An iron grille murmuring with dark water flowing out toward the culvert."
     }
    },
    {
@@ -786,28 +826,32 @@
     "id": "sc_lantern_alley_0",
     "kind": "Scenery",
     "props": {
-     "name": "iron railing"
+     "name": "iron railing",
+     "description": "Wet black iron along the narrow step. Someone hurried past here recently."
     }
    },
    {
     "id": "sc_lantern_alley_1",
     "kind": "Scenery",
     "props": {
-     "name": "shuttered shop"
+     "name": "shuttered shop",
+     "description": "The brass-mender's shop is closed for the night; tiny oil lamps wink behind the frosted transom."
     }
    },
    {
     "id": "sc_lantern_alley_2",
     "kind": "Scenery",
     "props": {
-     "name": "puddle"
+     "name": "puddle",
+     "description": "Rippling rainwater reflecting the dark spire of the Clockwork Belltower."
     }
    },
    {
     "id": "sc_lantern_alley_3",
     "kind": "Scenery",
     "props": {
-     "name": "rain gutter"
+     "name": "rain gutter",
+     "description": "Copper downspouts singing steadily in the October shower."
     }
    },
    {
@@ -835,21 +879,24 @@
     "id": "sc_millrace_bridge_1",
     "kind": "Scenery",
     "props": {
-     "name": "millrace river"
+     "name": "millrace river",
+     "description": "Dark autumn water hurrying fast between stone embankments below."
     }
    },
    {
     "id": "sc_millrace_bridge_2",
     "kind": "Scenery",
     "props": {
-     "name": "toll post"
+     "name": "toll post",
+     "description": "A weathered wooden post freshly nailed with Alderman Vane's CONDEMNED card."
     }
    },
    {
     "id": "sc_millrace_bridge_3",
     "kind": "Scenery",
     "props": {
-     "name": "stone parapet"
+     "name": "stone parapet",
+     "description": "Cool wet granite worn smooth by generations of leaning elbows."
     }
    },
    {
@@ -863,28 +910,32 @@
     "id": "sc_belltower_0",
     "kind": "Scenery",
     "props": {
-     "name": "clockwork escapement"
+     "name": "clockwork escapement",
+     "description": "Enormous brass teeth measuring the final minutes before midnight. When the great hammer falls at 00:00, whatever stands stamped in the Civic Ledger becomes Oakhaven's morning."
     }
    },
    {
     "id": "sc_belltower_1",
     "kind": "Scenery",
     "props": {
-     "name": "bell rope"
+     "name": "bell rope",
+     "description": "Thick braided hemp hanging still beside the bronze bell."
     }
    },
    {
     "id": "sc_belltower_2",
     "kind": "Scenery",
     "props": {
-     "name": "town vista"
+     "name": "town vista",
+     "description": "From here you can see the whole of Oakhaven—every bridge, lantern, and roofline shaped by the ink on your desk."
     }
    },
    {
     "id": "sc_belltower_3",
     "kind": "Scenery",
     "props": {
-     "name": "final seal desk"
+     "name": "final seal desk",
+     "description": "A small watchman's lectern beside the belfry window where Tamsin has laid out her notes."
     }
    },
    {
@@ -1027,6 +1078,16 @@
    "scenery_at": {
     "from_kinds": [
      "Scenery"
+    ],
+    "to_kinds": [
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": false
+   },
+   "starts_in": {
+    "from_kinds": [
+     "Item"
     ],
     "to_kinds": [
      "Room"
@@ -1590,6 +1651,61 @@
     "rel": "scenery_at",
     "from": "sc_belltower_3",
     "to": "belltower"
+   },
+   {
+    "rel": "starts_in",
+    "from": "folio_409",
+    "to": "rotunda"
+   },
+   {
+    "rel": "starts_in",
+    "from": "clerk_ledger",
+    "to": "rotunda"
+   },
+   {
+    "rel": "starts_in",
+    "from": "old_survey_map",
+    "to": "reading_room"
+   },
+   {
+    "rel": "starts_in",
+    "from": "brass_seal",
+    "to": "bindery"
+   },
+   {
+    "rel": "starts_in",
+    "from": "verdigris_ink",
+    "to": "bindery"
+   },
+   {
+    "rel": "starts_in",
+    "from": "bindery_key",
+    "to": "sub_archive"
+   },
+   {
+    "rel": "starts_in",
+    "from": "alderman_memo",
+    "to": "portrait_gallery"
+   },
+   {
+    "rel": "starts_in",
+    "from": "survey_deed",
+    "to": "sluice_cellar"
+   },
+   {
+    "rel": "starts_in",
+    "from": "tamsin_scarf",
+    "to": "lantern_alley"
+   },
+   {
+    "rel": "starts_in",
+    "from": "oil_lantern",
+    "to": "lantern_alley"
+   },
+   {
+    "rel": "starts_in",
+    "from": "charter_rubbing",
+    "to": "unlisted_corridor"
    }
   ],
   "actions": [
@@ -1981,182 +2097,6 @@
        "item": {
         "op": "entity_neq",
         "a": "$target",
-        "b": "sc_rotunda_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Worn oak grooved by a century of pens. A blotter, a brass bell, and the intake tray sit neatly under the warm green lamp."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_rotunda_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "The Morning Delivery Tube is still warm from dropping Folio #409 seven hours early. A brass gauge beside it trembles faintly near 23:14."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_rotunda_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A brass-and-mahogany clockwork cabinet whose tiny ivory tabs click whenever an official amendment alters Oakhaven's stone."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_rotunda_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "The Rotunda pendulum reads 23:14—forty-six minutes before midnight. Each swing echoes gently through the quiet hall."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_rotunda_4"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A green-baize tray marked MORNING ARRIVALS. Normally empty until 06:00."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_reading_room_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Piles of parish rolls weighted down with brass paperweights shaped like sleeping owls."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_reading_room_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Shallow oak drawers labelled 1840–1910. Several recent sheets have nervous pencil corrections in Maren's unmistakable hand."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_reading_room_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Steady gas mantles humming softly above the maps."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_reading_room_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A brass-ringed town relief sphere of Oakhaven showing the Millrace winding beneath the northern bridge toward the Clockwork Belltower."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_bindery_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A heavy cast-iron bookbinder's press polished smooth by decades of thumbs."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_bindery_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Rows of blue-black, sepia, and sea-green Verdigris bottles neatly stoppered with waxed cork."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
         "b": "sc_bindery_2"
        }
       },
@@ -2196,214 +2136,6 @@
           "text": "A reinforced mahogany-and-glass cabinet holding a single glowing vial of Vermilion Charter Ink. Its brass keyhole is marked 'BINDERY'."
          }
         ]
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_bindery_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Freshly marbled endpapers hanging like small autumn banners."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "REC-101 — Millrace Bridge Load Rating. Type 'ledger' to read current entries, or 'amend bridge to sound' / 'stamp bridge'."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "REC-102 — Millrace Sluice Overflow Gate. Governs the lower culvert beneath Millrace Bridge."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "REC-103 — Town Square Lamplight Roll. Sets the gas mantles in Town Square."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "REC-104 — Sub-Archive East Annex. Marked WALLED OFF in cramped 1899 ink."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_4"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "REC-105 — Municipal Charter of Oakhaven, Clause 7. Its calfskin leaf resists ordinary Verdigris Ink; only Vermilion Charter Ink takes hold here."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_ledger_vault_5"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Five hammered-iron lecterns bolted directly into the bedrock of Oakhaven."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_portrait_gallery_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Seven generations of eyebrows, velvet collars, and brass chains of office. None of them look pleased with the night shift."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_portrait_gallery_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Alderman Vane's gilt frame sits half an inch off level, as if someone stuffed a hurried piece of paper behind the backing board."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_portrait_gallery_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Deep burgundy braid strung between brass stanchions."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_portrait_gallery_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Engraved brass: 'WHAT IS WRITTEN IN INK ENDURES IN STONE.'"
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sub_archive_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A contented cast-iron furnace banked with glowing anthracite, keeping the archive dry against the October rain."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sub_archive_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Two copper bellows sighing gently—waiting for morning deliveries that should not have arrived until 06:00."
        }
       ]
      },
@@ -2461,86 +2193,6 @@
        "item": {
         "op": "entity_neq",
         "a": "$target",
-        "b": "sc_sub_archive_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A round brass dial trembling at 14 PSI. A small hook underneath holds spare workshop keys."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_unlisted_corridor_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Bundles of 1842 land surveys tied in faded ribbon, untouched for decades."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_unlisted_corridor_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Fresh black fingerprints on the stone sill—Tamsin was here within the hour."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_unlisted_corridor_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A dry stone cubby tucked behind the 1842 cornerstone plaque."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_unlisted_corridor_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A tiny chalk arrow sketched beside the door, pointing back toward the bridge and belltower."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
         "b": "sc_town_square_0"
        }
       },
@@ -2589,22 +2241,6 @@
        "item": {
         "op": "entity_neq",
         "a": "$target",
-        "b": "sc_town_square_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Cast-iron street lamps governed by the Lamplight Roll (REC-103)."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
         "b": "sc_town_square_2"
        }
       },
@@ -2642,22 +2278,6 @@
        "item": {
         "op": "entity_neq",
         "a": "$target",
-        "b": "sc_town_square_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A rain-spotted municipal board bearing Alderman Vane's fresh notice: 'MILLRACE BRIDGE CONDEMNED EFFECTIVE DUSK — BY ORDER.'"
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
         "b": "sc_town_square_4"
        }
       },
@@ -2686,134 +2306,6 @@
           "text": "Under ordinary lamplight the damp cobbles look blank—only in starlight would pale phosphorescent chalk stand out."
          }
         ]
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sluice_cellar_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "The manual sluice wheel is rusted solid—only amending REC-102 (Sluice Gate) in the Civic Ledger can persuade its iron teeth to turn."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sluice_cellar_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Dark moss rings show how quickly the Millrace rises when the piers hold back autumn rain."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sluice_cellar_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Thick river-stone buttresses directly beneath Millrace Bridge."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_sluice_cellar_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "An iron grille murmuring with dark water flowing out toward the culvert."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_lantern_alley_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Wet black iron along the narrow step. Someone hurried past here recently."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_lantern_alley_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "The brass-mender's shop is closed for the night; tiny oil lamps wink behind the frosted transom."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_lantern_alley_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Rippling rainwater reflecting the dark spire of the Clockwork Belltower."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_lantern_alley_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Copper downspouts singing steadily in the October shower."
        }
       ]
      },
@@ -2881,113 +2373,12 @@
      },
      {
       "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_millrace_bridge_1"
-       }
+       "op": "true"
       },
       "effects": [
        {
         "op": "emit",
-        "text": "Dark autumn water hurrying fast between stone embankments below."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_millrace_bridge_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A weathered wooden post freshly nailed with Alderman Vane's CONDEMNED card."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_millrace_bridge_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Cool wet granite worn smooth by generations of leaning elbows."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_belltower_0"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Enormous brass teeth measuring the final minutes before midnight. When the great hammer falls at 00:00, whatever stands stamped in the Civic Ledger becomes Oakhaven's morning."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_belltower_1"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "Thick braided hemp hanging still beside the bronze bell."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_belltower_2"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "From here you can see the whole of Oakhaven—every bridge, lantern, and roofline shaped by the ink on your desk."
-       }
-      ]
-     },
-     {
-      "when": {
-       "op": "not",
-       "item": {
-        "op": "entity_neq",
-        "a": "$target",
-        "b": "sc_belltower_3"
-       }
-      },
-      "effects": [
-       {
-        "op": "emit",
-        "text": "A small watchman's lectern beside the belfry window where Tamsin has laid out her notes."
+        "text": "{$target.description}"
        }
       ]
      }
@@ -4464,546 +3855,16 @@
     "params": {},
     "effects": [
      {
+      "op": "emit",
+      "text": "{rel_target(located_in, player).name}"
+     },
+     {
+      "op": "emit",
+      "text": "{rel_target(located_in, player).description}"
+     },
+     {
       "op": "first_match",
       "arms": [
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "rotunda"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "Reception Rotunda"
-         },
-         {
-          "op": "emit",
-          "text": "A soaring octagonal hall lit by low brass desk lamps. Rain ticks softly against the clerestory glass above the tall clockwork Cadastral Index. Your oak Errata Desk commands the centre beside a bank of gleaming brass pneumatic tubes. Broad steps lead north to Town Square, archways open west to the Reading Room and east to the Ink & Bindery, and iron stairs descend south into the Vault of Civic Ledgers."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "rotunda"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "emit",
-          "text": "Present: Bramwell."
-         }
-        ]
-       },
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "reading_room"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "Gaslit Reading Room"
-         },
-         {
-          "op": "emit",
-          "text": "Long baize-topped tables stretch between mahogany bookcases smelling of beeswax and cedar. Green glass lamp shades cast quiet pools of light across rolled town surveys. An archway leads east back to the Rotunda, and tall double doors open north into the Gallery of Former Aldermen."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "reading_room"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "emit",
-          "text": "Present: Maren."
-         }
-        ]
-       },
        {
         "when": {
          "op": "rel_has",
@@ -5012,14 +3873,6 @@
          "to": "bindery"
         },
         "effects": [
-         {
-          "op": "emit",
-          "text": "Ink & Bindery Workshop"
-         },
-         {
-          "op": "emit",
-          "text": "The warm workshop smells of linen glue, walnut oil, and iron-gall ink. A cast-iron screw press stands beside shelves of stoppered bottles and a tall glass-fronted cabinet bolted beneath a brass plate reading VERMILION CHARTER INK — KEYED ACCESS ONLY. An archway leads west to the Rotunda."
-         },
          {
           "op": "first_match",
           "arms": [
@@ -5049,783 +3902,6 @@
             ]
            }
           ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "bindery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "ledger_vault"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "Vault of Civic Ledgers"
-         },
-         {
-          "op": "emit",
-          "text": "A cool, vaulted stone chamber lined with five great iron-bound lecterns, each holding an open volume of Oakhaven's living law: Millrace Bridge (REC-101), Sluice Gate (REC-102), Lamplight Roll (REC-103), East Annex (REC-104), and—beneath a heavy velvet hood—the Municipal Charter (REC-105). Stone steps climb north to the Rotunda, and a spiral iron staircase winds down to the Sub-Archive & Boiler Vault."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "ledger_vault"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "portrait_gallery"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "Gallery of Former Aldermen"
-         },
-         {
-          "op": "emit",
-          "text": "Oil portraits of stern civic magistrates watch you from gilded frames along a hushed mahogany corridor. At the far end hangs the freshly varnished portrait of Alderman Vane, slightly askew on its wire. Double doors lead south back to the Reading Room."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "portrait_gallery"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
          }
         ]
        },
@@ -5837,14 +3913,6 @@
          "to": "sub_archive"
         },
         "effects": [
-         {
-          "op": "emit",
-          "text": "Sub-Archive & Boiler Vault"
-         },
-         {
-          "op": "emit",
-          "text": "Warm copper pipes thrum along vaulted brick arches beneath the Hall of Records, driving the pneumatic tubes upstairs. Brass pressure gauges tick steady rhythms beside the cast-iron boiler. An iron spiral stair climbs up to the Vault of Civic Ledgers."
-         },
          {
           "op": "first_match",
           "arms": [
@@ -5888,518 +3956,6 @@
             ]
            }
           ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "sub_archive"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "unlisted_corridor"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "The Unlisted Corridor"
-         },
-         {
-          "op": "emit",
-          "text": "A narrow flagstone passage smelling of dry lavender, old chalk, and forgotten years. Built in 1842 and bricked out of memory in 1899, its shelves hold the town's earliest cornerstone folios untouched by Alderman Vane. Recent wet bootprints lead to a recessed niche. The archway returns west to the Sub-Archive."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "unlisted_corridor"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
          }
         ]
        },
@@ -6411,14 +3967,6 @@
          "to": "town_square"
         },
         "effects": [
-         {
-          "op": "emit",
-          "text": "Oakhaven Town Square"
-         },
-         {
-          "op": "emit",
-          "text": "Rain-slicked cobblestones glisten around a carved stone fountain outside the Hall of Records. To the south rise the lit steps of the Reception Rotunda; west opens into narrow Lantern Alley; east descends a mossy flight to the Millrace Sluice Cellar; and north leads straight onto Millrace Bridge."
-         },
          {
           "op": "first_match",
           "arms": [
@@ -6495,253 +4043,6 @@
             ]
            }
           ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "town_square"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
          }
         ]
        },
@@ -6753,14 +4054,6 @@
          "to": "sluice_cellar"
         },
         "effects": [
-         {
-          "op": "emit",
-          "text": "Millrace Sluice Cellar"
-         },
-         {
-          "op": "emit",
-          "text": "An arched river-level chamber smelling of wet limestone and river moss. Heavy masonry piers support the southern approach of Millrace Bridge above, and a massive cast-iron overflow sluice wheel stands chained to the far wall. Stone steps climb west back up to Town Square."
-         },
          {
           "op": "first_match",
           "arms": [
@@ -6790,518 +4083,6 @@
             ]
            }
           ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "sluice_cellar"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "lantern_alley"
-        },
-        "effects": [
-         {
-          "op": "emit",
-          "text": "Lantern-Mender's Alley"
-         },
-         {
-          "op": "emit",
-          "text": "A cobbled side-lane tucked between shuttered brass-mender shops. A wrought-iron railing leans above the rain gutter, and a stormproof wick lantern hangs from an unlocked porch peg. The alley opens east back into Town Square."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "lantern_alley"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
          }
         ]
        },
@@ -7313,14 +4094,6 @@
          "to": "millrace_bridge"
         },
         "effects": [
-         {
-          "op": "emit",
-          "text": "Millrace Bridge"
-         },
-         {
-          "op": "emit",
-          "text": "An old humpbacked stone bridge spanning the rushing Millrace river. To the south gleam the lamps of Town Square; across the northern arch rises the dark silhouette of the Clockwork Belltower."
-         },
          {
           "op": "first_match",
           "arms": [
@@ -7364,522 +4137,941 @@
             ]
            }
           ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "millrace_bridge"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
          }
         ]
-       },
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
        {
         "when": {
-         "op": "rel_has",
-         "rel": "located_in",
-         "from": "player",
-         "to": "belltower"
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "folio_409",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "folio_409",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
         },
         "effects": [
          {
           "op": "emit",
-          "text": "The Clockwork Belltower"
-         },
+          "text": "You see: {folio_409.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "clerk_ledger",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "clerk_ledger",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
          {
           "op": "emit",
-          "text": "High above the wet roofs of Oakhaven, giant brass gears turn with a slow, solemn heartbeat. Rain drifts through the louvered belfry windows while the great midnight hammer draws steadily closer to the bronze bell. Below you, the warm lights of the Hall of Records and Town Square shine like embers. Stone steps descend south back to Millrace Bridge."
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "folio_409",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Folio #409."
-             }
-            ]
+          "text": "You see: {clerk_ledger.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "old_survey_map",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
            }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "clerk_ledger",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Pocket Errata Notebook."
-             }
-            ]
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "old_survey_map",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
            }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "old_survey_map",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1894 Oakhaven Survey Map."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "surveyors_loupe",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Surveyor's Brass Loupe."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "brass_seal",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Notary's Brass Seal."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "verdigris_ink",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Bottle of Verdigris Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "vermilion_ink",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Vial of Vermilion Charter Ink."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "bindery_key",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tarnished Cabinet Key."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "alderman_memo",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Alderman's Torn Memo."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "survey_deed",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1889 Bridge & Sluice Certificate."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "tamsin_scarf",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Tamsin's Woollen Scarf."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "oil_lantern",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: Stormproof Brass Lantern."
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "op": "first_match",
-          "arms": [
-           {
-            "when": {
-             "op": "rel_has",
-             "rel": "contained_in",
-             "from": "charter_rubbing",
-             "to": "belltower"
-            },
-            "effects": [
-             {
-              "op": "emit",
-              "text": "You see: 1842 Charter Charcoal Rubbing."
-             }
-            ]
-           }
-          ]
-         },
+          }
+         ]
+        },
+        "effects": [
          {
           "op": "emit",
-          "text": "Present: Tamsin Vale."
+          "text": "You see: {old_survey_map.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "brass_seal",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "brass_seal",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {brass_seal.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "verdigris_ink",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "verdigris_ink",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {verdigris_ink.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "bindery_key",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "bindery_key",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {bindery_key.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "alderman_memo",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "alderman_memo",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {alderman_memo.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "survey_deed",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "survey_deed",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {survey_deed.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "tamsin_scarf",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "tamsin_scarf",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {tamsin_scarf.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "oil_lantern",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "oil_lantern",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {oil_lantern.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "charter_rubbing",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "starts_in",
+           "from": "charter_rubbing",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {charter_rubbing.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "folio_409",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "folio_409",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {folio_409.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "clerk_ledger",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "clerk_ledger",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {clerk_ledger.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "old_survey_map",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "old_survey_map",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {old_survey_map.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "contained_in",
+         "from": "surveyors_loupe",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {surveyors_loupe.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "brass_seal",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "brass_seal",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {brass_seal.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "verdigris_ink",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "verdigris_ink",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {verdigris_ink.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "contained_in",
+         "from": "vermilion_ink",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {vermilion_ink.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "bindery_key",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "bindery_key",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {bindery_key.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "alderman_memo",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "alderman_memo",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {alderman_memo.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "survey_deed",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "survey_deed",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {survey_deed.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "tamsin_scarf",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "tamsin_scarf",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {tamsin_scarf.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "oil_lantern",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "oil_lantern",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {oil_lantern.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "charter_rubbing",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "rel_has",
+            "rel": "starts_in",
+            "from": "charter_rubbing",
+            "to": {
+             "rel_target": "located_in",
+             "of": "player"
+            }
+           }
+          }
+         ]
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "You see: {charter_rubbing.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "bramwell",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "Present: {bramwell.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "maren",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "Present: {maren.name}."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "first_match",
+      "arms": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "tamsin",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "effects": [
+         {
+          "op": "emit",
+          "text": "Present: {tamsin.name}."
          }
         ]
        }

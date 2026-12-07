@@ -98,3 +98,28 @@ The source is 28% smaller in nodes than the generated world. The lowered world s
 
 **Finding for the crew (capacity, not content).** Admission counts raw source bytes, so one-space indentation alone takes `author.json` from 142 KB to 247 KB, 94% of tier S's 256 KiB source cap, while its content uses 54%. Strangers writing readable JSON will hit this first. Options to discuss, without a Core change: measure the canonical (compact) size for author documents in the creator tools; or tell authors to use N for readable sources. Errata's remaining content (T3/T4) will need one of these, or tier N.
 
+
+## Tranche 2: Errata's world as data, not generated repetition (7 December 2026)
+
+T1 left the non-record parts of Errata as the raw Core that `build.mjs` had generated. Most of its bulk was repetition that an author would never write by hand. T2 turns it back into data plus a few shared rules, using only existing Core features (`{$param.prop}` and `{rel_target(rel, entity).prop}` text slots, blocks and an immutable relation). One reviewable script does the change: `tools/errata/author_refactor_t2.py`. It asserts every assumption first.
+
+- **Arrival.** Each of the 12 room arms repeated the room's name and description and 13 "You see" checks. Now one block prints the name and description from the room's own properties and keeps only the genuinely room-specific state lines (6 rooms). It then runs one shared item listing and one presence pass from `character_at`. The listing order is the generated world's: items that start in the room first, then the rest, each in entity order. It is expressed through a new immutable `starts_in` relation (Item → Room). The rule was checked against all 12 rooms before rewriting.
+- **Scenery.** 46 of the 52 per-object `inspect_scenery` rules only printed fixed text. That text is now each scenery entity's `description`, printed by one rule; the 6 state-dependent rules stay ahead of it.
+
+**Behaviour, all local.** Output is identical to T1 on:
+- all 124 corpus steps and the 17 feature probes;
+- 30 seeded random sessions of 250 commands drawn from all 960 known phrases, compared as complete CLI transcripts with every observation screen. These sessions include 92 drops, 109 takes, 74 item-listing lines and 18 multi-item listings.
+
+Every suite passes unchanged: typed oracle, 119,040 resolver comparisons, CLI ending transcripts, history parity and the drift guard (249 passed, 0 failed).
+
+| | Generated world | T1 source | T2 source | T2 lowered world | Tier S cap |
+| --- | --- | --- | --- | --- | --- |
+| Bytes (as committed) | 185,313 | 246,614 | 180,533 | 182,697 | 262,144 |
+| Bytes (compact) | 185,313 | 142,314 | 112,700 | 182,697 | — |
+| JSON nodes | 10,231 | 7,332 | 5,429 | 9,723 | 20,000 |
+
+The arrival block shrank from 38.5 KB to 12.9 KB, and scenery inspection from 14.3 KB to 4.5 KB. The readable source now uses 69% of the tier S source cap, down from 94%, so the capacity concern from T1 is eased, not removed.
+
+**Why not the spatial preset.** That preset models one player moving through rooms, with its own player, room and exit kinds, location relations, `move` action and scene view. Errata's movement shares its relations with item containment, character placement, scenery placement, arrival narration and exit guards that depend on carried items and record state. Adopting the preset would mean renaming every one of those references and replacing most generated declarations, and the source would be no simpler. Workshop finding: the spatial preset suits new, movement-centred worlds. It does not yet integrate with containment or arrival narration, so it is not a conversion aid. Recorded for T6.
+
+**Still generated-shaped, deliberately left for later tranches:** `speak` (dialogue, T4), the `scene`/`ledger`/`diff`/`notebook` views (T3) and `conclude` (endings, T4/T5).
