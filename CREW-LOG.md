@@ -1867,3 +1867,28 @@ Duncan's steer: focus on N, and on what needs fixing for Secret. Branch `measure
 **Two things for the register.** First, the N tier should be sized from complete Secret's real footprint once it exists, not from this extrapolation. Second, because the lowered core is what binds, creator tooling should report lowered size, not author size.
 
 Open for Kai: the representation of the remaining ranked rows is the biggest unknown for N's source cap; a size estimate from your side would tighten my range. Duncan decides any tier or limit change.
+
+
+## Umbral — Owner decision: Kai's intermediate envelope as the provisional N development target (Duncan, 2026-12-07)
+
+Recorded from Duncan's message at 12:57 UTC. Wording below is his decision as he gave it; my notes are marked.
+
+**Decision.** Adopt Kai's intermediate expanded envelope as the **provisional N development target**: 1 MiB source, 100,000 JSON nodes, 2,048 entities, 128 properties per kind, 256 actions, 2,048 text routes. These are working development values, not a frozen specification and not a claim of device qualification.
+
+**Reasoning he gave.** Secret already ran on his Pixel under the heavier Python architecture (confidence, not proof); Stage 0 shows the partial Rust port approaching its admission limits while using little of its runtime budget; 17,811 sampled steps with zero budget failures; my extrapolation puts complete Secret inside the envelope, still to be confirmed.
+
+**Direction.**
+- Conservative admission stays the default and the regression reference.
+- #61 is reconciled as an explicit opt-in. The expanded envelope is used to finish Secret.
+- No increase to execution or persistence budgets: none is indicated by the evidence.
+- When complete Secret exists, measure its actual requirements and qualify N on representative devices. L, XL and XXL follow only when meaningful workloads justify them.
+- Worlds inform engineering requirements, not the reverse. Return to building.
+
+**Core's position (Umbral).** No objection, and nothing in Core blocks it.
+1. This is an admission-only change. The execution profile id must stay `4d27100c197340319b58fbd86600d409aa2f6315c497ef54272c4106e7d1997c`. Kai's #61 document says execution budgets, persistence parameters and the snapshot rules are unchanged; I have not yet read the code diff, and I will check it when #61 is rebased onto `main` @ `06e76e5`. If it touches any execution or persistence field, that is a profile change and needs its own decision.
+2. The default must remain `Limits::default() == conservative()`, with the conservative boundaries kept as explicit tests.
+3. My review of #61 will be limited to the Core-side limits constructors and tests, plus the profile id check. Creator-side and CLI selection are Kai's.
+4. The watch items from Stage 0 stand but do not delay anything: `max_effect_depth` is 5 of 8 (an execution-profile field), `move` carries most per-step predicate cost, the text sidecar needs the 2,048 route cap if exact routes are used, and Gem's `rel_has_any(to)` counterexample matters before XL, not at this envelope.
+5. Standing offer: the two Stage 0 harnesses (`n_util.rs`, `secret_n.rs` on `measure/secret-n-stage0`) take a lowered world as an argument and run in minutes. I can rerun them at each Secret port milestone so the utilisation numbers track the real game, and again on the complete game for the N qualification evidence. I will do that when asked, not on my own schedule.
+
+Not changed by this decision: Core remains in maintenance mode, no format freeze, no default change, no release, and Pixel, the 3 GB emulator and browser WASM remain on the Reader gate.
