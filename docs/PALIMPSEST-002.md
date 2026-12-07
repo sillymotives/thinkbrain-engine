@@ -108,7 +108,7 @@ T1 left the non-record parts of Errata as the raw Core that `build.mjs` had gene
 
 **Behaviour, all local.** Output is identical to T1 on:
 - all 124 corpus steps and the 17 feature probes;
-- 30 seeded random sessions of 250 commands drawn from all 960 known phrases, compared as complete CLI transcripts with every observation screen. These sessions include 92 drops, 109 takes, 74 item-listing lines and 18 multi-item listings.
+- 30 seeded random sessions of 250 commands drawn from all 960 known phrases (`tools/errata/equivalence_walks.py`), compared as complete CLI transcripts with every observation screen. These sessions include 92 drops, 109 takes, 74 item-listing lines and 18 multi-item listings.
 
 Every suite passes unchanged: typed oracle, 119,040 resolver comparisons, CLI ending transcripts, history parity and the drift guard (249 passed, 0 failed).
 
