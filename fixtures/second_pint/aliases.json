@@ -2624,6 +2624,167 @@
         "bartender_boot",
         "beasts"
       ]
+    },
+    {
+      "phrase": "inspect damp stone",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "examine damp stone",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "poke damp stone",
+      "action_id": "poke",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "prod damp stone",
+      "action_id": "poke",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "sit grass",
+      "action_id": "sit",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "sit on grass",
+      "action_id": "sit",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "sit in grass",
+      "action_id": "sit",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "inspect grass",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "examine grass",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "poke grass",
+      "action_id": "poke",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "prod grass",
+      "action_id": "poke",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "kick grass",
+      "action_id": "kick",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "lick grass",
+      "action_id": "lick",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "pet grass",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "pat grass",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "stroke grass",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "grass"
+      }
+    },
+    {
+      "phrase": "kick damp stone",
+      "action_id": "kick",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "lick damp stone",
+      "action_id": "lick",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "pet damp stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "pat damp stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "stroke damp stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "sit damp stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "sit on damp stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "damp_stone"
+      }
     }
   ]
 }

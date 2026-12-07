@@ -140,3 +140,18 @@ Implement owned boot ignition and five local wetting routes (two new scenery ent
 ## 7 December: sparse-only integration and provisional N
 
 Reconciled the full partial Last Orders stack at `ed8171c3ba64d5ac0c5610c4ad855eabd2dc2ec35d68c52b2646735350237a1e` onto opt-in Open Horizon `648de320aff8e3b72dc5a40c808f3ee5eafe48d4a28643cacbb730c44d4faee4`. Preserve all prior author content, aliases, interaction payload and source pins; no new adventure interactions in this reconciliation. Test CLI and typed compilation explicitly select expanded admission. Gameplay assertions read effective properties from inspect_debug; actual canonical sparse saves remain the only data used for restore/edit tests. Port the existing author shared-block test to the grown fixture without resurrecting retired exp-0 handling. Apply the exact #60 hosted formatting hunks. No Core, budget, default, format or dependency change. CI required on this exact combined head; no full parity, release or device claim. Stage 0 partial Secret evidence remains as documented in EXPANDED-ADMISSION.md. Next slice: complete remaining interaction catalogue and dialogue under opt-in N; deterministic profile context is separately gated.
+
+## LO-005a: Operation Green Grass (explicit provisional N development)
+
+Owner-authorized continuation of green #60 at `b14df05d236ea4d03bdf9723e53ecd64bde2aa1e3aeb59cec1514c9b2ee1bda4` under the explicit expanded admission preset from #61. N is a working admission envelope, not a new schema, new execution profile, or qualified device tier. Author schema remains exp-1, alias schema exp-0, snapshot exp-2; default admission stays conservative (proposed S). Development launcher from the workspace root:
+
+```sh
+bash tools/last-orders/secret-n.sh play
+bash tools/last-orders/secret-n.sh play 101
+bash tools/last-orders/secret-n.sh compile > /tmp/secret-n-core.json
+bash tools/last-orders/secret-n.sh test
+```
+
+The play and compile commands explicitly request `--admission expanded`; the test harness already uses the same preset. No silent fallback, new package format, old-repo migration, Reader integration, or default change. Do not infer that S necessarily rejects the current partial world.
+
+Restore 12 literal standalone responses for two existing local scenery entities (grass in forest_path, damp stone in root_cellar), using pinned source catalogue and payload `5c4eec8021ef48ac87d4211b8cc194e8faba820a`, `game/transactional_standalone.py` and `game/interactions.py`. Rows: 50, 54, 102, 171, 172, 173, 174, 175, 269, 270, 271, 272. Six existing typed scenery actions gain local allowlist entries and literal emit rules. Keep existing ending-choice/locality checks, boot wetting, inventory, authored state, and all prior routes. Add 23 explicit canonical and synonymous aliases. No ranked overrides for these rows; optional ledger/achievement bookkeeping remains deferred. Tests reuse source-payload checks, repeat/restore and unchanged effective state, plus remote refusal and explicit CLI route regression. Authored metrics (raw, not lowered): 221866 UTF-8 bytes, 13844 nodes, 47 entities, 41 actions, 10 blocks, 397 routes. No new Core changes or full Python parity claim. Exact-head CI, independent review and device qualification remain separate.

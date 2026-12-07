@@ -916,6 +916,18 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
         ("forest_path", "sit", "mud", 521),
         ("forest_path", "kick", "bushes", 522),
         ("forest_path", "lick", "bushes", 523),
+        ("root_cellar", "inspect", "damp_stone", 50),
+        ("root_cellar", "poke", "damp_stone", 54),
+        ("forest_path", "sit", "grass", 102),
+        ("forest_path", "inspect", "grass", 171),
+        ("forest_path", "poke", "grass", 172),
+        ("forest_path", "kick", "grass", 173),
+        ("forest_path", "lick", "grass", 174),
+        ("forest_path", "pet_scenery", "grass", 175),
+        ("root_cellar", "kick", "damp_stone", 269),
+        ("root_cellar", "lick", "damp_stone", 270),
+        ("root_cellar", "pet_scenery", "damp_stone", 271),
+        ("root_cellar", "sit", "damp_stone", 272),
     ] {
         let mut session = Session::new(compiled.clone(), 42);
         if room == "forest_path" {
@@ -969,6 +981,8 @@ fn last_orders_static_scenery_routes_do_not_expose_remote_targets() {
         ("lick", "darkness"),
         ("sit", "mud"),
         ("pet_scenery", "mug"),
+        ("inspect", "grass"),
+        ("poke", "damp_stone"),
     ] {
         assert!(matches!(
             session.step(event(action, &[("target", target)])),
@@ -1785,4 +1799,25 @@ fn last_orders_boot_text_route_and_kai_custody() {
         ],
     );
     assert!(!kai.contains("Command not understood."));
+}
+
+#[test]
+fn last_orders_n_development_grass_and_damp_stone_text_routes_are_local() {
+    let transcript = play(
+        "inspect grass\nnorth\ninspect damp stone\nprod damp stone\n\
+         poke grass\nsouth\neast\nexamine grass\nprod grass\nsit in grass\n\
+         lick damp stone\nq\n",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "perfecting the colour 'basement'",
+            "exactly as damp as advertised",
+            "carrying more evidence than the raiders realise",
+            "A beetle relocates without filing paperwork",
+            "whenever your knees are ready",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 3);
+    assert_eq!(transcript.matches("Committed step ").count(), 8);
 }
