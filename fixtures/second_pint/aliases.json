@@ -12563,6 +12563,1055 @@
         "item": "old_key",
         "target": "sword"
       }
+    },
+    {
+      "phrase": "inspect sign",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "inspect spoon",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "inspect fork",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "inspect stone",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "poke sign",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "poke stone",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "poke spoon",
+      "action_id": "poke",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "poke fork",
+      "action_id": "poke",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "kick stone",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "kick sign",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "kick spoon",
+      "action_id": "kick",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "kick fork",
+      "action_id": "kick",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "lick sign",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "lick stone",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "lick spoon",
+      "action_id": "lick",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "lick fork",
+      "action_id": "lick",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "pet sign",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "pet stone",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "pet spoon",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "pet fork",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "sit sign",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "sit on sign",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "sit stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "sit on stone",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "sit spoon",
+      "action_id": "sit",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "sit on spoon",
+      "action_id": "sit",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "sit fork",
+      "action_id": "sit",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "sit on fork",
+      "action_id": "sit",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use sword on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use sword on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use sword on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use impossible drink on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use impossible on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use crumpled map on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use map on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use old key on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use key on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use sword on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use beast drink on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use impossible drink on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use impossible on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use old key on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use key on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use torch on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "torch",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use torch on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "torch",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use bartender's left boot on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use boot on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use torch on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "torch",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use crumpled map on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use map on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use bartender's left boot on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use boot on stone",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "use beast drink on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use crumpled map on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use map on spoon",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use old key on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use key on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use bartender's left boot on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use boot on sign",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use bartender's left boot on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use boot on fork",
+      "action_id": "use_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub sword on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub impossible drink on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub impossible on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub map on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub old key on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub key on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub sword on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub impossible drink on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub impossible on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub old key on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub key on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub boot on sign",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on fork",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub boot on fork",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub torch on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "torch",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub old key on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub key on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub sword on fork",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "sword",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub boot on stone",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "den_stone"
+      }
+    },
+    {
+      "phrase": "rub beast drink on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub map on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub old key on fork",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub key on fork",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "old_key",
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "rub boot on spoon",
+      "action_id": "rub_item_scenery",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use coin on wall",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "use coin on cask",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "use coin on wall",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "use coin on wall",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "use coin on tree",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "use coin on chair",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "use coin on bones",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "use coin on sign",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "use coin on door",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "use coin on cellar door",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "cellar_door"
+      }
+    },
+    {
+      "phrase": "use coin on darkness",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "use coin on darkness",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "use coin on beast den",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "use coin on lantern",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "use coin on torch bracket",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "use coin on stone",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "use coin on wall",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "use coin on fork",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "use coin on glowing eyes",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "use coin on spoon",
+      "action_id": "use_coin_scenery",
+      "bindings": {
+        "target": "raider_spoon"
+      }
+    },
+    {
+      "phrase": "use coin on sword",
+      "action_id": "use_coin_item",
+      "bindings": {
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "use drink on chair",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "use ale on chair",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "use drink on trophies",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "use ale on trophies",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "trophies"
+      }
+    },
+    {
+      "phrase": "use drink on door",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "use ale on door",
+      "action_id": "use_drink_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on cask",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on tree",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "rub coin on chair",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "rub coin on beast den",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "rub coin on damp stone",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "rub coin on glowing eyes",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "rub coin on mud",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "rub coin on bones",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "rub coin on lantern",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "rub coin on torch bracket",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "rub coin on stone",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on fork",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub coin on darkness",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "rub coin on darkness",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "rub coin on sword",
+      "action_id": "rub_coin_item",
+      "bindings": {
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub drink on sign",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub ale on sign",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_sign"
+      }
+    },
+    {
+      "phrase": "rub drink on lantern",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "rub ale on lantern",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "rub drink on floor",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_floor"
+      }
+    },
+    {
+      "phrase": "rub ale on floor",
+      "action_id": "rub_drink_scenery",
+      "bindings": {
+        "target": "tavern_floor"
+      }
     }
   ]
 }
