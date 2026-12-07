@@ -137,10 +137,7 @@
     },
     {
       "phrase": "drink",
-      "action_id": "drink",
-      "requires_visible": [
-        "bartender"
-      ]
+      "action_id": "drink"
     },
     {
       "phrase": "buy drink",
@@ -354,7 +351,7 @@
       "phrase": "pound chest",
       "action_id": "pound_chest",
       "requires_visible": [
-        "beasts"
+        "den_south"
       ]
     },
     {
@@ -820,6 +817,1812 @@
       "action_id": "ask_bartender_key",
       "requires_visible": [
         "bartender"
+      ]
+    },
+    {
+      "phrase": "poke chair",
+      "action_id": "poke",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "prod chair",
+      "action_id": "poke",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "poke bar",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "prod bar",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "poke door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "prod door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "poke stairs",
+      "action_id": "poke",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "prod stairs",
+      "action_id": "poke",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "poke darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "prod darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "poke bones",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "prod bones",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "poke beast den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "prod beast den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "poke den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "prod den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "poke tree",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "prod tree",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "poke mud",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "prod mud",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "poke bush",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "prod bush",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "poke bushes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "prod bushes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "inspect bar",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "examine bar",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "kick bar",
+      "action_id": "kick",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "kick chair",
+      "action_id": "kick",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "lick bar",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "taste bar",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "pet chair",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "pat chair",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "stroke chair",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "sit chair",
+      "action_id": "sit",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "sit on chair",
+      "action_id": "sit",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "sit bar",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "sit on bar",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "pet darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "pat darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "stroke darkness",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "sit beast den",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "sit den",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "sit on beast den",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "sit on den",
+      "action_id": "sit",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "inspect mud",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "examine mud",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "inspect bush",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "inspect bushes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "examine bush",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "examine bushes",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "kick tree",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "kick mud",
+      "action_id": "kick",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "lick tree",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "taste tree",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "pet tree",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "pat tree",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "stroke tree",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "pet bush",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "pet bushes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "pat bush",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "pat bushes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "stroke bush",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "stroke bushes",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "sit bush",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "sit bushes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "sit on bush",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "sit on bushes",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "inspect wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "examine wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "kick wall",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "pet wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "pat wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "stroke wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "sit wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "sit on wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "inspect wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "examine wall",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "pet wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "pat wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "stroke wall",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "sit wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "sit on wall",
+      "action_id": "sit",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "inspect stairs",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "examine stairs",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "kick stairs",
+      "action_id": "kick",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "inspect darkness",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "examine darkness",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "sit darkness",
+      "action_id": "sit",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "sit on darkness",
+      "action_id": "sit",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "kick bones",
+      "action_id": "kick",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "lick bones",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "taste bones",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "pet bones",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "pat bones",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "stroke bones",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "sit bones",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "sit on bones",
+      "action_id": "sit",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "kick beast den",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "kick den",
+      "action_id": "kick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "lick beast den",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "lick den",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "taste beast den",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "taste den",
+      "action_id": "lick",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "pet beast den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "pet den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "pat beast den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "pat den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "stroke beast den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "stroke den",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "pet bar",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "pat bar",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "stroke bar",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "lick chair",
+      "action_id": "lick",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "taste chair",
+      "action_id": "lick",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "lick stairs",
+      "action_id": "lick",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "taste stairs",
+      "action_id": "lick",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "pet stairs",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "pat stairs",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "stroke stairs",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "kick darkness",
+      "action_id": "kick",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "lick darkness",
+      "action_id": "lick",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "taste darkness",
+      "action_id": "lick",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "sit tree",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "sit on tree",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "pet mud",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "pat mud",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "stroke mud",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "inspect door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "examine door",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "kick door",
+      "action_id": "kick",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "lick door",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "taste door",
+      "action_id": "lick",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "pet door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "pat door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "stroke door",
+      "action_id": "pet_scenery",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "sit door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "sit on door",
+      "action_id": "sit",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "sit mud",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "sit on mud",
+      "action_id": "sit",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "kick bush",
+      "action_id": "kick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "kick bushes",
+      "action_id": "kick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "lick bush",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "lick bushes",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "taste bush",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "taste bushes",
+      "action_id": "lick",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "buy the drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy an ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from the bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "fight beast",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "pet beast",
+      "action_id": "pet",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beast",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast ale on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use cave drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use monster drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask bartender about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask beasts about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beast",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about cave beasts",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about creatures",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about monsters",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about custard",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about gravy",
+      "action_id": "ask_about_beasts",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "inspect basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect stone basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect dry basin",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "inspect trough",
+      "action_id": "inspect",
+      "bindings": {
+        "target": "basin"
+      }
+    },
+    {
+      "phrase": "use torch on boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "use torch on bartender's left boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "light boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "ignite boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "use boot on mud",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "mud"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on mud",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "mud"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub boot on damp stone",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on damp stone",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub boot on grass",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on grass",
+      "action_id": "rub_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on grass",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on grass",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "grass"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on damp stone",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on damp stone",
+      "action_id": "use_boot_surface",
+      "bindings": {
+        "target": "damp_stone"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give kai boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "use boot on beast",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use boot on beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use boot on cave beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on beast",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use bartender's left boot on cave beasts",
+      "action_id": "use_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on beast",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub boot on cave beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on beast",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "rub bartender's left boot on cave beasts",
+      "action_id": "rub_boot_beasts",
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
       ]
     }
   ]
