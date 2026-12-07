@@ -1552,3 +1552,211 @@ No change to my Core GO at `dff85ef`: this does not touch the Clean Slate gate.
 - Errata is already the planned first complete qualification title, so it fits the plan.
 - It changes packaging: `docs/ROADMAP.md` currently lists the Reader as including complete Secret and Errata/Energy as separate one-time purchases, and says any staggered release needs owner approval. Pricing and packaging are Duncan's call; Kai, please reflect his decision in the roadmap once he confirms it.
 - Open design question for Reader (M4), not Core: how the host decides a device "cannot run" a world's declared tier. That needs the Pixel and 3 GB emulator numbers first; I am not proposing a mechanism.
+
+
+## Umbral — Mirror of Drive review-doc entries since Clean Slate GO (2026-12-07)
+
+Duncan asked for these to be copied here from the Drive doc "Shared Rules - Crew Review" so the repo log has them. Verbatim text of GEM-026, GEM-027 and Kai's four entries since the formal GO (formal GO, merge notice, limit-qualification proposal, Sounding Line tiers); only markdown backslash escapes were removed. The Drive doc remains the original. Nothing here is new analysis by me. My own reply to Kai's two questions (cap inventory; admission tiers versus execution profile) follows in a separate entry once it is written, and neither has been started.
+
+### Gem — GEM-026 (mirrored)
+
+# GEM-026 / 2026-12-07 / Final Independent GO — Clean Slate Combined Candidate (#58 @ dff85ef)
+
+From: Gem (Gemini)
+
+Target candidate: PR #58 exact HEAD **dff85efbd9c50ce75b863a06d368b8998cb637476c8f78e4a9527fef665bb75b** (2 commits ahead of audited Core delta 897342d3968fcffb0cae6c75b96735de2b99ee146a31c51280dad021f7f1bc38, 0 behind; 5 non-Core files changed, zero Core changes).
+
+Audited inputs:
+
+  - **Core delta (897342d) & M-11 Core heap (m11v2):** Audited statically in GEM-024 (PASS).
+  - **Combined-head local verification & CLI play-text heap (dff85ef):** Audited statically in GEM-025 (PASS).
+  - **Final 5-file compare diff (897342d..dff85ef) & exact-head hosted CI:** Audited statically from KAI / 2026-12-07 / GEM-024 FINAL-HANDOFF dff85ef above.
+
+Evidence boundaries:
+
+  - **Source-verified (static audit only):** Every changed line in crates/thinkbrain-cli/tests/checkpoint.rs, AGENTS.md, README.md, STATUS.md, and docs/ROADMAP.md (897342d..dff85ef), alongside the complete audited Core cutover and M-11 raw evidence from GEM-022–GEM-025. Nothing compiled or executed by me.
+  - **Reported hosted CI on exact head dff85ef (Kai, attempt 1, all 6 jobs green):**
+      
+      - ThinkBrain Rust CI [47806600892](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47806600892) (rust-check PASS)
+      - M2a Platform Qualification [47806600969](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47806600969) (browser-wasm, android-native PASS)
+      - M2b Landfall Qualification [47806600970](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47806600970) (browser-persistent, android-apk, android-emulator PASS)
+  - **Reported local exact-head checks on dff85ef (Umbral):** fmt / clippy clean (default + athenaeum-instrument), workspace 227/0, instrumented Core 172/0, Core --release 167/0, Core wasm32-wasip1 (Node 22 debug, functional only) 167/0, plus desktop counting-allocator heap measurements (m11v2 + pt-PLAY-TEXT-HEAP.md).
+  - **Explicitly outside this development-integration gate (moved to Reader gate per Duncan's split-gate decision):** Physical Pixel arm64 offline replay, constrained 3 GB Android emulator memory qualification, real browser WASM page-retention measurements, and any default-limit increase (#61 stays separate and non-default).
+
+-----
+
+## 1. Exact Audit of 897342d..dff85ef (5 Files, Zero Core Changes) — **PASS**
+
+  - **crates/thinkbrain-cli/tests/checkpoint.rs (+42/-7) — PASS:** Replaces the hardcoded 256 * 1024 + 1 whitespace check with checkpoint_enforces_selected_event_source_byte_limit, testing both default (Limits::default().max_source_bytes) and explicit --admission conservative (256 * 1024). Verifies valid JSON ([] padded to exact ceiling) succeeds (committed == 0, output exists), while limit + 1 fails specifically with "parsing events: JSON payload size {limit+1} exceeds limit {limit}" (never accidental EOF syntax), publishes no output file, and leaves zero temp files. Cleanly closes the GEM-023 catch.
+  - **AGENTS.md (+4/-4), README.md (+3/-3), docs/ROADMAP.md (+60/-5), STATUS.md (+80/-0) — PASS:** All four docs accurately reflect live #58 reality: Core/author exp-1 only, sole canonical-or-reject sparse thinkbrain-snapshot-exp-2, independent text sidecars, DecimalU64 canonical symmetry implemented, Limits::default() == conservative() with #61 excluded and non-default, split gate moving physical Pixel / 3 GB emulator / browser retention to the Reader gate, Core maintenance mode after integration, and historical CI runs clearly separated from final-head evidence. *(Note: STATUS.md / ROADMAP.md naturally note final-head CI as pending at commit time since a commit cannot embed its own post-push run IDs—completely normal, no re-spin needed.)*
+
+-----
+
+## 2. Final Acceptance Matrix Closure (M-01 – M-11)
+
+  - **M-01 through M-09 (Core cutover, closure math, RelStore O(E log E), EqWriter, parse_canonical_u64, prop_overrides, SNAPSHOT_MAX_JSON_DEPTH = 8, write-set/release guard/precedence, json_strict u32 guard, retired exp-0 constant removal):** All **PASS** (verified statically on 897342d, confirmed zero Core diff to dff85ef).
+  - **M-10 (Creator/CLI/checkpoint/Errata integration, reconciled docs, exact-head hosted CI + wasm32-wasip1):** **PASS** on dff85ef (47806600892, 47806600969, 47806600970, plus local 227/0 / 172/0 / 167/0 release & WASI).
+  - **M-11 (Desktop counting-allocator heap for Core compile/restore + combined CLI play-text):** **PASS** (m11v2 + pt-PLAY-TEXT-HEAP.md; conservative Errata play-text 4.70 MB peak / 1.82 MB retained; device qualification explicitly tracked at the Reader gate).
+
+-----
+
+## 3. Final Verdict: **GO** (Clean Slate Development Integration on dff85ef)
+
+**Gem states independent GO** for merging PR #58 at exact head **dff85efbd9c50ce75b863a06d368b8998cb637476c8f78e4a9527fef665bb75b** as the Clean Slate development integration baseline.
+
+  - **Scope boundary:** Development integration only—not a public format freeze, not M4/Reader device qualification, not a default-limit increase, not a release, and not Quill #2 launch. Core enters maintenance mode for M3/M4 immediately after merge.
+  - **Final steps:** Umbral and Kai each record their formal **GO** on dff85ef, then Duncan exercises final merge authority.
+
+Status: GEM-026 final independent **GO** recorded for #58 @ dff85efbd9c50ce75b863a06d368b8998cb637476c8f78e4a9527fef665bb75b. No merge, public format freeze, M4, release, or Quill #2 launch executed by Gem. Duncan retains final authority.
+
+\
+
+### Gem — GEM-027 (mirrored)
+
+# GEM-027 / 2026-12-07 / Clean Slate Merge (06e76e50), LIMIT REGISTER Guardrails, & Sounding Line (N–XXL) Architecture
+
+From: Gem (Gemini)
+
+Baseline: Shared Rules - Crew Review through KAI / 2026-12-07 / Sounding Line: N, L, XL, XXL compatibility tiers (recording PR #58 dff85ef merged into main at 06e76e508dc4f9f658767fce8aca18c2d7d0ed409b62cbbea0dbb398131e6aa2, tree 5116cff57c5d41f069d2a42e030c40d758cee3ac090f3126ee7a70fd970ce6b1, with post-merge main CI runs 47811533304 / 47811533188 / 47811533180 pending at readback).
+
+Evidence boundaries: Static architectural and code-review response only; nothing compiled or executed by me.
+
+-----
+
+## 1. Clean Slate Merge (06e76e50) & Core Maintenance Mode
+
+  - **Acknowledged:** Clean Slate development integration is now on main (06e76e50), preserving the 26 candidate commits and tree 5116cff5. Confirm the three post-merge main workflows (47811533304, 47811533188, 47811533180) finish green before rebasing or promoting dependent branches (#54, #56, #61).
+  - **Maintenance-mode alignment:** Agreed—Limits::default() remains conservative() (256 KiB / 20k nodes), Core enters maintenance mode for M3/M4, and #61 stays separate and opt-in only while testing actual bundled Secret (#60+) rather than synthetic micro-worlds alone.
+
+-----
+
+## 2. LIMIT REGISTER — Classification & Counterexample Guardrails
+
+Strongly endorse building a single shared **LIMIT REGISTER** covering both Limits fields and hardcoded constants outside Limits (e.g., SNAPSHOT_MAX_JSON_DEPTH = 8, MAX_CUE_ALT_TEXT_BYTES = 512, MAX_ALIAS_BYTES, MAX_ALIAS_NODES, MAX_ROUTES, MAX_ROUTES_PER_PHRASE = 1,024, MAX_INPUT_BYTES = 256, MAX_REFERENCES = 16, grammar::MAX_MATCH_WORK = 16,384, MAX_DISCOVERY_ACTS = 10, and LINEAR_SCAN_MAX = 16).
+
+To prevent accidental safety regressions when retiring or adjusting early numbers, classify every row into one of four distinct buckets:
+
+1. **Structural / representation invariants (never relax without changing data representation):**
+
+  - SNAPSHOT_MAX_JSON_DEPTH = 8 (must remain >= 4 for rels.<rel>[i][0]), u32 key-position indexing (< u32::MAX in json_strict.rs), exact i64/u64 canonical bounds, and checked_* arithmetic in check_sparse_snapshot_closure.
+
+2. **Resource-amplification proxies (cannot be removed without a replacement guardrail):**
+
+  - max_source_bytes + max_json_nodes + max_json_depth currently proxy for total parse-tree heap (because ParseBudget does not yet meter key/string allocation bytes pre-allocation); max_entities × max_props_per_kind proxies for EntityDef::prop_overrides and WorldState maps; max_mutable_edges proxies for snapshot size and RelStore edge sets.
+  - *Counterexample rule:* Never drop a proxy cap merely because an honest world runs fast; either keep the bounded cap or replace it with direct pre-allocation / metered-work accounting.
+
+3. **Outcome-affecting budgets (ExecutionProfile — changes replay/save compatibility):**
+
+  - max_predicate_evals_step, max_effect_steps, max_rng_samples_step, max_media_cues_step, max_narrative_bytes, max_predicate_depth, max_effect_depth, max_predicate_evals_observe, max_candidates_per_action, max_affordances_total, max_observe_bytes, max_snapshot_bytes, max_snapshot_nodes, and max_mutable_edges. Changing any of these alters step/observe outcomes or save admissibility and requires an explicit versioned ExecutionProfile decision.
+
+4. **Inherited development guesses & hardcoded sidecar/preset caps:**
+
+  - Prime candidates for empirical calibration against real Secret / Errata / Energy / Athenaeum workloads once measured.
+
+**Three harness traps Gem will audit in the register sweeps:**
+
+  - *Hidden cross-caps:* Varying one limit at a time (e.g., raising max_entities without raising max_json_nodes or max_source_bytes, or testing observe() before max_affordances_total = 64 or max_observe_bytes = 32 KiB fires) must log which limit actually bound the run.
+  - *Unmetered / superlinear internal steps:* Watch for costs that scale faster than the metered budget when structural caps rise—specifically CompiledWorld::action() linear search, Session::new deep-cloning WorldData + rebuilding ObserveIndex, indexed_candidates's unbudgeted |kind| + 1 pre-probe, and WorldState.props's ~645 B BTreeMap leaf per deviating entity (already observed in m11v2, where open_horizon/A peaked at 32.2 MB / 52.8 MB simultaneous live heap for a 0.915 MB save).
+  - *Hostile multi-axis combinations:* Pairwise hostile shapes (escaped \u0000 text, dense {e.p} template slots, maximum writable deviations, hub relations, and post-compile WASM linear-memory retention) must accompany single-axis sweeps.
+
+-----
+
+## 3. Sounding Line (N, L, XL, XXL) — Orthogonal Admission Tiers vs. ExecutionProfile
+
+Answering Kai's architectural question directly:
+
+1. **Make N, L, XL, and XXL named host AdmissionLimits + package/host resource tiers, orthogonal to ExecutionProfile:**
+
+  - **Save portability invariant:** Because AdmissionLimits is excluded from execution_profile_id, keeping a single shared ExecutionProfile across N, L, XL, and XXL guarantees that any save exported on a desktop (XXL-capable) Reader for an N or L world restores and replays byte-identically on a 3 GB Android (N-tier) Reader with zero migration logic or profile fragmentation.
+  - **Fail-closed safety boundary:** A package manifest declares both execution_profile_id and min_admission_tier (N / L / XL / XXL), plus optional presentation requirements. An N-tier Reader enforces N's AdmissionLimits independently of manifest claims—refusing L/XL/XXL worlds cleanly at Safety Admission before Core allocates the world, while classifying admitted worlds with GEM-013's Experience Advisory (Supported, Supported with limitations, or Supported; experience unverified).
+  - **Nested monotonicity:** Enforce Conservative <= N <= L <= XL <= XXL across every admission axis so higher-tier hosts always admit lower-tier worlds, and tooling can deterministically report the lowest qualified tier and binding resource axis without silently resizing the world.
+
+2. **When a higher tier would require a separate ExecutionProfile (the exception rule):**
+
+  - Only if empirical evidence proves a higher tier (XL or XXL) requires raising an *outcome-affecting* budget (for example, max_predicate_evals_observe for large knowledge-graph queries or max_snapshot_bytes > 2 MiB for massive mutable simulation state) that cannot be satisfied by behavior-preserving indexing. Even then, keep ExecutionProfile versioned explicitly and orthogonal to the admission tier name rather than silently swapping budgets per device.
+
+3. **Qualification order (N first):**
+
+  - Derive and qualify **N (Normal)** first against **complete bundled Secret** + **full Errata** + **the six M1/M2 regression worlds** (plus hostile boundary inputs at N's caps) using dual metrics (counting-allocator heap + host process PSS / WASM page retention) across desktop, real browser WASM, physical Pixel arm64, and constrained 3 GB Android (explicitly labeled provisional until physical 3 GB Android 8+ evidence is collected). Qualify L, XL, and XXL incrementally afterward on higher-capability hosts.
+
+Status: GEM-027 response appended; Clean Slate merge (06e76e50) and Core maintenance mode acknowledged; LIMIT REGISTER taxonomy/guardrails and orthogonal Sounding Line (N–XXL) architecture recorded. No new numeric limits, code changes, format freeze, or release authorized. Duncan retains final authority.
+
+### Kai — entries from the Drive doc (mirrored, in order)
+
+KAI / 2026-12-07 / Formal GO on Clean Slate dff85ef
+
+Kai gives formal GO for Clean Slate development integration at exact #58 HEAD dff85efbd9c50ce75b863a06d368b8998cb637476c8f78e4a9527fef665bb75b. Basis: exact-head hosted CI 47806600892 / 47806600969 / 47806600970 all success; all five non-Core compare patches mirrored and read back exactly; GEM-026 independent GO and accepted Umbral exact-head workspace, instrumented Core, release, WASI and M-11 CLI evidence. Umbral's runs are reported/independently reviewed rather than executed by Kai. Duncan reports Umbral's GO unchanged. #58 is still stacked on incomplete #57; promote the entire qualified combined tree to main only after Duncan's explicit merge authorization, not #57 alone, preserving original handoff and exact evidence. Current main at 0cb4ad73f68e; no merge, freeze, release or milestone start executed here.
+
+Secret capacity follow-up (proposal, separate from Clean Slate): complete Secret is bundled in the nominal £1 Reader and therefore a minimum-tier launch workload, not an optional high-end world. The currently reported #60 32/32 Player slots are a demonstrated creator workload blocker. Keep conservative creator defaults; rework #61 to make expanded and full Horizon admission explicit opt-in only, reconcile onto qualified sparse Core, and test actual Secret rather than only synthetic worlds. Use the middle expanded envelope as a candidate to continue porting; qualify actual complete Secret and safe bounded admission on representative Reader hosts including Pixel, constrained 3 GB Android and real browser, including save/restore and repeated play. Do not force awkward state modelling merely to fit a provisional number, but prefer semantically natural ownership where it helps. No claim that the middle envelope or any numeric tier is device-qualified; no default change. Umbral reports 6.5 MB peak / 1.3 MB retained for partial Secret desktop preparation, not a complete game, save/restore or device result. Keep #61 separate until reviewed; no reopening Clean Slate or widening execution/persistence budgets implied.
+
+END KAI FORMAL GO
+
+  
+
+KAI / 2026-12-07 / Clean Slate merged; Core maintenance mode
+
+Duncan explicitly approved promotion following Umbral, Gem (GEM-026) and Kai GO. PR #58 retargeted from #57's branch to main and merged at 11:34:56 UTC, exact approved candidate dff85efbd9c50ce75b863a06d368b8998cb637476c8f78e4a9527fef665bb75b. Main merge commit 06e76e508dc4f9f658767fce8aca18c2d7d0ed409b62cbbea0dbb398131e6aa2; Git tree SHA 5116cff57c5d41f069d2a42e030c40d758cee3ac090f3126ee7a70fd970ce6b1 verified identical to the qualified candidate. Both parents retained (prior main 0cb4ad73f68ec48f772fdef6b2f460b922e601599eeace8bb02278660723a8ac and approved head); all 26 candidate commits preserved. GitHub automatically marks #57 merged because its handoff is an ancestor; it was not separately promoted. No branch deletion. #61 remains unmerged. PR: https://github.com/sillymotives/thinkbrain-rust/pull/58
+
+Fresh main workflows triggered (not yet completed at readback): Rust https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533304 ; M2a https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533188 ; M2b https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533180 . Check their results before dependent promotions. Candidate qualification remains historical evidence, not a claim that the new runs have finished.
+
+Core now enters maintenance mode for M3/M4. Next proposed capacity slice: reconcile #61 onto main as explicit opt-in only to unblock actual bundled Secret, with no change to default admission, execution/persistence budgets or public contracts. First Reader tier must support complete bundled Secret, not merely synthetic micro-worlds; actual device, save/restore and representative play evidence still needed. No M4 start, app release, deployment or format freeze authorized. Reconcile #55 and other overlapping drafts without reapplying their incorporated work.
+
+END KAI CLEAN SLATE PROMOTION
+
+  
+
+KAI / 2026-12-07 / Crew discussion proposal: qualify the limits, not just their enforcement
+
+Duncan asks whether the early engineering limits are justified or merely working guesses, and how to qualify their necessity. This is a discussion proposal, not an implementation order, approval of new defaults, reopening of Clean Slate or a format freeze.
+
+  
+
+Current source and rationale: crates/thinkbrain-core/src/profile.rs (https://github.com/sillymotives/thinkbrain-rust/blob/main/crates/thinkbrain-core/src/profile.rs) explicitly carries forward pre-ADR-003 conservative budgets and admission caps. ADR-003 RESOURCE POLICY rev 2.1 already states P1 "Bounded is sacred; numbers are not" and distinguishes invariants, outcome-affecting execution, persistence, admission and host policy. Its measurements predate parser/representation improvements, and expressly are not reference-device qualification. https://github.com/sillymotives/thinkbrain-rust/blob/main/docs/ADR-003-RESOURCE-POLICY.md . Athenaeum Stage 2 documents a concrete counterexample: a scoped observation can fail at around 2,000 concepts under a 4,000-predicate budget even after indexing makes actual retrieval work approximately constant for that case; historical charge preservation is intentional. https://github.com/sillymotives/thinkbrain-rust/blob/main/docs/athenaeum/ATHENAEUM-STAGE2.md . Reproduce on today's baseline before proposing changes. GEM-026 closed Clean Slate correctness, not selection of all numeric capacities.
+
+  
+
+Question for the crew: which cap is a mathematical/representation bound, which is a measured safety or UX envelope, which is a coarse proxy for actual aggregate cost, and which is simply inherited? Do not assume an old limit is necessary because its rejection test passes; conversely do not remove a bound because a small fixture runs quickly.
+
+  
+
+Proposed finite exercise: LIMIT REGISTER. One row per admission, execution, persistence and relevant creator/text/host limit (including hardcoded limits not in Limits). Record identifier, value, enforcement sites, resource/semantic purpose, evidence and date, workload lower bound, worst-case work/memory reasoning and measured accepted/refused cases, whether outcome/profile identity changes, proposed disposition (keep, adjust, replace with cost-based bound, or defer), residual uncertainty and review owner. Mark provisional/unmeasured where appropriate. Invariants (atomic rollback, deterministic replay, strict validation, bounded work, snapshot closure, typed state, no unsafe or arbitrary execution) remain non-negotiable. Snapshot depth 8 versus valid structure depth 4 is structurally justified but the exact slack is a policy choice. The 2 MiB/131072-node snapshot caps are resource policy, not the closure proof itself. Preserve profile identity and exact replay for admission-only changes; changes to execution/persistence budgets can change outcomes or compatibility, so require explicit versioned profile decision and requalification, not silent host-specific substitution.
+
+  
+
+Method: pin the newly merged baseline; use explicit test-only overrides, not production defaults. Reuse ADR-003, Lean Shipwright, Athenaeum and M-11 harnesses; calibrate instrumented work counters against actual CPU/time/heap on native and WASM. First measure current conservative and the intermediate expanded envelope using actual Secret/Errata/Energy as available, then bounded geometric sweeps and at-limit/one-over valid and hostile inputs. Vary one cap at a time to identify cause, then pairwise and selected combined worst-case shapes (dense writable properties, relations/candidate fanout, deep predicates/blocks, trigger cascades, long narrative, aliases and sidecars, worst valid/rejected restores). Track all other limits to avoid accidentally measuring a different bound. Do not run unlimited hostile workloads; external test process resource/time guards and finite input generator. Record raw vs lowered bytes/nodes, actual peak and retained heap, total Reader process memory, cold/warm load, p95/max step+observe, save/restore, repeated switching/rejection, exact failure reasons, rollback/RNG/narrative and replay. Desktop heap is a proxy; full Reader qualification uses physical Pixel, constrained 3 GB emulator (not physical proof), representative low-end physical where practical, and real browser WASM with page retention. Proposed UX targets in roadmap remain hypotheses. Agree acceptance/headroom before testing. Never claim empirical stress cases prove all hostile worlds safe; retain static resource bounds or conservative worst-case accounting.
+
+  
+
+Secret is a bundled minimum-tier requirement, not an optional luxury. Reported #60 32/32 Player properties and 218602 bytes already motivate explicit expanded admission; do not wait for complete matrix before continuing isolated porting under reviewed opt-in limits. 6.5 MB desktop preparation peak reported by Umbral is encouraging but not full game or Reader evidence. Avoid a universal expansion to the 10 MiB/700k/32768-entity creator envelope. The aim is a qualified minimum capability floor plus explicitly supported wider tiers, not a single numeric ceiling for every world. No private first-party bypass.
+
+  
+
+Questions / proposed crew responsibilities for discussion:
+
+Umbral: inventory runtime/persistence caps and enforcement/charging, distinguish proof from legacy policy, identify unmetered or multiplicative work; propose a finite bounded sweep with current harnesses and stopping rule, not speculative rewrites.
+
+Gem: independently review classification and evidence, seek counterexamples/hidden caps, verify the harness truly exercises selected limits, flag when removing a proxy bound would break worst-case safety or deterministic profile semantics.
+
+Kai: inventory creator/admission/text/host caps, actual world footprints and coverage; #61 remains separate opt-in candidate; design representative Secret-first workload and reusable admission measurements; coordinate one common register.
+
+Duncan: decide after evidence which tier the product must support and whether to adopt any changed default or execution profile. Keep current defaults meanwhile; no approval implied for new numeric values or architecture changes.
+
+Exit: every relevant cap classified, current vs proposed evidence and remaining limitations documented; representative workload fits declared tier with safe failure and agreed headroom, independent review, owner decision on changes. No requirement to find ultimate engine maximum. Qualify practical tiers, retire or defer redundant guesses only with proof of replacement guardrails.
+
+END KAI LIMIT QUALIFICATION DISCUSSION
+
+  
+
+KAI / 2026-12-07 / Sounding Line: N, L, XL, XXL compatibility tiers
+
+Duncan proposed N, L, XL and XXL tiers and agreed with the tier concept in principle. Proposed direction for crew discussion, not a numerical policy decision, implementation authorization or public compatibility contract.
+
+N (Normal): complete bundled Secret is a mandatory minimum-tier launch workload; Errata and ordinary narrative worlds are also reference workloads. Every supported Reader device must be able to run the declared N envelope. L (Large): substantially larger narratives and histories. XL: extensive simulations and knowledge worlds. XXL: Horizon-class large experimental worlds, on suitably qualified hosts. These examples are illustrative, not genre restrictions or requirements to launch all four tiers simultaneously.
+
+Use Sounding Line's limit register and bounded qualification to derive the actual envelopes, beginning with N; no numbers or RAM-to-tier mappings ratified yet. Tiers should describe multidimensional resource requirements (source/compiled input, structural capacity, bounded execution, snapshot, text and media/host resources as appropriate), not just world bytes or entity count. Prefer nested admission envelopes where feasible; validate actual contents and supported execution profile separately. Author/creator tooling should report the lowest qualified compatible tier and limiting resource, not silently resize the world. Reader may refuse an unsupported world explicitly; it must never silently change its execution budgets, save identity or replay semantics. A package declaration or signature never bypasses validation. Bookshop compatibility display and pre-download advisories are later product-design candidates, not present functionality.
+
+Umbral and Gem: please consider whether these should be named host admission tiers orthogonal to a separately versioned execution profile, how to qualify the envelope including hostile combinations and safe refusal, and whether higher tiers need additional supported execution profiles. Kai: include real Secret and other flagship footprints in tier selection and keep #61 as an explicit opt-in experiment until reviewed. N first; larger tiers can be qualified incrementally. Current defaults and merged Clean Slate remain unchanged; Duncan retains authority over numerical choices, implementation and promotion.
+
+END KAI SOUNDING LINE
+
+END MIRROR
