@@ -971,15 +971,18 @@ mod tests {
     #[test]
     fn explicit_exp1_authoring_keeps_shared_blocks_and_validates_admission() {
         let source = include_bytes!("../../../fixtures/second_pint/secret.json");
-        let core = emit_core(source, &Limits::default()).unwrap();
+        let core = emit_core(source, &Limits::expanded()).unwrap();
         let lowered: Value = serde_json::from_slice(&core).unwrap();
         assert_eq!(lowered["schema_version"], EXPERIMENTAL_SCHEMA_VERSION_1);
-        assert_eq!(lowered["blocks"].as_object().unwrap().len(), 3);
-        assert_eq!(emit_core(&core, &Limits::default()).unwrap(), core);
+        let authored: Value = serde_json::from_slice(source).unwrap();
+        let blocks = authored["core"]["blocks"].as_object().unwrap();
+        assert!(!blocks.is_empty());
+        assert_eq!(lowered["blocks"], authored["core"]["blocks"]);
+        assert_eq!(emit_core(&core, &Limits::expanded()).unwrap(), core);
 
         let tight = Limits {
-            max_blocks: 2,
-            ..Limits::default()
+            max_blocks: blocks.len() - 1,
+            ..Limits::expanded()
         };
         assert_eq!(
             emit_core(source, &tight).unwrap_err(),
@@ -988,13 +991,13 @@ mod tests {
 
         let mut old: Value = serde_json::from_slice(source).unwrap();
         old["schema_version"] = json!("thinkbrain-author-exp-0");
-        let err = emit_core(&serde_json::to_vec(&old).unwrap(), &Limits::default()).unwrap_err();
+        let err = emit_core(&serde_json::to_vec(&old).unwrap(), &Limits::expanded()).unwrap_err();
         assert!(err.contains("unsupported authoring schema"), "{err}");
 
         // Raw Core exp-0 is retired as well, not silently translated.
         let mut old_core: Value = serde_json::from_slice(&core).unwrap();
         old_core["schema_version"] = json!("thinkbrain-core-exp-0");
-        assert!(emit_core(&serde_json::to_vec(&old_core).unwrap(), &Limits::default()).is_err());
+        assert!(emit_core(&serde_json::to_vec(&old_core).unwrap(), &Limits::expanded()).is_err());
     }
 
     #[test]
