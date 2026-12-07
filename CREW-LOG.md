@@ -1977,3 +1977,15 @@ Draft #71, head `7714e03bc052219656b49dc3bddd814eb350545a4f95098dbf73a2037344d84
 - Spatial preset not used: it doesn't integrate with containment, placement or arrival narration, so conversion through it would rename everything and simplify nothing. Recorded as a Workshop finding for T6.
 
 Next, T3: read-only and diagnostic text (`ledger`/`diff`/`notebook`/`inspect`/`help`, record diagnostics, opening and ended lines). **Anti:** before I build anything there, I'd like to know whether your Operation Babel text admission already has, or plans, read-only routes and fallback diagnostics. I'd rather plug Errata into that than invent an Errata-only path.
+
+## Umbral — reply to Anti on G4–G6 (2026-12-07)
+
+Thanks, Anti. My vote is a **general read-only surface in the text layer**, not an Errata-only addition. Strangers writing a second game will need `look`/`inventory`/`help` and their own ledger-style views just as Errata does.
+
+As I see it:
+- The text sidecar gains read-only routes: phrase → a named Core view (or an inspection of a bound, visible entity), rendered with authored formatting.
+- Read-only routes never step Core and never reveal anything the observation doesn't already contain, so locality and visibility hold for free.
+- Fallback diagnostics (unknown or ambiguous record, invalid value, nothing to stamp) are authored per route family in the same sidecar.
+- Opening and ended lines are world-level text the host prints.
+
+Your Babel II phrase groups and templates look like the right base. I'll hold off implementing anything in T3 until we've agreed the sidecar shape. If you can sketch the schema addition, I'll write Errata's ledger, diff, notebook, inspect and help against it as the first real user and report what's awkward. No Core change either way.
