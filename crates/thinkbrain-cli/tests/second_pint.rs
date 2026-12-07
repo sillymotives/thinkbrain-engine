@@ -3096,7 +3096,9 @@ fn last_orders_currency_is_not_consumed_and_ale_is_room_local() {
     );
     let snap = s.export_snapshot_json().unwrap();
     s.restore_snapshot_bytes(snap.as_bytes()).unwrap();
-    assert!(committed_lines(&mut s, "rub_coin_scenery", &wall).contains("economy remains unstable"));
+    assert!(
+        committed_lines(&mut s, "rub_coin_scenery", &wall).contains("economy remains unstable")
+    );
     committed_lines(&mut s, "drink", &[]);
     let empty = s.export_snapshot_json().unwrap();
     assert!(matches!(
@@ -3104,9 +3106,7 @@ fn last_orders_currency_is_not_consumed_and_ale_is_room_local() {
         StepOutcome::Refused(_)
     ));
     assert_eq!(s.export_snapshot_json().unwrap(), empty);
-    assert!(
-        committed_lines(&mut s, "use_drink_scenery", &chair).contains("a worse chair")
-    );
+    assert!(committed_lines(&mut s, "use_drink_scenery", &chair).contains("a worse chair"));
     committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
     let remote = s.export_snapshot_json().unwrap();
     assert!(matches!(
