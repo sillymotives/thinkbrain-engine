@@ -1,4 +1,7 @@
 //! Bounded creator-side compositional grammar. No Core or debug-state dependency.
+use super::interpreter::{
+    CompiledDiagnostics, CompiledSelectors, DiagnosticSource, SelectorSource,
+};
 use super::scribe::{CompiledReads, ReadSource};
 use super::{
     MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, Resolution, WorldDecl, normalise,
@@ -133,6 +136,10 @@ pub(super) struct Grammar {
     patterns: BTreeMap<String, Vec<Pattern>>,
     // Scribe read-only observation routes.
     reads: CompiledReads,
+    // Interpreter observation-driven bare-command selectors.
+    selectors: CompiledSelectors,
+    // Interpreter fallback diagnostics (evaluated only after Unknown).
+    diagnostics: CompiledDiagnostics,
 }
 
 #[derive(Clone)]
@@ -368,14 +375,20 @@ impl Grammar {
         nouns: Vec<NounSource>,
         patterns: Vec<PatternSource>,
         reads: Vec<ReadSource>,
+        selectors: Vec<SelectorSource>,
+        diagnostics: Vec<DiagnosticSource>,
     ) -> Result<Self, String> {
         let groups = compile_phrase_groups(raw_phrases)?;
         let compiled_reads = CompiledReads::compile(world, &groups, reads)?;
+        let compiled_selectors = CompiledSelectors::compile(world, &groups, selectors)?;
+        let compiled_diagnostics = CompiledDiagnostics::compile(world, &groups, diagnostics)?;
         let mut compiled = Self {
             nouns: BTreeMap::new(),
             exact_patterns: BTreeMap::new(),
             patterns: BTreeMap::new(),
             reads: compiled_reads,
+            selectors: compiled_selectors,
+            diagnostics: compiled_diagnostics,
         };
 
         let mut lexicon_count = 0usize;
@@ -792,6 +805,28 @@ impl Grammar {
             }
         }
 
+        if let Some(exact_selectors) = self.selectors.exact.get(phrase) {
+            for selector in exact_selectors {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&selector.required, &selector.required_any, visible) {
+                    continue;
+                }
+                if selector.fallback && primary.is_some() {
+                    continue;
+                }
+                let Ok(target) = selector.evaluate(observation, visible, &mut work) else {
+                    return Resolution::Unknown;
+                };
+                if selector.fallback {
+                    let _ = fallback.record(target);
+                } else if primary.record(target) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
+
         let words: Vec<&str> = phrase.split_whitespace().collect();
         if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
             for pattern in patterns.iter().filter(|p| !p.fallback) {
@@ -849,7 +884,19 @@ impl Grammar {
             }
         }
 
-        fallback.into_resolution()
+        if fallback.is_some() {
+            return fallback.into_resolution();
+        }
+
+        // Only evaluate Interpreter diagnostics when all actions, reads, and selectors
+        // yielded Unknown (never shadows or conflicts with valid commands).
+        match self
+            .diagnostics
+            .resolve(&words, &self.nouns, visible, &mut work)
+        {
+            Ok(Some(lines)) => Resolution::Display(lines),
+            Ok(None) | Err(()) => Resolution::Unknown,
+        }
     }
 }
 

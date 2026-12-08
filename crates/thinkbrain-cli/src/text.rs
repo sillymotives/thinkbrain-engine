@@ -9,6 +9,7 @@ use std::process::ExitCode;
 use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
 
 mod grammar;
+mod interpreter;
 mod scribe;
 
 // Experimental creator-side admission bounds; not a qualified Reader policy.
@@ -74,9 +75,7 @@ pub(super) struct WorldDecl {
     pub(super) world_id: String,
     pub(super) entity_kinds: BTreeMap<String, String>,
     pub(super) action_params: BTreeMap<String, BTreeMap<String, String>>,
-    #[allow(dead_code)]
     pub(super) view_ids: BTreeSet<String>,
-    #[allow(dead_code)]
     pub(super) ending_texts: BTreeMap<String, String>,
 }
 
@@ -146,6 +145,12 @@ struct GrammarFile {
     patterns: Vec<grammar::PatternSource>,
     #[serde(default)]
     reads: Vec<scribe::ReadSource>,
+    #[serde(default)]
+    selectors: Vec<interpreter::SelectorSource>,
+    #[serde(default)]
+    diagnostics: Vec<interpreter::DiagnosticSource>,
+    #[serde(default)]
+    presentation: interpreter::PresentationSource,
 }
 
 struct Route {
@@ -157,6 +162,7 @@ pub(crate) struct Adapter {
     world_id: String,
     routes: BTreeMap<String, Vec<Route>>,
     grammar: Option<grammar::Grammar>,
+    presentation: interpreter::PresentationConfig,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -196,11 +202,12 @@ impl Adapter {
             == Some("thinkbrain-text-exp-1");
         drop(parsed);
         let world = WorldDecl::parse(core)?;
-        let (world_id, source_routes, grammar_source) = if compositional {
+        let (world_id, source_routes, grammar_source, presentation_cfg) = if compositional {
             let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-1" {
                 return Err("invalid alias schema".to_owned());
             }
+            let pres = interpreter::PresentationConfig::compile(source.presentation, &world)?;
             (
                 source.world_id,
                 source.routes,
@@ -209,22 +216,40 @@ impl Adapter {
                     source.lexicon,
                     source.patterns,
                     source.reads,
+                    source.selectors,
+                    source.diagnostics,
                 )),
+                pres,
             )
         } else {
             let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-0" {
                 return Err("invalid alias schema".to_owned());
             }
-            (source.world_id, source.routes, None)
+            (
+                source.world_id,
+                source.routes,
+                None,
+                interpreter::PresentationConfig::default_for(&world),
+            )
         };
         if world.world_id != world_id || source_routes.len() > MAX_ROUTES {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
         let grammar = grammar_source
-            .map(|(phrases, lexicon, patterns, reads)| {
-                grammar::Grammar::compile(&world, phrases, lexicon, patterns, reads)
-            })
+            .map(
+                |(phrases, lexicon, patterns, reads, selectors, diagnostics)| {
+                    grammar::Grammar::compile(
+                        &world,
+                        phrases,
+                        lexicon,
+                        patterns,
+                        reads,
+                        selectors,
+                        diagnostics,
+                    )
+                },
+            )
             .transpose()?;
 
         let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
@@ -277,12 +302,20 @@ impl Adapter {
             world_id,
             routes,
             grammar,
+            presentation: presentation_cfg,
         })
     }
 
     fn resolve(&self, input: &str, observation: &Observation) -> Resolution {
-        if observation.ended.is_some() || observation.world_id != self.world_id {
+        if observation.world_id != self.world_id {
             return Resolution::Unknown;
+        }
+        if let Some(ending_id) = &observation.ended {
+            return if self.presentation.has_ended_response() {
+                Resolution::Display(self.presentation.render_ended(ending_id))
+            } else {
+                Resolution::Unknown
+            };
         }
         let Some(phrase) = normalise(input) else {
             return Resolution::Unknown;
@@ -332,13 +365,20 @@ pub(crate) fn play(
     session: &mut Session,
     adapter: &Adapter,
 ) -> io::Result<ExitCode> {
+    let mut printed_opening = false;
     loop {
         let Ok(obs) = session.observe() else {
             writeln!(out, "Observation could not be displayed.")?;
             return Ok(ExitCode::FAILURE);
         };
         presentation::observation(out, &obs)?;
-        if obs.ended.is_some() {
+        if !printed_opening && obs.step.0 == 0 && !adapter.presentation.opening_lines().is_empty() {
+            for line in adapter.presentation.opening_lines() {
+                writeln!(out, "{}", presentation::plain(line))?;
+            }
+        }
+        printed_opening = true;
+        if obs.ended.is_some() && !adapter.presentation.has_ended_response() {
             return Ok(ExitCode::SUCCESS);
         }
         loop {
@@ -366,7 +406,11 @@ pub(crate) fn play(
                 return Ok(ExitCode::FAILURE);
             }
             let Ok(line) = std::str::from_utf8(&bytes) else {
-                writeln!(out, "Command not understood.")?;
+                writeln!(
+                    out,
+                    "{}",
+                    presentation::plain(adapter.presentation.unknown_message())
+                )?;
                 continue;
             };
             let choice = line.trim();
@@ -374,7 +418,9 @@ pub(crate) fn play(
                 writeln!(out, "Leaving the adventure.")?;
                 return Ok(ExitCode::SUCCESS);
             }
-            let resolved = if let Ok(number) = choice.parse::<usize>() {
+            let resolved = if let Some(ending_id) = &obs.ended {
+                Resolution::Display(adapter.presentation.render_ended(ending_id))
+            } else if let Ok(number) = choice.parse::<usize>() {
                 number
                     .checked_sub(1)
                     .and_then(|index| obs.affordances.get(index))
@@ -388,15 +434,27 @@ pub(crate) fn play(
                 adapter.resolve(line, &obs)
             };
             match resolved {
-                Resolution::Unknown => writeln!(out, "Command not understood.")?,
-                Resolution::Ambiguous => writeln!(out, "Be more specific.")?,
+                Resolution::Unknown => writeln!(
+                    out,
+                    "{}",
+                    presentation::plain(adapter.presentation.unknown_message())
+                )?,
+                Resolution::Ambiguous => writeln!(
+                    out,
+                    "{}",
+                    presentation::plain(adapter.presentation.ambiguous_message())
+                )?,
                 Resolution::Display(lines) => {
                     for display_line in lines {
                         writeln!(out, "{}", presentation::plain(&display_line))?;
                     }
                 }
                 Resolution::Event(event) => {
-                    presentation::outcome(out, &session.step(event))?;
+                    presentation::outcome_with_refusal_prefix(
+                        out,
+                        &session.step(event),
+                        adapter.presentation.refusal_prefix(),
+                    )?;
                     break;
                 }
             }

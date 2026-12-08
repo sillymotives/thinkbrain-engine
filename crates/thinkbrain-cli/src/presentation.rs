@@ -66,6 +66,14 @@ pub(crate) fn observation(out: &mut impl Write, obs: &Observation) -> io::Result
 }
 
 pub(crate) fn outcome(out: &mut impl Write, result: &StepOutcome) -> io::Result<()> {
+    outcome_with_refusal_prefix(out, result, "Not completed: ")
+}
+
+pub(crate) fn outcome_with_refusal_prefix(
+    out: &mut impl Write,
+    result: &StepOutcome,
+    refusal_prefix: &str,
+) -> io::Result<()> {
     match result {
         StepOutcome::Committed { step, .. } => {
             writeln!(out, "\nCommitted step {}.", step.0)?;
@@ -79,7 +87,12 @@ pub(crate) fn outcome(out: &mut impl Write, result: &StepOutcome) -> io::Result<
             }
         }
         StepOutcome::Refused(refusal) => {
-            writeln!(out, "\nNot completed: {}", plain(&refusal.message))?;
+            writeln!(
+                out,
+                "\n{}{}",
+                plain(refusal_prefix),
+                plain(&refusal.message)
+            )?;
         }
         StepOutcome::BudgetExceeded { message } => {
             writeln!(out, "\nLimit: {}", plain(message))?;
