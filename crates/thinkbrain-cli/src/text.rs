@@ -3,7 +3,6 @@
 
 use crate::presentation;
 use serde::Deserialize;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
@@ -17,6 +16,100 @@ const MAX_ALIAS_NODES: usize = 65_536;
 const MAX_ROUTES: usize = 1024;
 const MAX_INPUT_BYTES: usize = 256;
 const MAX_REFERENCES: usize = 16;
+const MAX_ROUTES_PER_PHRASE: usize = MAX_ROUTES;
+
+#[derive(Deserialize)]
+struct CoreWorldDecl {
+    world_id: String,
+    entities: Vec<CoreEntityDecl>,
+    actions: Vec<CoreActionDecl>,
+    #[serde(default)]
+    views: Vec<CoreViewDecl>,
+    #[serde(default)]
+    endings: Vec<CoreEndingDecl>,
+}
+
+#[derive(Deserialize)]
+struct CoreEntityDecl {
+    id: String,
+    kind: String,
+}
+
+#[derive(Deserialize)]
+struct CoreActionDecl {
+    id: String,
+    #[serde(default)]
+    params: BTreeMap<String, CoreParamDecl>,
+}
+
+#[derive(Deserialize)]
+struct CoreViewDecl {
+    id: String,
+}
+
+#[derive(Deserialize)]
+struct CoreEndingDecl {
+    id: String,
+    #[serde(default)]
+    text: String,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum CoreParamDecl {
+    Kind(String),
+    Scoped { kind: String },
+}
+
+impl CoreParamDecl {
+    fn kind(&self) -> &str {
+        match self {
+            Self::Kind(k) | Self::Scoped { kind: k } => k.as_str(),
+        }
+    }
+}
+
+pub(super) struct WorldDecl {
+    pub(super) world_id: String,
+    pub(super) entity_kinds: BTreeMap<String, String>,
+    pub(super) action_params: BTreeMap<String, BTreeMap<String, String>>,
+    #[allow(dead_code)]
+    pub(super) view_ids: BTreeSet<String>,
+    #[allow(dead_code)]
+    pub(super) ending_texts: BTreeMap<String, String>,
+}
+
+impl WorldDecl {
+    fn parse(core: &[u8]) -> Result<Self, String> {
+        let decl: CoreWorldDecl = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        let entity_kinds = decl
+            .entities
+            .into_iter()
+            .map(|entity| (entity.id, entity.kind))
+            .collect();
+        let action_params = decl
+            .actions
+            .into_iter()
+            .map(|action| {
+                let params = action
+                    .params
+                    .into_iter()
+                    .map(|(name, def)| (name, def.kind().to_owned()))
+                    .collect();
+                (action.id, params)
+            })
+            .collect();
+        let view_ids = decl.views.into_iter().map(|v| v.id).collect();
+        let ending_texts = decl.endings.into_iter().map(|e| (e.id, e.text)).collect();
+        Ok(Self {
+            world_id: decl.world_id,
+            entity_kinds,
+            action_params,
+            view_ids,
+            ending_texts,
+        })
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -44,6 +137,8 @@ struct GrammarFile {
     world_id: String,
     #[serde(default)]
     routes: Vec<RouteSource>,
+    #[serde(default)]
+    phrases: BTreeMap<String, Vec<String>>,
     lexicon: Vec<grammar::NounSource>,
     patterns: Vec<grammar::PatternSource>,
 }
@@ -94,7 +189,7 @@ impl Adapter {
             .and_then(|value| value.as_str())
             == Some("thinkbrain-text-exp-1");
         drop(parsed);
-        let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        let world = WorldDecl::parse(core)?;
         let (world_id, source_routes, grammar_source) = if compositional {
             let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-1" {
@@ -103,7 +198,7 @@ impl Adapter {
             (
                 source.world_id,
                 source.routes,
-                Some((source.lexicon, source.patterns)),
+                Some((source.phrases, source.lexicon, source.patterns)),
             )
         } else {
             let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
@@ -112,57 +207,42 @@ impl Adapter {
             }
             (source.world_id, source.routes, None)
         };
-        if world["world_id"].as_str() != Some(world_id.as_str()) || source_routes.len() > MAX_ROUTES
-        {
+        if world.world_id != world_id || source_routes.len() > MAX_ROUTES {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
         let grammar = grammar_source
-            .map(|(lexicon, patterns)| grammar::Grammar::compile(&world, lexicon, patterns))
+            .map(|(phrases, lexicon, patterns)| {
+                grammar::Grammar::compile(&world, phrases, lexicon, patterns)
+            })
             .transpose()?;
-        let entities = world["entities"]
-            .as_array()
-            .ok_or_else(|| "missing world entities".to_owned())?;
-        let actions = world["actions"]
-            .as_array()
-            .ok_or_else(|| "missing world actions".to_owned())?;
-        let entity_kind = |id: &str| {
-            entities
-                .iter()
-                .find(|entity| entity["id"].as_str() == Some(id))
-                .and_then(|entity| entity["kind"].as_str())
-        };
 
         let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
         for route in source_routes {
             let phrase = normalise(&route.phrase)
                 .filter(|p| p != "q" && p != "quit" && !p.bytes().all(|b| b.is_ascii_digit()))
                 .ok_or_else(|| "invalid or reserved alias phrase".to_owned())?;
-            let action = actions
-                .iter()
-                .find(|a| a["id"].as_str() == Some(route.action_id.as_str()))
+            let params = world
+                .action_params
+                .get(route.action_id.as_str())
                 .ok_or_else(|| "alias references an unknown action".to_owned())?;
-            let params = action.get("params").and_then(Value::as_object);
             if route.bindings.len() > MAX_REFERENCES
                 || route.requires_visible.len() > MAX_REFERENCES
-                || route.bindings.len() != params.map_or(0, |p| p.len())
+                || route.bindings.len() != params.len()
             {
                 return Err("alias binding count mismatch or limit".to_owned());
             }
             let mut required = BTreeSet::new();
             for (param, entity) in &route.bindings {
-                let definition = params
-                    .and_then(|p| p.get(param))
+                let expected = params
+                    .get(param)
                     .ok_or_else(|| "unknown alias parameter".to_owned())?;
-                let expected = definition
-                    .as_str()
-                    .or_else(|| definition.get("kind").and_then(Value::as_str));
-                if expected.is_none() || expected != entity_kind(entity) {
+                if world.entity_kinds.get(entity.as_str()) != Some(expected) {
                     return Err("alias binding kind mismatch".to_owned());
                 }
                 required.insert(entity.clone());
             }
             for entity in route.requires_visible {
-                if entity_kind(&entity).is_none() {
+                if !world.entity_kinds.contains_key(entity.as_str()) {
                     return Err("alias visibility reference is unknown".to_owned());
                 }
                 required.insert(entity);
@@ -170,7 +250,11 @@ impl Adapter {
             if required.len() > MAX_REFERENCES {
                 return Err("alias visibility reference limit exceeded".to_owned());
             }
-            routes.entry(phrase).or_default().push(Route {
+            let bucket = routes.entry(phrase).or_default();
+            if bucket.len() >= MAX_ROUTES_PER_PHRASE {
+                return Err("alias per-phrase route limit exceeded".to_owned());
+            }
+            bucket.push(Route {
                 event: Event::PlayerAction {
                     action_id: route.action_id,
                     bindings: route.bindings,
@@ -307,7 +391,7 @@ pub(crate) fn play(
 #[cfg(test)]
 mod capacity_tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     fn fixture_core() -> Vec<u8> {
         crate::author::emit_core(
