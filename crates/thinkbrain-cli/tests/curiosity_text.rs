@@ -200,3 +200,85 @@ fn oversized_text_input_never_executes_its_suffix() {
     assert!(!text.contains("Committed step "));
     assert!(!text.contains("You try drinking the bartender."));
 }
+
+#[test]
+fn babel_compositional_grammar_cli_end_to_end_and_atomic_refusal() {
+    let grammar_path = std::env::temp_dir().join(format!(
+        "thinkbrain_babel_cli_test_{}.json",
+        std::process::id()
+    ));
+    let grammar = serde_json::json!({
+        "schema_version": "thinkbrain-text-exp-1",
+        "world_id": "curiosity_workshop",
+        "phrases": {
+            "sample": ["sample", "taste"],
+            "shine": ["shine", "use"]
+        },
+        "lexicon": [
+            {"entity": "bartender", "phrases": ["bartender", "barkeep"]},
+            {"entity": "wall", "phrases": ["wall", "stone wall"]},
+            {"entity": "torch", "phrases": ["torch", "flame"]},
+            {"entity": "hidden_item", "phrases": ["relic", "hidden"]}
+        ],
+        "patterns": [
+            {
+                "template": "@sample [the] {target}",
+                "action_id": "drink_bartender",
+                "slots": {"target": {"allow": ["bartender"]}}
+            },
+            {
+                "template": "@sample [the] {target}",
+                "action_id": "lick_wall",
+                "slots": {"target": {"allow": ["wall"]}},
+                "fallback": true
+            },
+            {
+                "template": "@shine [the] {tool} on [the] {target}",
+                "action_id": "torch_bartender",
+                "slots": {
+                    "tool": {"allow": ["torch"]},
+                    "target": {"allow": ["bartender"]}
+                }
+            },
+            {
+                "template": "inspect [the] {hidden}",
+                "action_id": "inspect_sign",
+                "slots": {"hidden": {"allow": ["hidden_item"]}}
+            }
+        ],
+        "routes": []
+    });
+    std::fs::write(&grammar_path, serde_json::to_vec(&grammar).unwrap()).unwrap();
+    let mut child = cli()
+        .arg("play-text")
+        .arg(fixture("curiosity_workshop.json"))
+        .arg("--aliases")
+        .arg(&grammar_path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(
+            b"inspect relic\nsample the barkeep\ntaste stone wall\nshine the flame on the barkeep\nq\n",
+        )
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    let _ = std::fs::remove_file(&grammar_path);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(text.matches("Command not understood.").count(), 1);
+    assert_eq!(text.matches("Committed step ").count(), 3);
+    assert!(text.contains("You try drinking the bartender."));
+    assert!(text.contains("The wall tastes of questionable decisions."));
+    assert!(text.contains("The bartender objects to the lighting."));
+    assert!(text.contains("Discoveries: 3 / 10"));
+}

@@ -39,6 +39,9 @@ pub(super) struct Record {
     /// Optional human title; messages then read "NAME (title)".
     #[serde(default)]
     title: Option<String>,
+    /// Optional one-line description, shown by a record desk's inspection view.
+    #[serde(default)]
+    description: Option<String>,
     /// Ordered commit rules with Python Living Records semantics; see docs.
     #[serde(default)]
     commit_rules: Vec<CommitRule>,
@@ -69,6 +72,12 @@ struct RecordValue {
     /// Display form in player text, such as "SOUND". Defaults to `id`.
     #[serde(default)]
     name: Option<String>,
+    /// Long status label for ledgers and inspection, such as "SOUND (40 stone)". Defaults to `name`.
+    #[serde(default)]
+    label: Option<String>,
+    /// Effect summary shown beside a pending amendment to this value.
+    #[serde(default)]
+    summary: Option<String>,
     #[serde(default = "yes")]
     draftable: bool,
     #[serde(default)]
@@ -178,6 +187,20 @@ fn record_action(
             "rules": rules
         }),
     )
+}
+
+/// What a later preset (such as a record desk) may know about a lowered record.
+#[derive(Clone)]
+pub(super) struct RecordInfo {
+    pub(super) state: String,
+    pub(super) name: String,
+    pub(super) full: String,
+    pub(super) title: Option<String>,
+    pub(super) description: Option<String>,
+    /// (id, name, label, summary, draftable)
+    pub(super) values: Vec<(String, String, String, Option<String>, bool)>,
+    /// (deny_when, refusal text) in evaluation order.
+    pub(super) guards: Vec<(Value, String)>,
 }
 
 /// Player-facing names for one record, fixed at lowering time.
@@ -578,7 +601,30 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         "commit",
         &format!("Commit {}", spec.id),
         rules.finish(),
-    )
+    )?;
+    let info = RecordInfo {
+        state: state.clone(),
+        name: n.name.to_owned(),
+        full: n.full.clone(),
+        title: spec.title.clone(),
+        description: spec.description.clone(),
+        values: spec
+            .values
+            .iter()
+            .map(|v| {
+                let name = v.name.clone().unwrap_or_else(|| v.id.clone());
+                let label = v.label.clone().unwrap_or_else(|| name.clone());
+                (v.id.clone(), name, label, v.summary.clone(), v.draftable)
+            })
+            .collect(),
+        guards: spec
+            .commit_guards
+            .iter()
+            .map(|g| (g.deny_when.clone(), g.text.clone()))
+            .collect(),
+    };
+    c.records.insert(spec.id.clone(), info);
+    Ok(())
 }
 
 pub(super) fn lower_deductions(c: &mut Composer, spec: Deductions) -> LowerResult<()> {

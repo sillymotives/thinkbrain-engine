@@ -1,0 +1,994 @@
+//! Agent II (Interpreter): domain-general presentation configuration (G6/G7),
+//! observation-driven bare-command selectors (G5), and fallback command
+//! diagnostics for invalid values, unknown targets, and incomplete inputs (G5).
+//! Reads strictly from `Observation` and player input; never inspects debug state.
+
+use super::grammar::{
+    RawToken, ResolvedTarget, Slot, SlotFilter, SlotSpec, charge, expand_template,
+    has_template_syntax, parse_expanded_tokens, token_slice_matches, visibility_ok,
+};
+use super::scribe::validate_lines;
+use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use thinkbrain_core::{Event, Observation, ObservedSection};
+
+const MAX_COMPILED_SELECTORS: usize = 256;
+const MAX_EXPANDED_PER_SELECTOR: usize = 64;
+const MAX_SELECTOR_CASES: usize = 32;
+const MAX_COMPILED_DIAGNOSTICS: usize = 512;
+const MAX_EXPANDED_PER_DIAGNOSTIC: usize = 128;
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PresentationSource {
+    #[serde(default)]
+    opening_lines: Vec<String>,
+    #[serde(default)]
+    ended_lines: Vec<String>,
+    #[serde(default)]
+    ended_by_id: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    refusal_prefix: Option<String>,
+    #[serde(default)]
+    unknown_message: Option<String>,
+    #[serde(default)]
+    ambiguous_message: Option<String>,
+}
+
+pub(crate) struct PresentationConfig {
+    opening_lines: Vec<String>,
+    ended_lines: Vec<String>,
+    ended_by_id: BTreeMap<String, Vec<String>>,
+    ending_texts: BTreeMap<String, String>,
+    refusal_prefix: String,
+    unknown_message: String,
+    ambiguous_message: String,
+}
+
+impl PresentationConfig {
+    pub(crate) fn default_for(world: &WorldDecl) -> Self {
+        Self {
+            opening_lines: Vec::new(),
+            ended_lines: Vec::new(),
+            ended_by_id: BTreeMap::new(),
+            ending_texts: world.ending_texts.clone(),
+            refusal_prefix: "Not completed: ".to_owned(),
+            unknown_message: "Command not understood.".to_owned(),
+            ambiguous_message: "Be more specific.".to_owned(),
+        }
+    }
+
+    pub(crate) fn compile(source: PresentationSource, world: &WorldDecl) -> Result<Self, String> {
+        validate_lines(&source.opening_lines, "presentation opening_lines")?;
+        validate_lines(&source.ended_lines, "presentation ended_lines")?;
+        for (ending_id, lines) in &source.ended_by_id {
+            if !world.ending_texts.contains_key(ending_id.as_str()) {
+                return Err("presentation ended_by_id references unknown ending".to_owned());
+            }
+            validate_lines(lines, "presentation ended_by_id")?;
+        }
+        let refusal_prefix = source
+            .refusal_prefix
+            .unwrap_or_else(|| "Not completed: ".to_owned());
+        let unknown_message = source
+            .unknown_message
+            .unwrap_or_else(|| "Command not understood.".to_owned());
+        let ambiguous_message = source
+            .ambiguous_message
+            .unwrap_or_else(|| "Be more specific.".to_owned());
+        if refusal_prefix.len() > MAX_INPUT_BYTES
+            || unknown_message.len() > MAX_INPUT_BYTES
+            || ambiguous_message.len() > MAX_INPUT_BYTES
+        {
+            return Err("presentation message length limit exceeded".to_owned());
+        }
+        Ok(Self {
+            opening_lines: source.opening_lines,
+            ended_lines: source.ended_lines,
+            ended_by_id: source.ended_by_id,
+            ending_texts: world.ending_texts.clone(),
+            refusal_prefix,
+            unknown_message,
+            ambiguous_message,
+        })
+    }
+
+    pub(crate) fn opening_lines(&self) -> &[String] {
+        &self.opening_lines
+    }
+
+    pub(crate) fn has_ended_response(&self) -> bool {
+        !self.ended_lines.is_empty() || !self.ended_by_id.is_empty()
+    }
+
+    pub(crate) fn render_ended(&self, ending_id: &str) -> Vec<String> {
+        let template = self
+            .ended_by_id
+            .get(ending_id)
+            .filter(|lines| !lines.is_empty())
+            .unwrap_or(&self.ended_lines);
+        let ending_text = self
+            .ending_texts
+            .get(ending_id)
+            .map(String::as_str)
+            .unwrap_or("");
+        template
+            .iter()
+            .map(|line| {
+                line.replace("{ending_id}", ending_id)
+                    .replace("{ending_text}", ending_text)
+            })
+            .collect()
+    }
+
+    pub(crate) fn refusal_prefix(&self) -> &str {
+        &self.refusal_prefix
+    }
+
+    pub(crate) fn unknown_message(&self) -> &str {
+        &self.unknown_message
+    }
+
+    pub(crate) fn ambiguous_message(&self) -> &str {
+        &self.ambiguous_message
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SelectorCaseSource {
+    label: String,
+    #[serde(default)]
+    active_values: Vec<String>,
+    #[serde(default)]
+    inactive_values: Vec<String>,
+    display: String,
+    action_id: String,
+    #[serde(default)]
+    bindings: BTreeMap<String, String>,
+    #[serde(default)]
+    requires_visible: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SelectorSource {
+    #[serde(default)]
+    template: Option<String>,
+    #[serde(default)]
+    templates: Vec<String>,
+    view: String,
+    #[serde(default)]
+    section_titles: Vec<String>,
+    cases: Vec<SelectorCaseSource>,
+    none_lines: Vec<String>,
+    many_lines: Vec<String>,
+    #[serde(default)]
+    requires_visible: Vec<String>,
+    #[serde(default)]
+    requires_any_visible: Vec<String>,
+    #[serde(default)]
+    fallback: bool,
+}
+
+#[derive(Clone)]
+enum ValueMatch {
+    ActiveIn(BTreeSet<String>),
+    NotIn(BTreeSet<String>),
+}
+
+impl ValueMatch {
+    fn is_active(&self, value: &str) -> bool {
+        match self {
+            Self::ActiveIn(set) => set.contains(value),
+            Self::NotIn(set) => !set.contains(value),
+        }
+    }
+}
+
+#[derive(Clone)]
+struct SelectorCase {
+    label: String,
+    matcher: ValueMatch,
+    display: String,
+    event: Event,
+    required: BTreeSet<String>,
+}
+
+#[derive(Clone)]
+pub(super) struct CompiledSelector {
+    view: String,
+    section_titles: Vec<String>,
+    cases: Vec<SelectorCase>,
+    none_lines: Vec<String>,
+    many_lines: Vec<String>,
+    pub(super) required: BTreeSet<String>,
+    pub(super) required_any: BTreeSet<String>,
+    pub(super) fallback: bool,
+}
+
+pub(super) struct CompiledSelectors {
+    pub(super) exact: BTreeMap<String, Vec<CompiledSelector>>,
+}
+
+impl CompiledSelector {
+    pub(super) fn evaluate(
+        &self,
+        obs: &Observation,
+        visible: &BTreeSet<&str>,
+        work: &mut usize,
+    ) -> Result<ResolvedTarget, ()> {
+        let mut active: Vec<&SelectorCase> = Vec::new();
+        if let Some(view) = obs.views.iter().find(|v| v.id == self.view) {
+            for section in &view.sections {
+                charge(work, 1)?;
+                let ObservedSection::PropertyList { title, entries } = section else {
+                    continue;
+                };
+                if !self.section_titles.is_empty()
+                    && !self.section_titles.iter().any(|t| t == title)
+                {
+                    continue;
+                }
+                for case in &self.cases {
+                    charge(work, 1)?;
+                    if !case.required.iter().all(|id| visible.contains(id.as_str())) {
+                        continue;
+                    }
+                    if entries
+                        .iter()
+                        .any(|e| e.label == case.label && case.matcher.is_active(&e.value))
+                        && !active.iter().any(|prev| prev.label == case.label)
+                    {
+                        active.push(case);
+                    }
+                }
+            }
+        }
+        match active.len() {
+            0 => Ok(ResolvedTarget::Display(self.none_lines.clone())),
+            1 => Ok(ResolvedTarget::Event(active[0].event.clone())),
+            _ => {
+                let joined = active
+                    .iter()
+                    .map(|c| c.display.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let lines = self
+                    .many_lines
+                    .iter()
+                    .map(|l| l.replace("{matches}", &joined))
+                    .collect();
+                Ok(ResolvedTarget::Display(lines))
+            }
+        }
+    }
+}
+
+impl CompiledSelectors {
+    pub(super) fn compile(
+        world: &WorldDecl,
+        groups: &BTreeMap<String, Vec<Vec<String>>>,
+        sources: Vec<SelectorSource>,
+    ) -> Result<Self, String> {
+        let mut exact: BTreeMap<String, Vec<CompiledSelector>> = BTreeMap::new();
+        let mut count = 0usize;
+
+        for source in sources {
+            if !world.view_ids.contains(source.view.as_str()) {
+                return Err("selector references unknown view".to_owned());
+            }
+            if source.cases.is_empty() || source.cases.len() > MAX_SELECTOR_CASES {
+                return Err("selector must declare 1..=32 cases".to_owned());
+            }
+            validate_lines(&source.none_lines, "selector none_lines")?;
+            validate_lines(&source.many_lines, "selector many_lines")?;
+            if source.none_lines.is_empty() || source.many_lines.is_empty() {
+                return Err("selector must provide non-empty none_lines and many_lines".to_owned());
+            }
+
+            let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
+                (Some(single), true) => vec![single],
+                (None, false) => source.templates,
+                _ => {
+                    return Err(
+                        "selector must specify either template or non-empty templates".to_owned(),
+                    );
+                }
+            };
+            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
+            for raw in &raw_templates {
+                let remaining = MAX_EXPANDED_PER_SELECTOR.saturating_sub(expanded_all.len());
+                if remaining == 0 {
+                    return Err("selector template expansion limit exceeded".to_owned());
+                }
+                let mut part = expand_template(raw, groups, remaining)?;
+                expanded_all.append(&mut part);
+            }
+
+            let mut phrases = Vec::with_capacity(expanded_all.len());
+            for tokens in &expanded_all {
+                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+                if !slot_names.is_empty() {
+                    return Err("selector templates must not contain dynamic slots".to_owned());
+                }
+                phrases.push(literals[0].join(" "));
+            }
+
+            let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
+            let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
+            if required.len() + required_any.len() > MAX_REFERENCES
+                || required
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+                || required_any
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+            {
+                return Err("invalid selector visibility references".to_owned());
+            }
+
+            let mut cases = Vec::with_capacity(source.cases.len());
+            for c in source.cases {
+                if c.label.is_empty() || c.display.is_empty() {
+                    return Err("selector case requires non-empty label and display".to_owned());
+                }
+                let matcher = match (c.active_values.is_empty(), c.inactive_values.is_empty()) {
+                    (false, true) => ValueMatch::ActiveIn(c.active_values.into_iter().collect()),
+                    (true, false) => ValueMatch::NotIn(c.inactive_values.into_iter().collect()),
+                    _ => {
+                        return Err(
+                            "selector case must specify either active_values or inactive_values"
+                                .to_owned(),
+                        );
+                    }
+                };
+                let params = world
+                    .action_params
+                    .get(c.action_id.as_str())
+                    .ok_or("selector case references unknown action")?;
+                if c.bindings.len() != params.len() || c.bindings.len() > MAX_REFERENCES {
+                    return Err("selector case binding count mismatch".to_owned());
+                }
+                let mut case_req = BTreeSet::new();
+                for (param, entity) in &c.bindings {
+                    let expected = params.get(param).ok_or("selector case unknown parameter")?;
+                    if world.entity_kinds.get(entity.as_str()) != Some(expected) {
+                        return Err("selector case binding kind mismatch".to_owned());
+                    }
+                    case_req.insert(entity.clone());
+                }
+                for id in c.requires_visible {
+                    if !world.entity_kinds.contains_key(id.as_str()) {
+                        return Err("selector case unknown visibility reference".to_owned());
+                    }
+                    case_req.insert(id);
+                }
+                if case_req.len() > MAX_REFERENCES {
+                    return Err("selector case visibility reference limit exceeded".to_owned());
+                }
+                cases.push(SelectorCase {
+                    label: c.label,
+                    matcher,
+                    display: c.display,
+                    event: Event::PlayerAction {
+                        action_id: c.action_id,
+                        bindings: c.bindings,
+                    },
+                    required: case_req,
+                });
+            }
+
+            let compiled = CompiledSelector {
+                view: source.view,
+                section_titles: source.section_titles,
+                cases,
+                none_lines: source.none_lines,
+                many_lines: source.many_lines,
+                required,
+                required_any,
+                fallback: source.fallback,
+            };
+
+            for phrase in phrases {
+                count += 1;
+                if count > MAX_COMPILED_SELECTORS {
+                    return Err("compiled selector limit exceeded".to_owned());
+                }
+                let bucket = exact.entry(phrase).or_default();
+                if bucket.len() >= MAX_ROUTES_PER_PHRASE {
+                    return Err("selector per-phrase limit exceeded".to_owned());
+                }
+                bucket.push(compiled.clone());
+            }
+        }
+
+        Ok(Self { exact })
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct DiagnosticSource {
+    #[serde(default)]
+    template: Option<String>,
+    #[serde(default)]
+    templates: Vec<String>,
+    #[serde(default)]
+    slots: BTreeMap<String, SlotSpec>,
+    lines: Vec<String>,
+    #[serde(default)]
+    requires_visible: Vec<String>,
+    #[serde(default)]
+    requires_any_visible: Vec<String>,
+}
+
+#[derive(Clone)]
+enum DiagSlot {
+    Entity(Slot),
+    Capture(String),
+}
+
+struct CompiledDiagnostic {
+    slots: Vec<DiagSlot>,
+    literals: Vec<Vec<String>>,
+    lines: Vec<String>,
+    required: BTreeSet<String>,
+    required_any: BTreeSet<String>,
+}
+
+pub(super) struct CompiledDiagnostics {
+    // Indexed by first literal token, preserving authored priority order within each bucket.
+    by_first: BTreeMap<String, Vec<CompiledDiagnostic>>,
+}
+
+impl CompiledDiagnostics {
+    pub(super) fn compile(
+        world: &WorldDecl,
+        groups: &BTreeMap<String, Vec<Vec<String>>>,
+        sources: Vec<DiagnosticSource>,
+    ) -> Result<Self, String> {
+        let mut by_first: BTreeMap<String, Vec<CompiledDiagnostic>> = BTreeMap::new();
+        let mut count = 0usize;
+
+        for source in sources {
+            validate_lines(&source.lines, "diagnostic lines")?;
+            if source.lines.is_empty() {
+                return Err("diagnostic must provide non-empty lines".to_owned());
+            }
+            let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
+                (Some(single), true) => vec![single],
+                (None, false) => source.templates,
+                _ => {
+                    return Err(
+                        "diagnostic must specify either template or non-empty templates".to_owned(),
+                    );
+                }
+            };
+
+            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
+            for raw in &raw_templates {
+                let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(expanded_all.len());
+                if remaining == 0 {
+                    return Err("diagnostic template expansion limit exceeded".to_owned());
+                }
+                let mut part = expand_template(raw, groups, remaining)?;
+                expanded_all.append(&mut part);
+            }
+
+            let mut parsed_variants = Vec::with_capacity(expanded_all.len());
+            let mut canonical_slots: Option<Vec<String>> = None;
+            for tokens in &expanded_all {
+                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+                if let Some(expected) = &canonical_slots {
+                    if *expected != slot_names {
+                        return Err(
+                            "all templates in a diagnostic must use the same slots".to_owned()
+                        );
+                    }
+                } else {
+                    canonical_slots = Some(slot_names);
+                }
+                parsed_variants.push(literals);
+            }
+            let raw_slot_names = canonical_slots.unwrap_or_default();
+
+            let mut compiled_slots = Vec::with_capacity(raw_slot_names.len());
+            let mut capture_count = 0usize;
+            let mut used_entity_slots = BTreeSet::new();
+            for raw_name in &raw_slot_names {
+                if let Some(cap) = raw_name.strip_prefix('*') {
+                    capture_count += 1;
+                    if capture_count > 1 || cap.is_empty() || has_template_syntax(cap) {
+                        return Err(
+                            "diagnostic may use at most one valid {*capture} slot".to_owned()
+                        );
+                    }
+                    if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
+                        return Err(
+                            "capture slot must not appear in entity slots specification".to_owned()
+                        );
+                    }
+                    compiled_slots.push(DiagSlot::Capture(cap.to_owned()));
+                } else {
+                    let Some(spec) = source
+                        .slots
+                        .get(raw_name)
+                        .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
+                    else {
+                        return Err(
+                            "diagnostic entity slot must declare a non-empty allowlist".to_owned()
+                        );
+                    };
+                    let mut set = BTreeSet::new();
+                    for id in &spec.allow {
+                        if !world.entity_kinds.contains_key(id.as_str()) {
+                            return Err("diagnostic slot references unknown entity".to_owned());
+                        }
+                        set.insert(id.clone());
+                    }
+                    used_entity_slots.insert(raw_name.clone());
+                    compiled_slots.push(DiagSlot::Entity(Slot {
+                        name: raw_name.clone(),
+                        kind: None,
+                        filter: SlotFilter::Allow(set),
+                    }));
+                }
+            }
+            for key in source.slots.keys() {
+                if !used_entity_slots.contains(key) {
+                    return Err("diagnostic slot specification references unused slot".to_owned());
+                }
+            }
+
+            let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
+            let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
+            if required.len() + required_any.len() + used_entity_slots.len() > MAX_REFERENCES
+                || required
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+                || required_any
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+            {
+                return Err("invalid diagnostic visibility references".to_owned());
+            }
+
+            for literals in parsed_variants {
+                count += 1;
+                if count > MAX_COMPILED_DIAGNOSTICS {
+                    return Err("compiled diagnostic limit exceeded".to_owned());
+                }
+                let first = literals[0][0].clone();
+                by_first.entry(first).or_default().push(CompiledDiagnostic {
+                    slots: compiled_slots.clone(),
+                    literals,
+                    lines: source.lines.clone(),
+                    required: required.clone(),
+                    required_any: required_any.clone(),
+                });
+            }
+        }
+
+        Ok(Self { by_first })
+    }
+
+    /// Evaluate fallback diagnostics ONLY after all actions, reads, and selectors
+    /// yielded `Unknown`. Capture slots echo only the player's own normalized input
+    /// tokens and never probe hidden entities.
+    pub(super) fn resolve(
+        &self,
+        words: &[&str],
+        nouns: &BTreeMap<String, BTreeMap<String, String>>,
+        visible: &BTreeSet<&str>,
+        work: &mut usize,
+    ) -> Result<Option<Vec<String>>, ()> {
+        let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) else {
+            return Ok(None);
+        };
+        for diag in candidates {
+            if let Some(lines) = match_diagnostic(diag, words, nouns, visible, work)? {
+                return Ok(Some(lines));
+            }
+        }
+        Ok(None)
+    }
+}
+
+fn match_diagnostic(
+    diag: &CompiledDiagnostic,
+    words: &[&str],
+    nouns: &BTreeMap<String, BTreeMap<String, String>>,
+    visible: &BTreeSet<&str>,
+    work: &mut usize,
+) -> Result<Option<Vec<String>>, ()> {
+    charge(work, 1 + words.len())?;
+    if !visibility_ok(&diag.required, &diag.required_any, visible) {
+        return Ok(None);
+    }
+    if diag.slots.is_empty() {
+        return if words.len() == diag.literals[0].len()
+            && token_slice_matches(words, 0, &diag.literals[0])
+        {
+            Ok(Some(diag.lines.clone()))
+        } else {
+            Ok(None)
+        };
+    }
+
+    let prefix = &diag.literals[0];
+    let suffix = diag.literals.last().unwrap();
+    let Some(end) = words.len().checked_sub(suffix.len()) else {
+        return Ok(None);
+    };
+    if end <= prefix.len()
+        || !token_slice_matches(words, 0, prefix)
+        || !token_slice_matches(words, end, suffix)
+    {
+        return Ok(None);
+    }
+    let middle = &words[prefix.len()..end];
+
+    if diag.slots.len() == 1 {
+        return match &diag.slots[0] {
+            DiagSlot::Capture(name) => {
+                let captured = middle.join(" ");
+                Ok(Some(interpolate_capture(&diag.lines, name, &captured)))
+            }
+            DiagSlot::Entity(slot) => {
+                if has_visible_entity(nouns, middle, slot, visible, work)? {
+                    Ok(Some(diag.lines.clone()))
+                } else {
+                    Ok(None)
+                }
+            }
+        };
+    }
+
+    let between = &diag.literals[1];
+    for split in 1..middle.len() {
+        charge(work, 1 + between.len())?;
+        let next = split + between.len();
+        if next >= middle.len() || !token_slice_matches(middle, split, between) {
+            continue;
+        }
+        let lhs = &middle[..split];
+        let rhs = &middle[next..];
+        match (&diag.slots[0], &diag.slots[1]) {
+            (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
+                if has_visible_entity(nouns, lhs, slot, visible, work)? {
+                    return Ok(Some(interpolate_capture(&diag.lines, name, &rhs.join(" "))));
+                }
+            }
+            (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
+                if has_visible_entity(nouns, rhs, slot, visible, work)? {
+                    return Ok(Some(interpolate_capture(&diag.lines, name, &lhs.join(" "))));
+                }
+            }
+            (DiagSlot::Entity(s0), DiagSlot::Entity(s1)) => {
+                if has_visible_entity(nouns, lhs, s0, visible, work)?
+                    && has_visible_entity(nouns, rhs, s1, visible, work)?
+                {
+                    return Ok(Some(diag.lines.clone()));
+                }
+            }
+            (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
+        }
+    }
+    Ok(None)
+}
+
+fn has_visible_entity(
+    nouns: &BTreeMap<String, BTreeMap<String, String>>,
+    words: &[&str],
+    slot: &Slot,
+    visible: &BTreeSet<&str>,
+    work: &mut usize,
+) -> Result<bool, ()> {
+    charge(work, visible.len() + 1)?;
+    let phrase = words.join(" ");
+    let Some(entries) = nouns.get(&phrase) else {
+        return Ok(false);
+    };
+    Ok(visible
+        .iter()
+        .any(|id| entries.contains_key(*id) && slot.filter.permits(id)))
+}
+
+fn interpolate_capture(lines: &[String], name: &str, value: &str) -> Vec<String> {
+    let placeholder = format!("{{{name}}}");
+    lines
+        .iter()
+        .map(|l| l.replace(&placeholder, value))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::text::{Adapter, Resolution, play};
+    use serde_json::{Value, json};
+    use std::collections::BTreeMap;
+    use std::io::Cursor;
+    use thinkbrain_core::{Event, Limits, Session, StepOutcome, compile_world_bytes};
+
+    fn curiosity_core() -> Vec<u8> {
+        crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn interpreter_selectors_and_diagnostics_cover_errata_g5_g6_g7() {
+        let raw = include_bytes!("../../../../fixtures/errata/world.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "errata_clerk",
+            "phrases": {
+                "bridge": ["bridge", "rec-101"]
+            },
+            "lexicon": [
+                {"entity": "folio_409", "phrases": ["folio", "folio 409"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take"}
+            ],
+            "routes": [
+                {"phrase": "amend bridge to sound", "action_id": "rec101_draft_sound"},
+                {"phrase": "amend sluice to open", "action_id": "rec102_draft_open"},
+                {"phrase": "stamp bridge", "action_id": "rec101_commit"},
+                {"phrase": "stamp sluice", "action_id": "rec102_commit"}
+            ],
+            "selectors": [
+                {
+                    "template": "stamp",
+                    "view": "pending",
+                    "section_titles": ["Pending drafts"],
+                    "cases": [
+                        {
+                            "label": "REC-101",
+                            "inactive_values": ["none", ""],
+                            "display": "REC-101",
+                            "action_id": "rec101_commit"
+                        },
+                        {
+                            "label": "REC-102",
+                            "inactive_values": ["none", ""],
+                            "display": "REC-102",
+                            "action_id": "rec102_commit"
+                        }
+                    ],
+                    "none_lines": ["There are no pending drafts to stamp."],
+                    "many_lines": [
+                        "Multiple drafts are waiting. Specify which record to stamp, e.g. 'stamp bridge'.",
+                        "Pending drafts: {matches}."
+                    ]
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "amend @bridge to {*value}",
+                    "lines": ["'{value}' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED."]
+                },
+                {
+                    "template": "amend",
+                    "lines": ["Amend which record? Try 'amend <record> to <value>'."]
+                },
+                {
+                    "template": "take {*target}",
+                    "lines": ["There is no {target} here."]
+                }
+            ],
+            "presentation": {
+                "opening_lines": ["=== THE ERRATA CLERK ===", "Welcome to Oakhaven."],
+                "ended_by_id": {
+                    "ending_quiet_rescue": [
+                        "ENDING IV — THE QUIET RESCUE.",
+                        "Midnight has already struck in Oakhaven."
+                    ]
+                },
+                "ended_lines": ["{ending_id}: {ending_text}"],
+                "refusal_prefix": ""
+            }
+        });
+
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let obs0 = session.observe().unwrap();
+
+        // 0 drafts -> none_lines (zero state mutation).
+        assert_eq!(
+            adapter.resolve("stamp", &obs0),
+            Resolution::Display(vec!["There are no pending drafts to stamp.".to_owned()])
+        );
+        // Invalid authored value diagnostic.
+        assert_eq!(
+            adapter.resolve("amend bridge to purple", &obs0),
+            Resolution::Display(vec![
+                "'purple' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED.".to_owned()
+            ])
+        );
+        // Incomplete command diagnostic.
+        assert_eq!(
+            adapter.resolve("amend", &obs0),
+            Resolution::Display(vec![
+                "Amend which record? Try 'amend <record> to <value>'.".to_owned()
+            ])
+        );
+        // Unknown target diagnostic (while visible `take folio` still resolves to real action!).
+        assert!(matches!(
+            adapter.resolve("take folio", &obs0),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "take"
+        ));
+        assert_eq!(
+            adapter.resolve("take notebook", &obs0),
+            Resolution::Display(vec!["There is no notebook here.".to_owned()])
+        );
+
+        // 1 pending draft -> bare `stamp` dispatches `rec101_commit`!
+        let Resolution::Event(ev1) = adapter.resolve("amend bridge to sound", &obs0) else {
+            panic!("expected rec101_draft_sound");
+        };
+        assert!(matches!(session.step(ev1), StepOutcome::Committed { .. }));
+        let obs1 = session.observe().unwrap();
+        assert_eq!(
+            adapter.resolve("stamp", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "rec101_commit".to_owned(),
+                bindings: BTreeMap::new(),
+            })
+        );
+
+        // 2 pending drafts -> bare `stamp` returns clarification listing both observed drafts!
+        let Resolution::Event(ev2) = adapter.resolve("amend sluice to open", &obs1) else {
+            panic!("expected rec102_draft_open");
+        };
+        assert!(matches!(session.step(ev2), StepOutcome::Committed { .. }));
+        let obs2 = session.observe().unwrap();
+        assert_eq!(
+            adapter.resolve("stamp", &obs2),
+            Resolution::Display(vec![
+                "Multiple drafts are waiting. Specify which record to stamp, e.g. 'stamp bridge'."
+                    .to_owned(),
+                "Pending drafts: REC-101, REC-102.".to_owned(),
+            ])
+        );
+
+        // G6 opening lines + G7 bare refusal prefix in play() loop!
+        let mut s_play = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let mut input = Cursor::new(b"stamp bridge\nq\n".as_slice());
+        let mut out = Vec::new();
+        let code = play(&mut input, &mut out, &mut s_play, &adapter).unwrap();
+        assert_eq!(code, std::process::ExitCode::SUCCESS);
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(rendered.contains("=== THE ERRATA CLERK ==="));
+        assert!(rendered.contains("Welcome to Oakhaven."));
+        assert!(!rendered.contains("Not completed: "));
+    }
+
+    #[test]
+    fn interpreter_post_ending_reminder_and_non_disclosure_invariants() {
+        let raw = curiosity_core();
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "hidden_item", "phrases": ["relic"]}
+            ],
+            "patterns": [
+                {"template": "drink {target}", "action_id": "drink_bartender"}
+            ],
+            "diagnostics": [
+                {
+                    "template": "drink {who} with {*extra}",
+                    "slots": {"who": {"allow": ["hidden_item"]}},
+                    "lines": ["Hidden entity must never match {extra}."]
+                },
+                {
+                    "template": "drink {*target}",
+                    "lines": ["Nothing named '{target}' is drinkable here."]
+                }
+            ],
+            "presentation": {
+                "ended_lines": ["Ended ({ending_id}): {ending_text}"]
+            }
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+
+        // Hidden entity slot in diagnostic does NOT match; falls through identically to nonexistent!
+        assert_eq!(
+            adapter.resolve("drink relic with ice", &obs),
+            Resolution::Display(vec![
+                "Nothing named 'relic with ice' is drinkable here.".to_owned()
+            ])
+        );
+        assert_eq!(
+            adapter.resolve("drink unicorn with ice", &obs),
+            Resolution::Display(vec![
+                "Nothing named 'unicorn with ice' is drinkable here.".to_owned()
+            ])
+        );
+
+        // Post-ending observation yields ended_lines cleanly without mutating anything.
+        let mut ended_obs = obs.clone();
+        ended_obs.ended = Some("completed".to_owned());
+        let Resolution::Display(lines) = adapter.resolve("look", &ended_obs) else {
+            panic!("expected ended display");
+        };
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].starts_with("Ended (completed): "));
+    }
+
+    #[test]
+    fn interpreter_malformed_declarations_fail_closed() {
+        let raw = curiosity_core();
+        let check_err = |doc: Value| {
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&doc).unwrap()).is_err(),
+                "expected compile error for {doc}"
+            );
+        };
+        // Unknown ending in ended_by_id.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "presentation": {"ended_by_id": {"ghost_ending": ["Over."]}}
+        }));
+        // Selector with unknown view.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "selectors": [{
+                "template": "go",
+                "view": "missing",
+                "cases": [{"label": "a", "inactive_values": ["none"], "display": "A", "action_id": "inspect_sign"}],
+                "none_lines": ["none"],
+                "many_lines": ["many"]
+            }]
+        }));
+        // Selector case with both active_values and inactive_values.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "selectors": [{
+                "template": "go",
+                "view": "tavern",
+                "cases": [{
+                    "label": "a",
+                    "active_values": ["x"],
+                    "inactive_values": ["y"],
+                    "display": "A",
+                    "action_id": "inspect_sign"
+                }],
+                "none_lines": ["none"],
+                "many_lines": ["many"]
+            }]
+        }));
+        // Diagnostic with two capture slots.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "diagnostics": [{"template": "give {*a} to {*b}", "lines": ["bad"]}]
+        }));
+        // Diagnostic with empty lines.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "diagnostics": [{"template": "oops", "lines": []}]
+        }));
+        // Legacy exp-0 rejects presentation/selectors/diagnostics.
+        for field in ["presentation", "selectors", "diagnostics"] {
+            check_err(json!({
+                "schema_version": "thinkbrain-text-exp-0",
+                "world_id": "curiosity_workshop",
+                "routes": [],
+                field: if field == "presentation" { json!({}) } else { json!([]) }
+            }));
+        }
+    }
+}

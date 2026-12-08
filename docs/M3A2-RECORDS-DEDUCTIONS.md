@@ -60,6 +60,31 @@ If a value has no `commit_lines` and no rule with `lines`, a default line "Commi
 
 Every branch and every rule lowers to ordinary Core rules and `first_match` effects; nothing runs outside the Core transaction. Any failure, including overflow or a rejecting causal ripple, rolls back all state and provisional output. Author-supplied effects must respect the preset-owned state; raw Core and replacement escape hatches are intentional and do not sandbox authors from their own game rules.
 
+### The record desk (`record_desk`, PALIMPSEST-002 T3)
+
+A `record_desk` preset presents records that earlier `record` presets declared, without repeating their names, labels or guards. It must come after those records; lowering refuses a desk that names an unknown record or lists one twice.
+
+Three optional record fields feed it: record `description`, and value `label` and `summary`. `label` defaults to the value's `name`.
+
+```json
+{"kind": "record_desk", "id": "desk", "records": ["rec101", "rec102"],
+ "ledger": {"id": "ledger", "title": "Civic Ledger"},
+ "inspect": {"id": "records", "title": "Civic Records"},
+ "diff": {"id": "diff", "title": "Archival Diff", "sections": []},
+ "pending": {"id": "pending", "title": "Pending Drafts"}}
+```
+
+Each view is optional, and the desk generates only the views it is given:
+
+| View | Contents |
+| --- | --- |
+| `ledger` | One untitled text section per record: "NAME — title: LABEL". "[DRAFT -> PENDING]" is appended while a different value is pending. |
+| `inspect` | Four sections per record, all titled with the record's name: the heading and description, "Official status: LABEL", "Pending draft: LABEL" (only while a draft is pending) and "Allowed values: …". A text adapter selects them by title. |
+| `diff` | For each record with a pending draft: "R: OLD -> NEW (summary)", followed by the first commit guard that would currently refuse, as "  Commit requirement: …". The author's raw Core `sections` follow. |
+| `pending` | One property list titled "Pending drafts", one entry per record labelled with its name. Text-layer selectors such as a bare `stamp` read this list. |
+
+`discard_all` (default `true`) adds a hidden action `<id>_discard_all`. In one Core transaction it clears every pending draft and emits `discard_done_text`, default "Discarded {count} pending draft(s).", where `{count}` is the number cleared. With nothing pending it refuses with `discard_none_text`, default "There are no pending drafts to discard." That refusal changes no state, step or RNG. Both texts are literal apart from `{count}`. The action adds one entity, `<id>_desk`, whose counter is bounded by the number of records. Official values, revision counters and journals are untouched.
+
 ## Unordered deductions
 
 ```json

@@ -6,6 +6,9 @@ use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
 use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
 
+mod desk;
+#[cfg(test)]
+mod desk_tests;
 #[cfg(test)]
 mod errata_history_tests;
 mod journal;
@@ -60,6 +63,7 @@ enum Preset {
     Record(records::Record),
     Deductions(records::Deductions),
     Journal(journal::Journal),
+    RecordDesk(desk::RecordDesk),
 }
 
 impl Preset {
@@ -70,6 +74,7 @@ impl Preset {
             Self::Record(spec) => &spec.id,
             Self::Deductions(spec) => &spec.id,
             Self::Journal(spec) => &spec.id,
+            Self::RecordDesk(spec) => &spec.id,
         }
     }
 }
@@ -318,6 +323,8 @@ struct Composer {
     owners: BTreeMap<(String, String), String>,
     usage: Usage,
     limits: Limits,
+    /// Records lowered so far, for presets declared after them (such as a record desk).
+    records: BTreeMap<String, records::RecordInfo>,
 }
 
 impl Composer {
@@ -383,6 +390,7 @@ impl Composer {
             owners: BTreeMap::new(),
             usage,
             limits,
+            records: BTreeMap::new(),
         })
     }
 
@@ -561,6 +569,7 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
             Preset::Record(spec) => records::lower_record(&mut composer, spec)?,
             Preset::Deductions(spec) => records::lower_deductions(&mut composer, spec)?,
             Preset::Journal(spec) => journal::lower_journal(&mut composer, spec)?,
+            Preset::RecordDesk(spec) => desk::lower_desk(&mut composer, spec)?,
         }
     }
     for replacement in replacements {
