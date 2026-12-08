@@ -9,6 +9,7 @@ use std::process::ExitCode;
 use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
 
 mod grammar;
+mod scribe;
 
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
@@ -139,8 +140,12 @@ struct GrammarFile {
     routes: Vec<RouteSource>,
     #[serde(default)]
     phrases: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
     lexicon: Vec<grammar::NounSource>,
+    #[serde(default)]
     patterns: Vec<grammar::PatternSource>,
+    #[serde(default)]
+    reads: Vec<scribe::ReadSource>,
 }
 
 struct Route {
@@ -159,6 +164,7 @@ enum Resolution {
     Unknown,
     Ambiguous,
     Event(Event),
+    Display(Vec<String>),
 }
 
 fn normalise(text: &str) -> Option<String> {
@@ -198,7 +204,12 @@ impl Adapter {
             (
                 source.world_id,
                 source.routes,
-                Some((source.phrases, source.lexicon, source.patterns)),
+                Some((
+                    source.phrases,
+                    source.lexicon,
+                    source.patterns,
+                    source.reads,
+                )),
             )
         } else {
             let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
@@ -211,8 +222,8 @@ impl Adapter {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
         let grammar = grammar_source
-            .map(|(phrases, lexicon, patterns)| {
-                grammar::Grammar::compile(&world, phrases, lexicon, patterns)
+            .map(|(phrases, lexicon, patterns, reads)| {
+                grammar::Grammar::compile(&world, phrases, lexicon, patterns, reads)
             })
             .transpose()?;
 
@@ -306,7 +317,7 @@ impl Adapter {
             }
         }
         if let Some(grammar) = &self.grammar {
-            grammar.resolve(&phrase, &visible, found.cloned())
+            grammar.resolve(&phrase, observation, &visible, found.cloned())
         } else {
             found.map_or(Resolution::Unknown, |event| {
                 Resolution::Event(event.clone())
@@ -379,6 +390,11 @@ pub(crate) fn play(
             match resolved {
                 Resolution::Unknown => writeln!(out, "Command not understood.")?,
                 Resolution::Ambiguous => writeln!(out, "Be more specific.")?,
+                Resolution::Display(lines) => {
+                    for display_line in lines {
+                        writeln!(out, "{}", presentation::plain(&display_line))?;
+                    }
+                }
                 Resolution::Event(event) => {
                     presentation::outcome(out, &session.step(event))?;
                     break;

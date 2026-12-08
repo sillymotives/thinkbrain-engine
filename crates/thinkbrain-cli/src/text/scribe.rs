@@ -1,0 +1,708 @@
+//! Agent I (Scribe): declaratively authored read-only observation routes.
+//! Reads strictly from player-facing `Observation` — never mutates state,
+//! never steps Core, never consumes RNG, and never inspects debug state.
+
+use super::grammar::{
+    RawToken, Slot, SlotFilter, SlotSpec, charge, expand_template, parse_expanded_tokens,
+    token_slice_matches, visibility_ok,
+};
+use super::{MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use thinkbrain_core::{Observation, ObservedSection};
+
+const MAX_COMPILED_READS: usize = 512;
+const MAX_EXPANDED_PER_READ: usize = 128;
+pub(super) const MAX_AUTHORED_LINES: usize = 64;
+pub(super) const MAX_AUTHORED_LINE_BYTES: usize = 512;
+const MAX_SECTION_FILTERS: usize = 32;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ReadSource {
+    #[serde(default)]
+    template: Option<String>,
+    #[serde(default)]
+    templates: Vec<String>,
+    #[serde(default)]
+    slots: BTreeMap<String, SlotSpec>,
+    #[serde(default)]
+    view: Option<String>,
+    #[serde(default)]
+    section_titles: Vec<String>,
+    #[serde(default)]
+    section_labels: BTreeMap<String, String>,
+    #[serde(default)]
+    entry_prefix: Option<String>,
+    #[serde(default)]
+    inline_lists: bool,
+    #[serde(default)]
+    list_separator: Option<String>,
+    #[serde(default)]
+    show_view_title: Option<bool>,
+    #[serde(default)]
+    show_section_titles: Option<bool>,
+    #[serde(default)]
+    header: Vec<String>,
+    #[serde(default)]
+    lines: Vec<String>,
+    #[serde(default)]
+    empty: Vec<String>,
+    #[serde(default)]
+    footer: Vec<String>,
+    #[serde(default)]
+    requires_visible: Vec<String>,
+    #[serde(default)]
+    requires_any_visible: Vec<String>,
+    #[serde(default)]
+    fallback: bool,
+}
+
+#[derive(Clone)]
+pub(super) struct ReadFormat {
+    view: Option<String>,
+    section_titles: Vec<String>,
+    section_labels: BTreeMap<String, String>,
+    entry_prefix: Option<String>,
+    inline_lists: bool,
+    list_separator: String,
+    show_view_title: bool,
+    show_section_titles: bool,
+    header: Vec<String>,
+    lines: Vec<String>,
+    empty: Vec<String>,
+    footer: Vec<String>,
+}
+
+pub(super) struct ExactRead {
+    pub(super) format: ReadFormat,
+    pub(super) required: BTreeSet<String>,
+    pub(super) required_any: BTreeSet<String>,
+    pub(super) fallback: bool,
+}
+
+pub(super) struct SlottedRead {
+    pub(super) format: ReadFormat,
+    pub(super) slots: Vec<Slot>,
+    pub(super) literals: Vec<Vec<String>>,
+    pub(super) required: BTreeSet<String>,
+    pub(super) required_any: BTreeSet<String>,
+    pub(super) fallback: bool,
+}
+
+pub(super) struct CompiledReads {
+    pub(super) exact: BTreeMap<String, Vec<ExactRead>>,
+    pub(super) slotted: BTreeMap<String, Vec<SlottedRead>>,
+}
+
+pub(super) fn validate_lines(lines: &[String], label: &str) -> Result<(), String> {
+    if lines.len() > MAX_AUTHORED_LINES {
+        return Err(format!("{label} line count limit exceeded"));
+    }
+    for line in lines {
+        if line.len() > MAX_AUTHORED_LINE_BYTES {
+            return Err(format!("{label} line length limit exceeded"));
+        }
+    }
+    Ok(())
+}
+
+impl ReadFormat {
+    /// Render strictly from the player-visible `Observation`. Never prints raw
+    /// entity/view IDs and never accesses hidden or debug state.
+    pub(super) fn render(&self, obs: &Observation, work: &mut usize) -> Result<Vec<String>, ()> {
+        let mut out = Vec::new();
+        out.extend(self.header.iter().cloned());
+        out.extend(self.lines.iter().cloned());
+
+        if let Some(view_id) = &self.view {
+            let mut body = Vec::new();
+            if let Some(view) = obs.views.iter().find(|v| &v.id == view_id) {
+                if self.show_view_title && !view.title.is_empty() {
+                    body.push(view.title.clone());
+                }
+                for section in &view.sections {
+                    charge(work, 1)?;
+                    let sec_title = section_title(section);
+                    if !self.section_titles.is_empty()
+                        && !sec_title.is_some_and(|t| self.section_titles.iter().any(|s| s == t))
+                    {
+                        continue;
+                    }
+                    let display_title = sec_title
+                        .map(|t| self.section_labels.get(t).map(String::as_str).unwrap_or(t));
+                    match section {
+                        ObservedSection::Text { text, .. } => {
+                            if text.is_empty() {
+                                continue;
+                            }
+                            if self.show_section_titles
+                                && let Some(title) = display_title
+                            {
+                                body.push(title.to_owned());
+                            }
+                            for line in text.lines() {
+                                body.push(line.to_owned());
+                            }
+                        }
+                        ObservedSection::EntityList { items, .. } => {
+                            if self.inline_lists {
+                                if items.is_empty() {
+                                    continue;
+                                }
+                                let joined = items
+                                    .iter()
+                                    .map(|it| it.label.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(&self.list_separator);
+                                if let Some(title) = display_title {
+                                    body.push(format!("{title}: {joined}"));
+                                } else {
+                                    body.push(joined);
+                                }
+                            } else {
+                                if self.show_section_titles
+                                    && let Some(title) = display_title
+                                {
+                                    body.push(format!("{title}:"));
+                                }
+                                if items.is_empty() {
+                                    body.push("  (none)".to_owned());
+                                }
+                                for item in items {
+                                    charge(work, 1)?;
+                                    body.push(format!("  - {}", item.label));
+                                }
+                            }
+                        }
+                        ObservedSection::PropertyList { entries, .. } => {
+                            let mut matched_entries = Vec::new();
+                            for entry in entries {
+                                charge(work, 1)?;
+                                if let Some(prefix) = &self.entry_prefix
+                                    && !entry.label.starts_with(prefix.as_str())
+                                {
+                                    continue;
+                                }
+                                matched_entries.push(entry);
+                            }
+                            if matched_entries.is_empty() {
+                                continue;
+                            }
+                            if self.show_section_titles
+                                && let Some(title) = display_title
+                            {
+                                body.push(format!("{title}:"));
+                            }
+                            for entry in matched_entries {
+                                body.push(format!("{}: {}", entry.label, entry.value));
+                            }
+                        }
+                    }
+                }
+            }
+            if body.is_empty() {
+                out.extend(self.empty.iter().cloned());
+            } else {
+                out.extend(body);
+            }
+        }
+
+        out.extend(self.footer.iter().cloned());
+        Ok(out)
+    }
+}
+
+fn section_title(section: &ObservedSection) -> Option<&str> {
+    match section {
+        ObservedSection::Text { title, .. } => title.as_deref(),
+        ObservedSection::EntityList { title, .. } | ObservedSection::PropertyList { title, .. } => {
+            Some(title.as_str())
+        }
+    }
+}
+
+impl CompiledReads {
+    pub(super) fn compile(
+        world: &WorldDecl,
+        groups: &BTreeMap<String, Vec<Vec<String>>>,
+        sources: Vec<ReadSource>,
+    ) -> Result<Self, String> {
+        let mut exact: BTreeMap<String, Vec<ExactRead>> = BTreeMap::new();
+        let mut slotted: BTreeMap<String, Vec<SlottedRead>> = BTreeMap::new();
+        let mut compiled_count = 0usize;
+
+        for source in sources {
+            if source.view.is_none() && source.lines.is_empty() && source.header.is_empty() {
+                return Err("read route must declare a view, lines, or header".to_owned());
+            }
+            if let Some(view_id) = &source.view
+                && !world.view_ids.contains(view_id.as_str())
+            {
+                return Err("read route references unknown view".to_owned());
+            }
+            if source.section_titles.len() > MAX_SECTION_FILTERS
+                || source.section_labels.len() > MAX_SECTION_FILTERS
+            {
+                return Err("read route section filter limit exceeded".to_owned());
+            }
+            validate_lines(&source.header, "read header")?;
+            validate_lines(&source.lines, "read lines")?;
+            validate_lines(&source.empty, "read empty")?;
+            validate_lines(&source.footer, "read footer")?;
+
+            let list_separator = source.list_separator.unwrap_or_else(|| ", ".to_owned());
+            if list_separator.len() > 16 {
+                return Err("read list_separator too long".to_owned());
+            }
+
+            let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
+                (Some(single), true) => vec![single],
+                (None, false) => source.templates,
+                _ => {
+                    return Err(
+                        "read route must specify either template or non-empty templates".to_owned(),
+                    );
+                }
+            };
+
+            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
+            for raw in &raw_templates {
+                let remaining = MAX_EXPANDED_PER_READ.saturating_sub(expanded_all.len());
+                if remaining == 0 {
+                    return Err("read template expansion limit exceeded".to_owned());
+                }
+                let mut part = expand_template(raw, groups, remaining)?;
+                expanded_all.append(&mut part);
+            }
+
+            let mut parsed_variants = Vec::with_capacity(expanded_all.len());
+            let mut canonical_slots: Option<Vec<String>> = None;
+            for tokens in &expanded_all {
+                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+                if let Some(expected) = &canonical_slots {
+                    if *expected != slot_names {
+                        return Err(
+                            "all templates in a read route must use the same slots".to_owned()
+                        );
+                    }
+                } else {
+                    canonical_slots = Some(slot_names);
+                }
+                parsed_variants.push(literals);
+            }
+            let slot_names = canonical_slots.unwrap_or_default();
+
+            for key in source.slots.keys() {
+                if !slot_names.iter().any(|s| s == key) {
+                    return Err("read slot specification references unused slot".to_owned());
+                }
+            }
+
+            let mut compiled_slots = Vec::with_capacity(slot_names.len());
+            for name in &slot_names {
+                let Some(spec) = source
+                    .slots
+                    .get(name)
+                    .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
+                else {
+                    return Err("read route slot must declare a non-empty allowlist".to_owned());
+                };
+                let mut set = BTreeSet::new();
+                for id in &spec.allow {
+                    if !world.entity_kinds.contains_key(id.as_str()) {
+                        return Err("read slot references unknown entity".to_owned());
+                    }
+                    set.insert(id.clone());
+                }
+                compiled_slots.push(Slot {
+                    name: name.clone(),
+                    kind: None,
+                    filter: SlotFilter::Allow(set),
+                });
+            }
+
+            let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
+            let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
+            if required.len() + required_any.len() + compiled_slots.len() > MAX_REFERENCES
+                || required
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+                || required_any
+                    .iter()
+                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
+            {
+                return Err("invalid read route visibility references".to_owned());
+            }
+
+            let show_view_title = source.show_view_title.unwrap_or(source.header.is_empty());
+            let show_section_titles = source.show_section_titles.unwrap_or(false);
+            let format = ReadFormat {
+                view: source.view,
+                section_titles: source.section_titles,
+                section_labels: source.section_labels,
+                entry_prefix: source.entry_prefix,
+                inline_lists: source.inline_lists,
+                list_separator,
+                show_view_title,
+                show_section_titles,
+                header: source.header,
+                lines: source.lines,
+                empty: source.empty,
+                footer: source.footer,
+            };
+
+            for literals in parsed_variants {
+                compiled_count += 1;
+                if compiled_count > MAX_COMPILED_READS {
+                    return Err("compiled read route limit exceeded".to_owned());
+                }
+                if compiled_slots.is_empty() {
+                    let phrase = literals[0].join(" ");
+                    let bucket = exact.entry(phrase).or_default();
+                    if bucket.len() >= MAX_ROUTES_PER_PHRASE {
+                        return Err("read route per-phrase limit exceeded".to_owned());
+                    }
+                    bucket.push(ExactRead {
+                        format: format.clone(),
+                        required: required.clone(),
+                        required_any: required_any.clone(),
+                        fallback: source.fallback,
+                    });
+                } else {
+                    let first = literals[0][0].clone();
+                    slotted.entry(first).or_default().push(SlottedRead {
+                        format: format.clone(),
+                        slots: compiled_slots.clone(),
+                        literals,
+                        required: required.clone(),
+                        required_any: required_any.clone(),
+                        fallback: source.fallback,
+                    });
+                }
+            }
+        }
+
+        for bucket in slotted.values_mut() {
+            bucket.sort_by_key(|r| r.fallback);
+        }
+
+        Ok(Self { exact, slotted })
+    }
+
+    pub(super) fn match_slotted(
+        read: &SlottedRead,
+        words: &[&str],
+        nouns: &BTreeMap<String, BTreeMap<String, String>>,
+        visible: &BTreeSet<&str>,
+        work: &mut usize,
+    ) -> Result<bool, ()> {
+        charge(work, 1 + words.len())?;
+        let prefix = &read.literals[0];
+        let suffix = read.literals.last().unwrap();
+        let Some(end) = words.len().checked_sub(suffix.len()) else {
+            return Ok(false);
+        };
+        if end <= prefix.len()
+            || !token_slice_matches(words, 0, prefix)
+            || !token_slice_matches(words, end, suffix)
+            || !visibility_ok(&read.required, &read.required_any, visible)
+        {
+            return Ok(false);
+        }
+        let middle = &words[prefix.len()..end];
+        let first = &read.slots[0];
+        if read.slots.len() == 1 {
+            return has_visible_candidate(nouns, middle, first, visible, work);
+        }
+        let second = &read.slots[1];
+        let between = &read.literals[1];
+        for split in 1..middle.len() {
+            charge(work, 1 + between.len())?;
+            let next = split + between.len();
+            if next >= middle.len() || !token_slice_matches(middle, split, between) {
+                continue;
+            }
+            if has_visible_candidate(nouns, &middle[..split], first, visible, work)?
+                && has_visible_candidate(nouns, &middle[next..], second, visible, work)?
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+fn has_visible_candidate(
+    nouns: &BTreeMap<String, BTreeMap<String, String>>,
+    words: &[&str],
+    slot: &Slot,
+    visible: &BTreeSet<&str>,
+    work: &mut usize,
+) -> Result<bool, ()> {
+    charge(work, visible.len() + 1)?;
+    let phrase = words.join(" ");
+    let Some(entries) = nouns.get(&phrase) else {
+        return Ok(false);
+    };
+    Ok(visible
+        .iter()
+        .any(|id| entries.contains_key(*id) && slot.filter.permits(id)))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::text::{Adapter, Resolution, play};
+    use serde_json::{Value, json};
+    use std::io::Cursor;
+    use thinkbrain_core::{Limits, Session, compile_world_bytes};
+
+    fn curiosity_core() -> Vec<u8> {
+        crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn scribe_renders_representative_readonly_views_without_mutating_state() {
+        let raw = include_bytes!("../../../../fixtures/errata/world.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "errata_clerk",
+            "phrases": {
+                "inspect": ["inspect", "examine"]
+            },
+            "lexicon": [],
+            "patterns": [],
+            "reads": [
+                {
+                    "template": "ledger",
+                    "view": "ledger",
+                    "section_titles": ["Official and pending values"],
+                    "header": ["=== CIVIC LEDGER ==="],
+                    "footer": ["Tip: amend <record> to <value>."]
+                },
+                {
+                    "template": "diff",
+                    "view": "diff",
+                    "header": ["=== ARCHIVAL DIFF ==="],
+                    "empty": ["No active differences."]
+                },
+                {
+                    "template": "notebook",
+                    "view": "notebook",
+                    "header": ["=== NOTEBOOK ==="],
+                    "empty": ["No cross-reference insights logged yet."]
+                },
+                {
+                    "template": "history",
+                    "view": "ledger",
+                    "section_titles": ["Revisions"],
+                    "empty": ["Nothing interesting happens."]
+                },
+                {
+                    "templates": ["@inspect bridge", "@inspect rec-101"],
+                    "view": "ledger",
+                    "section_titles": ["Official and pending values"],
+                    "entry_prefix": "REC-101",
+                    "lines": ["REC-101 — Millrace Bridge Load Rating"]
+                },
+                {
+                    "template": "help",
+                    "view": "scene",
+                    "section_titles": ["Exits", "Objects", "Nearby"],
+                    "section_labels": {"Objects": "Visible here", "Nearby": "Present"},
+                    "inline_lists": true,
+                    "list_separator": "; ",
+                    "header": ["Help"],
+                    "footer": ["Commands: look | help"]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let before_snap = session.export_snapshot_json().unwrap();
+        let before_debug = session.inspect_debug();
+        let obs = session.observe().unwrap();
+
+        // 1. ledger
+        let Resolution::Display(ledger) = adapter.resolve("ledger", &obs) else {
+            panic!("expected read display for ledger");
+        };
+        assert_eq!(ledger[0], "=== CIVIC LEDGER ===");
+        assert!(ledger.iter().any(|l| l.contains("REC-101")));
+        assert_eq!(ledger.last().unwrap(), "Tip: amend <record> to <value>.");
+
+        // 2. diff (empty at initial state -> authored empty block)
+        let Resolution::Display(diff) = adapter.resolve("diff", &obs) else {
+            panic!("expected read display for diff");
+        };
+        assert_eq!(
+            diff,
+            vec!["=== ARCHIVAL DIFF ===", "No active differences."]
+        );
+
+        // 3. notebook (empty initially)
+        let Resolution::Display(notebook) = adapter.resolve("notebook", &obs) else {
+            panic!("expected read display for notebook");
+        };
+        assert_eq!(
+            notebook,
+            vec![
+                "=== NOTEBOOK ===",
+                "No cross-reference insights logged yet."
+            ]
+        );
+
+        // 4. history
+        let Resolution::Display(history) = adapter.resolve("history", &obs) else {
+            panic!("expected read display for history");
+        };
+        assert!(!history.is_empty());
+
+        // 5. inspect bridge / examine rec-101
+        let Resolution::Display(insp) = adapter.resolve("examine rec-101", &obs) else {
+            panic!("expected read display for inspect record");
+        };
+        assert_eq!(insp[0], "REC-101 — Millrace Bridge Load Rating");
+        assert!(insp.iter().any(|l| l.starts_with("REC-101")));
+        assert!(!insp.iter().any(|l| l.starts_with("REC-102")));
+
+        // 6. help (inline lists + section label mapping, zero raw entity IDs)
+        let Resolution::Display(help) = adapter.resolve("help", &obs) else {
+            panic!("expected read display for help");
+        };
+        assert_eq!(help[0], "Help");
+        assert!(help.iter().any(|l| l.starts_with("Exits: ")));
+        assert!(help.iter().any(|l| l.starts_with("Visible here: ")));
+        assert!(help.iter().any(|l| l.starts_with("Present: ")));
+        assert_eq!(help.last().unwrap(), "Commands: look | help");
+        assert!(!help.iter().any(|l| l.contains("folio_409")));
+
+        // Run through text::play loop and confirm zero step, RNG, or state mutation.
+        let mut input = Cursor::new(b"ledger\ndiff\nnotebook\nhelp\nq\n".as_slice());
+        let mut out = Vec::new();
+        let code = play(&mut input, &mut out, &mut session, &adapter).unwrap();
+        assert_eq!(code, std::process::ExitCode::SUCCESS);
+        assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
+        assert_eq!(session.inspect_debug(), before_debug);
+    }
+
+    #[test]
+    fn scribe_enforces_visibility_precedence_ambiguity_and_sanitization() {
+        let raw = curiosity_core();
+        let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "hidden_item", "phrases": ["secret"]}
+            ],
+            "patterns": [
+                {"template": "check {target}", "action_id": "drink_bartender"}
+            ],
+            "reads": [
+                {
+                    "template": "peek {who}",
+                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                    "lines": ["Visible target card\u{1b}[31m."]
+                },
+                {
+                    "template": "check {who}",
+                    "slots": {"who": {"allow": ["bartender"]}},
+                    "lines": ["Primary read conflicts with primary action."]
+                },
+                {
+                    "template": "status",
+                    "lines": ["Primary status (hidden gate)."],
+                    "requires_visible": ["hidden_item"]
+                },
+                {
+                    "template": "status",
+                    "lines": ["Fallback status."],
+                    "fallback": true
+                }
+            ]
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        // Hidden entity never resolves in slotted read.
+        assert_eq!(adapter.resolve("peek secret", &obs), Resolution::Unknown);
+        assert_eq!(
+            adapter.resolve("peek bartender", &obs),
+            Resolution::Display(vec!["Visible target card\u{1b}[31m.".to_owned()])
+        );
+        // Primary read + primary action -> explicit ambiguity.
+        assert_eq!(
+            adapter.resolve("check bartender", &obs),
+            Resolution::Ambiguous
+        );
+        // Hidden primary read never shadows visible fallback read.
+        assert_eq!(
+            adapter.resolve("status", &obs),
+            Resolution::Display(vec!["Fallback status.".to_owned()])
+        );
+        // Terminal escape sequences are neutralized when printed in text::play.
+        let mut input = Cursor::new(b"peek bartender\nq\n".as_slice());
+        let mut out = Vec::new();
+        let _ = play(&mut input, &mut out, &mut session, &adapter).unwrap();
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(rendered.contains("Visible target card"));
+        assert!(!rendered.contains('\u{1b}'));
+    }
+
+    #[test]
+    fn scribe_malformed_declarations_and_bounds_fail_closed() {
+        let raw = curiosity_core();
+        let check_err = |doc: Value| {
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&doc).unwrap()).is_err(),
+                "expected compile error for {doc}"
+            );
+        };
+        // Unknown view ID.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "reads": [{"template": "ledger", "view": "nonexistent_view"}]
+        }));
+        // Empty output (no view, lines, or header).
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "reads": [{"template": "empty"}]
+        }));
+        // Read slot missing allowlist.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "reads": [{"template": "peek {who}", "lines": ["hi"]}]
+        }));
+        // Read slot with unknown entity.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "reads": [{
+                "template": "peek {who}",
+                "slots": {"who": {"allow": ["ghost_entity"]}},
+                "lines": ["hi"]
+            }]
+        }));
+        // Oversized line.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "reads": [{"template": "big", "lines": ["x".repeat(513)]}]
+        }));
+        // Legacy exp-0 rejects reads field.
+        check_err(json!({
+            "schema_version": "thinkbrain-text-exp-0",
+            "world_id": "curiosity_workshop",
+            "routes": [],
+            "reads": []
+        }));
+    }
+}

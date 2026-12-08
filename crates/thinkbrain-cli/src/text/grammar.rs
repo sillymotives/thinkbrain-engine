@@ -1,10 +1,11 @@
 //! Bounded creator-side compositional grammar. No Core or debug-state dependency.
+use super::scribe::{CompiledReads, ReadSource};
 use super::{
     MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, Resolution, WorldDecl, normalise,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
-use thinkbrain_core::Event;
+use thinkbrain_core::{Event, Observation};
 
 // Count pattern trials, token comparisons, visible lookup candidates, pair checks and bindings.
 // Token length and string comparisons are additionally bounded by MAX_INPUT_BYTES.
@@ -33,9 +34,9 @@ pub(super) struct NounSource {
 #[serde(deny_unknown_fields)]
 pub(super) struct SlotSpec {
     #[serde(default)]
-    allow: Vec<String>,
+    pub(super) allow: Vec<String>,
     #[serde(default)]
-    exclude: Vec<String>,
+    pub(super) exclude: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -63,14 +64,14 @@ pub(super) struct PatternSource {
 }
 
 #[derive(Clone)]
-enum SlotFilter {
+pub(super) enum SlotFilter {
     Any,
     Allow(BTreeSet<String>),
     Exclude(BTreeSet<String>),
 }
 
 impl SlotFilter {
-    fn permits(&self, entity_id: &str) -> bool {
+    pub(super) fn permits(&self, entity_id: &str) -> bool {
         match self {
             Self::Any => true,
             Self::Allow(set) => set.contains(entity_id),
@@ -80,11 +81,11 @@ impl SlotFilter {
 }
 
 #[derive(Clone)]
-struct Slot {
-    name: String,
+pub(super) struct Slot {
+    pub(super) name: String,
     // None means match-only slot (checks visibility & allowlist, does not bind a Core param).
-    kind: Option<String>,
-    filter: SlotFilter,
+    pub(super) kind: Option<String>,
+    pub(super) filter: SlotFilter,
 }
 
 #[derive(Clone)]
@@ -130,29 +131,37 @@ pub(super) struct Grammar {
     exact_patterns: BTreeMap<String, Vec<ZeroSlotPattern>>,
     // 1- or 2-slot patterns indexed by the first literal token; primary stored before fallback.
     patterns: BTreeMap<String, Vec<Pattern>>,
+    // Scribe read-only observation routes.
+    reads: CompiledReads,
 }
 
 #[derive(Clone)]
-enum RawToken {
+pub(super) enum RawToken {
     Literal(String),
     Slot(String),
 }
 
-enum MatchState {
+#[derive(PartialEq, Eq)]
+pub(super) enum ResolvedTarget {
+    Event(Event),
+    Display(Vec<String>),
+}
+
+pub(super) enum MatchState {
     None,
-    One(Event),
+    One(ResolvedTarget),
     Ambiguous,
 }
 
 impl MatchState {
-    fn record(&mut self, event: Event) -> bool {
+    pub(super) fn record(&mut self, target: ResolvedTarget) -> bool {
         match self {
             Self::None => {
-                *self = Self::One(event);
+                *self = Self::One(target);
                 false
             }
             Self::One(prev) => {
-                if *prev != event {
+                if *prev != target {
                     *self = Self::Ambiguous;
                     true
                 } else {
@@ -163,12 +172,21 @@ impl MatchState {
         }
     }
 
-    fn is_some(&self) -> bool {
+    pub(super) fn is_some(&self) -> bool {
         !matches!(self, Self::None)
+    }
+
+    pub(super) fn into_resolution(self) -> Resolution {
+        match self {
+            Self::None => Resolution::Unknown,
+            Self::Ambiguous => Resolution::Ambiguous,
+            Self::One(ResolvedTarget::Event(ev)) => Resolution::Event(ev),
+            Self::One(ResolvedTarget::Display(lines)) => Resolution::Display(lines),
+        }
     }
 }
 
-fn charge(work: &mut usize, amount: usize) -> Result<(), ()> {
+pub(super) fn charge(work: &mut usize, amount: usize) -> Result<(), ()> {
     *work = work.checked_add(amount).ok_or(())?;
     if *work > MAX_MATCH_WORK {
         return Err(());
@@ -180,7 +198,7 @@ fn same_tokens(words: &[&str], literal: &[String]) -> bool {
     words.len() == literal.len() && words.iter().zip(literal).all(|(a, b)| *a == b.as_str())
 }
 
-fn token_slice_matches(words: &[&str], start: usize, literal: &[String]) -> bool {
+pub(super) fn token_slice_matches(words: &[&str], start: usize, literal: &[String]) -> bool {
     words
         .get(start..start + literal.len())
         .is_some_and(|slice| same_tokens(slice, literal))
@@ -194,11 +212,11 @@ fn is_valid_group_name(name: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
-fn has_template_syntax(s: &str) -> bool {
+pub(super) fn has_template_syntax(s: &str) -> bool {
     s.contains(['{', '}', '[', ']', '@'])
 }
 
-fn visibility_ok(
+pub(super) fn visibility_ok(
     required: &BTreeSet<String>,
     required_any: &BTreeSet<String>,
     visible: &BTreeSet<&str>,
@@ -234,7 +252,7 @@ fn compile_phrase_groups(
     Ok(compiled)
 }
 
-fn expand_template(
+pub(super) fn expand_template(
     raw: &str,
     groups: &BTreeMap<String, Vec<Vec<String>>>,
     budget_remaining: usize,
@@ -311,7 +329,9 @@ fn expand_template(
     Ok(acc)
 }
 
-fn parse_expanded_tokens(tokens: &[RawToken]) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
+pub(super) fn parse_expanded_tokens(
+    tokens: &[RawToken],
+) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
     let mut literals: Vec<Vec<String>> = vec![Vec::new()];
     let mut slot_names = Vec::new();
     let mut seen = BTreeSet::new();
@@ -347,12 +367,15 @@ impl Grammar {
         raw_phrases: BTreeMap<String, Vec<String>>,
         nouns: Vec<NounSource>,
         patterns: Vec<PatternSource>,
+        reads: Vec<ReadSource>,
     ) -> Result<Self, String> {
         let groups = compile_phrase_groups(raw_phrases)?;
+        let compiled_reads = CompiledReads::compile(world, &groups, reads)?;
         let mut compiled = Self {
             nouns: BTreeMap::new(),
             exact_patterns: BTreeMap::new(),
             patterns: BTreeMap::new(),
+            reads: compiled_reads,
         };
 
         let mut lexicon_count = 0usize;
@@ -638,10 +661,10 @@ impl Grammar {
                 bindings.insert(slot.name.clone(), (*entity).to_owned());
             }
         }
-        Ok(state.record(Event::PlayerAction {
+        Ok(state.record(ResolvedTarget::Event(Event::PlayerAction {
             action_id: action_id.to_owned(),
             bindings,
-        }))
+        })))
     }
 
     fn match_pattern(
@@ -720,11 +743,12 @@ impl Grammar {
     pub(super) fn resolve(
         &self,
         phrase: &str,
+        observation: &Observation,
         visible: &BTreeSet<&str>,
         found: Option<Event>,
     ) -> Resolution {
         let mut primary = match found {
-            Some(ev) => MatchState::One(ev),
+            Some(ev) => MatchState::One(ResolvedTarget::Event(ev)),
             None => MatchState::None,
         };
         let mut fallback = MatchState::None;
@@ -739,8 +763,30 @@ impl Grammar {
                     continue;
                 }
                 if pat.fallback {
-                    let _ = fallback.record(pat.event.clone());
-                } else if primary.record(pat.event.clone()) {
+                    let _ = fallback.record(ResolvedTarget::Event(pat.event.clone()));
+                } else if primary.record(ResolvedTarget::Event(pat.event.clone())) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
+
+        if let Some(exact_reads) = self.reads.exact.get(phrase) {
+            for read in exact_reads {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&read.required, &read.required_any, visible) {
+                    continue;
+                }
+                if read.fallback && primary.is_some() {
+                    continue;
+                }
+                let Ok(lines) = read.format.render(observation, &mut work) else {
+                    return Resolution::Unknown;
+                };
+                if read.fallback {
+                    let _ = fallback.record(ResolvedTarget::Display(lines));
+                } else if primary.record(ResolvedTarget::Display(lines)) {
                     return Resolution::Ambiguous;
                 }
             }
@@ -748,22 +794,24 @@ impl Grammar {
 
         let words: Vec<&str> = phrase.split_whitespace().collect();
         if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
-            for pattern in patterns {
-                if pattern.fallback && primary.is_some() {
-                    break;
+            for pattern in patterns.iter().filter(|p| !p.fallback) {
+                match self.match_pattern(pattern, &words, visible, &mut primary, &mut work) {
+                    Ok(true) => return Resolution::Ambiguous,
+                    Ok(false) => {}
+                    Err(()) => return Resolution::Unknown,
                 }
-                let target = if pattern.fallback {
-                    &mut fallback
-                } else {
-                    &mut primary
-                };
-                match self.match_pattern(pattern, &words, visible, target, &mut work) {
+            }
+        }
+        if let Some(reads) = words.first().and_then(|w| self.reads.slotted.get(*w)) {
+            for read in reads.iter().filter(|r| !r.fallback) {
+                match CompiledReads::match_slotted(read, &words, &self.nouns, visible, &mut work) {
                     Ok(true) => {
-                        if !pattern.fallback {
+                        let Ok(lines) = read.format.render(observation, &mut work) else {
+                            return Resolution::Unknown;
+                        };
+                        if primary.record(ResolvedTarget::Display(lines)) {
                             return Resolution::Ambiguous;
                         }
-                        // Fallback ambiguity still fails closed; primary bucket is already done.
-                        return Resolution::Ambiguous;
                     }
                     Ok(false) => {}
                     Err(()) => return Resolution::Unknown,
@@ -771,15 +819,37 @@ impl Grammar {
             }
         }
 
-        match primary {
-            MatchState::Ambiguous => Resolution::Ambiguous,
-            MatchState::One(ev) => Resolution::Event(ev),
-            MatchState::None => match fallback {
-                MatchState::Ambiguous => Resolution::Ambiguous,
-                MatchState::One(ev) => Resolution::Event(ev),
-                MatchState::None => Resolution::Unknown,
-            },
+        if primary.is_some() {
+            return primary.into_resolution();
         }
+
+        if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
+            for pattern in patterns.iter().filter(|p| p.fallback) {
+                match self.match_pattern(pattern, &words, visible, &mut fallback, &mut work) {
+                    Ok(true) => return Resolution::Ambiguous,
+                    Ok(false) => {}
+                    Err(()) => return Resolution::Unknown,
+                }
+            }
+        }
+        if let Some(reads) = words.first().and_then(|w| self.reads.slotted.get(*w)) {
+            for read in reads.iter().filter(|r| r.fallback) {
+                match CompiledReads::match_slotted(read, &words, &self.nouns, visible, &mut work) {
+                    Ok(true) => {
+                        let Ok(lines) = read.format.render(observation, &mut work) else {
+                            return Resolution::Unknown;
+                        };
+                        if fallback.record(ResolvedTarget::Display(lines)) {
+                            return Resolution::Ambiguous;
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(()) => return Resolution::Unknown,
+                }
+            }
+        }
+
+        fallback.into_resolution()
     }
 }
 

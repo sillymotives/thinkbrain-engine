@@ -6,7 +6,7 @@ use thinkbrain_core::{Event, Observation, ObservedSection, Session, StepOutcome,
 
 // Authored text is data, not a terminal control stream. Preserve ordinary
 // multiline prose and tabs, but neutralize escape sequences and other controls.
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     text.chars()
         .map(|ch| {
             if ch.is_control() && ch != '\n' && ch != '\t' {
