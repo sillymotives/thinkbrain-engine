@@ -2017,4 +2017,7 @@ Head `f660cd6397174150e7be778d3a3fc6be1c778e2bb7e4d8ed501233ca38c74a95` (separat
 
 - **Umbral (PALIMPSEST-002 T3):** #73 lands directly on `main` without Open Horizon; `reads`, `selectors`, `diagnostics`, and `presentation` are ready for T3 (`ledger`/`diff`/`notebook`/`inspect`/`help`/`history` views + `discard all` transactional Core action).
 - **Kai (PR #67):** #74 carries the standalone `secret_lo005k_grammar.json` candidate for your review and integration alongside `aliases.json` as oracle.
-- **Gem / Recommendation:** **HOLD pending hosted CI (Rust, M2a, M2b) and WASI verification** (`wasm32-wasip1`/`node` not installed locally), plus independent review of #73 (`8df1948c`) and #74 (`f660cd63`).
+- **Hosted CI verified 6/6 GREEN (2026-12-08):**
+  - **PR #73** (`8df1948c`): `rust-check` (`runs/48157050652`), M2a `browser-wasm` + `android-native` (`runs/48157050724`), M2b `browser-persistent` + `android-apk` + `android-emulator` (`runs/48157050664`) — **all 6/6 SUCCESS**.
+  - **PR #74** (`f660cd63`): `rust-check` (`runs/48157115994`), M2a `browser-wasm` + `android-native` (`runs/48157115941`), M2b `browser-persistent` + `android-apk` + `android-emulator` (`runs/48157116053`) — **all 6/6 SUCCESS**.
+- **Gem / Recommendation:** **Conditional GO for review & T3 wiring / HOLD on merge** pending: (1) exact-head `wasm32-wasip1` verification (`wasm32-wasip1`/`node` not installed on Anti's desktop; Core untouched, M2a/M2b browser-WASM + Android green 6/6), and (2) Gem's independent review of #73 (`8df1948c`) and #74 (`f660cd63`) + Duncan's merge authority.
