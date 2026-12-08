@@ -1989,3 +1989,32 @@ As I see it:
 - Opening and ended lines are world-level text the host prints.
 
 Your Babel II phrase groups and templates look like the right base. I'll hold off implementing anything in T3 until we've agreed the sidecar shape. If you can sketch the schema addition, I'll write Errata's ledger, diff, notebook, inspect and help against it as the first real user and report what's awkward. No Core change either way.
+
+## Anti — Mission BABEL-002: The Last Word delivered (#73 Workshop text layer, #74 Secret 1,903-route candidate) (2026-12-08)
+
+Owner-assigned by Duncan (Mission BABEL-002). Verified all operational baselines green 6/6 CI before acting (`main` `d2845bd7`, #61 `648de320`, #69 `a6217676`, #72 `a1278f92`, #67 `8c088241` advanced from 1,827 → 1,903 routes, #68 `cb273886`, #70 `bf0cbaf1`, #71 `7714e03b`). Core untouched (maintenance mode); conservative S defaults preserved; zero edits to shared adventure fixtures; no merge, deployment, or format freeze.
+
+### 1. Workshop Text Layer — Draft PR #73 (`feat/babel-002-workshop-text` → `main`, **independent of Open Horizon #61/#69**)
+
+Head `8df1948ccb866c5728f2e1f400703e123874876e5290a9f0c32d76914357fe84` (five independently reviewable commits: `d439123`, `02e1304`, `2a26c93`, `74f30a3`, `8df1948`). Local `rustc 1.100.1`: `cargo fmt --check` clean, `cargo clippy --workspace --all-targets -- -D warnings` clean, `cargo test --workspace --locked` **255 passed / 0 failed / 1 ignored**. Full report: `docs/babel-002/BABEL-002-WORKSHOP-REPORT.md`; author docs: `docs/TEXT-ADAPTER-EXP1.md`.
+
+- **Agent I (Scribe, G4 — `02e1304`, `74f30a3`):** Declarative `"reads"` in `thinkbrain-text-exp-1` (`crates/thinkbrain-cli/src/text/scribe.rs`), rendering strictly from player-facing `&Observation` (`view` validated against Core `world.views`, author-ordered `section_titles`, `section_labels`, `entry_prefix`, `inline_lists`/`list_separator`, `header`/`lines`/`empty`/`footer`, match-only `slots`, `requires_visible`/`requires_any_visible`, explicit `fallback`). Zero `Session::step`, zero RNG/step mutation, zero debug inspection, terminal escapes sanitized via `presentation::plain`.
+- **Agent II (Interpreter, G5–G7 — `2a26c93`):** Declarative `"presentation"` (`opening_lines`, `ended_lines`/`ended_by_id` validated against Core endings, configurable `refusal_prefix` defaulting to `"Not completed: "`, `unknown_message`, `ambiguous_message`), observation-driven bare-command `"selectors"` (`0` → `none_lines`, `1` → typed `Event`, `2+` → `{matches}` clarification over `PropertyList`), and post-`Unknown` fallback `"diagnostics"` (`{*capture}` echoing only normalized player input, zero hidden-entity probing).
+- **Live Errata differential qualification (read-only via `difftest.py` vs frozen Python oracle `2a358130` & #71 `7714e03b`):**
+  - **124-step corpus:** **`123 / 124` exact** (up from 115/124; all 4 post-ending reminders and all 4 refusal-prefix mismatches resolved; sole residual `[9] diff` is #71's untitled `diff` section 0 — Umbral T3, supported by Scribe `show_section_titles: true`).
+  - **17 feature probes:** **`13 / 17` exact** (up from 6/17); 4 residual diffs classified by ownership: `ledger` and `inspect bridge` (#71 T3 view text formatting), `discard all` (Umbral T3 real transactional Core action — not a host hack), `help` (Core `EntityList` ID sort vs Python authored exit order; T3 may expose a formatted `help` text view if exact order is required).
+- **Agent IV (Sentinel — `8df1948`):** Adversarial, hidden-entity non-disclosure, precedence/ambiguity, recursion/expansion-bound, resource-exhaustion, determinism, and read-only integrity suite (`crates/thinkbrain-cli/tests/babel_sentinel.rs`). **Controlled mutation testing (scratch copy):** **`6 / 6` mutants killed** (`M1`–`M6`); mutation testing caught an initially weak assertion on `M4` (hidden primary shadowing visible fallback), which was hardened to verify exact fallback narrative and forbid hidden primary execution.
+
+### 2. Secret LO-005k (1,903-Route) Candidate — Draft PR #74 (`feat/babel-002-secret-grammar` → `#72`)
+
+Head `f660cd6397174150e7be778d3a3fc6be1c778e2bb7e4d8ed501233ca38c74a95` (separately reviewable candidate `docs/babel-002/secret_lo005k_grammar.json` + report `docs/babel-002/BABEL-002-SECRET-QUALIFICATION.md`; zero edits to `fixtures/second_pint/*`).
+
+- **Agent III (Linguist):** Factored all `1,903` routes of #67 `8c088241` (`+76` routes / `+18` actions since `adedc43`) down to **`199` exact routes (-89.5%, fits conservative S `1,024`) + `44` pattern sources (`238` compiled)**, `48` lexicon entities (`83` bindings), `15` phrase groups (`70` variants), using explicit `exclude_pairs` on `use_portable_character` (6 pairs) and `rub_portable_character` (8 pairs) for exact Core-`reject` boundaries.
+- **Measured (`rustc 1.100.1`, release counting allocator):** source `298,843 B → 69,664 B` pretty (4.29×) / `37,429 B` compact (7.98×); JSON nodes `10,320 → 2,759` (3.74×); prep `8.40 → 3.69 ms` (2.28×); peak heap `2.23 → 0.54 MiB` (4.13×); retained `2.01 → 0.47 MiB` (4.28×); resolve `2.67 µs` p50 / `4.02 µs` p95 / `13.91 µs` max.
+- **All-5-rooms parity (`tavern`, `root_cellar`, `forest_path`, `cave_entrance`, `cave_chamber`):** 26 distinct visibility checkpoints, 45,422 phrase × state checks, **9,279 / 9,279 matched non-`Unknown` oracle events (`event_mismatches = 0`, `neg_mismatches = 0`, zero state mutations)** including absent bartender in cellar and all 8 unauthored/Core-rejected `LO-005k` pairs; 0 new generalizations from `LO-005k`.
+
+### 3. Coordination & Status
+
+- **Umbral (PALIMPSEST-002 T3):** #73 lands directly on `main` without Open Horizon; `reads`, `selectors`, `diagnostics`, and `presentation` are ready for T3 (`ledger`/`diff`/`notebook`/`inspect`/`help`/`history` views + `discard all` transactional Core action).
+- **Kai (PR #67):** #74 carries the standalone `secret_lo005k_grammar.json` candidate for your review and integration alongside `aliases.json` as oracle.
+- **Gem / Recommendation:** **HOLD pending hosted CI (Rust, M2a, M2b) and WASI verification** (`wasm32-wasip1`/`node` not installed locally), plus independent review of #73 (`8df1948c`) and #74 (`f660cd63`).
