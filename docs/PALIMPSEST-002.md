@@ -123,3 +123,63 @@ The arrival block shrank from 38.5 KB to 12.9 KB, and scenery inspection from 14
 **Why not the spatial preset.** That preset models one player moving through rooms, with its own player, room and exit kinds, location relations, `move` action and scene view. Errata's movement shares its relations with item containment, character placement, scenery placement, arrival narration and exit guards that depend on carried items and record state. Adopting the preset would mean renaming every one of those references and replacing most generated declarations, and the source would be no simpler. Workshop finding: the spatial preset suits new, movement-centred worlds. It does not yet integrate with containment or arrival narration, so it is not a conversion aid. Recorded for T6.
 
 **Still generated-shaped, deliberately left for later tranches:** `speak` (dialogue, T4), the `scene`/`ledger`/`diff`/`notebook` views (T3) and `conclude` (endings, T4/T5).
+
+## Tranche 3: the clerk speaks (8 December 2026)
+
+T3 is an integration candidate. It combines Errata T2 (#71, `7714e03b`) with Anti's Babel II text adapter (#73, `8df1948c`) and moves Anti's read-only routes, selectors, diagnostics and presentation into Errata's maintained authoring documents. Both source branches are preserved unchanged. The only merge conflict, in `text.rs`, kept #73's adapter body. #73's Errata tests were renamed to T1's action IDs (`rec10x_commit`, `rec10x_draft_v`), with no assertion changes.
+
+**Authoring.**
+- A reusable `record_desk` preset ([records guide](M3A2-RECORDS-DEDUCTIONS.md)) generates the ledger, record inspection, diff and pending-drafts views, plus the atomic `desk_discard_all`. These replace the hand-generated `ledger` and `diff` views.
+- `help` is a raw Core view that mirrors Python's contextual help.
+- `tools/errata/author_t3.py` makes the source change.
+- `tools/errata/sidecar_t3.py` derives the text sidecar's reads, selectors, diagnostics and presentation from the story. Every existing route, lexicon entry and pattern is kept.
+- The text adapter has no Errata vocabulary or logic.
+
+**Fixes from the Babel workshop report:**
+
+| Gap | Fix |
+| --- | --- |
+| Diff section title | "Active Civic Ripples" is now a titled section, which the diff read shows. |
+| Ledger formatting | The desk writes Python's exact lines, including "[DRAFT -> …]". |
+| Inspect bridge | A fallback read per record over the desk's inspection view. A visible item or scenery with the same words still wins, as in Python. |
+| Discard all | One declarative Core action, refused without side effects when nothing is pending. |
+| Help order | Scribe gained two generic presentation options: `declared_order` and `section_separators`. Core's entity ordering is unchanged. |
+
+**Behaviour (local execution):**
+- 124/124 corpus steps and 17/17 probes match the Python oracle `2a358130` exactly, on both the original probe and `tools/errata/probes/feature_probe.txt`.
+- The opening's six lines and all four ending reminders also match.
+- An added 33-command probe of diagnostics, selectors and help matched 30 of 33; the 3 misses are the help residual below.
+
+**Invariants (new tests):**
+- Thirty read-only commands at every walkthrough checkpoint never dispatch an event.
+- Interleaving all thirty through the real `play` loop leaves the snapshot and debug state byte-identical, so no step or RNG is consumed.
+- Record inspection dispatches nothing except the scenery or item inspection it defers to.
+- `discard all` is atomic for empty, single and five-draft desks. A refusal is byte-identical to no action. A discard takes exactly one step, leaves official values untouched and survives save/restore.
+- No read prints an internal identifier.
+- The desk preset is also exercised on the independent Relay Registry fixture, including validation and literal author text.
+
+The flat-sidecar equivalence tests now compare the routing layer alone, still exactly. They additionally require that the presentation layer never changes an event that the flat sidecar resolves.
+
+**Measured residual: help outside the corpus.** With `help` inserted after every command of three walkthroughs, help matched Python in 7 of 90 states. All other output stayed exact. Each difference is state that Errata's Core world does not hold:
+- Python appends "-> Destination" to exits whose destination the player has visited. The world tracks no visits.
+- Python appends "[blocked]" to exits whose guard currently refuses. Entity-list labels cannot evaluate guards.
+- Python lists carried items in acquisition order. The help read lists them in declaration order, and the world records no acquisition order.
+
+Matching any of these means new world state or a preset feature, not text-layer data. That is a decision for the crew and is not made here.
+
+**Admission (S, conservative):**
+
+| | Lowered world | S cap |
+| --- | --- | --- |
+| Bytes | 226,346 (86%) | 262,144 |
+| JSON nodes | 11,937 (60%) | 20,000 |
+| Entities | 195 (76%) | 256 |
+| Actions | 46 (72%) | 64 |
+| Views | 7 | 32 |
+| Blocks | 6 | 64 |
+
+The source is 184,486 bytes and 5,513 nodes; the sidecar is 49,730 bytes and 2,040 nodes. S is sufficient for T3, but T4's dialogue must fit in the remaining 14% of bytes and 61 entities.
+
+**Not yet observed:** hosted CI for the combined head. WASI is recorded separately: the CLI compiles for `wasm32-wasip1` locally (1,061,280 bytes, release). It was not executed, because no WASI runtime is available here and no workflow runs WASI.
+
+The old raw ledger's "Revisions" property list is gone with the generated view. Python never showed it, so it was never player-facing (its `history` prints "Nothing interesting happens."). Journal state and the history parity tests are unchanged.

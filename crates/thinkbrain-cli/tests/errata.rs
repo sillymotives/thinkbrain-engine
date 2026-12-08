@@ -345,6 +345,24 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
         "THE PALIMPSEST TOWN",
         "THE QUIET RESCUE",
     ];
+    // Routing-only view of the T3 sidecar: the factored grammar must replay the flat
+    // aliases byte-for-byte. The full sidecar adds read-only presentation on top.
+    let mut routing: J =
+        serde_json::from_slice(&std::fs::read(root.join("grammar.json")).unwrap()).unwrap();
+    for key in [
+        "phrases",
+        "reads",
+        "selectors",
+        "diagnostics",
+        "presentation",
+    ] {
+        routing.as_object_mut().unwrap().remove(key);
+    }
+    let routing_path = std::env::temp_dir().join(format!(
+        "thinkbrain-errata-routing-{}.json",
+        std::process::id()
+    ));
+    std::fs::write(&routing_path, serde_json::to_vec(&routing).unwrap()).unwrap();
     for (walk, ending) in data["walkthroughs"].as_array().unwrap().iter().zip(endings) {
         let commands = walk["steps"]
             .as_array()
@@ -356,12 +374,17 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
             .join("\n");
         let seed = walk["seed"].as_u64().unwrap().to_string();
         let mut transcripts = Vec::new();
-        for sidecar in ["aliases.json", "grammar.json"] {
+        for sidecar in [
+            root.join("aliases.json"),
+            routing_path.clone(),
+            root.join("grammar.json"),
+        ] {
+            let full = sidecar.ends_with("grammar.json");
             let mut child = Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
                 .arg("play-text")
                 .arg(root.join("world.json"))
                 .arg("--aliases")
-                .arg(root.join(sidecar))
+                .arg(&sidecar)
                 .arg("--seed")
                 .arg(&seed)
                 .stdin(Stdio::piped())
@@ -379,16 +402,25 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
                 String::from_utf8_lossy(&out.stderr)
             );
             let transcript = String::from_utf8(out.stdout).unwrap();
+            let sidecar = sidecar.display();
             assert!(
                 !transcript.contains("Command not understood."),
                 "{sidecar}: {transcript}"
             );
             assert!(!transcript.contains("Be more specific."), "{transcript}");
             assert!(transcript.contains(ending), "{sidecar}: {transcript}");
+            if full {
+                assert!(
+                    transcript.contains("=== THE ERRATA CLERK ==="),
+                    "{transcript}"
+                );
+                assert!(!transcript.contains("Not completed: "), "{transcript}");
+            }
             transcripts.push(transcript);
         }
         assert_eq!(transcripts[0], transcripts[1], "{ending}");
     }
+    std::fs::remove_file(&routing_path).unwrap();
 }
 
 /// `author.json` is Errata's hand-maintained source; `world.json` is its committed lowering.

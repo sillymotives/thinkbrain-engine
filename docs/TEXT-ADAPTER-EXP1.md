@@ -95,6 +95,11 @@ Authors can expose read-only commands (`look`, `inventory`, `ledger`, `diff`, `n
 
 - `view` (optional) is validated at compile time against the compiled world's `views` and rendered strictly from the player-facing `Observation` (never `DebugInspection`, never printing raw entity/view IDs).
 - `section_titles` filters and orders rendered sections; `section_labels` renames displayed section headers; `entry_prefix` filters `PropertyList` entries by label prefix; `inline_lists: true` renders non-empty `EntityList` sections on one line joined by `list_separator` (default `", "`).
+- Two presentation-only list options (PALIMPSEST-002 T3):
+  - `section_separators` maps a section title to its own separator, overriding `list_separator` for that section (at most 32 entries, each separator at most 16 bytes).
+  - `declared_order: true` lists `EntityList` items in the order the world declares the entities, rather than Core's entity-ID order.
+
+  Neither changes the `Observation`.
 - Read routes support `template`/`templates`, `@group` phrase expansion, `[optional]` tokens, match-only `slots`, `requires_visible`, `requires_any_visible`, and explicit `fallback` precedence. Primary read routes compete with primary action routes (colliding primary routes yield explicit ambiguity).
 
 ### Context-sensitive bare commands (`selectors`), diagnostics (`diagnostics`), and presentation (`presentation`)

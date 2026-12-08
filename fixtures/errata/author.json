@@ -5882,214 +5882,6 @@
     ]
    },
    {
-    "id": "ledger",
-    "title": "Oakhaven Civic Ledger",
-    "sections": [
-     {
-      "kind": "property_list",
-      "title": "Official and pending values",
-      "entries": [
-       {
-        "entity": "rec101_record",
-        "prop": "official",
-        "label": "REC-101 Millrace Bridge Load Rating"
-       },
-       {
-        "entity": "rec101_record",
-        "prop": "pending",
-        "label": "REC-101 pending"
-       },
-       {
-        "entity": "rec102_record",
-        "prop": "official",
-        "label": "REC-102 Millrace Sluice Overflow Gate"
-       },
-       {
-        "entity": "rec102_record",
-        "prop": "pending",
-        "label": "REC-102 pending"
-       },
-       {
-        "entity": "rec103_record",
-        "prop": "official",
-        "label": "REC-103 Town Square Lamplight Roll"
-       },
-       {
-        "entity": "rec103_record",
-        "prop": "pending",
-        "label": "REC-103 pending"
-       },
-       {
-        "entity": "rec104_record",
-        "prop": "official",
-        "label": "REC-104 Sub-Archive East Annex"
-       },
-       {
-        "entity": "rec104_record",
-        "prop": "pending",
-        "label": "REC-104 pending"
-       },
-       {
-        "entity": "rec105_record",
-        "prop": "official",
-        "label": "REC-105 Municipal Charter of Oakhaven (Clause 7)"
-       },
-       {
-        "entity": "rec105_record",
-        "prop": "pending",
-        "label": "REC-105 pending"
-       }
-      ]
-     },
-     {
-      "kind": "property_list",
-      "title": "Revisions",
-      "entries": [
-       {
-        "entity": "player",
-        "prop": "total_commits",
-        "label": "Total commits"
-       },
-       {
-        "entity": "rec101_record",
-        "prop": "revisions",
-        "label": "REC-101 revisions"
-       },
-       {
-        "entity": "rec102_record",
-        "prop": "revisions",
-        "label": "REC-102 revisions"
-       },
-       {
-        "entity": "rec103_record",
-        "prop": "revisions",
-        "label": "REC-103 revisions"
-       },
-       {
-        "entity": "rec104_record",
-        "prop": "revisions",
-        "label": "REC-104 revisions"
-       },
-       {
-        "entity": "rec105_record",
-        "prop": "revisions",
-        "label": "REC-105 revisions"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "id": "diff",
-    "title": "Archival Diff",
-    "sections": [
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "and",
-         "items": [
-          {
-           "op": "prop_eq",
-           "entity": "rec101_record",
-           "prop": "official",
-           "value": "sound"
-          },
-          {
-           "op": "not",
-           "item": {
-            "op": "prop_eq",
-            "entity": "rec102_record",
-            "prop": "official",
-            "value": "open"
-           }
-          }
-         ]
-        },
-        "text": "RIPPLE: Reinforced bridge piers have dammed the Millrace—Sluice Cellar is FLOODED!"
-       }
-      ],
-      "fallback": ""
-     },
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "prop_eq",
-         "entity": "rec101_record",
-         "prop": "official",
-         "value": "sound"
-        },
-        "text": "* Millrace Bridge's northern arch stands knitted and sound."
-       }
-      ],
-      "fallback": ""
-     },
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "prop_eq",
-         "entity": "rec101_record",
-         "prop": "official",
-         "value": "redacted"
-        },
-        "text": "* Millrace Bridge's span is legally absent and hovers uneasily."
-       }
-      ],
-      "fallback": ""
-     },
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "prop_eq",
-         "entity": "rec104_record",
-         "prop": "official",
-         "value": "open"
-        },
-        "text": "* The bricked wall in the Sub-Archive now opens east into The Unlisted Corridor."
-       }
-      ],
-      "fallback": ""
-     },
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "prop_eq",
-         "entity": "rec103_record",
-         "prop": "official",
-         "value": "bright"
-        },
-        "text": "* Town Square gas lamps burn bright, clearing fog from the fountain."
-       }
-      ],
-      "fallback": ""
-     },
-     {
-      "kind": "text",
-      "variants": [
-       {
-        "when": {
-         "op": "prop_eq",
-         "entity": "rec103_record",
-         "prop": "official",
-         "value": "redacted"
-        },
-        "text": "* Town Square lamps are snuffed; pale chalk markings glow in the starlight."
-       }
-      ],
-      "fallback": ""
-     }
-    ]
-   },
-   {
     "id": "notebook",
     "title": "Errata Notebook",
     "sections": [
@@ -6229,6 +6021,165 @@
       "fallback": ""
      }
     ]
+   },
+   {
+    "id": "help",
+    "title": "Help",
+    "sections": [
+     {
+      "kind": "text",
+      "text": "Help — {rel_target(located_in, player).name}"
+     },
+     {
+      "kind": "entity_list",
+      "title": "Exits",
+      "entity_kind": "Exit",
+      "filter": {
+       "op": "rel_has",
+       "rel": "exit_from",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "player"
+       }
+      },
+      "label": "{$self.name}"
+     },
+     {
+      "kind": "entity_list",
+      "title": "Visible here",
+      "entity_kind": "Item",
+      "filter": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "player"
+       }
+      },
+      "label": "{$self.name}"
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "bramwell",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "text": "Present: {bramwell.name}."
+       },
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "maren",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "text": "Present: {maren.name}."
+       },
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "character_at",
+         "from": "tamsin",
+         "to": {
+          "rel_target": "located_in",
+          "of": "player"
+         }
+        },
+        "text": "Present: {tamsin.name}."
+       }
+      ],
+      "fallback": ""
+     },
+     {
+      "kind": "entity_list",
+      "title": "Carrying",
+      "entity_kind": "Item",
+      "filter": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "$self",
+       "to": "player"
+      },
+      "label": "{$self.name}"
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "or",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "character_at",
+           "from": "bramwell",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "character_at",
+           "from": "maren",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          },
+          {
+           "op": "rel_has",
+           "rel": "character_at",
+           "from": "tamsin",
+           "to": {
+            "rel_target": "located_in",
+            "of": "player"
+           }
+          }
+         ]
+        },
+        "text": "Commands: look (l) | inspect <target> / look at <target> | take <item> / drop <item> | inventory (i) | go <exit> | help | talk to <character>"
+       }
+      ],
+      "fallback": "Commands: look (l) | inspect <target> / look at <target> | take <item> / drop <item> | inventory (i) | go <exit> | help"
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "located_in",
+         "from": "player",
+         "to": "bindery"
+        },
+        "text": "Special actions: unlock cabinet — Unlock the Vermilion Ink cabinet in the Bindery"
+       },
+       {
+        "when": {
+         "op": "rel_has",
+         "rel": "located_in",
+         "from": "player",
+         "to": "belltower"
+        },
+        "text": "Special actions: conclude — Welcome midnight in the Clockwork Belltower"
+       }
+      ],
+      "fallback": ""
+     }
+    ]
    }
   ],
   "endings": [
@@ -6296,7 +6247,8 @@
      "draft_lines": [
       "Pencil draft recorded for REC-101 (Millrace Bridge Load Rating) -> CONDEMNED.",
       "Nothing in Oakhaven changes until you type 'stamp bridge'. (Requires Brass Seal + Verdigris Ink.)"
-     ]
+     ],
+     "label": "CONDEMNED (0 stone — northern arch scheduled to fail at 00:12)"
     },
     {
      "id": "sound",
@@ -6304,7 +6256,9 @@
      "draft_lines": [
       "Pencil draft recorded for REC-101 (Millrace Bridge Load Rating) -> SOUND.",
       "Nothing in Oakhaven changes until you type 'stamp bridge'. (Requires Brass Seal + Verdigris Ink.)"
-     ]
+     ],
+     "label": "SOUND (40 stone — masonry knitted whole; safe for foot crossing)",
+     "summary": "Millrace Bridge's northern arch stands knitted and sound"
     },
     {
      "id": "redacted",
@@ -6320,7 +6274,9 @@
        "prop": "redaction_commits",
        "delta": 1
       }
-     ]
+     ],
+     "label": "[REDACTED] (official span struck out; footing unreliably liminal)",
+     "summary": "Millrace Bridge's span is legally absent and hovers uneasily"
     }
    ],
    "commit_guards": [
@@ -6444,7 +6400,8 @@
       }
      ]
     }
-   ]
+   ],
+   "description": "Governs the masonry load rating of Millrace Bridge's northern arch."
   },
   {
    "kind": "record",
@@ -6457,11 +6414,14 @@
    "values": [
     {
      "id": "closed",
-     "name": "CLOSED"
+     "name": "CLOSED",
+     "label": "CLOSED (river pressure backs up against the lower piers)"
     },
     {
      "id": "open",
-     "name": "OPEN"
+     "name": "OPEN",
+     "label": "OPEN (overflow diverted cleanly down the culvert; cellar dry)",
+     "summary": "Millrace Sluice Overflow Gate stands open; culvert drains cleanly"
     },
     {
      "id": "redacted",
@@ -6473,7 +6433,8 @@
        "prop": "redaction_commits",
        "delta": 1
       }
-     ]
+     ],
+     "label": "[REDACTED] (water unsure which culvert it legally occupies)"
     }
    ],
    "commit_guards": [
@@ -6646,7 +6607,8 @@
       "The iron sluice gate clangs shut again beneath Town Square."
      ]
     }
-   ]
+   ],
+   "description": "Governs the lower culvert overflow gate beneath Millrace Bridge."
   },
   {
    "kind": "record",
@@ -6659,11 +6621,14 @@
    "values": [
     {
      "id": "dim",
-     "name": "DIM"
+     "name": "DIM",
+     "label": "DIM (low amber gaslight; rain mist clings to the square)"
     },
     {
      "id": "bright",
-     "name": "BRIGHT"
+     "name": "BRIGHT",
+     "label": "BRIGHT (full mantle burn; fog retreats from the fountain)",
+     "summary": "Town Square gas lamps burn bright, clearing fog from the fountain"
     },
     {
      "id": "redacted",
@@ -6675,7 +6640,9 @@
        "prop": "redaction_commits",
        "delta": 1
       }
-     ]
+     ],
+     "label": "[REDACTED] (gas lamps extinguished; starlight reveals chalk marks)",
+     "summary": "Town Square lamps are snuffed; pale chalk markings glow in starlight"
     }
    ],
    "commit_guards": [
@@ -6745,7 +6712,8 @@
       "Town Square's streetlamps settle back to a quiet amber dim."
      ]
     }
-   ]
+   ],
+   "description": "Sets the gas mantles in Oakhaven Town Square."
   },
   {
    "kind": "record",
@@ -6758,11 +6726,14 @@
    "values": [
     {
      "id": "walled_off",
-     "name": "WALLED_OFF"
+     "name": "WALLED_OFF",
+     "label": "WALLED OFF (bricked shut since 1899 by Aldermanic order)"
     },
     {
      "id": "open",
-     "name": "OPEN"
+     "name": "OPEN",
+     "label": "OPEN (dry flagstone passage leading east from the Sub-Archive)",
+     "summary": "The bricked wall in the Sub-Archive opens east into The Unlisted Corridor"
     },
     {
      "id": "redacted",
@@ -6774,7 +6745,8 @@
        "prop": "redaction_commits",
        "delta": 1
       }
-     ]
+     ],
+     "label": "[REDACTED] (a doorframe with no room behind it)"
     }
    ],
    "commit_guards": [
@@ -6844,7 +6816,8 @@
       "Heavy brickwork reseals the eastern wall of the Sub-Archive."
      ]
     }
-   ]
+   ],
+   "description": "Governs the bricked-over 1842 passage east of the Sub-Archive."
   },
   {
    "kind": "record",
@@ -6857,15 +6830,20 @@
    "values": [
     {
      "id": "alderman_trust",
-     "name": "ALDERMAN_TRUST"
+     "name": "ALDERMAN_TRUST",
+     "label": "ALDERMAN_TRUST (Records held exclusively under Alderman Vane)"
     },
     {
      "id": "public_commons",
-     "name": "PUBLIC_COMMONS"
+     "name": "PUBLIC_COMMONS",
+     "label": "PUBLIC_COMMONS (1842 original: Archive held in trust for all citizens)",
+     "summary": "Clause 7 restored to PUBLIC_COMMONS in Vermilion Ink"
     },
     {
      "id": "clerk_sovereign",
-     "name": "CLERK_SOVEREIGN"
+     "name": "CLERK_SOVEREIGN",
+     "label": "CLERK_SOVEREIGN (Absolute editorial custody vested in the Night Clerk)",
+     "summary": "Clause 7 vests supreme editorial custody in the Night Clerk"
     },
     {
      "id": "redacted",
@@ -6877,7 +6855,8 @@
        "prop": "redaction_commits",
        "delta": 1
       }
-     ]
+     ],
+     "label": "[REDACTED] (Clause 7 struck cleanly from civic memory)"
     }
    ],
    "commit_guards": [
@@ -6943,7 +6922,8 @@
       "Clause 7 settles stiffly back into Alderman Vane's private trust."
      ]
     }
-   ]
+   ],
+   "description": "Governs legal custody of the Hall of Records and its errata. Requires Vermilion Charter Ink."
   },
   {
    "kind": "deductions",
@@ -7453,6 +7433,128 @@
      ]
     }
    ]
+  },
+  {
+   "kind": "record_desk",
+   "id": "desk",
+   "records": [
+    "rec101",
+    "rec102",
+    "rec103",
+    "rec104",
+    "rec105"
+   ],
+   "ledger": {
+    "id": "ledger",
+    "title": "Oakhaven Civic Ledger"
+   },
+   "inspect": {
+    "id": "records",
+    "title": "Civic Records"
+   },
+   "diff": {
+    "id": "diff",
+    "title": "Archival Diff",
+    "sections": [
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "and",
+         "items": [
+          {
+           "op": "prop_eq",
+           "entity": "rec101_record",
+           "prop": "official",
+           "value": "sound"
+          },
+          {
+           "op": "not",
+           "item": {
+            "op": "prop_eq",
+            "entity": "rec102_record",
+            "prop": "official",
+            "value": "open"
+           }
+          }
+         ]
+        },
+        "text": "RIPPLE: Reinforced bridge piers have dammed the Millrace—Sluice Cellar is FLOODED!"
+       }
+      ],
+      "fallback": "",
+      "title": "Active Civic Ripples"
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "rec101_record",
+         "prop": "official",
+         "value": "sound"
+        },
+        "text": "* Millrace Bridge's northern arch stands knitted and sound."
+       },
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "rec101_record",
+         "prop": "official",
+         "value": "redacted"
+        },
+        "text": "* Millrace Bridge's span is legally absent and hovers uneasily."
+       }
+      ],
+      "fallback": ""
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "rec104_record",
+         "prop": "official",
+         "value": "open"
+        },
+        "text": "* The bricked wall in the Sub-Archive now opens east into The Unlisted Corridor."
+       }
+      ],
+      "fallback": ""
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "rec103_record",
+         "prop": "official",
+         "value": "bright"
+        },
+        "text": "* Town Square gas lamps burn bright, clearing fog from the fountain."
+       },
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "rec103_record",
+         "prop": "official",
+         "value": "redacted"
+        },
+        "text": "* Town Square lamps are snuffed; pale chalk markings glow in the starlight."
+       }
+      ],
+      "fallback": ""
+     }
+    ]
+   },
+   "pending": {
+    "id": "pending",
+    "title": "Pending Drafts"
+   }
   }
  ]
 }

@@ -12,6 +12,9 @@ mod grammar;
 mod interpreter;
 mod scribe;
 
+#[cfg(test)]
+mod errata_t3_tests;
+
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
 const MAX_ALIAS_NODES: usize = 65_536;
@@ -77,11 +80,19 @@ pub(super) struct WorldDecl {
     pub(super) action_params: BTreeMap<String, BTreeMap<String, String>>,
     pub(super) view_ids: BTreeSet<String>,
     pub(super) ending_texts: BTreeMap<String, String>,
+    /// Position of each entity in the world's `entities` declaration, for presentation order.
+    pub(super) entity_order: BTreeMap<String, usize>,
 }
 
 impl WorldDecl {
     fn parse(core: &[u8]) -> Result<Self, String> {
         let decl: CoreWorldDecl = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        let entity_order = decl
+            .entities
+            .iter()
+            .enumerate()
+            .map(|(i, entity)| (entity.id.clone(), i))
+            .collect();
         let entity_kinds = decl
             .entities
             .into_iter()
@@ -107,6 +118,7 @@ impl WorldDecl {
             action_params,
             view_ids,
             ending_texts,
+            entity_order,
         })
     }
 }

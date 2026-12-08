@@ -1498,7 +1498,22 @@ mod tests {
         let aliases = include_bytes!("../../../../fixtures/errata/aliases.json");
         let grammar = include_bytes!("../../../../fixtures/errata/grammar.json");
         let exact = Adapter::compile(raw, aliases).unwrap();
-        let factored = Adapter::compile(raw, grammar).unwrap();
+        // The factoring guarantee covers routing only: strip the T3 read-only presentation
+        // layer (reads, selectors, diagnostics, presentation, phrase groups) and compare
+        // every flat phrase exactly. The full sidecar is then checked never to change an
+        // event the flat oracle resolves.
+        let mut routing: Value = serde_json::from_slice(grammar).unwrap();
+        for key in [
+            "phrases",
+            "reads",
+            "selectors",
+            "diagnostics",
+            "presentation",
+        ] {
+            routing.as_object_mut().unwrap().remove(key);
+        }
+        let factored = Adapter::compile(raw, &serde_json::to_vec(&routing).unwrap()).unwrap();
+        let full = Adapter::compile(raw, grammar).unwrap();
         let source: Value = serde_json::from_slice(aliases).unwrap();
         let phrases: BTreeSet<&str> = source["routes"]
             .as_array()
@@ -1517,12 +1532,21 @@ mod tests {
                 let before = session.export_snapshot_json().unwrap();
                 let obs = session.observe().unwrap();
                 for phrase in &phrases {
+                    let expected = exact.resolve(phrase, &obs);
                     assert_eq!(
-                        exact.resolve(phrase, &obs),
+                        expected,
                         factored.resolve(phrase, &obs),
                         "{} checkpoint {checkpoints}: {phrase}",
                         walk["name"]
                     );
+                    if matches!(expected, Resolution::Event(_)) {
+                        assert_eq!(
+                            expected,
+                            full.resolve(phrase, &obs),
+                            "{} checkpoint {checkpoints}: presentation layer changed {phrase}",
+                            walk["name"]
+                        );
+                    }
                 }
                 assert_eq!(session.export_snapshot_json().unwrap(), before);
                 if let Some(id) = row["event"]["action_id"].as_str() {

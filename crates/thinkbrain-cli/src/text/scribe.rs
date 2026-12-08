@@ -38,6 +38,12 @@ pub(super) struct ReadSource {
     inline_lists: bool,
     #[serde(default)]
     list_separator: Option<String>,
+    /// Per-section list separators, keyed by section title; overrides `list_separator`.
+    #[serde(default)]
+    section_separators: BTreeMap<String, String>,
+    /// Present entity-list items in the world's declaration order instead of Core's ID order.
+    #[serde(default)]
+    declared_order: bool,
     #[serde(default)]
     show_view_title: Option<bool>,
     #[serde(default)]
@@ -66,6 +72,8 @@ pub(super) struct ReadFormat {
     entry_prefix: Option<String>,
     inline_lists: bool,
     list_separator: String,
+    section_separators: BTreeMap<String, String>,
+    entity_order: Option<std::sync::Arc<BTreeMap<String, usize>>>,
     show_view_title: bool,
     show_section_titles: bool,
     header: Vec<String>,
@@ -153,6 +161,16 @@ impl ReadFormat {
                             }
                         }
                         ObservedSection::EntityList { items, .. } => {
+                            // Presentation order only; Core's observation is unchanged.
+                            let mut items: Vec<_> = items.iter().collect();
+                            if let Some(order) = &self.entity_order {
+                                items.sort_by_key(|it| {
+                                    order.get(&it.entity_id).copied().unwrap_or(usize::MAX)
+                                });
+                            }
+                            let separator = sec_title
+                                .and_then(|t| self.section_separators.get(t))
+                                .unwrap_or(&self.list_separator);
                             if self.inline_lists {
                                 if items.is_empty() {
                                     continue;
@@ -161,7 +179,7 @@ impl ReadFormat {
                                     .iter()
                                     .map(|it| it.label.as_str())
                                     .collect::<Vec<_>>()
-                                    .join(&self.list_separator);
+                                    .join(separator);
                                 if let Some(title) = display_title {
                                     body.push(format!("{title}: {joined}"));
                                 } else {
@@ -259,6 +277,14 @@ impl CompiledReads {
             validate_lines(&source.footer, "read footer")?;
 
             let list_separator = source.list_separator.unwrap_or_else(|| ", ".to_owned());
+            if source.section_separators.len() > MAX_SECTION_FILTERS
+                || source.section_separators.values().any(|sep| sep.len() > 16)
+            {
+                return Err("read section_separators limit exceeded".to_owned());
+            }
+            let entity_order = source
+                .declared_order
+                .then(|| std::sync::Arc::new(world.entity_order.clone()));
             if list_separator.len() > 16 {
                 return Err("read list_separator too long".to_owned());
             }
@@ -353,6 +379,8 @@ impl CompiledReads {
                 entry_prefix: source.entry_prefix,
                 inline_lists: source.inline_lists,
                 list_separator,
+                section_separators: source.section_separators,
+                entity_order,
                 show_view_title,
                 show_section_titles,
                 header: source.header,
@@ -489,7 +517,6 @@ mod tests {
                 {
                     "template": "ledger",
                     "view": "ledger",
-                    "section_titles": ["Official and pending values"],
                     "header": ["=== CIVIC LEDGER ==="],
                     "footer": ["Tip: amend <record> to <value>."]
                 },
@@ -513,10 +540,9 @@ mod tests {
                 },
                 {
                     "templates": ["@inspect bridge", "@inspect rec-101"],
-                    "view": "ledger",
-                    "section_titles": ["Official and pending values"],
-                    "entry_prefix": "REC-101",
-                    "lines": ["REC-101 — Millrace Bridge Load Rating"]
+                    "view": "records",
+                    "section_titles": ["REC-101"],
+                    "show_view_title": false
                 },
                 {
                     "template": "help",
@@ -597,6 +623,51 @@ mod tests {
         assert_eq!(code, std::process::ExitCode::SUCCESS);
         assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
         assert_eq!(session.inspect_debug(), before_debug);
+    }
+
+    #[test]
+    fn scribe_declared_order_and_section_separators_are_presentation_only() {
+        let raw = include_bytes!("../../../../fixtures/errata/world.json");
+        let read = |extra: serde_json::Value| {
+            let mut route = json!({
+                "template": "help", "view": "help", "section_titles": ["Exits"],
+                "inline_lists": true, "show_view_title": false
+            });
+            for (k, v) in extra.as_object().unwrap() {
+                route[k] = v.clone();
+            }
+            Adapter::compile(
+                raw,
+                &serde_json::to_vec(&json!({
+                    "schema_version": "thinkbrain-text-exp-1",
+                    "world_id": "errata_clerk",
+                    "lexicon": [], "patterns": [], "reads": [route]
+                }))
+                .unwrap(),
+            )
+        };
+        let session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let obs = session.observe().unwrap();
+        let show = |extra| match read(extra).unwrap().resolve("help", &obs) {
+            Resolution::Display(lines) => lines,
+            other => panic!("expected display: {other:?}"),
+        };
+        // Core keeps ID order; declared order and the per-section separator are opt-in.
+        assert_eq!(show(json!({})), ["Exits: east, north, south, west"]);
+        assert_eq!(
+            show(json!({"declared_order": true, "section_separators": {"Exits": "; "}})),
+            ["Exits: north; west; east; south"]
+        );
+        assert_eq!(
+            show(json!({"list_separator": " / ", "section_separators": {"Other": "; "}})),
+            ["Exits: east / north / south / west"]
+        );
+        // Bounded like every other Scribe option.
+        assert!(read(json!({"section_separators": {"Exits": "x".repeat(17)}})).is_err());
+        let many: serde_json::Map<String, serde_json::Value> =
+            (0..33).map(|i| (format!("s{i}"), json!(", "))).collect();
+        assert!(read(json!({"section_separators": many})).is_err());
+        assert!(read(json!({"declared_order": "yes"})).is_err());
     }
 
     #[test]

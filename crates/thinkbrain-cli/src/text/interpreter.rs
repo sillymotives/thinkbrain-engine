@@ -744,17 +744,17 @@ mod tests {
             "selectors": [
                 {
                     "template": "stamp",
-                    "view": "ledger",
-                    "section_titles": ["Official and pending values"],
+                    "view": "pending",
+                    "section_titles": ["Pending drafts"],
                     "cases": [
                         {
-                            "label": "REC-101 pending",
+                            "label": "REC-101",
                             "inactive_values": ["none", ""],
                             "display": "REC-101",
                             "action_id": "rec101_commit"
                         },
                         {
-                            "label": "REC-102 pending",
+                            "label": "REC-102",
                             "inactive_values": ["none", ""],
                             "display": "REC-102",
                             "action_id": "rec102_commit"
