@@ -67,11 +67,51 @@ The same pattern binds either order, for example `compare old map with captain l
   - Unicode lowercase conversion and whitespace collapse are applied. There is no NFC/NFD normalization, full Unicode case folding, punctuation stripping, or automatic removal of zero-width characters. Control characters except tab are refused.
   - The original `thinkbrain-text-exp-0` exact-only format remains accepted unchanged with strict unknown-field rejection.
 
+### Read-only observation routes (`reads`)
+
+Authors can expose read-only commands (`look`, `inventory`, `ledger`, `diff`, `notebook`, `history`, `inspect <item>`, `help`, etc.) without mutating world state, advancing step counters, consuming RNG, or touching Core:
+
+```json
+"reads": [
+  {
+    "template": "ledger",
+    "view": "ledger",
+    "section_titles": ["Official and pending values"],
+    "header": ["=== CIVIC LEDGER ==="],
+    "empty": ["No records logged yet."],
+    "footer": ["Tip: amend <record> to <value>."]
+  },
+  {
+    "template": "help",
+    "view": "scene",
+    "section_titles": ["Exits", "Objects", "Nearby"],
+    "section_labels": {"Objects": "Visible here", "Nearby": "Present"},
+    "inline_lists": true,
+    "header": ["Help"],
+    "footer": ["Commands: look | help"]
+  }
+]
+```
+
+- `view` (optional) is validated at compile time against the compiled world's `views` and rendered strictly from the player-facing `Observation` (never `DebugInspection`, never printing raw entity/view IDs).
+- `section_titles` filters and orders rendered sections; `section_labels` renames displayed section headers; `entry_prefix` filters `PropertyList` entries by label prefix; `inline_lists: true` renders non-empty `EntityList` sections on one line joined by `list_separator` (default `", "`).
+- Read routes support `template`/`templates`, `@group` phrase expansion, `[optional]` tokens, match-only `slots`, `requires_visible`, `requires_any_visible`, and explicit `fallback` precedence. Primary read routes compete with primary action routes (colliding primary routes yield explicit ambiguity).
+
+### Context-sensitive bare commands (`selectors`), diagnostics (`diagnostics`), and presentation (`presentation`)
+
+- **`selectors` (optional):** Dispatches a bare command (for example `stamp` or `discard`) purely from observed `PropertyList` entries in a validated `view`:
+  - `0` active cases → renders `none_lines` (read-only).
+  - `1` active case → dispatches that single case's validated typed `Event::PlayerAction`.
+  - `2+` active cases → renders `many_lines` with `{matches}` replaced by the active cases' `display` labels (read-only clarification).
+- **`diagnostics` (optional):** Evaluated **only** when all exact routes, action patterns, read routes, and selectors returned `Unknown`. Supports 0–2 slots including at most one free-text `{*capture}` wildcard that interpolates `{capture}` from the player's own normalized input tokens without ever probing hidden world entities. Any entity `{slot}` requires a non-empty `allow` list and checks observation visibility strictly.
+- **`presentation` (optional):** Configures `opening_lines` (printed once at step 0), `ended_lines` / `ended_by_id` (post-ending reminders with `{ending_id}` and `{ending_text}`; every key in `ended_by_id` is validated against Core endings; when omitted, `play-text` exits immediately on ending), `refusal_prefix` (defaults to `"Not completed: "`; set `""` to print authored Core refusals bare), `unknown_message`, and `ambiguous_message`. All rendered strings are sanitized to neutralize terminal control sequences.
+
 ## Current bounds
 
 - Sidecar admission on `main` uses the conservative S envelope (`512 KiB`, `65,536` JSON nodes, `1,024` exact routes); wider opt-in envelopes (provisional N `4,096` routes / `1 MiB` and `workshop-open-horizon`) live on separate Open Horizon admission branches (#61/#69).
 - Fixed grammar compile-time bounds (independent of admission tier):
   - strict JSON depth `12`, `256`-byte command/phrase cap, `16` visibility references per route/pattern, `1,024` routes per normalized phrase (`MAX_ROUTES_PER_PHRASE`),
-  - `256` phrase groups, `64` variants per phrase group, `2` `@group` references and `2` `[optional]` tokens per template, `128` expanded templates per pattern source, `4,096` total compiled patterns, `8,192` total lexicon entries, `1,024` pair rules per pattern.
+  - `256` phrase groups, `64` variants per phrase group, `2` `@group` references and `2` `[optional]` tokens per template, `128` expanded templates per pattern source, `4,096` total compiled patterns, `8,192` total lexicon entries, `1,024` pair rules per pattern,
+  - `512` compiled read routes, `256` compiled selectors (`32` cases per selector), `512` compiled diagnostics, `64` lines per authored block, `512` bytes per authored line.
 - Runtime resolution work budget: `16,384` units (`MAX_MATCH_WORK`) covering exact-pattern checks, pattern trials, token boundaries, visible candidate lookups, pair checks, and event construction. Exhaustion refuses atomically (`Command not understood.`) rather than selecting a partial result.
 - No new Core limits, primitives, or snapshot/profile changes.

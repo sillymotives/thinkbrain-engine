@@ -121,14 +121,21 @@ impl ReadFormat {
                 if self.show_view_title && !view.title.is_empty() {
                     body.push(view.title.clone());
                 }
-                for section in &view.sections {
+                let sections: Vec<&ObservedSection> = if self.section_titles.is_empty() {
+                    view.sections.iter().collect()
+                } else {
+                    self.section_titles
+                        .iter()
+                        .flat_map(|wanted| {
+                            view.sections
+                                .iter()
+                                .filter(move |s| section_title(s) == Some(wanted.as_str()))
+                        })
+                        .collect()
+                };
+                for section in sections {
                     charge(work, 1)?;
                     let sec_title = section_title(section);
-                    if !self.section_titles.is_empty()
-                        && !sec_title.is_some_and(|t| self.section_titles.iter().any(|s| s == t))
-                    {
-                        continue;
-                    }
                     let display_title = sec_title
                         .map(|t| self.section_labels.get(t).map(String::as_str).unwrap_or(t));
                     match section {
@@ -335,7 +342,9 @@ impl CompiledReads {
                 return Err("invalid read route visibility references".to_owned());
             }
 
-            let show_view_title = source.show_view_title.unwrap_or(source.header.is_empty());
+            let show_view_title = source
+                .show_view_title
+                .unwrap_or(source.header.is_empty() && source.lines.is_empty());
             let show_section_titles = source.show_section_titles.unwrap_or(false);
             let format = ReadFormat {
                 view: source.view,
