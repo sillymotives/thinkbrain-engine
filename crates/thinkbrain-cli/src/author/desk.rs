@@ -94,6 +94,14 @@ pub(super) fn lower_desk(c: &mut Composer, spec: RecordDesk) -> LowerResult<()> 
             ));
         }
     }
+    // Validate author text before building anything.
+    if spec
+        .discard_done_text
+        .as_ref()
+        .is_some_and(|d| !d.contains("{count}"))
+    {
+        return Err("discard_done_text must contain {count}".to_owned());
+    }
     // Take what this preset needs out of the registry, so `c` can be extended below.
     let records: Vec<super::records::RecordInfo> =
         spec.records.iter().map(|r| c.records[r].clone()).collect();
@@ -234,9 +242,6 @@ pub(super) fn lower_desk(c: &mut Composer, spec: RecordDesk) -> LowerResult<()> 
             .discard_done_text
             .clone()
             .unwrap_or_else(|| "Discarded {count} pending draft(s).".to_owned());
-        if !done.contains("{count}") {
-            return Err("discard_done_text must contain {count}".to_owned());
-        }
         // Author text is literal; only `{count}` becomes a Core template.
         let none_text = lit(&none_text);
         let done = done

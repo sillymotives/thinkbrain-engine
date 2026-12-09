@@ -180,6 +180,19 @@ Matching any of these means new world state or a preset feature, not text-layer 
 
 The source is 184,486 bytes and 5,513 nodes; the sidecar is 49,730 bytes and 2,040 nodes. S is sufficient for T3, but T4's dialogue must fit in the remaining 14% of bytes and 61 entities.
 
-**Not yet observed:** hosted CI for the combined head. WASI is recorded separately: the CLI compiles for `wasm32-wasip1` locally (1,061,280 bytes, release). It was not executed, because no WASI runtime is available here and no workflow runs WASI.
+**Hosted CI**, observed on the T3 head `e580e59` (#75): all six jobs succeeded.
+- [ThinkBrain Rust CI 48164436486](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48164436486)
+- [M2a 48164436547](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48164436547)
+- [M2b 48164436867](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48164436867)
+
+WASI is recorded separately: the CLI compiles for `wasm32-wasip1` locally (1,061,280 bytes, release). It was not executed, because no WASI runtime is available here and no workflow runs WASI.
+
+**Review.** Gem's GEM-033 gave GO on 42e0b5f, 1697bcc and e580e59, with the help residual accepted as a documented known residual. Her non-blocking catches are addressed in a follow-up stacked on #75:
+- Record names, titles and value names are escaped in Core templates (GEM-031). A regression test fails without the fix.
+- The desk validates `{count}` before building views.
+- Scribe allocates one declared-order map per compile.
+- The records guide documents the drafting-to-official exception and the desk's quadratic growth.
+
+Her suggested extra purity cases (bare `stamp`/`discard` at zero and several drafts, a fallback record inspection, a command after an ending) are carried into T5.
 
 The old raw ledger's "Revisions" property list is gone with the generated view. Python never showed it, so it was never player-facing (its `history` prints "Nothing interesting happens."). Journal state and the history parity tests are unchanged.

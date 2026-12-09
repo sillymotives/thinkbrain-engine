@@ -46,7 +46,9 @@ Branches and default wording follow the frozen Python Living Records engine (`li
 | discard | draft pending | commits: "Discarded pending draft for *R*." |
 | commit | nothing pending | refuses: "There is no pending draft for *R*." |
 
-No-ops refuse (no state change, so no step); anything that changes state commits.
+No-ops refuse (no state change, so no step); anything that changes state commits. The one deliberate exception, matching Python, is drafting a record to its current official value: it commits and prints "*R* is already officially V." even when no draft is pending.
+
+Record names, titles and value names are literal text: braces in them are escaped before they reach a Core template. Author-written `lines` remain Core templates.
 
 Commit evaluates ordered `commit_guards` (each `{deny_when: <Core predicate>, text: <refusal template>}`) against committed state, after checking that a draft exists. First matching refusal wins. A successful commit then, in order: appends to the journal if one is named; writes official, clears pending and increments the revision counter; emits the value's `commit_lines`; applies record `on_commit`, then value `on_commit` effects; then applies `commit_rules`.
 
@@ -84,6 +86,12 @@ Each view is optional, and the desk generates only the views it is given:
 | `pending` | One property list titled "Pending drafts", one entry per record labelled with its name. Text-layer selectors such as a bare `stamp` read this list. |
 
 `discard_all` (default `true`) adds a hidden action `<id>_discard_all`. In one Core transaction it clears every pending draft and emits `discard_done_text`, default "Discarded {count} pending draft(s).", where `{count}` is the number cleared. With nothing pending it refuses with `discard_none_text`, default "There are no pending drafts to discard." That refusal changes no state, step or RNG. Both texts are literal apart from `{count}`. The action adds one entity, `<id>_desk`, whose counter is bounded by the number of records. Official values, revision counters and journals are untouched.
+
+**Size.** Some views grow with the square of a record's value count *V*, because Core variants enumerate (official, pending) pairs:
+- the `ledger` has *V*² variants per record;
+- the `diff` summary has *V*(*V* − 1) variants per record.
+
+The inspection view grows linearly. Errata's five records, with three to five values each, give a 16,819-byte ledger and a 16,729-byte diff, the latter including the authored ripples. Watch records with many values against the S byte cap.
 
 ## Unordered deductions
 

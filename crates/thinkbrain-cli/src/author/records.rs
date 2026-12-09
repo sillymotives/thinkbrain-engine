@@ -203,33 +203,49 @@ pub(super) struct RecordInfo {
     pub(super) guards: Vec<(Value, String)>,
 }
 
-/// Player-facing names for one record, fixed at lowering time.
+/// The record's display name and "name (title)", unescaped.
+fn display_names(spec: &Record) -> (String, String) {
+    let name = spec.name.clone().unwrap_or_else(|| spec.id.clone());
+    let full = spec
+        .title
+        .as_ref()
+        .map_or_else(|| name.clone(), |t| format!("{name} ({t})"));
+    (name, full)
+}
+
+/// Escape author text so it is literal inside a Core template.
+fn lit(s: &str) -> String {
+    s.replace('{', "{{").replace('}', "}}")
+}
+
+/// Player-facing names for one record, fixed at lowering time and already escaped for
+/// interpolation into Core templates (a literal brace in a title cannot become a template).
 struct Names<'a> {
-    name: &'a str,
+    name: String,
     full: String,
-    values: Vec<(&'a str, &'a str)>,
+    values: Vec<(&'a str, String)>,
 }
 
 impl<'a> Names<'a> {
     fn new(spec: &'a Record) -> Self {
-        let name = spec.name.as_deref().unwrap_or(&spec.id);
-        let full = spec
-            .title
-            .as_ref()
-            .map_or_else(|| name.to_owned(), |t| format!("{name} ({t})"));
+        let (name, full) = display_names(spec);
         let values = spec
             .values
             .iter()
-            .map(|v| (v.id.as_str(), v.name.as_deref().unwrap_or(&v.id)))
+            .map(|v| (v.id.as_str(), lit(v.name.as_deref().unwrap_or(&v.id))))
             .collect();
-        Self { name, full, values }
+        Self {
+            name: lit(&name),
+            full: lit(&full),
+            values,
+        }
     }
 
     fn value(&self, id: &str) -> String {
         self.values
             .iter()
             .find(|(v, _)| *v == id)
-            .map_or_else(|| id.to_owned(), |(_, n)| (*n).to_owned())
+            .map_or_else(|| lit(id), |(_, n)| n.clone())
     }
 }
 
@@ -602,10 +618,11 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         &format!("Commit {}", spec.id),
         rules.finish(),
     )?;
+    let (name, full) = display_names(&spec);
     let info = RecordInfo {
         state: state.clone(),
-        name: n.name.to_owned(),
-        full: n.full.clone(),
+        name,
+        full,
         title: spec.title.clone(),
         description: spec.description.clone(),
         values: spec
