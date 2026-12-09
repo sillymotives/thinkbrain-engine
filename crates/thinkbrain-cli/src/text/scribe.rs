@@ -3,8 +3,8 @@
 //! never steps Core, never consumes RNG, and never inspects debug state.
 
 use super::grammar::{
-    RawToken, Slot, SlotFilter, SlotSpec, charge, expand_template, parse_expanded_tokens,
-    token_slice_matches, visibility_ok,
+    ObservedVisibility, RawToken, Slot, SlotFilter, SlotSpec, charge, expand_template,
+    parse_expanded_tokens, token_slice_matches, validate_slot_scope, visibility_ok,
 };
 use super::{MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
 use serde::Deserialize;
@@ -67,7 +67,7 @@ pub(super) struct ReadFormat {
     inline_lists: bool,
     list_separator: String,
     show_view_title: bool,
-    show_section_titles: bool,
+    show_section_titles: Option<bool>,
     header: Vec<String>,
     lines: Vec<String>,
     empty: Vec<String>,
@@ -144,7 +144,7 @@ impl ReadFormat {
                             if text.is_empty() {
                                 continue;
                             }
-                            if self.show_section_titles
+                            if self.show_section_titles.unwrap_or(false)
                                 && let Some(title) = display_title
                             {
                                 body.push(title.to_owned());
@@ -165,13 +165,15 @@ impl ReadFormat {
                                     .map(|it| it.label.as_str())
                                     .collect::<Vec<_>>()
                                     .join(&self.list_separator);
-                                if let Some(title) = display_title {
+                                if self.show_section_titles.unwrap_or(true)
+                                    && let Some(title) = display_title
+                                {
                                     body.push(format!("{title}: {joined}"));
                                 } else {
                                     body.push(joined);
                                 }
                             } else {
-                                if self.show_section_titles
+                                if self.show_section_titles.unwrap_or(false)
                                     && let Some(title) = display_title
                                 {
                                     body.push(format!("{title}:"));
@@ -199,7 +201,7 @@ impl ReadFormat {
                             if matched_entries.is_empty() {
                                 continue;
                             }
-                            if self.show_section_titles
+                            if self.show_section_titles.unwrap_or(false)
                                 && let Some(title) = display_title
                             {
                                 body.push(format!("{title}:"));
@@ -321,6 +323,7 @@ impl CompiledReads {
                 else {
                     return Err("read route slot must declare a non-empty allowlist".to_owned());
                 };
+                let scope = validate_slot_scope(spec.scope.as_ref(), world)?;
                 let mut set = BTreeSet::new();
                 for id in &spec.allow {
                     if !world.entity_kinds.contains_key(id.as_str()) {
@@ -332,6 +335,7 @@ impl CompiledReads {
                     name: name.clone(),
                     kind: None,
                     filter: SlotFilter::Allow(set),
+                    scope,
                 });
             }
 
@@ -351,7 +355,7 @@ impl CompiledReads {
             let show_view_title = source
                 .show_view_title
                 .unwrap_or(source.header.is_empty() && source.lines.is_empty());
-            let show_section_titles = source.show_section_titles.unwrap_or(false);
+            let show_section_titles = source.show_section_titles;
             let format = ReadFormat {
                 view: source.view,
                 section_titles: source.section_titles,
@@ -412,7 +416,7 @@ impl CompiledReads {
         read: &SlottedRead,
         words: &[&str],
         nouns: &BTreeMap<String, BTreeMap<String, String>>,
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<bool, ()> {
         charge(work, 1 + words.len())?;
@@ -424,7 +428,7 @@ impl CompiledReads {
         if end <= prefix.len()
             || !token_slice_matches(words, 0, prefix)
             || !token_slice_matches(words, end, suffix)
-            || !visibility_ok(&read.required, &read.required_any, visible)
+            || !visibility_ok(&read.required, &read.required_any, &visible.all)
         {
             return Ok(false);
         }
@@ -455,15 +459,19 @@ fn has_visible_candidate(
     nouns: &BTreeMap<String, BTreeMap<String, String>>,
     words: &[&str],
     slot: &Slot,
-    visible: &BTreeSet<&str>,
+    visible: &ObservedVisibility<'_>,
     work: &mut usize,
 ) -> Result<bool, ()> {
-    charge(work, visible.len() + 1)?;
+    let Some(pool) = visible.for_slot(slot.scope.as_ref()) else {
+        charge(work, 1)?;
+        return Ok(false);
+    };
+    charge(work, pool.len() + 1)?;
     let phrase = words.join(" ");
     let Some(entries) = nouns.get(&phrase) else {
         return Ok(false);
     };
-    Ok(visible
+    Ok(pool
         .iter()
         .any(|id| entries.contains_key(*id) && slot.filter.permits(id)))
 }
@@ -818,5 +826,64 @@ mod tests {
         // Read-only purity: session state and debug state are untouched.
         assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
         assert_eq!(session.inspect_debug(), before_debug);
+    }
+
+    #[test]
+    fn typesetter_inline_lists_honour_show_section_titles_false_and_preserve_defaults() {
+        let raw = include_bytes!("../../../../fixtures/scenarios/locked_door.json");
+        let make_adapter = |extra: Value| {
+            let mut route = json!({
+                "template": "inv",
+                "view": "scene",
+                "section_titles": ["Items Here", "Passages"],
+                "inline_lists": true,
+                "show_view_title": false
+            });
+            for (k, v) in extra.as_object().unwrap() {
+                route[k] = v.clone();
+            }
+            Adapter::compile(
+                raw,
+                &serde_json::to_vec(&json!({
+                    "schema_version": "thinkbrain-text-exp-1",
+                    "world_id": "locked_door",
+                    "reads": [route]
+                }))
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        let session = Session::new(compile_world_bytes(raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+
+        // 1. Default (show_section_titles omitted) preserves "Title: item" inline format.
+        assert_eq!(
+            make_adapter(json!({})).resolve("inv", &obs),
+            Resolution::Display(vec![
+                "Items Here: brass key".to_owned(),
+                "Passages: iron door".to_owned(),
+            ])
+        );
+        // 2. Explicit show_section_titles: true keeps "Title: item" (and section_labels rename).
+        assert_eq!(
+            make_adapter(json!({
+                "show_section_titles": true,
+                "section_labels": {"Items Here": "Floor"}
+            }))
+            .resolve("inv", &obs),
+            Resolution::Display(vec![
+                "Floor: brass key".to_owned(),
+                "Passages: iron door".to_owned(),
+            ])
+        );
+        // 3. Explicit show_section_titles: false omits "Title: " while preserving separator & order.
+        assert_eq!(
+            make_adapter(json!({
+                "show_section_titles": false,
+                "list_separator": "\n"
+            }))
+            .resolve("inv", &obs),
+            Resolution::Display(vec!["brass key".to_owned(), "iron door".to_owned()])
+        );
     }
 }

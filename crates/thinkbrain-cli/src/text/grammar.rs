@@ -16,8 +16,8 @@ use thinkbrain_core::{Event, Observation};
 const MAX_MATCH_WORK: usize = 16_384;
 const MAX_PHRASE_GROUPS: usize = 256;
 const MAX_PHRASE_GROUP_VARIANTS: usize = 64;
-const MAX_GROUP_REFS_PER_TEMPLATE: usize = 2;
-const MAX_OPTIONALS_PER_TEMPLATE: usize = 2;
+pub(super) const MAX_GROUP_REFS_PER_TEMPLATE: usize = 2;
+pub(super) const MAX_OPTIONALS_PER_TEMPLATE: usize = 2;
 const MAX_EXPANDED_TEMPLATES_PER_PATTERN: usize = 128;
 const MAX_COMPILED_PATTERNS: usize = 4_096;
 const MAX_LEXICON_ENTRIES: usize = 8_192;
@@ -33,6 +33,13 @@ pub(super) struct NounSource {
     entity: String,
 }
 
+#[derive(Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SlotScope {
+    pub(super) view: String,
+    pub(super) section: String,
+}
+
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SlotSpec {
@@ -40,6 +47,8 @@ pub(super) struct SlotSpec {
     pub(super) allow: Vec<String>,
     #[serde(default)]
     pub(super) exclude: Vec<String>,
+    #[serde(default)]
+    pub(super) scope: Option<SlotScope>,
 }
 
 #[derive(Deserialize)]
@@ -62,6 +71,8 @@ pub(super) struct PatternSource {
     requires_visible: Vec<String>,
     #[serde(default)]
     requires_any_visible: Vec<String>,
+    #[serde(default)]
+    requires_advertised: bool,
     #[serde(default)]
     fallback: bool,
 }
@@ -89,6 +100,78 @@ pub(super) struct Slot {
     // None means match-only slot (checks visibility & allowlist, does not bind a Core param).
     pub(super) kind: Option<String>,
     pub(super) filter: SlotFilter,
+    pub(super) scope: Option<SlotScope>,
+}
+
+pub(super) struct ObservedVisibility<'a> {
+    pub(super) all: BTreeSet<&'a str>,
+    pub(super) sections: BTreeMap<(&'a str, &'a str), BTreeSet<&'a str>>,
+    pub(super) advertised: &'a [thinkbrain_core::ObservedAffordance],
+}
+
+impl<'a> ObservedVisibility<'a> {
+    pub(super) fn from_observation(observation: &'a Observation) -> Self {
+        let mut all = BTreeSet::new();
+        let mut sections: BTreeMap<(&'a str, &'a str), BTreeSet<&'a str>> = BTreeMap::new();
+        for affordance in &observation.affordances {
+            all.extend(affordance.bindings.values().map(String::as_str));
+        }
+        for view in &observation.views {
+            for section in &view.sections {
+                if let thinkbrain_core::ObservedSection::EntityList { title, items } = section {
+                    let entry = sections
+                        .entry((view.id.as_str(), title.as_str()))
+                        .or_default();
+                    for item in items {
+                        let id = item.entity_id.as_str();
+                        all.insert(id);
+                        entry.insert(id);
+                    }
+                }
+            }
+        }
+        Self {
+            all,
+            sections,
+            advertised: &observation.affordances,
+        }
+    }
+
+    pub(super) fn is_advertised(
+        &self,
+        action_id: &str,
+        bindings: &BTreeMap<String, String>,
+    ) -> bool {
+        self.advertised
+            .iter()
+            .any(|aff| aff.action_id == action_id && &aff.bindings == bindings)
+    }
+
+    pub(super) fn for_slot(&self, scope: Option<&SlotScope>) -> Option<&BTreeSet<&'a str>> {
+        match scope {
+            None => Some(&self.all),
+            Some(sc) => self
+                .sections
+                .iter()
+                .find_map(|((v, s), set)| (*v == sc.view && *s == sc.section).then_some(set)),
+        }
+    }
+}
+
+pub(super) fn validate_slot_scope(
+    scope: Option<&SlotScope>,
+    world: &WorldDecl,
+) -> Result<Option<SlotScope>, String> {
+    let Some(sc) = scope else {
+        return Ok(None);
+    };
+    if !world.view_ids.contains(sc.view.as_str()) {
+        return Err("slot scope references unknown view".to_owned());
+    }
+    if sc.section.is_empty() || sc.section.len() > MAX_INPUT_BYTES {
+        return Err("slot scope section title is invalid".to_owned());
+    }
+    Ok(Some(sc.clone()))
 }
 
 #[derive(Clone)]
@@ -112,6 +195,7 @@ struct ZeroSlotPattern {
     event: Event,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
+    requires_advertised: bool,
     fallback: bool,
 }
 
@@ -124,6 +208,7 @@ struct Pattern {
     pair_filter: PairFilter,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
+    requires_advertised: bool,
     fallback: bool,
 }
 
@@ -539,10 +624,12 @@ impl Grammar {
                     } else {
                         SlotFilter::Any
                     };
+                    let scope = validate_slot_scope(spec.and_then(|s| s.scope.as_ref()), world)?;
                     compiled_slots.push(Slot {
                         name: name.clone(),
                         kind: Some(expected_kind.clone()),
                         filter,
+                        scope,
                     });
                 } else {
                     // Non-parameter slot: must be explicitly declared with a non-empty allowlist.
@@ -550,6 +637,7 @@ impl Grammar {
                     else {
                         return Err("unknown pattern slot".to_owned());
                     };
+                    let scope = validate_slot_scope(s.scope.as_ref(), world)?;
                     let mut set = BTreeSet::new();
                     for id in &s.allow {
                         if !world.entity_kinds.contains_key(id.as_str()) {
@@ -561,6 +649,7 @@ impl Grammar {
                         name: name.clone(),
                         kind: None,
                         filter: SlotFilter::Allow(set),
+                        scope,
                     });
                 }
             }
@@ -607,6 +696,7 @@ impl Grammar {
                         },
                         required: required.clone(),
                         required_any: required_any.clone(),
+                        requires_advertised: source.requires_advertised,
                         fallback: source.fallback,
                     });
                 } else {
@@ -619,6 +709,7 @@ impl Grammar {
                         pair_filter: pair_filter.clone(),
                         required: required.clone(),
                         required_any: required_any.clone(),
+                        requires_advertised: source.requires_advertised,
                         fallback: source.fallback,
                     });
                 }
@@ -642,15 +733,19 @@ impl Grammar {
         &'a self,
         words: &[&str],
         slot: &Slot,
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<Vec<&'a str>, ()> {
-        charge(work, visible.len() + 1)?;
+        let Some(pool) = visible.for_slot(slot.scope.as_ref()) else {
+            charge(work, 1)?;
+            return Ok(Vec::new());
+        };
+        charge(work, pool.len() + 1)?;
         let phrase = words.join(" ");
         let Some(entries) = self.nouns.get(&phrase) else {
             return Ok(Vec::new());
         };
-        Ok(visible
+        Ok(pool
             .iter()
             .filter_map(|id| entries.get_key_value(*id))
             .filter(|(id, k)| {
@@ -668,6 +763,8 @@ impl Grammar {
         action_id: &str,
         fixed_bindings: &BTreeMap<String, String>,
         extra: &[(&Slot, &str)],
+        requires_advertised: bool,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<bool, ()> {
         charge(work, 1)?;
@@ -675,6 +772,12 @@ impl Grammar {
         for (slot, entity) in extra {
             if slot.kind.is_some() {
                 bindings.insert(slot.name.clone(), (*entity).to_owned());
+            }
+        }
+        if requires_advertised {
+            charge(work, 1 + visible.advertised.len())?;
+            if !visible.is_advertised(action_id, &bindings) {
+                return Ok(false);
             }
         }
         Ok(state.record(ResolvedTarget::Event(Event::PlayerAction {
@@ -687,7 +790,7 @@ impl Grammar {
         &self,
         pattern: &Pattern,
         words: &[&str],
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         target: &mut MatchState,
         work: &mut usize,
     ) -> Result<bool, ()> {
@@ -700,7 +803,7 @@ impl Grammar {
         if end <= prefix.len()
             || !token_slice_matches(words, 0, prefix)
             || !token_slice_matches(words, end, suffix)
-            || !visibility_ok(&pattern.required, &pattern.required_any, visible)
+            || !visibility_ok(&pattern.required, &pattern.required_any, &visible.all)
         {
             return Ok(false);
         }
@@ -713,6 +816,8 @@ impl Grammar {
                     &pattern.action_id,
                     &pattern.fixed_bindings,
                     &[(first, id)],
+                    pattern.requires_advertised,
+                    visible,
                     work,
                 )? {
                     return Ok(true);
@@ -746,6 +851,8 @@ impl Grammar {
                         &pattern.action_id,
                         &pattern.fixed_bindings,
                         &[(first, *a), (second, *b)],
+                        pattern.requires_advertised,
+                        visible,
                         work,
                     )? {
                         return Ok(true);
@@ -760,7 +867,7 @@ impl Grammar {
         &self,
         phrase: &str,
         observation: &Observation,
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         found: Option<Event>,
     ) -> Resolution {
         let mut primary = match found {
@@ -779,8 +886,21 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&pat.required, &pat.required_any, visible) {
+                if !visibility_ok(&pat.required, &pat.required_any, &visible.all) {
                     continue;
+                }
+                if pat.requires_advertised {
+                    if charge(&mut work, 1 + visible.advertised.len()).is_err() {
+                        return Resolution::Unknown;
+                    }
+                    if let Event::PlayerAction {
+                        action_id,
+                        bindings,
+                    } = &pat.event
+                        && !visible.is_advertised(action_id, bindings)
+                    {
+                        continue;
+                    }
                 }
                 if primary.record(ResolvedTarget::Event(pat.event.clone())) {
                     return Resolution::Ambiguous;
@@ -792,7 +912,7 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&read.required, &read.required_any, visible) {
+                if !visibility_ok(&read.required, &read.required_any, &visible.all) {
                     continue;
                 }
                 let Ok(lines) = read.format.render(observation, &mut work) else {
@@ -808,10 +928,10 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&selector.required, &selector.required_any, visible) {
+                if !visibility_ok(&selector.required, &selector.required_any, &visible.all) {
                     continue;
                 }
-                let Ok(target) = selector.evaluate(observation, visible, &mut work) else {
+                let Ok(target) = selector.evaluate(observation, &visible.all, &mut work) else {
                     return Resolution::Unknown;
                 };
                 if primary.record(target) {
@@ -855,8 +975,21 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&pat.required, &pat.required_any, visible) {
+                if !visibility_ok(&pat.required, &pat.required_any, &visible.all) {
                     continue;
+                }
+                if pat.requires_advertised {
+                    if charge(&mut work, 1 + visible.advertised.len()).is_err() {
+                        return Resolution::Unknown;
+                    }
+                    if let Event::PlayerAction {
+                        action_id,
+                        bindings,
+                    } = &pat.event
+                        && !visible.is_advertised(action_id, bindings)
+                    {
+                        continue;
+                    }
                 }
                 if fallback.record(ResolvedTarget::Event(pat.event.clone())) {
                     return Resolution::Ambiguous;
@@ -868,7 +1001,7 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&read.required, &read.required_any, visible) {
+                if !visibility_ok(&read.required, &read.required_any, &visible.all) {
                     continue;
                 }
                 let Ok(lines) = read.format.render(observation, &mut work) else {
@@ -884,10 +1017,10 @@ impl Grammar {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
-                if !visibility_ok(&selector.required, &selector.required_any, visible) {
+                if !visibility_ok(&selector.required, &selector.required_any, &visible.all) {
                     continue;
                 }
-                let Ok(target) = selector.evaluate(observation, visible, &mut work) else {
+                let Ok(target) = selector.evaluate(observation, &visible.all, &mut work) else {
                     return Resolution::Unknown;
                 };
                 if fallback.record(target) {
@@ -1785,5 +1918,150 @@ mod tests {
         //    and across fallbacks (exact read + exact selector).
         assert_eq!(adapter.resolve("clash", &obs), Resolution::Ambiguous);
         assert_eq!(adapter.resolve("fallclash", &obs), Resolution::Ambiguous);
+    }
+
+    #[test]
+    fn gatekeeper_requires_advertised_distinguishes_visible_eligible_and_advertised() {
+        // 1. Visible target vs advertised affordance on locked_door:
+        //    brass_key is visible in Anteroom, but unlock_door is only advertised once carried.
+        let door_raw = include_bytes!("../../../../fixtures/scenarios/locked_door.json");
+        let door_sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "locked_door",
+            "lexicon": [
+                {"entity": "brass_key", "phrases": ["key", "brass key"]},
+                {"entity": "iron_door", "phrases": ["door", "iron door"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take_item", "requires_advertised": true},
+                {
+                    "template": "unlock {door} with {key}",
+                    "action_id": "unlock_door",
+                    "requires_advertised": true
+                },
+                {
+                    "template": "quick unlock",
+                    "action_id": "unlock_door",
+                    "bindings": {"door": "iron_door", "key": "brass_key"},
+                    "requires_advertised": true
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "unlock {door} with {key}",
+                    "slots": {
+                        "door": {"allow": ["iron_door"]},
+                        "key": {"allow": ["brass_key"]}
+                    },
+                    "lines": ["You cannot unlock {door} with {key} right now."]
+                },
+                {
+                    "template": "quick unlock",
+                    "lines": ["Quick unlock is not advertised yet."]
+                }
+            ]
+        });
+        let door_adapter =
+            Adapter::compile(door_raw, &serde_json::to_vec(&door_sidecar).unwrap()).unwrap();
+        let mut door_session = Session::new(compile_world_bytes(door_raw).unwrap(), 42);
+        let obs0 = door_session.observe().unwrap();
+
+        // Not yet carried -> unlock_door not advertised -> falls through cleanly to diagnostics.
+        assert_eq!(
+            door_adapter.resolve("unlock iron door with brass key", &obs0),
+            Resolution::Display(vec![
+                "You cannot unlock iron door with brass key right now.".to_owned()
+            ])
+        );
+        assert_eq!(
+            door_adapter.resolve("quick unlock", &obs0),
+            Resolution::Display(vec!["Quick unlock is not advertised yet.".to_owned()])
+        );
+
+        // Take key (advertised) -> now unlock_door IS advertised -> resolves and commits!
+        let Resolution::Event(take_ev) = door_adapter.resolve("take brass key", &obs0) else {
+            panic!("expected advertised take_item");
+        };
+        assert!(matches!(
+            door_session.step(take_ev),
+            StepOutcome::Committed { .. }
+        ));
+        let obs1 = door_session.observe().unwrap();
+        assert_eq!(
+            door_adapter.resolve("unlock iron door with brass key", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+        assert_eq!(
+            door_adapter.resolve("quick unlock", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+
+        // 2. Core-eligible (allow_when: true) vs advertised (discover_when: false):
+        //    drink_bartender is eligible in Core, NOT in observation.affordances!
+        let workshop_raw = crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap();
+        let workshop_sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
+            "patterns": [
+                {
+                    "template": "drink {target}",
+                    "action_id": "drink_bartender"
+                },
+                {
+                    "template": "advertised drink {target}",
+                    "action_id": "drink_bartender",
+                    "requires_advertised": true
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "advertised drink {*who}",
+                    "lines": ["Not advertised for {who}."]
+                }
+            ]
+        });
+        let workshop_adapter = Adapter::compile(
+            &workshop_raw,
+            &serde_json::to_vec(&workshop_sidecar).unwrap(),
+        )
+        .unwrap();
+        let mut workshop_session = Session::new(compile_world_bytes(&workshop_raw).unwrap(), 42);
+        let wobs = workshop_session.observe().unwrap();
+
+        // Unadvertised eligible action still works with default requires_advertised: false.
+        let Resolution::Event(ev) = workshop_adapter.resolve("drink bartender", &wobs) else {
+            panic!("expected unadvertised eligible drink_bartender");
+        };
+        assert!(matches!(
+            workshop_session.step(ev),
+            StepOutcome::Committed { .. }
+        ));
+        // With requires_advertised: true, adapter checks ONLY observation.affordances (never
+        // re-evaluates Core allow_when), so it cleanly falls through to the diagnostic!
+        assert_eq!(
+            workshop_adapter.resolve("advertised drink bartender", &wobs),
+            Resolution::Display(vec!["Not advertised for bartender.".to_owned()])
+        );
     }
 }
