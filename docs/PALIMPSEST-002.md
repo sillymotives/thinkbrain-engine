@@ -276,3 +276,31 @@ The two routing-layer equivalence tests keep phrase groups, which now carry reco
 The source is 188,918 bytes; the sidecar is 97,436 bytes and 4,036 nodes. S remains sufficient.
 
 **T6 input:** [T6-AUTHORING-FRICTION](palimpsest/T6-AUTHORING-FRICTION.md).
+
+## Tranche 5: the final examination (9 December 2026)
+
+The full report is [T5-QUALIFICATION](palimpsest/T5-QUALIFICATION.md). T5 adds tests and tools only, with no fixture change.
+
+**Python differential** (`tools/errata/t5.py`): 634 of 634 commands exact. It covers:
+- a 288-command deduction matrix: every evidence pair in both orders, each twice;
+- bare stamp and discard with zero, one and several drafts, with fallback record inspection;
+- the three ending variants with post-ending commands;
+- the corpus and the feature probe.
+
+**New invariant tests:**
+- GEM-033's interleavings through `play` leave the state unchanged.
+- Restoring at every corpus step and replaying the rest gives the identical result.
+- 40 seeded random sessions × 250 commands roll every refusal back, advance one step per commit, and keep the record and journal arithmetic consistent.
+- Over 4,000 observations never advertise a hidden action or list anything outside the player's room.
+
+**Workload:**
+
+| Measure | Result |
+| --- | --- |
+| Lowering | 14.0 ms |
+| Core compile | 5.7 ms |
+| Sidecar compile | 4.2 ms |
+| A whole command, p99 | Under 0.5 ms |
+| Snapshot size | 937 B median, 1,830 B max |
+| Snapshot restore | 41 µs median |
+| Peak RSS, CLI | 13 MiB |
