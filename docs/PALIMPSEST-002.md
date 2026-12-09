@@ -196,3 +196,83 @@ WASI is recorded separately: the CLI compiles for `wasm32-wasip1` locally (1,061
 Her suggested extra purity cases (bare `stamp`/`discard` at zero and several drafts, a fallback record inspection, a command after an ending) are carried into T5.
 
 The old raw ledger's "Revisions" property list is gone with the generated view. Python never showed it, so it was never player-facing (its `history` prints "Nothing interesting happens."). Journal state and the history parity tests are unchanged.
+
+## Tranche 4: the living citizens (9 December 2026)
+
+T4 qualifies Errata's dialogue and supplemental interactions against the oracle `2a358130`. It is stacked on the T3 follow-ups (#76), so #75's qualified head is untouched. `tools/errata/t4.py` makes the change from the frozen story. It adds data only: no preset, no Core change, and no edit to the text adapter.
+
+**Dialogue.**
+- Errata's three dialogues remain one raw Core `speak` action: 11.4 KB, against Python's 8.2 KB.
+- Every dialogue block was exercised and matched exactly. This includes:
+  - first and repeat greetings;
+  - record-dependent variants;
+  - Maren's loupe gift;
+  - Tamsin's rescue flag.
+- No dialogue preset is added: it would save about 3 KB. A shared response-table design is proposed to Kai in [T4-DIALOGUE-DESIGN](palimpsest/T4-DIALOGUE-DESIGN.md).
+
+**Supplemental interactions now matched.** None of these was reached by the corpus:
+- **Record grammar:** Python's full grammar. Every verb alias, every record spelling (ID, title and aliases, in lower-case, `_norm_token` and article forms), the connectors to, as, into and = (or none), and every value spelling. It uses a match-only record slot and phrase groups, replacing 150 hand-listed routes.
+- **Text-layer visibility for records:** a small `record_index` view.
+- **Rooms and inventory:** `look`, `l` and `look around` (a hidden Core action replaying the shared arrival block), and `inventory`, `i` and `inv`.
+- **Characters:**
+  - bare `talk`/`speak` speaks to the character present;
+  - an empty room gets "There is nobody here to speak to.";
+  - `x`, `examine`, `inspect`, `look` and `look at` show a character's description;
+  - an absent character gets "There is no Maren here.";
+  - 18 everyday verbs on a present character get Python's line.
+- **Cross-reference:** every Python command alias and connector, and Python's evidence aliases for records ("101", "rec-101", "millrace", "gate").
+- **Jokes and slips:**
+  - the eleven non-record "amend/redact time, weather, Bramwell…" jokes;
+  - `drop` of something absent.
+- **Notebook:** entries read "Title: summary".
+
+**Evidence (local execution).**
+
+| Check | Result |
+| --- | --- |
+| Corpus and probes | 124/124 and 17/17, unchanged |
+| Branch differential (`tools/errata/branchcov.py`) | Every checkpoint of every walkthrough, followed by a 208-command battery: 27,475 comparisons |
+| Guided exploration (`tools/errata/explore.py`) | 400 sessions of 150 commands (60,043 comparisons, 42 endings) |
+| Unexplained mismatches in exploration | 0 |
+| Targeted ending scenarios (`tools/errata/probes/t4_scenarios.json`) | 3, all exact, each followed by 14 post-ending commands |
+
+Every exploration mismatch falls into a named class:
+- `use`;
+- inventory title;
+- help;
+- order-only (acquisition, discovery and draft order).
+
+**Branch coverage:**
+- 188 of 196 story branches are exercised and matched exactly.
+- 4 are dead in Python itself: plain descriptions that a catch-all block always overrides.
+- 4 are `use` rules waiting on the text layer.
+
+**Tests:** 274 pass, and fmt and clippy are clean. New tests:
+- Every record spelling routes every record verb (over 800 resolutions).
+- T4 reads and diagnostics never dispatch at any checkpoint.
+- `look` changes only the step.
+- Inventory and characters behave as specified.
+
+The two routing-layer equivalence tests keep phrase groups, which now carry record routing.
+
+**Dependencies (the text layer, Anti's).** These are listed in [T4-TEXT-LAYER-REQUEST](palimpsest/T4-TEXT-LAYER-REQUEST.md): `use X on Y` (all fallbacks and tool rules), the "Carrying: " prefix in inventory, any-verb character answers, uncarried `drop`, and the diagnostic budget (485 of 512).
+
+**Residuals:**
+- **Ordering**, as accepted for T3: inventory, notebook and pending-draft lists, and arrival "You see:" after items are moved.
+- **Help** suffixes.
+- **Full value labels as typed spellings,** omitted for the 4,096-pattern cap.
+- **Python counts every command as a turn.** Rust reads are not turns, which is invisible to output, because the town-square notices fire on arrival.
+
+**Admission (S, conservative):**
+
+| | T4 | S cap |
+| --- | --- | --- |
+| Lowered world | 228,814 bytes (87.3%; +2,468 over T3) | 262,144 |
+| JSON nodes | 12,103 | 20,000 |
+| Entities | 195 | 256 |
+| Actions | 48 | 64 |
+| Views | 9 | 32 |
+
+The source is 188,918 bytes; the sidecar is 97,436 bytes and 4,036 nodes. S remains sufficient.
+
+**T6 input:** [T6-AUTHORING-FRICTION](palimpsest/T6-AUTHORING-FRICTION.md).

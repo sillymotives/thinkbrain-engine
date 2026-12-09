@@ -3848,6 +3848,63 @@
       ]
      }
     ]
+   },
+   {
+    "id": "look",
+    "label": "Look around",
+    "params": {},
+    "allow_when": {
+     "op": "true"
+    },
+    "discover_when": {
+     "op": "false"
+    },
+    "rules": [
+     {
+      "when": {
+       "op": "true"
+      },
+      "effects": [
+       {
+        "op": "call",
+        "block": "arrival",
+        "args": {}
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "inspect_person",
+    "label": "Inspect {$person.name}",
+    "params": {
+     "person": "Character"
+    },
+    "allow_when": {
+     "op": "rel_has",
+     "rel": "character_at",
+     "from": "$person",
+     "to": {
+      "rel_target": "located_in",
+      "of": "player"
+     }
+    },
+    "discover_when": {
+     "op": "false"
+    },
+    "rules": [
+     {
+      "when": {
+       "op": "true"
+      },
+      "effects": [
+       {
+        "op": "emit",
+        "text": "{$person.description}"
+       }
+      ]
+     }
+    ]
    }
   ],
   "blocks": {
@@ -5895,7 +5952,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "00:12 Bridge Collapse Cause\nREC-101 was condemned this afternoon so the northern arch fails at 00:12; stamping it SOUND saves Tamsin."
+        "text": "00:12 Bridge Collapse Cause: REC-101 was condemned this afternoon so the northern arch fails at 00:12; stamping it SOUND saves Tamsin."
        }
       ],
       "fallback": ""
@@ -5910,7 +5967,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "Bridge & Sluice Hydraulic Coupling\nReinforcing REC-101 while REC-102 is CLOSED backs the Millrace into the Sluice Cellar."
+        "text": "Bridge & Sluice Hydraulic Coupling: Reinforcing REC-101 while REC-102 is CLOSED backs the Millrace into the Sluice Cellar."
        }
       ],
       "fallback": ""
@@ -5925,7 +5982,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "Sluice Overflow Relief\nOpening REC-102 keeps the Sluice Cellar dry when REC-101 is SOUND."
+        "text": "Sluice Overflow Relief: Opening REC-102 keeps the Sluice Cellar dry when REC-101 is SOUND."
        }
       ],
       "fallback": ""
@@ -5940,7 +5997,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "1889 Bridge Rating Proof\nThe 1889 Certificate proves Millrace Bridge was engineered for 40 stone."
+        "text": "1889 Bridge Rating Proof: The 1889 Certificate proves Millrace Bridge was engineered for 40 stone."
        }
       ],
       "fallback": ""
@@ -5955,7 +6012,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "1889 Sluice Relief Mandate\nThe 1889 Certificate mandates REC-102 OPEN whenever REC-101 is SOUND."
+        "text": "1889 Sluice Relief Mandate: The 1889 Certificate mandates REC-102 OPEN whenever REC-101 is SOUND."
        }
       ],
       "fallback": ""
@@ -5970,7 +6027,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "1899 Bricked East Annex\nAmending REC-104 to OPEN unseals the Unlisted Corridor east of the Sub-Archive."
+        "text": "1899 Bricked East Annex: Amending REC-104 to OPEN unseals the Unlisted Corridor east of the Sub-Archive."
        }
       ],
       "fallback": ""
@@ -5985,7 +6042,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "Tamsin's 23:05 Route\nTamsin went through Lantern Alley toward Millrace Bridge and the Belltower after hiding the 1842 rubbing in REC-104."
+        "text": "Tamsin's 23:05 Route: Tamsin went through Lantern Alley toward Millrace Bridge and the Belltower after hiding the 1842 rubbing in REC-104."
        }
       ],
       "fallback": ""
@@ -6000,7 +6057,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "Alderman Vane's Ink Conspiracy\nVane condemned REC-101 and sealed REC-104 to hide the 1842 Public Commons Charter wording."
+        "text": "Alderman Vane's Ink Conspiracy: Vane condemned REC-101 and sealed REC-104 to hide the 1842 Public Commons Charter wording."
        }
       ],
       "fallback": ""
@@ -6015,7 +6072,7 @@
          "prop": "seen",
          "value": true
         },
-        "text": "1842 Public Commons Verification\nTamsin's charcoal rubbing proves Clause 7 originally vested the Archive in PUBLIC_COMMONS."
+        "text": "1842 Public Commons Verification: Tamsin's charcoal rubbing proves Clause 7 originally vested the Archive in PUBLIC_COMMONS."
        }
       ],
       "fallback": ""
@@ -6178,6 +6235,167 @@
        }
       ],
       "fallback": ""
+     }
+    ]
+   },
+   {
+    "id": "inventory",
+    "title": "Inventory",
+    "sections": [
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "or",
+         "items": [
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "folio_409",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "clerk_ledger",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "old_survey_map",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "surveyors_loupe",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "brass_seal",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "verdigris_ink",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "vermilion_ink",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "bindery_key",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "alderman_memo",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "survey_deed",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "tamsin_scarf",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "oil_lantern",
+           "to": "player"
+          },
+          {
+           "op": "rel_has",
+           "rel": "contained_in",
+           "from": "charter_rubbing",
+           "to": "player"
+          }
+         ]
+        },
+        "text": "You are carrying:"
+       }
+      ],
+      "fallback": "You are carrying nothing."
+     },
+     {
+      "kind": "entity_list",
+      "title": "Carrying",
+      "entity_kind": "Item",
+      "filter": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "$self",
+       "to": "player"
+      },
+      "label": "- {$self.name}"
+     }
+    ]
+   },
+   {
+    "id": "record_index",
+    "title": "Record Index",
+    "sections": [
+     {
+      "kind": "entity_list",
+      "title": "REC-101",
+      "entity_kind": "rec101_record_kind",
+      "filter": {
+       "op": "true"
+      },
+      "label": "REC-101"
+     },
+     {
+      "kind": "entity_list",
+      "title": "REC-102",
+      "entity_kind": "rec102_record_kind",
+      "filter": {
+       "op": "true"
+      },
+      "label": "REC-102"
+     },
+     {
+      "kind": "entity_list",
+      "title": "REC-103",
+      "entity_kind": "rec103_record_kind",
+      "filter": {
+       "op": "true"
+      },
+      "label": "REC-103"
+     },
+     {
+      "kind": "entity_list",
+      "title": "REC-104",
+      "entity_kind": "rec104_record_kind",
+      "filter": {
+       "op": "true"
+      },
+      "label": "REC-104"
+     },
+     {
+      "kind": "entity_list",
+      "title": "REC-105",
+      "entity_kind": "rec105_record_kind",
+      "filter": {
+       "op": "true"
+      },
+      "label": "REC-105"
      }
     ]
    }

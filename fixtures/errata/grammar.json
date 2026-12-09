@@ -311,756 +311,6 @@
    }
   },
   {
-   "phrase": "amend bridge to condemned",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to unsafe",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to 0",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to condemned",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to unsafe",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to 0",
-   "action_id": "rec101_draft_condemned",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to sound",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to safe",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to repaired",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to sturdy",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to 40",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to 40 stone",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to sound",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to safe",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to repaired",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to sturdy",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to 40",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to 40 stone",
-   "action_id": "rec101_draft_sound",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend bridge to redacted",
-   "action_id": "rec101_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-101 to redacted",
-   "action_id": "rec101_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact bridge",
-   "action_id": "rec101_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact rec-101",
-   "action_id": "rec101_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore bridge",
-   "action_id": "rec101_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard bridge",
-   "action_id": "rec101_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp bridge",
-   "action_id": "rec101_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore rec-101",
-   "action_id": "rec101_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard rec-101",
-   "action_id": "rec101_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp rec-101",
-   "action_id": "rec101_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to closed",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to shut",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to sealed",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to closed",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to shut",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to sealed",
-   "action_id": "rec102_draft_closed",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to open",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to opened",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to clear",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to drained",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to open",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to opened",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to clear",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to drained",
-   "action_id": "rec102_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend sluice to redacted",
-   "action_id": "rec102_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-102 to redacted",
-   "action_id": "rec102_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact sluice",
-   "action_id": "rec102_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact rec-102",
-   "action_id": "rec102_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore sluice",
-   "action_id": "rec102_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard sluice",
-   "action_id": "rec102_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp sluice",
-   "action_id": "rec102_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore rec-102",
-   "action_id": "rec102_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard rec-102",
-   "action_id": "rec102_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp rec-102",
-   "action_id": "rec102_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to dim",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to low",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to normal",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to dim",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to low",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to normal",
-   "action_id": "rec103_draft_dim",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to bright",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to lit",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to full",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to high",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to bright",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to lit",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to full",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to high",
-   "action_id": "rec103_draft_bright",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to redacted",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to dark",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend lamps to off",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to redacted",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to dark",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-103 to off",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact lamps",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact rec-103",
-   "action_id": "rec103_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore lamps",
-   "action_id": "rec103_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard lamps",
-   "action_id": "rec103_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp lamps",
-   "action_id": "rec103_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore rec-103",
-   "action_id": "rec103_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard rec-103",
-   "action_id": "rec103_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp rec-103",
-   "action_id": "rec103_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to walled_off",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to walled off",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to walled",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to closed",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to sealed",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to walled_off",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to walled off",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to walled",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to closed",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to sealed",
-   "action_id": "rec104_draft_walled_off",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to open",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to opened",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to unsealed",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to listed",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to open",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to opened",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to unsealed",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to listed",
-   "action_id": "rec104_draft_open",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend corridor to redacted",
-   "action_id": "rec104_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-104 to redacted",
-   "action_id": "rec104_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact corridor",
-   "action_id": "rec104_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact rec-104",
-   "action_id": "rec104_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore corridor",
-   "action_id": "rec104_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard corridor",
-   "action_id": "rec104_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp corridor",
-   "action_id": "rec104_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore rec-104",
-   "action_id": "rec104_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard rec-104",
-   "action_id": "rec104_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp rec-104",
-   "action_id": "rec104_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to alderman_trust",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to alderman trust",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to alderman",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to vane",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to alderman_trust",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to alderman trust",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to alderman",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to vane",
-   "action_id": "rec105_draft_alderman_trust",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to public_commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to public commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to public",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to citizens",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to 1842",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to public_commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to public commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to public",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to commons",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to citizens",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to 1842",
-   "action_id": "rec105_draft_public_commons",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to clerk_sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to clerk sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to clerk",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to mine",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to myself",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to clerk_sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to clerk sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to clerk",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to sovereign",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to mine",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to myself",
-   "action_id": "rec105_draft_clerk_sovereign",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend charter to redacted",
-   "action_id": "rec105_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "amend rec-105 to redacted",
-   "action_id": "rec105_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact charter",
-   "action_id": "rec105_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "redact rec-105",
-   "action_id": "rec105_draft_redacted",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore charter",
-   "action_id": "rec105_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard charter",
-   "action_id": "rec105_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp charter",
-   "action_id": "rec105_commit",
-   "bindings": {}
-  },
-  {
-   "phrase": "restore rec-105",
-   "action_id": "rec105_restore",
-   "bindings": {}
-  },
-  {
-   "phrase": "discard rec-105",
-   "action_id": "rec105_discard",
-   "bindings": {}
-  },
-  {
-   "phrase": "stamp rec-105",
-   "action_id": "rec105_commit",
-   "bindings": {}
-  },
-  {
    "phrase": "unlock cabinet",
    "action_id": "unlock_cabinet",
    "bindings": {}
@@ -1209,6 +459,110 @@
    "phrase": "discard all",
    "action_id": "desk_discard_all",
    "bindings": {}
+  },
+  {
+   "phrase": "look",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "l",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "look around",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "l around",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
   }
  ],
  "lexicon": [
@@ -2083,6 +1437,850 @@
   {
    "phrase": "charter",
    "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "rec-101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "rec101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "millrace",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "millrace bridge",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "rec-102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "rec102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "gate",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "rec-103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "rec103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "rec-104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "rec104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "annex",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "rec-105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "rec105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an town charter",
+   "entity": "rec105_record"
   }
  ],
  "patterns": [
@@ -2120,6 +2318,1338 @@
   },
   {
    "template": "cross-reference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec101_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec101_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec101_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec102_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec102_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec102_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec103_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec103_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec103_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec104_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec104_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec104_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec105_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec105_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec105_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "speak to {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "talk {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "inspect {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "examine {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "examine {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "examine {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "x {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "x {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "x {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "look at {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "look at {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "look {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "look {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "look {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "l at {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "l at {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "l at {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "l {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "l {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "l {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "cross-reference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} & {b}",
    "action_id": "errata_compare"
   }
  ],
@@ -2175,6 +3705,144 @@
    "clause 7",
    "oakhaven charter",
    "town charter"
+  ],
+  "draftverb": [
+   "amend",
+   "edit",
+   "rewrite",
+   "change",
+   "revise"
+  ],
+  "redactverb": [
+   "redact",
+   "strike",
+   "censor",
+   "erase"
+  ],
+  "restoreverb": [
+   "restore",
+   "revert",
+   "undo"
+  ],
+  "discardverb": [
+   "discard",
+   "clear draft"
+  ],
+  "commitverb": [
+   "stamp",
+   "seal",
+   "notarise",
+   "notarize",
+   "enact"
+  ],
+  "rec101_condemned": [
+   "0",
+   "condemned",
+   "unsafe"
+  ],
+  "rec101_sound": [
+   "40",
+   "40 stone",
+   "repaired",
+   "safe",
+   "sound",
+   "sturdy"
+  ],
+  "rec101_redacted": [
+   "redacted"
+  ],
+  "rec102_closed": [
+   "closed",
+   "sealed",
+   "shut"
+  ],
+  "rec102_open": [
+   "clear",
+   "drained",
+   "open",
+   "opened"
+  ],
+  "rec102_redacted": [
+   "redacted"
+  ],
+  "rec103_dim": [
+   "dim",
+   "low",
+   "normal"
+  ],
+  "rec103_bright": [
+   "bright",
+   "full",
+   "high",
+   "lit"
+  ],
+  "rec103_redacted": [
+   "dark",
+   "off",
+   "redacted"
+  ],
+  "rec104_walled_off": [
+   "closed",
+   "sealed",
+   "walled",
+   "walled off",
+   "walled_off"
+  ],
+  "rec104_open": [
+   "listed",
+   "open",
+   "opened",
+   "unsealed"
+  ],
+  "rec104_redacted": [
+   "redacted"
+  ],
+  "rec105_alderman_trust": [
+   "alderman",
+   "alderman trust",
+   "alderman_trust",
+   "vane"
+  ],
+  "rec105_public_commons": [
+   "1842",
+   "citizens",
+   "commons",
+   "public",
+   "public commons",
+   "public_commons"
+  ],
+  "rec105_clerk_sovereign": [
+   "clerk",
+   "clerk sovereign",
+   "clerk_sovereign",
+   "mine",
+   "myself",
+   "sovereign"
+  ],
+  "rec105_redacted": [
+   "redacted"
+  ],
+  "bramwell": [
+   "bramwell",
+   "watchman",
+   "night watchman",
+   "guard",
+   "mr bramwell"
+  ],
+  "maren": [
+   "maren",
+   "cartographer",
+   "retired cartographer",
+   "ms maren",
+   "mapmaker"
+  ],
+  "tamsin": [
+   "tamsin vale",
+   "tamsin",
+   "vale",
+   "deputy",
+   "deputy archivist",
+   "archivist"
   ]
  },
  "reads": [
@@ -2225,73 +3893,108 @@
   },
   {
    "templates": [
-    "inspect @rec101",
-    "examine @rec101",
-    "x @rec101",
-    "look at @rec101"
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
    ],
    "view": "records",
    "section_titles": [
     "REC-101"
    ],
    "show_view_title": false,
-   "fallback": true
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "inspect @rec102",
-    "examine @rec102",
-    "x @rec102",
-    "look at @rec102"
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
    ],
    "view": "records",
    "section_titles": [
     "REC-102"
    ],
    "show_view_title": false,
-   "fallback": true
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "inspect @rec103",
-    "examine @rec103",
-    "x @rec103",
-    "look at @rec103"
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
    ],
    "view": "records",
    "section_titles": [
     "REC-103"
    ],
    "show_view_title": false,
-   "fallback": true
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "inspect @rec104",
-    "examine @rec104",
-    "x @rec104",
-    "look at @rec104"
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
    ],
    "view": "records",
    "section_titles": [
     "REC-104"
    ],
    "show_view_title": false,
-   "fallback": true
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "inspect @rec105",
-    "examine @rec105",
-    "x @rec105",
-    "look at @rec105"
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
    ],
    "view": "records",
    "section_titles": [
     "REC-105"
    ],
    "show_view_title": false,
-   "fallback": true
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
@@ -2305,6 +4008,19 @@
    "section_separators": {
     "Exits": "; "
    }
+  },
+  {
+   "templates": [
+    "inventory",
+    "i",
+    "inv"
+   ],
+   "view": "inventory",
+   "show_view_title": false,
+   "show_section_titles": false,
+   "inline_lists": true,
+   "list_separator": "\n",
+   "declared_order": true
   }
  ],
  "selectors": [
@@ -2432,123 +4148,1418 @@
  "diagnostics": [
   {
    "templates": [
-    "amend @rec101 to {*value}",
-    "edit @rec101 to {*value}",
-    "rewrite @rec101 to {*value}",
-    "change @rec101 to {*value}",
-    "revise @rec101 to {*value}"
+    "amend time",
+    "edit time",
+    "rewrite time",
+    "change time",
+    "revise time",
+    "redact time",
+    "strike time",
+    "censor time",
+    "erase time"
+   ],
+   "lines": [
+    "The Cadastral Clock ticks louder in quiet disapproval.",
+    "Clerks are strictly forbidden from amending Tuesday or postponing midnight—the last apprentice who tried caused the mayor's hat to arrive a fortnight early."
+   ]
+  },
+  {
+   "templates": [
+    "amend time to {*value}",
+    "edit time to {*value}",
+    "rewrite time to {*value}",
+    "change time to {*value}",
+    "revise time to {*value}"
+   ],
+   "lines": [
+    "The Cadastral Clock ticks louder in quiet disapproval.",
+    "Clerks are strictly forbidden from amending Tuesday or postponing midnight—the last apprentice who tried caused the mayor's hat to arrive a fortnight early."
+   ]
+  },
+  {
+   "templates": [
+    "amend clock",
+    "edit clock",
+    "rewrite clock",
+    "change clock",
+    "revise clock",
+    "redact clock",
+    "strike clock",
+    "censor clock",
+    "erase clock"
+   ],
+   "lines": [
+    "The Rotunda pendulum gives a stern metallic tock. Time itself declines to be notarised."
+   ]
+  },
+  {
+   "templates": [
+    "amend clock to {*value}",
+    "edit clock to {*value}",
+    "rewrite clock to {*value}",
+    "change clock to {*value}",
+    "revise clock to {*value}"
+   ],
+   "lines": [
+    "The Rotunda pendulum gives a stern metallic tock. Time itself declines to be notarised."
+   ]
+  },
+  {
+   "templates": [
+    "amend midnight",
+    "edit midnight",
+    "rewrite midnight",
+    "change midnight",
+    "revise midnight",
+    "redact midnight",
+    "strike midnight",
+    "censor midnight",
+    "erase midnight"
+   ],
+   "lines": [
+    "You pencil 'MIDNIGHT: POSTPONED UNTIL FURTHER NOTICE' in the margin. The graphite fades politely back to blank paper."
+   ]
+  },
+  {
+   "templates": [
+    "amend midnight to {*value}",
+    "edit midnight to {*value}",
+    "rewrite midnight to {*value}",
+    "change midnight to {*value}",
+    "revise midnight to {*value}"
+   ],
+   "lines": [
+    "You pencil 'MIDNIGHT: POSTPONED UNTIL FURTHER NOTICE' in the margin. The graphite fades politely back to blank paper."
+   ]
+  },
+  {
+   "templates": [
+    "amend weather",
+    "edit weather",
+    "rewrite weather",
+    "change weather",
+    "revise weather",
+    "redact weather",
+    "strike weather",
+    "censor weather",
+    "erase weather"
+   ],
+   "lines": [
+    "You jot 'WEATHER: DRY AND MILD' in neat copperplate.",
+    "Outside, a single October raindrop pauses in mid-air, inspects your penmanship, and drops squarely down the chimney."
+   ]
+  },
+  {
+   "templates": [
+    "amend weather to {*value}",
+    "edit weather to {*value}",
+    "rewrite weather to {*value}",
+    "change weather to {*value}",
+    "revise weather to {*value}"
+   ],
+   "lines": [
+    "You jot 'WEATHER: DRY AND MILD' in neat copperplate.",
+    "Outside, a single October raindrop pauses in mid-air, inspects your penmanship, and drops squarely down the chimney."
+   ]
+  },
+  {
+   "templates": [
+    "amend rain",
+    "edit rain",
+    "rewrite rain",
+    "change rain",
+    "revise rain",
+    "redact rain",
+    "strike rain",
+    "censor rain",
+    "erase rain"
+   ],
+   "lines": [
+    "You draft an erratum reclassifying October rain as 'optional mist'. The gutters outside chuckle louder."
+   ]
+  },
+  {
+   "templates": [
+    "amend rain to {*value}",
+    "edit rain to {*value}",
+    "rewrite rain to {*value}",
+    "change rain to {*value}",
+    "revise rain to {*value}"
+   ],
+   "lines": [
+    "You draft an erratum reclassifying October rain as 'optional mist'. The gutters outside chuckle louder."
+   ]
+  },
+  {
+   "templates": [
+    "amend bramwell",
+    "edit bramwell",
+    "rewrite bramwell",
+    "change bramwell",
+    "revise bramwell",
+    "redact bramwell",
+    "strike bramwell",
+    "censor bramwell",
+    "erase bramwell"
+   ],
+   "lines": [
+    "You sketch a mischievous draft: 'BRAMWELL: EXCEPTIONALLY OBSERVANT.'",
+    "Across the hall, Bramwell sneezes, polishes his spectacles, and remarks that the wallpaper looks wonderfully like wallpaper tonight."
+   ]
+  },
+  {
+   "templates": [
+    "amend bramwell to {*value}",
+    "edit bramwell to {*value}",
+    "rewrite bramwell to {*value}",
+    "change bramwell to {*value}",
+    "revise bramwell to {*value}"
+   ],
+   "lines": [
+    "You sketch a mischievous draft: 'BRAMWELL: EXCEPTIONALLY OBSERVANT.'",
+    "Across the hall, Bramwell sneezes, polishes his spectacles, and remarks that the wallpaper looks wonderfully like wallpaper tonight."
+   ]
+  },
+  {
+   "templates": [
+    "amend maren",
+    "edit maren",
+    "rewrite maren",
+    "change maren",
+    "revise maren",
+    "redact maren",
+    "strike maren",
+    "censor maren",
+    "erase maren"
+   ],
+   "lines": [
+    "Even from another room, you can practically hear Maren's compass tap the table. 'Don't you dare spell my name with two r's, clerk.'"
+   ]
+  },
+  {
+   "templates": [
+    "amend maren to {*value}",
+    "edit maren to {*value}",
+    "rewrite maren to {*value}",
+    "change maren to {*value}",
+    "revise maren to {*value}"
+   ],
+   "lines": [
+    "Even from another room, you can practically hear Maren's compass tap the table. 'Don't you dare spell my name with two r's, clerk.'"
+   ]
+  },
+  {
+   "templates": [
+    "amend tamsin",
+    "edit tamsin",
+    "rewrite tamsin",
+    "change tamsin",
+    "revise tamsin",
+    "redact tamsin",
+    "strike tamsin",
+    "censor tamsin",
+    "erase tamsin"
+   ],
+   "lines": [
+    "You cannot amend a friend's fate by writing her name in a margin—only by fixing the bridge and the truth before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "amend tamsin to {*value}",
+    "edit tamsin to {*value}",
+    "rewrite tamsin to {*value}",
+    "change tamsin to {*value}",
+    "revise tamsin to {*value}"
+   ],
+   "lines": [
+    "You cannot amend a friend's fate by writing her name in a margin—only by fixing the bridge and the truth before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "amend myself",
+    "edit myself",
+    "rewrite myself",
+    "change myself",
+    "revise myself",
+    "redact myself",
+    "strike myself",
+    "censor myself",
+    "erase myself",
+    "amend clerk",
+    "edit clerk",
+    "rewrite clerk",
+    "change clerk",
+    "revise clerk",
+    "redact clerk",
+    "strike clerk",
+    "censor clerk",
+    "erase clerk"
+   ],
+   "lines": [
+    "You pen 'NIGHT ERRATA CLERK: THOROUGHLY WELL-RESTED.' Your eyelids immediately feel heavier. Bureaucracy has its limits."
+   ]
+  },
+  {
+   "templates": [
+    "amend myself to {*value}",
+    "edit myself to {*value}",
+    "rewrite myself to {*value}",
+    "change myself to {*value}",
+    "revise myself to {*value}",
+    "amend clerk to {*value}",
+    "edit clerk to {*value}",
+    "rewrite clerk to {*value}",
+    "change clerk to {*value}",
+    "revise clerk to {*value}"
+   ],
+   "lines": [
+    "You pen 'NIGHT ERRATA CLERK: THOROUGHLY WELL-RESTED.' Your eyelids immediately feel heavier. Bureaucracy has its limits."
+   ]
+  },
+  {
+   "templates": [
+    "amend folio",
+    "edit folio",
+    "rewrite folio",
+    "change folio",
+    "revise folio",
+    "redact folio",
+    "strike folio",
+    "censor folio",
+    "erase folio",
+    "amend folio 409",
+    "edit folio 409",
+    "rewrite folio 409",
+    "change folio 409",
+    "revise folio 409",
+    "redact folio 409",
+    "strike folio 409",
+    "censor folio 409",
+    "erase folio 409"
+   ],
+   "lines": [
+    "You hover your nib over Folio #409. That paper is tomorrow morning's receipt—you can't erase an event by crossing out its notice; you have to change Oakhaven before the bell strikes twelve."
+   ]
+  },
+  {
+   "templates": [
+    "amend folio to {*value}",
+    "edit folio to {*value}",
+    "rewrite folio to {*value}",
+    "change folio to {*value}",
+    "revise folio to {*value}",
+    "amend folio 409 to {*value}",
+    "edit folio 409 to {*value}",
+    "rewrite folio 409 to {*value}",
+    "change folio 409 to {*value}",
+    "revise folio 409 to {*value}"
+   ],
+   "lines": [
+    "You hover your nib over Folio #409. That paper is tomorrow morning's receipt—you can't erase an event by crossing out its notice; you have to change Oakhaven before the bell strikes twelve."
+   ]
+  },
+  {
+   "templates": [
+    "amend alderman",
+    "edit alderman",
+    "rewrite alderman",
+    "change alderman",
+    "revise alderman",
+    "redact alderman",
+    "strike alderman",
+    "censor alderman",
+    "erase alderman",
+    "amend vane",
+    "edit vane",
+    "rewrite vane",
+    "change vane",
+    "revise vane",
+    "redact vane",
+    "strike vane",
+    "censor vane",
+    "erase vane"
+   ],
+   "lines": [
+    "You temptingly sketch 'ALDERMAN VANE: RETIRED TO A VERY DISTANT BOG.' Unfortunately, magistrates are governed by the Municipal Charter (REC-105), not margin doodles."
+   ]
+  },
+  {
+   "templates": [
+    "amend alderman to {*value}",
+    "edit alderman to {*value}",
+    "rewrite alderman to {*value}",
+    "change alderman to {*value}",
+    "revise alderman to {*value}",
+    "amend vane to {*value}",
+    "edit vane to {*value}",
+    "rewrite vane to {*value}",
+    "change vane to {*value}",
+    "revise vane to {*value}"
+   ],
+   "lines": [
+    "You temptingly sketch 'ALDERMAN VANE: RETIRED TO A VERY DISTANT BOG.' Unfortunately, magistrates are governed by the Municipal Charter (REC-105), not margin doodles."
+   ]
+  },
+  {
+   "templates": [
+    "talk to",
+    "speak to",
+    "talk",
+    "speak"
+   ],
+   "lines": [
+    "There is nobody here to speak to."
+   ]
+  },
+  {
+   "templates": [
+    "kick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kick the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "push {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you push the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "pull {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pull the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "poke {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you poke the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "hit {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hit the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "hug {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hug the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "kiss {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kiss the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "pat {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pat the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "tickle {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tickle the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "touch {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you touch the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "smell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you smell the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "lick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you lick the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "shake {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you shake the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "thank {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you thank the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "greet {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you greet the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "ask {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you ask the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "tell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tell the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "follow {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you follow the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "kick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kick the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "push {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you push the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "pull {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pull the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "poke {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you poke the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "hit {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hit the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "hug {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hug the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "kiss {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kiss the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "pat {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pat the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "tickle {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tickle the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "touch {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you touch the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "smell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you smell the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "lick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you lick the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "shake {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you shake the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "thank {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you thank the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "greet {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you greet the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "ask {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you ask the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "tell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tell the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "follow {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you follow the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "kick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kick the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "push {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you push the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "pull {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pull the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "poke {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you poke the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "hit {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hit the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "hug {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you hug the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "kiss {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you kiss the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "pat {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you pat the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "tickle {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tickle the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "touch {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you touch the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "smell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you smell the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "lick {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you lick the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "shake {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you shake the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "thank {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you thank the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "greet {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you greet the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "ask {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you ask the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "tell {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you tell the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "follow {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you follow the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @bramwell",
+    "speak to @bramwell",
+    "talk @bramwell",
+    "speak @bramwell",
+    "inspect @bramwell",
+    "examine @bramwell",
+    "x @bramwell",
+    "look at @bramwell",
+    "look @bramwell"
+   ],
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @maren",
+    "speak to @maren",
+    "talk @maren",
+    "speak @maren",
+    "inspect @maren",
+    "examine @maren",
+    "x @maren",
+    "look at @maren",
+    "look @maren"
+   ],
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @tamsin",
+    "speak to @tamsin",
+    "talk @tamsin",
+    "speak @tamsin",
+    "inspect @tamsin",
+    "examine @tamsin",
+    "x @tamsin",
+    "look at @tamsin",
+    "look @tamsin"
+   ],
+   "lines": [
+    "There is no Tamsin Vale here."
+   ]
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
    ],
    "lines": [
     "'{value}' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec101",
-    "edit @rec101",
-    "rewrite @rec101",
-    "change @rec101",
-    "revise @rec101"
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
    ],
    "lines": [
     "Amend REC-101 (Millrace Bridge Load Rating) to what? Valid values: CONDEMNED, SOUND, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec102 to {*value}",
-    "edit @rec102 to {*value}",
-    "rewrite @rec102 to {*value}",
-    "change @rec102 to {*value}",
-    "revise @rec102 to {*value}"
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
    ],
    "lines": [
     "'{value}' is not a valid setting for REC-102 (Millrace Sluice Overflow Gate). Valid values: CLOSED, OPEN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec102",
-    "edit @rec102",
-    "rewrite @rec102",
-    "change @rec102",
-    "revise @rec102"
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
    ],
    "lines": [
     "Amend REC-102 (Millrace Sluice Overflow Gate) to what? Valid values: CLOSED, OPEN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec103 to {*value}",
-    "edit @rec103 to {*value}",
-    "rewrite @rec103 to {*value}",
-    "change @rec103 to {*value}",
-    "revise @rec103 to {*value}"
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
    ],
    "lines": [
     "'{value}' is not a valid setting for REC-103 (Town Square Lamplight Roll). Valid values: DIM, BRIGHT, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec103",
-    "edit @rec103",
-    "rewrite @rec103",
-    "change @rec103",
-    "revise @rec103"
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
    ],
    "lines": [
     "Amend REC-103 (Town Square Lamplight Roll) to what? Valid values: DIM, BRIGHT, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec104 to {*value}",
-    "edit @rec104 to {*value}",
-    "rewrite @rec104 to {*value}",
-    "change @rec104 to {*value}",
-    "revise @rec104 to {*value}"
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
    ],
    "lines": [
     "'{value}' is not a valid setting for REC-104 (Sub-Archive East Annex). Valid values: WALLED_OFF, OPEN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec104",
-    "edit @rec104",
-    "rewrite @rec104",
-    "change @rec104",
-    "revise @rec104"
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
    ],
    "lines": [
     "Amend REC-104 (Sub-Archive East Annex) to what? Valid values: WALLED_OFF, OPEN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec105 to {*value}",
-    "edit @rec105 to {*value}",
-    "rewrite @rec105 to {*value}",
-    "change @rec105 to {*value}",
-    "revise @rec105 to {*value}"
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
    ],
    "lines": [
     "'{value}' is not a valid setting for REC-105 (Municipal Charter of Oakhaven (Clause 7)). Valid values: ALDERMAN_TRUST, PUBLIC_COMMONS, CLERK_SOVEREIGN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
-    "amend @rec105",
-    "edit @rec105",
-    "rewrite @rec105",
-    "change @rec105",
-    "revise @rec105"
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
    ],
    "lines": [
     "Amend REC-105 (Municipal Charter of Oakhaven (Clause 7)) to what? Valid values: ALDERMAN_TRUST, PUBLIC_COMMONS, CLERK_SOVEREIGN, REDACTED."
-   ]
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
   },
   {
    "templates": [
@@ -2626,6 +5637,14 @@
    ],
    "lines": [
     "There is no {target} here."
+   ]
+  },
+  {
+   "templates": [
+    "drop {*target}"
+   ],
+   "lines": [
+    "You are not carrying {target}."
    ]
   }
  ],
