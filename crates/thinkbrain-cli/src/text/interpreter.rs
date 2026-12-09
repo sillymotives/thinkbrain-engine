@@ -98,28 +98,33 @@ impl PresentationConfig {
         &self.opening_lines
     }
 
-    pub(crate) fn has_ended_response(&self) -> bool {
-        !self.ended_lines.is_empty() || !self.ended_by_id.is_empty()
+    fn ended_template_for(&self, ending_id: &str) -> Option<&[String]> {
+        match self.ended_by_id.get(ending_id) {
+            Some(lines) => (!lines.is_empty()).then_some(lines.as_slice()),
+            None => (!self.ended_lines.is_empty()).then_some(self.ended_lines.as_slice()),
+        }
     }
 
-    pub(crate) fn render_ended(&self, ending_id: &str) -> Vec<String> {
-        let template = self
-            .ended_by_id
-            .get(ending_id)
-            .filter(|lines| !lines.is_empty())
-            .unwrap_or(&self.ended_lines);
+    pub(crate) fn has_ended_response_for(&self, ending_id: &str) -> bool {
+        self.ended_template_for(ending_id).is_some()
+    }
+
+    pub(crate) fn render_ended(&self, ending_id: &str) -> Option<Vec<String>> {
+        let template = self.ended_template_for(ending_id)?;
         let ending_text = self
             .ending_texts
             .get(ending_id)
             .map(String::as_str)
             .unwrap_or("");
-        template
-            .iter()
-            .map(|line| {
-                line.replace("{ending_id}", ending_id)
-                    .replace("{ending_text}", ending_text)
-            })
-            .collect()
+        Some(
+            template
+                .iter()
+                .map(|line| {
+                    line.replace("{ending_id}", ending_id)
+                        .replace("{ending_text}", ending_text)
+                })
+                .collect(),
+        )
     }
 
     pub(crate) fn refusal_prefix(&self) -> &str {
@@ -989,6 +994,222 @@ mod tests {
                 "routes": [],
                 field: if field == "presentation" { json!({}) } else { json!([]) }
             }));
+        }
+    }
+
+    fn two_ending_world() -> Vec<u8> {
+        serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-core-exp-1",
+            "world_id": "two_endings",
+            "kinds": {
+                "Actor": {
+                    "properties": {
+                        "state": {"type": "text", "max_bytes": 16, "default": "open"},
+                        "pinged": {"type": "bool", "default": false}
+                    }
+                }
+            },
+            "relations": {},
+            "entities": [{"id": "player", "kind": "Actor"}],
+            "initial_relations": [],
+            "actions": [
+                {
+                    "id": "ping",
+                    "label": "Ping",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "pinged", "value": true},
+                            {"op": "emit", "text": "PING_DISPATCHED"}
+                        ]
+                    }]
+                },
+                {
+                    "id": "finish_a",
+                    "label": "Finish A",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "state", "value": "a"},
+                            {"op": "emit", "text": "Reached A."}
+                        ]
+                    }]
+                },
+                {
+                    "id": "finish_b",
+                    "label": "Finish B",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "state", "value": "b"},
+                            {"op": "emit", "text": "Reached B."}
+                        ]
+                    }]
+                }
+            ],
+            "views": [{
+                "id": "status",
+                "title": "Status",
+                "sections": [{"kind": "text", "fallback": "State: {player.state}"}]
+            }],
+            "endings": [
+                {
+                    "id": "ending_a",
+                    "when": {"op": "prop_eq", "entity": "player", "prop": "state", "value": "a"},
+                    "text": "You chose path A."
+                },
+                {
+                    "id": "ending_b",
+                    "when": {"op": "prop_eq", "entity": "player", "prop": "state", "value": "b"},
+                    "text": "You chose path B."
+                }
+            ]
+        }))
+        .unwrap()
+    }
+
+    fn two_ending_adapter(raw: &[u8], presentation: Value) -> Adapter {
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "two_endings",
+            "routes": [
+                {"phrase": "ping", "action_id": "ping"},
+                {"phrase": "finish a", "action_id": "finish_a"},
+                {"phrase": "finish b", "action_id": "finish_b"}
+            ],
+            "presentation": presentation
+        });
+        Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn sentinel_silent_ending_loop_and_post_ending_invariants() {
+        let raw = two_ending_world();
+
+        // 1. Unconfigured ending in ended_by_id (with empty ended_lines) must exit immediately
+        //    rather than entering a silent prompt loop; resolve() returns Unknown.
+        let partial = two_ending_adapter(
+            &raw,
+            json!({"ended_by_id": {"ending_a": ["Over ({ending_id}): {ending_text}"]}}),
+        );
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            // Trailing commands would loop forever or print silent prompts if play() did not exit.
+            let mut input = Cursor::new(b"finish b\nping\n1\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert!(text.contains("You chose path B."));
+            assert!(text.contains("The adventure has ended."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+            assert_eq!(
+                partial.resolve("ping", &session.observe().unwrap()),
+                Resolution::Unknown
+            );
+        }
+
+        // 2. Configured ending prints reminder on repeated commands (phrases + numbered affordance),
+        //    never dispatches another world action, and exits cleanly on `q`.
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n1\nunknown cmd\nq\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Over (ending_a): You chose path A.").count(),
+                3
+            );
+            assert!(text.contains("Leaving the adventure."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+            let mut control = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let _ = control.step(Event::PlayerAction {
+                action_id: "finish_a".to_owned(),
+                bindings: BTreeMap::new(),
+            });
+            assert_eq!(
+                session.export_snapshot_json().unwrap(),
+                control.export_snapshot_json().unwrap()
+            );
+            assert_eq!(session.inspect_debug(), control.inspect_debug());
+        }
+
+        // 3. Configured ending handles EOF cleanly without dispatching any action.
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Over (ending_a): You chose path A.").count(),
+                1
+            );
+            assert!(text.contains("End of input."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+        }
+
+        // 4. Explicit empty response in ended_by_id (both with and without default ended_lines)
+        //    terminates cleanly instead of silently looping, while other endings keep default.
+        let empty_override = two_ending_adapter(
+            &raw,
+            json!({
+                "ended_lines": ["Default end: {ending_id}"],
+                "ended_by_id": {"ending_a": []}
+            }),
+        );
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &empty_override).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert!(!text.contains("Default end:"));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(
+                empty_override.resolve("ping", &session.observe().unwrap()),
+                Resolution::Unknown
+            );
+        }
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish b\nping\nq\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &empty_override).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(text.matches("Default end: ending_b").count(), 1);
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+        }
+
+        // 5. Ordinary termination (no ended_lines or ended_by_id) is preserved.
+        let ordinary = two_ending_adapter(&raw, json!({}));
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &ordinary).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
         }
     }
 }
