@@ -256,6 +256,8 @@ impl CompiledReads {
         let mut exact: BTreeMap<String, Vec<ExactRead>> = BTreeMap::new();
         let mut slotted: BTreeMap<String, Vec<SlottedRead>> = BTreeMap::new();
         let mut compiled_count = 0usize;
+        // One shared copy of the declaration order for every read that asks for it.
+        let declared_order = std::sync::Arc::new(world.entity_order.clone());
 
         for source in sources {
             if source.view.is_none() && source.lines.is_empty() && source.header.is_empty() {
@@ -284,7 +286,7 @@ impl CompiledReads {
             }
             let entity_order = source
                 .declared_order
-                .then(|| std::sync::Arc::new(world.entity_order.clone()));
+                .then(|| std::sync::Arc::clone(&declared_order));
             if list_separator.len() > 16 {
                 return Err("read list_separator too long".to_owned());
             }

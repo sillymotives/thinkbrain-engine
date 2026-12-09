@@ -163,3 +163,43 @@ fn desk_is_validated_before_output_and_is_deterministic() {
         lower(&with_desk(desk())).unwrap()
     );
 }
+
+#[test]
+fn record_names_titles_and_value_names_are_literal_in_core_templates() {
+    let mut doc: Value = serde_json::from_slice(SOURCE).unwrap();
+    let relay = doc["presets"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|p| p["id"] == "relay")
+        .unwrap();
+    relay["name"] = json!("Relay {panel.trip}");
+    relay["title"] = json!("Bay }{");
+    relay["values"][0]["name"] = json!("{isolated}");
+    let mut d = desk();
+    d["records"] = json!(["relay"]);
+    doc["presets"].as_array_mut().unwrap().push(d);
+    let bytes = lower(&doc).unwrap();
+    let mut s = Session::new(compile_world_bytes(&bytes).unwrap(), 42);
+    // Default refusal text carries the full name; it must print verbatim.
+    match s.step(act("relay_commit")) {
+        StepOutcome::Refused(r) => assert_eq!(
+            r.message,
+            "There is no pending draft for Relay {panel.trip} (Bay }{)."
+        ),
+        other => panic!("expected refusal: {other:?}"),
+    }
+    // Drafting the official value prints the escaped value name.
+    let StepOutcome::Committed { narrative, .. } = s.step(act("relay_draft_isolated")) else {
+        panic!("draft refused");
+    };
+    assert_eq!(
+        narrative,
+        ["Relay {panel.trip} (Bay }{) is already officially {isolated}."]
+    );
+    assert!(
+        texts(&s, "board_ledger")[0]
+            .1
+            .starts_with("Relay {panel.trip} — Bay }{: ")
+    );
+}
