@@ -4,8 +4,9 @@
 //! Reads strictly from `Observation` and player input; never inspects debug state.
 
 use super::grammar::{
-    RawToken, ResolvedTarget, Slot, SlotFilter, SlotSpec, charge, expand_template,
-    has_template_syntax, parse_expanded_tokens, token_slice_matches, visibility_ok,
+    ObservedVisibility, RawToken, ResolvedTarget, Slot, SlotFilter, SlotSpec, charge,
+    expand_template, has_template_syntax, parse_expanded_tokens, token_slice_matches,
+    validate_slot_scope, visibility_ok,
 };
 use super::scribe::{MAX_SECTION_FILTERS, validate_lines};
 use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
@@ -545,6 +546,7 @@ impl CompiledDiagnostics {
                             "diagnostic entity slot must declare a non-empty allowlist".to_owned()
                         );
                     };
+                    let scope = validate_slot_scope(spec.scope.as_ref(), world)?;
                     let mut set = BTreeSet::new();
                     for id in &spec.allow {
                         if !world.entity_kinds.contains_key(id.as_str()) {
@@ -557,6 +559,7 @@ impl CompiledDiagnostics {
                         name: raw_name.clone(),
                         kind: None,
                         filter: SlotFilter::Allow(set),
+                        scope,
                     }));
                 }
             }
@@ -605,7 +608,7 @@ impl CompiledDiagnostics {
         &self,
         words: &[&str],
         nouns: &BTreeMap<String, BTreeMap<String, String>>,
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<Option<Vec<String>>, ()> {
         let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) else {
@@ -624,11 +627,11 @@ fn match_diagnostic(
     diag: &CompiledDiagnostic,
     words: &[&str],
     nouns: &BTreeMap<String, BTreeMap<String, String>>,
-    visible: &BTreeSet<&str>,
+    visible: &ObservedVisibility<'_>,
     work: &mut usize,
 ) -> Result<Option<Vec<String>>, ()> {
     charge(work, 1 + words.len())?;
-    if !visibility_ok(&diag.required, &diag.required_any, visible) {
+    if !visibility_ok(&diag.required, &diag.required_any, &visible.all) {
         return Ok(None);
     }
     if diag.slots.is_empty() {
@@ -658,11 +661,18 @@ fn match_diagnostic(
         return match &diag.slots[0] {
             DiagSlot::Capture(name) => {
                 let captured = middle.join(" ");
-                Ok(Some(interpolate_capture(&diag.lines, name, &captured)))
+                Ok(Some(interpolate_bindings(
+                    &diag.lines,
+                    &[(name.as_str(), captured.as_str())],
+                )))
             }
             DiagSlot::Entity(slot) => {
                 if has_visible_entity(nouns, middle, slot, visible, work)? {
-                    Ok(Some(diag.lines.clone()))
+                    let typed = middle.join(" ");
+                    Ok(Some(interpolate_bindings(
+                        &diag.lines,
+                        &[(slot.name.as_str(), typed.as_str())],
+                    )))
                 } else {
                     Ok(None)
                 }
@@ -682,19 +692,43 @@ fn match_diagnostic(
         match (&diag.slots[0], &diag.slots[1]) {
             (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
                 if has_visible_entity(nouns, lhs, slot, visible, work)? {
-                    return Ok(Some(interpolate_capture(&diag.lines, name, &rhs.join(" "))));
+                    let left = lhs.join(" ");
+                    let right = rhs.join(" ");
+                    return Ok(Some(interpolate_bindings(
+                        &diag.lines,
+                        &[
+                            (slot.name.as_str(), left.as_str()),
+                            (name.as_str(), right.as_str()),
+                        ],
+                    )));
                 }
             }
             (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
                 if has_visible_entity(nouns, rhs, slot, visible, work)? {
-                    return Ok(Some(interpolate_capture(&diag.lines, name, &lhs.join(" "))));
+                    let left = lhs.join(" ");
+                    let right = rhs.join(" ");
+                    return Ok(Some(interpolate_bindings(
+                        &diag.lines,
+                        &[
+                            (name.as_str(), left.as_str()),
+                            (slot.name.as_str(), right.as_str()),
+                        ],
+                    )));
                 }
             }
             (DiagSlot::Entity(s0), DiagSlot::Entity(s1)) => {
                 if has_visible_entity(nouns, lhs, s0, visible, work)?
                     && has_visible_entity(nouns, rhs, s1, visible, work)?
                 {
-                    return Ok(Some(diag.lines.clone()));
+                    let left = lhs.join(" ");
+                    let right = rhs.join(" ");
+                    return Ok(Some(interpolate_bindings(
+                        &diag.lines,
+                        &[
+                            (s0.name.as_str(), left.as_str()),
+                            (s1.name.as_str(), right.as_str()),
+                        ],
+                    )));
                 }
             }
             (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
@@ -707,24 +741,50 @@ fn has_visible_entity(
     nouns: &BTreeMap<String, BTreeMap<String, String>>,
     words: &[&str],
     slot: &Slot,
-    visible: &BTreeSet<&str>,
+    visible: &ObservedVisibility<'_>,
     work: &mut usize,
 ) -> Result<bool, ()> {
-    charge(work, visible.len() + 1)?;
+    let Some(pool) = visible.for_slot(slot.scope.as_ref()) else {
+        charge(work, 1)?;
+        return Ok(false);
+    };
+    charge(work, pool.len() + 1)?;
     let phrase = words.join(" ");
     let Some(entries) = nouns.get(&phrase) else {
         return Ok(false);
     };
-    Ok(visible
+    Ok(pool
         .iter()
         .any(|id| entries.contains_key(*id) && slot.filter.permits(id)))
 }
 
-fn interpolate_capture(lines: &[String], name: &str, value: &str) -> Vec<String> {
-    let placeholder = format!("{{{name}}}");
+// Single-pass simultaneous placeholder interpolation: player-typed values are never
+// re-scanned as template placeholders and internal entity IDs are never exposed.
+fn interpolate_bindings(lines: &[String], bindings: &[(&str, &str)]) -> Vec<String> {
     lines
         .iter()
-        .map(|l| l.replace(&placeholder, value))
+        .map(|line| {
+            let mut out = String::with_capacity(line.len());
+            let mut rest = line.as_str();
+            while let Some(open) = rest.find('{') {
+                out.push_str(&rest[..open]);
+                let after = &rest[open + 1..];
+                if let Some(close) = after.find('}') {
+                    let key = &after[..close];
+                    if !key.contains('{')
+                        && let Some((_, val)) = bindings.iter().find(|(k, _)| *k == key)
+                    {
+                        out.push_str(val);
+                        rest = &after[close + 1..];
+                        continue;
+                    }
+                }
+                out.push('{');
+                rest = after;
+            }
+            out.push_str(rest);
+            out
+        })
         .collect()
 }
 
@@ -1363,5 +1423,159 @@ mod tests {
             Resolution::Unknown
         );
         assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
+    }
+
+    #[test]
+    fn lexicographer_slot_spelling_interpolation_and_section_scopes() {
+        let raw = include_bytes!("../../../../fixtures/scenarios/locked_door.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "locked_door",
+            "lexicon": [
+                {"entity": "brass_key", "phrases": ["key", "brass key", "shiny key"]},
+                {"entity": "iron_door", "phrases": ["door", "iron door", "bolted door"]},
+                {"entity": "secret_hatch", "phrases": ["hatch"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take_item"},
+                {
+                    "template": "unlock {door} with {key}",
+                    "action_id": "unlock_door",
+                    "slots": {
+                        "key": {"scope": {"view": "carried", "section": "Holding"}}
+                    }
+                }
+            ],
+            "reads": [
+                {
+                    "template": "inspect carried {tool}",
+                    "slots": {
+                        "tool": {
+                            "allow": ["brass_key"],
+                            "scope": {"view": "carried", "section": "Holding"}
+                        }
+                    },
+                    "lines": ["You turn the carried key over in your palm."]
+                }
+            ],
+            "diagnostics": [
+                // 1. Carried key + visible door -> echoes player-typed spellings (single-pass!).
+                {
+                    "template": "use {tool} on {target}",
+                    "slots": {
+                        "tool": {
+                            "allow": ["brass_key"],
+                            "scope": {"view": "carried", "section": "Holding"}
+                        },
+                        "target": {"allow": ["iron_door", "secret_hatch"]}
+                    },
+                    "lines": ["Nothing happens when you use {tool} on {target}."]
+                },
+                // 2. Visible-but-not-carried key -> distinct refusal!
+                {
+                    "template": "use {tool} on {target}",
+                    "slots": {
+                        "tool": {"allow": ["brass_key"]},
+                        "target": {"allow": ["iron_door", "secret_hatch"]}
+                    },
+                    "lines": ["You need to take {tool} first before using it on {target}."]
+                },
+                // 3. Uncarried unlock fallback.
+                {
+                    "template": "unlock {door} with {*tool}",
+                    "slots": {"door": {"allow": ["iron_door"]}},
+                    "lines": ["You are not carrying {tool} to unlock {door}."]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 42);
+        let obs0 = session.observe().unwrap();
+
+        // Key is visible in Anteroom (`scene` / `Items Here`), NOT carried (`carried` / `Holding`):
+        // - `unlock bolted door with brass key` skips carried-scoped pattern and hits diagnostic.
+        assert_eq!(
+            adapter.resolve("unlock bolted door with brass key", &obs0),
+            Resolution::Display(vec![
+                "You are not carrying brass key to unlock bolted door.".to_owned()
+            ])
+        );
+        // - `inspect carried key` does not match carried-scoped read.
+        assert_eq!(
+            adapter.resolve("inspect carried key", &obs0),
+            Resolution::Unknown
+        );
+        // - `use shiny key on bolted door` hits uncarried diagnostic, echoing typed spellings.
+        assert_eq!(
+            adapter.resolve("use shiny key on bolted door", &obs0),
+            Resolution::Display(vec![
+                "You need to take shiny key first before using it on bolted door.".to_owned()
+            ])
+        );
+        // - Hidden `secret_hatch` never matches either diagnostic.
+        assert_eq!(
+            adapter.resolve("use key on hatch", &obs0),
+            Resolution::Unknown
+        );
+
+        // Take brass key -> now in `carried` / `Holding`!
+        let Resolution::Event(take_ev) = adapter.resolve("take key", &obs0) else {
+            panic!("expected take_item(brass_key)");
+        };
+        assert!(matches!(
+            session.step(take_ev),
+            StepOutcome::Committed { .. }
+        ));
+        let obs1 = session.observe().unwrap();
+
+        assert_eq!(
+            adapter.resolve("unlock bolted door with brass key", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+        assert_eq!(
+            adapter.resolve("inspect carried key", &obs1),
+            Resolution::Display(vec![
+                "You turn the carried key over in your palm.".to_owned()
+            ])
+        );
+        assert_eq!(
+            adapter.resolve("use shiny key on bolted door", &obs1),
+            Resolution::Display(vec![
+                "Nothing happens when you use shiny key on bolted door.".to_owned()
+            ])
+        );
+        // Single-pass substitution: a player typing `{door}` for {*tool} is NEVER re-expanded!
+        assert_eq!(
+            adapter.resolve("unlock iron door with {door}", &obs0),
+            Resolution::Display(vec![
+                "You are not carrying {door} to unlock iron door.".to_owned()
+            ])
+        );
+
+        // Compile-time validation rejects unknown scope views and empty/oversized sections.
+        for bad_scope in [
+            json!({"view": "missing_view", "section": "Holding"}),
+            json!({"view": "carried", "section": ""}),
+            json!({"view": "carried", "section": "x".repeat(257)}),
+        ] {
+            let bad = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "locked_door",
+                "patterns": [{
+                    "template": "take {item}",
+                    "action_id": "take_item",
+                    "slots": {"item": {"scope": bad_scope}}
+                }]
+            });
+            assert!(Adapter::compile(raw, &serde_json::to_vec(&bad).unwrap()).is_err());
+        }
     }
 }

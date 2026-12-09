@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
-use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
+use thinkbrain_core::{Event, Observation, Session, parse_strict_json};
 
 mod grammar;
 mod interpreter;
@@ -320,23 +320,13 @@ impl Adapter {
             return Resolution::Unknown;
         };
         let routes = self.routes.get(&phrase).map_or(&[][..], Vec::as_slice);
-        let mut visible = BTreeSet::new();
-        for affordance in &observation.affordances {
-            visible.extend(affordance.bindings.values().map(String::as_str));
-        }
-        for view in &observation.views {
-            for section in &view.sections {
-                if let ObservedSection::EntityList { items, .. } = section {
-                    visible.extend(items.iter().map(|item| item.entity_id.as_str()));
-                }
-            }
-        }
+        let visible = grammar::ObservedVisibility::from_observation(observation);
         let mut found: Option<&Event> = None;
         for route in routes {
             if !route
                 .required
                 .iter()
-                .all(|id| visible.contains(id.as_str()))
+                .all(|id| visible.all.contains(id.as_str()))
             {
                 continue;
             }
