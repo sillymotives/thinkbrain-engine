@@ -311,11 +311,10 @@ impl Adapter {
             return Resolution::Unknown;
         }
         if let Some(ending_id) = &observation.ended {
-            return if self.presentation.has_ended_response() {
-                Resolution::Display(self.presentation.render_ended(ending_id))
-            } else {
-                Resolution::Unknown
-            };
+            return self
+                .presentation
+                .render_ended(ending_id)
+                .map_or(Resolution::Unknown, Resolution::Display);
         }
         let Some(phrase) = normalise(input) else {
             return Resolution::Unknown;
@@ -378,7 +377,9 @@ pub(crate) fn play(
             }
         }
         printed_opening = true;
-        if obs.ended.is_some() && !adapter.presentation.has_ended_response() {
+        if let Some(ending_id) = &obs.ended
+            && !adapter.presentation.has_ended_response_for(ending_id)
+        {
             return Ok(ExitCode::SUCCESS);
         }
         loop {
@@ -419,7 +420,10 @@ pub(crate) fn play(
                 return Ok(ExitCode::SUCCESS);
             }
             let resolved = if let Some(ending_id) = &obs.ended {
-                Resolution::Display(adapter.presentation.render_ended(ending_id))
+                let Some(lines) = adapter.presentation.render_ended(ending_id) else {
+                    return Ok(ExitCode::SUCCESS);
+                };
+                Resolution::Display(lines)
             } else if let Ok(number) = choice.parse::<usize>() {
                 number
                     .checked_sub(1)

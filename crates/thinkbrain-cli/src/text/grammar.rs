@@ -625,8 +625,11 @@ impl Grammar {
             }
         }
 
-        // Order primary patterns before fallback patterns in each prefix bucket so primary
-        // resolution finishes before fallback patterns consume match work.
+        // Order primary entries before fallback entries in every bucket so primary
+        // resolution finishes before fallback candidates consume match work.
+        for bucket in compiled.exact_patterns.values_mut() {
+            bucket.sort_by_key(|p| p.fallback);
+        }
         for bucket in compiled.patterns.values_mut() {
             bucket.sort_by_key(|p| p.fallback);
         }
@@ -766,70 +769,58 @@ impl Grammar {
         };
         let mut fallback = MatchState::None;
         let mut work = 0usize;
+        let words: Vec<&str> = phrase.split_whitespace().collect();
 
+        // Phase 1: resolve ALL primary candidates (exact patterns, exact reads, exact
+        // selectors, slotted patterns, slotted reads) before any fallback candidate renders,
+        // evaluates, or consumes match work.
         if let Some(exact) = self.exact_patterns.get(phrase) {
-            for pat in exact {
+            for pat in exact.iter().take_while(|p| !p.fallback) {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
                 if !visibility_ok(&pat.required, &pat.required_any, visible) {
                     continue;
                 }
-                if pat.fallback {
-                    let _ = fallback.record(ResolvedTarget::Event(pat.event.clone()));
-                } else if primary.record(ResolvedTarget::Event(pat.event.clone())) {
+                if primary.record(ResolvedTarget::Event(pat.event.clone())) {
                     return Resolution::Ambiguous;
                 }
             }
         }
-
         if let Some(exact_reads) = self.reads.exact.get(phrase) {
-            for read in exact_reads {
+            for read in exact_reads.iter().take_while(|r| !r.fallback) {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
                 if !visibility_ok(&read.required, &read.required_any, visible) {
                     continue;
                 }
-                if read.fallback && primary.is_some() {
-                    continue;
-                }
                 let Ok(lines) = read.format.render(observation, &mut work) else {
                     return Resolution::Unknown;
                 };
-                if read.fallback {
-                    let _ = fallback.record(ResolvedTarget::Display(lines));
-                } else if primary.record(ResolvedTarget::Display(lines)) {
+                if primary.record(ResolvedTarget::Display(lines)) {
                     return Resolution::Ambiguous;
                 }
             }
         }
-
         if let Some(exact_selectors) = self.selectors.exact.get(phrase) {
-            for selector in exact_selectors {
+            for selector in exact_selectors.iter().take_while(|s| !s.fallback) {
                 if charge(&mut work, 1).is_err() {
                     return Resolution::Unknown;
                 }
                 if !visibility_ok(&selector.required, &selector.required_any, visible) {
                     continue;
                 }
-                if selector.fallback && primary.is_some() {
-                    continue;
-                }
                 let Ok(target) = selector.evaluate(observation, visible, &mut work) else {
                     return Resolution::Unknown;
                 };
-                if selector.fallback {
-                    let _ = fallback.record(target);
-                } else if primary.record(target) {
+                if primary.record(target) {
                     return Resolution::Ambiguous;
                 }
             }
         }
-
-        let words: Vec<&str> = phrase.split_whitespace().collect();
         if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
-            for pattern in patterns.iter().filter(|p| !p.fallback) {
+            for pattern in patterns.iter().take_while(|p| !p.fallback) {
                 match self.match_pattern(pattern, &words, visible, &mut primary, &mut work) {
                     Ok(true) => return Resolution::Ambiguous,
                     Ok(false) => {}
@@ -838,7 +829,7 @@ impl Grammar {
             }
         }
         if let Some(reads) = words.first().and_then(|w| self.reads.slotted.get(*w)) {
-            for read in reads.iter().filter(|r| !r.fallback) {
+            for read in reads.iter().take_while(|r| !r.fallback) {
                 match CompiledReads::match_slotted(read, &words, &self.nouns, visible, &mut work) {
                     Ok(true) => {
                         let Ok(lines) = read.format.render(observation, &mut work) else {
@@ -858,8 +849,54 @@ impl Grammar {
             return primary.into_resolution();
         }
 
+        // Phase 2: only when no primary candidate matched, evaluate fallback candidates.
+        if let Some(exact) = self.exact_patterns.get(phrase) {
+            for pat in exact.iter().skip_while(|p| !p.fallback) {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&pat.required, &pat.required_any, visible) {
+                    continue;
+                }
+                if fallback.record(ResolvedTarget::Event(pat.event.clone())) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
+        if let Some(exact_reads) = self.reads.exact.get(phrase) {
+            for read in exact_reads.iter().skip_while(|r| !r.fallback) {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&read.required, &read.required_any, visible) {
+                    continue;
+                }
+                let Ok(lines) = read.format.render(observation, &mut work) else {
+                    return Resolution::Unknown;
+                };
+                if fallback.record(ResolvedTarget::Display(lines)) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
+        if let Some(exact_selectors) = self.selectors.exact.get(phrase) {
+            for selector in exact_selectors.iter().skip_while(|s| !s.fallback) {
+                if charge(&mut work, 1).is_err() {
+                    return Resolution::Unknown;
+                }
+                if !visibility_ok(&selector.required, &selector.required_any, visible) {
+                    continue;
+                }
+                let Ok(target) = selector.evaluate(observation, visible, &mut work) else {
+                    return Resolution::Unknown;
+                };
+                if fallback.record(target) {
+                    return Resolution::Ambiguous;
+                }
+            }
+        }
         if let Some(patterns) = words.first().and_then(|w| self.patterns.get(*w)) {
-            for pattern in patterns.iter().filter(|p| p.fallback) {
+            for pattern in patterns.iter().skip_while(|p| !p.fallback) {
                 match self.match_pattern(pattern, &words, visible, &mut fallback, &mut work) {
                     Ok(true) => return Resolution::Ambiguous,
                     Ok(false) => {}
@@ -868,7 +905,7 @@ impl Grammar {
             }
         }
         if let Some(reads) = words.first().and_then(|w| self.reads.slotted.get(*w)) {
-            for read in reads.iter().filter(|r| r.fallback) {
+            for read in reads.iter().skip_while(|r| !r.fallback) {
                 match CompiledReads::match_slotted(read, &words, &self.nouns, visible, &mut work) {
                     Ok(true) => {
                         let Ok(lines) = read.format.render(observation, &mut work) else {
@@ -1539,5 +1576,214 @@ mod tests {
             }
         }
         assert_eq!(checkpoints, 124);
+    }
+
+    #[test]
+    fn interpreter_primary_precedence_before_fallback_rendering_and_work_accounting() {
+        use thinkbrain_core::{ObservedEntityItem, ObservedPropertyEntry, ObservedSection};
+
+        let raw = crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap();
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "hidden_item", "phrases": ["relic"]}
+            ],
+            "patterns": [
+                {"template": "drink {target}", "action_id": "drink_bartender"},
+                {
+                    "template": "touch {who}",
+                    "action_id": "inspect_sign",
+                    "slots": {"who": {"allow": ["hidden_item"]}}
+                }
+            ],
+            "reads": [
+                // Adversarial ordering: budget-exhausting fallback read declared BEFORE
+                // exact primary read and overlapping primary slotted action!
+                {
+                    "template": "status",
+                    "view": "things",
+                    "section_titles": ["HugeList"],
+                    "inline_lists": true,
+                    "show_view_title": false,
+                    "fallback": true
+                },
+                {
+                    "template": "status",
+                    "lines": ["Primary status wins."]
+                },
+                {
+                    "template": "drink bartender",
+                    "view": "things",
+                    "section_titles": ["HugeList"],
+                    "inline_lists": true,
+                    "show_view_title": false,
+                    "fallback": true
+                },
+                // Fallback for hidden-only action still works when within budget.
+                {
+                    "template": "touch relic",
+                    "lines": ["Fallback touch."],
+                    "fallback": true
+                },
+                // Ambiguous primaries with an exhausting fallback ordered ahead of them.
+                {
+                    "template": "clash",
+                    "view": "things",
+                    "section_titles": ["HugeList"],
+                    "inline_lists": true,
+                    "show_view_title": false,
+                    "fallback": true
+                },
+                {
+                    "template": "clash",
+                    "lines": ["Primary read A."]
+                },
+                {
+                    "template": "clash",
+                    "lines": ["Primary read B."]
+                },
+                // Ambiguous fallbacks across exact read + exact selector.
+                {
+                    "template": "fallclash",
+                    "lines": ["Fallback read."],
+                    "fallback": true
+                }
+            ],
+            "selectors": [
+                // Budget-exhausting fallback selector declared BEFORE primary selector
+                // and overlapping primary slotted action!
+                {
+                    "template": "pick",
+                    "view": "things",
+                    "section_titles": ["HugeProps"],
+                    "cases": [{
+                        "label": "flag",
+                        "active_values": ["yes"],
+                        "display": "Flag",
+                        "action_id": "count_stones"
+                    }],
+                    "none_lines": ["Fallback none."],
+                    "many_lines": ["Fallback many: {matches}"],
+                    "fallback": true
+                },
+                {
+                    "template": "pick",
+                    "view": "things",
+                    "section_titles": ["SmallProps"],
+                    "cases": [{
+                        "label": "flag",
+                        "active_values": ["yes"],
+                        "display": "Flag",
+                        "action_id": "inspect_sign"
+                    }],
+                    "none_lines": ["Primary none."],
+                    "many_lines": ["Primary many: {matches}"]
+                },
+                {
+                    "template": "drink bartender",
+                    "view": "things",
+                    "section_titles": ["HugeProps"],
+                    "cases": [{
+                        "label": "flag",
+                        "active_values": ["yes"],
+                        "display": "Flag",
+                        "action_id": "count_stones"
+                    }],
+                    "none_lines": ["Fallback selector."],
+                    "many_lines": ["Fallback many: {matches}"],
+                    "fallback": true
+                },
+                {
+                    "template": "fallclash",
+                    "view": "things",
+                    "section_titles": ["SmallProps"],
+                    "cases": [{
+                        "label": "flag",
+                        "active_values": ["yes"],
+                        "display": "Flag",
+                        "action_id": "inspect_sign"
+                    }],
+                    "none_lines": ["Fallback selector none."],
+                    "many_lines": ["Fallback selector many: {matches}"],
+                    "fallback": true
+                }
+            ],
+            "diagnostics": [
+                {"template": "drink {*x}", "lines": ["Diagnostic: no {x}"]}
+            ]
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let mut obs = session.observe().unwrap();
+        obs.views[0].sections.push(ObservedSection::EntityList {
+            title: "HugeList".to_owned(),
+            items: (0..16_385)
+                .map(|i| ObservedEntityItem {
+                    entity_id: "bartender".to_owned(),
+                    label: format!("Item {i}"),
+                })
+                .collect(),
+        });
+        obs.views[0].sections.push(ObservedSection::PropertyList {
+            title: "HugeProps".to_owned(),
+            entries: (0..16_385)
+                .map(|i| ObservedPropertyEntry {
+                    label: format!("p{i}"),
+                    value: "no".to_owned(),
+                })
+                .collect(),
+        });
+        obs.views[0].sections.push(ObservedSection::PropertyList {
+            title: "SmallProps".to_owned(),
+            entries: vec![ObservedPropertyEntry {
+                label: "flag".to_owned(),
+                value: "yes".to_owned(),
+            }],
+        });
+
+        // 1. Primary exact read wins without rendering the exhausting fallback read.
+        assert_eq!(
+            adapter.resolve("status", &obs),
+            Resolution::Display(vec!["Primary status wins.".to_owned()])
+        );
+        // 2. Primary exact selector wins without evaluating the exhausting fallback selector.
+        assert_eq!(
+            adapter.resolve("pick", &obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "inspect_sign".to_owned(),
+                bindings: BTreeMap::new(),
+            })
+        );
+        // 3. Primary slotted action wins without rendering exact fallback read OR evaluating
+        //    exact fallback selector, and diagnostic never shadows it.
+        assert_eq!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "drink_bartender".to_owned(),
+                bindings: [("target".to_owned(), "bartender".to_owned())]
+                    .into_iter()
+                    .collect(),
+            })
+        );
+        // 4. Hidden target never triggers primary slotted pattern; fallback read handles it.
+        assert_eq!(
+            adapter.resolve("touch relic", &obs),
+            Resolution::Display(vec!["Fallback touch.".to_owned()])
+        );
+        // 5. Diagnostic handles genuinely unknown target without shadowing valid actions.
+        assert_eq!(
+            adapter.resolve("drink phantom", &obs),
+            Resolution::Display(vec!["Diagnostic: no phantom".to_owned()])
+        );
+        // 6. Intentional ambiguity preserved across primaries (despite exhausting fallback ahead)
+        //    and across fallbacks (exact read + exact selector).
+        assert_eq!(adapter.resolve("clash", &obs), Resolution::Ambiguous);
+        assert_eq!(adapter.resolve("fallclash", &obs), Resolution::Ambiguous);
     }
 }
