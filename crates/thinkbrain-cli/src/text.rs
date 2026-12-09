@@ -16,6 +16,8 @@ mod scribe;
 mod errata_t3_tests;
 #[cfg(test)]
 mod errata_t4_tests;
+#[cfg(test)]
+mod errata_t5_tests;
 
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
