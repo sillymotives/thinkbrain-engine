@@ -686,15 +686,11 @@ impl CompiledDiagnostics {
             let raw_slot_names = canonical_slots.unwrap_or_default();
 
             let mut compiled_slots = Vec::with_capacity(raw_slot_names.len());
-            let mut capture_count = 0usize;
             let mut used_entity_slots = BTreeSet::new();
             for raw_name in &raw_slot_names {
                 if let Some(cap) = raw_name.strip_prefix('*') {
-                    capture_count += 1;
-                    if capture_count > 1 || cap.is_empty() || has_template_syntax(cap) {
-                        return Err(
-                            "diagnostic may use at most one valid {*capture} slot".to_owned()
-                        );
+                    if cap.is_empty() || has_template_syntax(cap) {
+                        return Err("diagnostic contains invalid {*capture} slot".to_owned());
                     }
                     if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
                         return Err(
@@ -748,7 +744,18 @@ impl CompiledDiagnostics {
                 return Err("invalid diagnostic visibility references".to_owned());
             }
 
+            let both_captures = compiled_slots.len() == 2
+                && matches!(
+                    (&compiled_slots[0], &compiled_slots[1]),
+                    (DiagSlot::Capture(_), DiagSlot::Capture(_))
+                );
             for segments in parsed_variants {
+                if both_captures && segments[1].is_empty() {
+                    return Err(
+                        "two {*capture} slots in a diagnostic must be separated by a literal or phrase group"
+                            .to_owned(),
+                    );
+                }
                 if rules.len() >= MAX_COMPILED_DIAGNOSTICS {
                     return Err("compiled diagnostic limit exceeded".to_owned());
                 }
@@ -1012,7 +1019,14 @@ fn match_diagnostic(
                                 )));
                             }
                         }
-                        (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
+                        (DiagSlot::Capture(n0), DiagSlot::Capture(n1)) => {
+                            let left = lhs.join(" ");
+                            let right = rhs.join(" ");
+                            return Ok(Some(interpolate_bindings(
+                                &diag.lines,
+                                &[(n0.as_str(), left.as_str()), (n1.as_str(), right.as_str())],
+                            )));
+                        }
                     }
                 }
             }
@@ -1337,11 +1351,11 @@ mod tests {
                 "many_lines": ["many"]
             }]
         }));
-        // Diagnostic with two capture slots.
+        // Diagnostic with adjacent capture slots (no separator between them).
         check_err(json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "diagnostics": [{"template": "give {*a} to {*b}", "lines": ["bad"]}]
+            "diagnostics": [{"template": "give {*a} {*b}", "lines": ["bad"]}]
         }));
         // Diagnostic with empty lines.
         check_err(json!({
@@ -1899,12 +1913,22 @@ mod tests {
                     "template": "@verbs {who}",
                     "slots": {"who": {"allow": ["bartender"]}},
                     "lines": ["Compact group matched {who}."]
+                },
+                {
+                    "template": "use {*tool} on {*target}",
+                    "lines": ["There is no {tool} here (for {target})."]
                 }
             ]
         });
         let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
         let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
         let obs = session.observe().unwrap();
+
+        // 0. Separated two-capture diagnostic works cleanly for two-operand absent commands.
+        assert_eq!(
+            adapter.resolve("use loupe on rubbing", &obs),
+            Resolution::Display(vec!["There is no loupe here (for rubbing).".to_owned()])
+        );
 
         // 1. Valid action still beats capture-first diagnostic!
         assert!(matches!(
