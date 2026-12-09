@@ -4,14 +4,15 @@
 //! Reads strictly from `Observation` and player input; never inspects debug state.
 
 use super::grammar::{
-    ObservedVisibility, RawToken, ResolvedTarget, Slot, SlotFilter, SlotSpec, charge,
-    expand_template, has_template_syntax, parse_expanded_tokens, token_slice_matches,
-    validate_slot_scope, visibility_ok,
+    MAX_GROUP_REFS_PER_TEMPLATE, MAX_OPTIONALS_PER_TEMPLATE, ObservedVisibility, RawToken,
+    ResolvedTarget, Slot, SlotFilter, SlotSpec, charge, expand_template, has_template_syntax,
+    parse_expanded_tokens, token_slice_matches, validate_slot_scope, visibility_ok,
 };
 use super::scribe::{MAX_SECTION_FILTERS, validate_lines};
-use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
+use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl, normalise};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use thinkbrain_core::{Event, Observation, ObservedSection};
 
 const MAX_COMPILED_SELECTORS: usize = 256;
@@ -19,6 +20,8 @@ const MAX_EXPANDED_PER_SELECTOR: usize = 64;
 const MAX_SELECTOR_CASES: usize = 32;
 const MAX_COMPILED_DIAGNOSTICS: usize = 512;
 const MAX_EXPANDED_PER_DIAGNOSTIC: usize = 128;
+const MAX_CAPTURE_FIRST_DIAGNOSTICS: usize = 64;
+const MAX_DIAGNOSTIC_INDEX_REFS: usize = 4_096;
 
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -455,17 +458,172 @@ enum DiagSlot {
     Capture(String),
 }
 
+#[derive(Clone)]
+enum DiagPiece {
+    Literal(String),
+    Group(Arc<Vec<Vec<String>>>),
+}
+
+#[derive(Clone)]
+enum RawDiagToken {
+    Literal(String),
+    Group(Arc<Vec<Vec<String>>>),
+    Slot(String),
+}
+
 struct CompiledDiagnostic {
     slots: Vec<DiagSlot>,
-    literals: Vec<Vec<String>>,
+    segments: Vec<Vec<DiagPiece>>,
     lines: Vec<String>,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
 }
 
 pub(super) struct CompiledDiagnostics {
-    // Indexed by first literal token, preserving authored priority order within each bucket.
-    by_first: BTreeMap<String, Vec<CompiledDiagnostic>>,
+    // Compact diagnostic rules (phrase groups matched directly without Cartesian expansion).
+    rules: Vec<CompiledDiagnostic>,
+    // Literal-first rule indices by first token, preserving authored priority order.
+    by_first: BTreeMap<String, Vec<usize>>,
+    // Capture-first rule indices, evaluated strictly after literal-first diagnostics.
+    capture_first: Vec<usize>,
+}
+
+fn expand_compact_diagnostic(
+    raw: &str,
+    groups: &BTreeMap<String, Arc<Vec<Vec<String>>>>,
+    effective_budget: usize,
+) -> Result<(Vec<Vec<RawDiagToken>>, usize), String> {
+    let norm = normalise(raw).ok_or_else(|| "invalid diagnostic template".to_owned())?;
+    let mut group_refs = 0usize;
+    let mut optionals = 0usize;
+    let mut effective = 1usize;
+    let mut acc: Vec<Vec<RawDiagToken>> = vec![Vec::new()];
+
+    for word in norm.split_whitespace() {
+        if let Some(name) = word.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+            if name.is_empty() || has_template_syntax(name) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Slot(name.to_owned()));
+            }
+        } else if let Some(group_name) = word.strip_prefix('@') {
+            group_refs += 1;
+            if group_refs > MAX_GROUP_REFS_PER_TEMPLATE {
+                return Err("too many phrase group references in template".to_owned());
+            }
+            let variants = groups
+                .get(group_name)
+                .ok_or_else(|| "unknown phrase group reference".to_owned())?;
+            effective = effective
+                .checked_mul(variants.len())
+                .ok_or_else(|| "diagnostic template expansion overflow".to_owned())?;
+            if effective > effective_budget {
+                return Err("diagnostic template expansion limit exceeded".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Group(Arc::clone(variants)));
+            }
+        } else if let Some(opt) = word.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            optionals += 1;
+            if optionals > MAX_OPTIONALS_PER_TEMPLATE {
+                return Err("too many optional tokens in template".to_owned());
+            }
+            if opt.is_empty() || has_template_syntax(opt) {
+                return Err("invalid optional literal token".to_owned());
+            }
+            effective = effective
+                .checked_mul(2)
+                .ok_or_else(|| "diagnostic template expansion overflow".to_owned())?;
+            if effective > effective_budget {
+                return Err("diagnostic template expansion limit exceeded".to_owned());
+            }
+            let mut next = Vec::with_capacity(acc.len() * 2);
+            for seq in acc {
+                let mut with_opt = seq.clone();
+                with_opt.push(RawDiagToken::Literal(opt.to_owned()));
+                next.push(with_opt);
+                next.push(seq);
+            }
+            acc = next;
+        } else {
+            if has_template_syntax(word) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Literal(word.to_owned()));
+            }
+        }
+    }
+    Ok((acc, effective))
+}
+
+fn parse_compact_diagnostic(
+    tokens: &[RawDiagToken],
+) -> Result<(Vec<String>, Vec<Vec<DiagPiece>>), String> {
+    let mut segments: Vec<Vec<DiagPiece>> = vec![Vec::new()];
+    let mut slot_names = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut max_bytes = 0usize;
+
+    for tok in tokens {
+        match tok {
+            RawDiagToken::Slot(name) => {
+                if slot_names.len() == 2 || !seen.insert(name.as_str()) {
+                    return Err("diagnostic must use at most two distinct slots".to_owned());
+                }
+                slot_names.push(name.clone());
+                segments.push(Vec::new());
+            }
+            RawDiagToken::Literal(word) => {
+                max_bytes = max_bytes.saturating_add(word.len() + 1);
+                segments
+                    .last_mut()
+                    .unwrap()
+                    .push(DiagPiece::Literal(word.clone()));
+            }
+            RawDiagToken::Group(variants) => {
+                let worst = variants
+                    .iter()
+                    .map(|v| v.iter().map(|w| w.len() + 1).sum::<usize>())
+                    .max()
+                    .unwrap_or(0);
+                max_bytes = max_bytes.saturating_add(worst);
+                segments
+                    .last_mut()
+                    .unwrap()
+                    .push(DiagPiece::Group(Arc::clone(variants)));
+            }
+        }
+    }
+    if max_bytes > MAX_INPUT_BYTES + 1 {
+        return Err("diagnostic template literal length exceeded".to_owned());
+    }
+    if segments[0].is_empty() {
+        let starts_with_capture = slot_names.first().is_some_and(|s| s.starts_with('*'));
+        if !starts_with_capture {
+            return Err(
+                "diagnostic must begin with a literal, phrase group, or {*capture}".to_owned(),
+            );
+        }
+        let anchored = slot_names.len() > 1 || !segments[1].is_empty();
+        if !anchored {
+            return Err("capture-first diagnostic must include a trailing anchor".to_owned());
+        }
+    } else {
+        let is_reserved =
+            |w: &str| w == "q" || w == "quit" || w.bytes().all(|b| b.is_ascii_digit());
+        match &segments[0][0] {
+            DiagPiece::Literal(w) if is_reserved(w) => {
+                return Err("reserved diagnostic prefix".to_owned());
+            }
+            DiagPiece::Group(variants) if variants.iter().any(|v| is_reserved(&v[0])) => {
+                return Err("reserved diagnostic prefix".to_owned());
+            }
+            _ => {}
+        }
+    }
+    Ok((slot_names, segments))
 }
 
 impl CompiledDiagnostics {
@@ -474,8 +632,14 @@ impl CompiledDiagnostics {
         groups: &BTreeMap<String, Vec<Vec<String>>>,
         sources: Vec<DiagnosticSource>,
     ) -> Result<Self, String> {
-        let mut by_first: BTreeMap<String, Vec<CompiledDiagnostic>> = BTreeMap::new();
-        let mut count = 0usize;
+        let shared_groups: BTreeMap<String, Arc<Vec<Vec<String>>>> = groups
+            .iter()
+            .map(|(k, v)| (k.clone(), Arc::new(v.clone())))
+            .collect();
+        let mut rules: Vec<CompiledDiagnostic> = Vec::new();
+        let mut by_first: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+        let mut capture_first: Vec<usize> = Vec::new();
+        let mut index_refs = 0usize;
 
         for source in sources {
             validate_lines(&source.lines, "diagnostic lines")?;
@@ -492,20 +656,22 @@ impl CompiledDiagnostics {
                 }
             };
 
-            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
+            let mut compact_all: Vec<Vec<RawDiagToken>> = Vec::new();
+            let mut effective_total = 0usize;
             for raw in &raw_templates {
-                let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(expanded_all.len());
+                let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(effective_total);
                 if remaining == 0 {
                     return Err("diagnostic template expansion limit exceeded".to_owned());
                 }
-                let mut part = expand_template(raw, groups, remaining)?;
-                expanded_all.append(&mut part);
+                let (mut part, eff) = expand_compact_diagnostic(raw, &shared_groups, remaining)?;
+                effective_total += eff;
+                compact_all.append(&mut part);
             }
 
-            let mut parsed_variants = Vec::with_capacity(expanded_all.len());
+            let mut parsed_variants = Vec::with_capacity(compact_all.len());
             let mut canonical_slots: Option<Vec<String>> = None;
-            for tokens in &expanded_all {
-                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+            for tokens in &compact_all {
+                let (slot_names, segments) = parse_compact_diagnostic(tokens)?;
                 if let Some(expected) = &canonical_slots {
                     if *expected != slot_names {
                         return Err(
@@ -515,7 +681,7 @@ impl CompiledDiagnostics {
                 } else {
                     canonical_slots = Some(slot_names);
                 }
-                parsed_variants.push(literals);
+                parsed_variants.push(segments);
             }
             let raw_slot_names = canonical_slots.unwrap_or_default();
 
@@ -582,15 +748,39 @@ impl CompiledDiagnostics {
                 return Err("invalid diagnostic visibility references".to_owned());
             }
 
-            for literals in parsed_variants {
-                count += 1;
-                if count > MAX_COMPILED_DIAGNOSTICS {
+            for segments in parsed_variants {
+                if rules.len() >= MAX_COMPILED_DIAGNOSTICS {
                     return Err("compiled diagnostic limit exceeded".to_owned());
                 }
-                let first = literals[0][0].clone();
-                by_first.entry(first).or_default().push(CompiledDiagnostic {
+                let rule_idx = rules.len();
+                if segments[0].is_empty() {
+                    if capture_first.len() >= MAX_CAPTURE_FIRST_DIAGNOSTICS {
+                        return Err("capture-first diagnostic limit exceeded".to_owned());
+                    }
+                    capture_first.push(rule_idx);
+                } else {
+                    let mut first_words = BTreeSet::new();
+                    match &segments[0][0] {
+                        DiagPiece::Literal(w) => {
+                            first_words.insert(w.clone());
+                        }
+                        DiagPiece::Group(variants) => {
+                            for v in variants.iter() {
+                                first_words.insert(v[0].clone());
+                            }
+                        }
+                    }
+                    for first in first_words {
+                        index_refs += 1;
+                        if index_refs > MAX_DIAGNOSTIC_INDEX_REFS {
+                            return Err("diagnostic index reference limit exceeded".to_owned());
+                        }
+                        by_first.entry(first).or_default().push(rule_idx);
+                    }
+                }
+                rules.push(CompiledDiagnostic {
                     slots: compiled_slots.clone(),
-                    literals,
+                    segments,
                     lines: source.lines.clone(),
                     required: required.clone(),
                     required_any: required_any.clone(),
@@ -598,11 +788,16 @@ impl CompiledDiagnostics {
             }
         }
 
-        Ok(Self { by_first })
+        Ok(Self {
+            rules,
+            by_first,
+            capture_first,
+        })
     }
 
     /// Evaluate fallback diagnostics ONLY after all actions, reads, and selectors
-    /// yielded `Unknown`. Capture slots echo only the player's own normalized input
+    /// yielded `Unknown`. Literal-first diagnostics always take priority over
+    /// capture-first diagnostics. Slots echo only the player's own normalized input
     /// tokens and never probe hidden entities.
     pub(super) fn resolve(
         &self,
@@ -611,16 +806,90 @@ impl CompiledDiagnostics {
         visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<Option<Vec<String>>, ()> {
-        let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) else {
-            return Ok(None);
-        };
-        for diag in candidates {
-            if let Some(lines) = match_diagnostic(diag, words, nouns, visible, work)? {
+        if let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) {
+            for &idx in candidates {
+                if let Some(lines) =
+                    match_diagnostic(&self.rules[idx], words, nouns, visible, work)?
+                {
+                    return Ok(Some(lines));
+                }
+            }
+        }
+        for &idx in &self.capture_first {
+            if let Some(lines) = match_diagnostic(&self.rules[idx], words, nouns, visible, work)? {
                 return Ok(Some(lines));
             }
         }
         Ok(None)
     }
+}
+
+fn match_segment_prefix(
+    words: &[&str],
+    start: usize,
+    pieces: &[DiagPiece],
+    work: &mut usize,
+) -> Result<Vec<usize>, ()> {
+    let mut positions = vec![start];
+    for piece in pieces {
+        let mut next = Vec::new();
+        for pos in positions {
+            match piece {
+                DiagPiece::Literal(lit) => {
+                    charge(work, 1)?;
+                    if words.get(pos).is_some_and(|w| *w == lit.as_str())
+                        && !next.contains(&(pos + 1))
+                    {
+                        next.push(pos + 1);
+                    }
+                }
+                DiagPiece::Group(variants) => {
+                    for variant in variants.iter() {
+                        charge(work, 1)?;
+                        if token_slice_matches(words, pos, variant) {
+                            let end = pos + variant.len();
+                            if !next.contains(&end) {
+                                next.push(end);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if next.is_empty() {
+            return Ok(Vec::new());
+        }
+        positions = next;
+    }
+    Ok(positions)
+}
+
+fn match_segment_exact(words: &[&str], pieces: &[DiagPiece], work: &mut usize) -> Result<bool, ()> {
+    let ends = match_segment_prefix(words, 0, pieces, work)?;
+    Ok(ends.contains(&words.len()))
+}
+
+fn match_segment_suffix_starts(
+    words: &[&str],
+    min_start: usize,
+    pieces: &[DiagPiece],
+    work: &mut usize,
+) -> Result<Vec<usize>, ()> {
+    if pieces.is_empty() {
+        return Ok(if min_start <= words.len() {
+            vec![words.len()]
+        } else {
+            Vec::new()
+        });
+    }
+    let mut starts = Vec::new();
+    for pos in min_start..words.len() {
+        charge(work, 1)?;
+        if match_segment_exact(&words[pos..], pieces, work)? {
+            starts.push(pos);
+        }
+    }
+    Ok(starts)
 }
 
 fn match_diagnostic(
@@ -635,103 +904,118 @@ fn match_diagnostic(
         return Ok(None);
     }
     if diag.slots.is_empty() {
-        return if words.len() == diag.literals[0].len()
-            && token_slice_matches(words, 0, &diag.literals[0])
-        {
+        return if match_segment_exact(words, &diag.segments[0], work)? {
             Ok(Some(diag.lines.clone()))
         } else {
             Ok(None)
         };
     }
 
-    let prefix = &diag.literals[0];
-    let suffix = diag.literals.last().unwrap();
-    let Some(end) = words.len().checked_sub(suffix.len()) else {
-        return Ok(None);
+    let starts = if diag.segments[0].is_empty() {
+        vec![0]
+    } else {
+        match_segment_prefix(words, 0, &diag.segments[0], work)?
     };
-    if end <= prefix.len()
-        || !token_slice_matches(words, 0, prefix)
-        || !token_slice_matches(words, end, suffix)
-    {
+    if starts.is_empty() {
         return Ok(None);
     }
-    let middle = &words[prefix.len()..end];
 
     if diag.slots.len() == 1 {
-        return match &diag.slots[0] {
-            DiagSlot::Capture(name) => {
-                let captured = middle.join(" ");
-                Ok(Some(interpolate_bindings(
-                    &diag.lines,
-                    &[(name.as_str(), captured.as_str())],
-                )))
-            }
-            DiagSlot::Entity(slot) => {
-                if has_visible_entity(nouns, middle, slot, visible, work)? {
-                    let typed = middle.join(" ");
-                    Ok(Some(interpolate_bindings(
-                        &diag.lines,
-                        &[(slot.name.as_str(), typed.as_str())],
-                    )))
-                } else {
-                    Ok(None)
+        for s in starts {
+            let ends = match_segment_suffix_starts(words, s + 1, &diag.segments[1], work)?;
+            for e in ends {
+                if e <= s {
+                    continue;
+                }
+                let middle = &words[s..e];
+                match &diag.slots[0] {
+                    DiagSlot::Capture(name) => {
+                        let captured = middle.join(" ");
+                        return Ok(Some(interpolate_bindings(
+                            &diag.lines,
+                            &[(name.as_str(), captured.as_str())],
+                        )));
+                    }
+                    DiagSlot::Entity(slot) => {
+                        if has_visible_entity(nouns, middle, slot, visible, work)? {
+                            let typed = middle.join(" ");
+                            return Ok(Some(interpolate_bindings(
+                                &diag.lines,
+                                &[(slot.name.as_str(), typed.as_str())],
+                            )));
+                        }
+                    }
                 }
             }
-        };
+        }
+        return Ok(None);
     }
 
-    let between = &diag.literals[1];
-    for split in 1..middle.len() {
-        charge(work, 1 + between.len())?;
-        let next = split + between.len();
-        if next >= middle.len() || !token_slice_matches(middle, split, between) {
-            continue;
-        }
-        let lhs = &middle[..split];
-        let rhs = &middle[next..];
-        match (&diag.slots[0], &diag.slots[1]) {
-            (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
-                if has_visible_entity(nouns, lhs, slot, visible, work)? {
-                    let left = lhs.join(" ");
-                    let right = rhs.join(" ");
-                    return Ok(Some(interpolate_bindings(
-                        &diag.lines,
-                        &[
-                            (slot.name.as_str(), left.as_str()),
-                            (name.as_str(), right.as_str()),
-                        ],
-                    )));
+    for s0 in starts {
+        let ends = match_segment_suffix_starts(words, s0 + 2, &diag.segments[2], work)?;
+        for e1 in ends {
+            if e1 < s0 + 2 {
+                continue;
+            }
+            for split in (s0 + 1)..e1 {
+                charge(work, 1)?;
+                let mid_ends = if diag.segments[1].is_empty() {
+                    vec![split]
+                } else {
+                    match_segment_prefix(words, split, &diag.segments[1], work)?
+                };
+                for s1 in mid_ends {
+                    if s1 >= e1 {
+                        continue;
+                    }
+                    let lhs = &words[s0..split];
+                    let rhs = &words[s1..e1];
+                    match (&diag.slots[0], &diag.slots[1]) {
+                        (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
+                            if has_visible_entity(nouns, lhs, slot, visible, work)? {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (slot.name.as_str(), left.as_str()),
+                                        (name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
+                            if has_visible_entity(nouns, rhs, slot, visible, work)? {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (name.as_str(), left.as_str()),
+                                        (slot.name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Entity(s0_slot), DiagSlot::Entity(s1_slot)) => {
+                            if has_visible_entity(nouns, lhs, s0_slot, visible, work)?
+                                && has_visible_entity(nouns, rhs, s1_slot, visible, work)?
+                            {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (s0_slot.name.as_str(), left.as_str()),
+                                        (s1_slot.name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
+                    }
                 }
             }
-            (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
-                if has_visible_entity(nouns, rhs, slot, visible, work)? {
-                    let left = lhs.join(" ");
-                    let right = rhs.join(" ");
-                    return Ok(Some(interpolate_bindings(
-                        &diag.lines,
-                        &[
-                            (name.as_str(), left.as_str()),
-                            (slot.name.as_str(), right.as_str()),
-                        ],
-                    )));
-                }
-            }
-            (DiagSlot::Entity(s0), DiagSlot::Entity(s1)) => {
-                if has_visible_entity(nouns, lhs, s0, visible, work)?
-                    && has_visible_entity(nouns, rhs, s1, visible, work)?
-                {
-                    let left = lhs.join(" ");
-                    let right = rhs.join(" ");
-                    return Ok(Some(interpolate_bindings(
-                        &diag.lines,
-                        &[
-                            (s0.name.as_str(), left.as_str()),
-                            (s1.name.as_str(), right.as_str()),
-                        ],
-                    )));
-                }
-            }
-            (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
         }
     }
     Ok(None)
@@ -1577,5 +1861,172 @@ mod tests {
             });
             assert!(Adapter::compile(raw, &serde_json::to_vec(&bad).unwrap()).is_err());
         }
+    }
+
+    #[test]
+    fn interpreter_capture_first_and_compact_phrase_group_diagnostics_bounds() {
+        let raw = curiosity_core();
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "maren": ["maren", "cartographer", "maren voss"],
+                "verbs": (0..64).map(|i| format!("verb{i}")).collect::<Vec<_>>()
+            },
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender", "publican"]},
+                {"entity": "hidden_item", "phrases": ["relic"]}
+            ],
+            "patterns": [
+                {"template": "drink {target}", "action_id": "drink_bartender"}
+            ],
+            "diagnostics": [
+                // Capture-first declared BEFORE literal-first to verify literal-first still wins!
+                {
+                    "template": "{*verb} {who}",
+                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                    "lines": ["Nothing happens when you {verb} {who}."]
+                },
+                {
+                    "template": "{*verb} @maren",
+                    "lines": ["There is no Maren here (tried '{verb}')."]
+                },
+                {
+                    "template": "greet @maren",
+                    "lines": ["Literal-first greeting beat capture-first."]
+                },
+                {
+                    "template": "@verbs {who}",
+                    "slots": {"who": {"allow": ["bartender"]}},
+                    "lines": ["Compact group matched {who}."]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+
+        // 1. Valid action still beats capture-first diagnostic!
+        assert!(matches!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+        ));
+        // 2. Literal-first diagnostic beats capture-first diagnostic even when declared later!
+        assert_eq!(
+            adapter.resolve("greet maren voss", &obs),
+            Resolution::Display(vec![
+                "Literal-first greeting beat capture-first.".to_owned()
+            ])
+        );
+        // 3. Capture-first with phrase-group anchor matches any verb!
+        assert_eq!(
+            adapter.resolve("kick the cartographer", &obs),
+            Resolution::Display(vec![
+                "There is no Maren here (tried 'kick the').".to_owned()
+            ])
+        );
+        // 4. Capture-first with visible entity slot echoes both verb and entity spelling.
+        assert_eq!(
+            adapter.resolve("poke publican", &obs),
+            Resolution::Display(vec!["Nothing happens when you poke publican.".to_owned()])
+        );
+        // 5. Hidden entity NEVER matches capture-first entity slot!
+        assert_eq!(adapter.resolve("poke relic", &obs), Resolution::Unknown);
+        // 6. Compact @group diagnostic matches any of the 64 variants without expanding to 64 rules!
+        assert_eq!(
+            adapter.resolve("verb63 bartender", &obs),
+            Resolution::Display(vec!["Compact group matched bartender.".to_owned()])
+        );
+
+        // 7. Compact representation fits 20 * 64 = 1,280 effective variants into 20 rules
+        //    (well under MAX_COMPILED_DIAGNOSTICS = 512) when they share one first-word prefix.
+        let compact_many = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"tail": (0..64).map(|i| format!("t{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..20)
+                .map(|i| json!({"template": format!("cmd{i} @tail"), "lines": [format!("ok {i}")]}))
+                .collect::<Vec<_>>()
+        });
+        let compact_adapter =
+            Adapter::compile(&raw, &serde_json::to_vec(&compact_many).unwrap()).unwrap();
+        assert_eq!(
+            compact_adapter.resolve("cmd19 t63", &obs),
+            Resolution::Display(vec!["ok 19".to_owned()])
+        );
+
+        // 8. Cannot circumvent MAX_EXPANDED_PER_DIAGNOSTIC (16 * 16 = 256 > 128 rejected!).
+        let exp_bomb = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "a": (0..16).map(|i| format!("a{i}")).collect::<Vec<_>>(),
+                "b": (0..16).map(|i| format!("b{i}")).collect::<Vec<_>>()
+            },
+            "diagnostics": [{"template": "@a @b", "lines": ["bomb"]}]
+        });
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&exp_bomb).unwrap()).is_err());
+
+        // 9. Unanchored bare {*anything} and leading entity slot {who} rejected!
+        for bad_tpl in ["{*anything}", "{who} here"] {
+            let bad = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "diagnostics": [{
+                    "template": bad_tpl,
+                    "slots": if bad_tpl.contains("{who}") {
+                        json!({"who": {"allow": ["bartender"]}})
+                    } else {
+                        json!({})
+                    },
+                    "lines": ["bad"]
+                }]
+            });
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&bad).unwrap()).is_err(),
+                "expected error for {bad_tpl}"
+            );
+        }
+
+        // 10. Exact MAX_CAPTURE_FIRST_DIAGNOSTICS (64) boundary: 64 accepted, 65 rejected.
+        let make_cap_first = |n: usize| {
+            json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "diagnostics": (0..n)
+                    .map(|i| json!({"template": format!("{{*v}} anchor{i}"), "lines": ["ok"]}))
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&make_cap_first(64)).unwrap()).is_ok());
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&make_cap_first(65)).unwrap()).is_err());
+
+        // 11. Index fan-out bound (65 rules * 64 distinct first words = 4,160 > 4,096 rejected!).
+        let fanout = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"g": (0..64).map(|i| format!("w{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..65)
+                .map(|i| json!({"template": format!("@g end{i}"), "lines": ["ok"]}))
+                .collect::<Vec<_>>()
+        });
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&fanout).unwrap()).is_err());
+
+        // 12. Runtime MAX_MATCH_WORK (16_384) still bounds compact group matching!
+        //     300 rules under "probe" * 64 group variants = 19,200 > 16,384 -> aborts cleanly.
+        let runtime_bomb = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"g": (0..64).map(|i| format!("v{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..300)
+                .map(|_| json!({"template": "probe @g", "lines": ["hit"]}))
+                .collect::<Vec<_>>()
+        });
+        let bomb_adapter =
+            Adapter::compile(&raw, &serde_json::to_vec(&runtime_bomb).unwrap()).unwrap();
+        assert_eq!(
+            bomb_adapter.resolve("probe nope", &obs),
+            Resolution::Unknown
+        );
     }
 }
