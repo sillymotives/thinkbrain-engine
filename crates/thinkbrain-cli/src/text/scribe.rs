@@ -398,6 +398,9 @@ impl CompiledReads {
             }
         }
 
+        for bucket in exact.values_mut() {
+            bucket.sort_by_key(|r| r.fallback);
+        }
         for bucket in slotted.values_mut() {
             bucket.sort_by_key(|r| r.fallback);
         }
@@ -753,15 +756,17 @@ mod tests {
 
         // Within MAX_MATCH_WORK (16_384): inline list of 16 items renders cleanly.
         let mut small_obs = base_obs.clone();
-        small_obs.views[0].sections.push(ObservedSection::EntityList {
-            title: "Crowd".to_owned(),
-            items: (0..16)
-                .map(|i| ObservedEntityItem {
-                    entity_id: format!("e{i}"),
-                    label: format!("Item {i}"),
-                })
-                .collect(),
-        });
+        small_obs.views[0]
+            .sections
+            .push(ObservedSection::EntityList {
+                title: "Crowd".to_owned(),
+                items: (0..16)
+                    .map(|i| ObservedEntityItem {
+                        entity_id: format!("e{i}"),
+                        label: format!("Item {i}"),
+                    })
+                    .collect(),
+            });
         let Resolution::Display(lines) = adapter.resolve("inline", &small_obs) else {
             panic!("expected inline display within budget");
         };
@@ -772,30 +777,34 @@ mod tests {
         // 1 (exact read check) + 1 (section) + 16_382 (inline items) = 16_384 succeeds;
         // 16_383 inline items = 16_385 aborts atomically to Unknown.
         let mut at_budget = base_obs.clone();
-        at_budget.views[0].sections.push(ObservedSection::EntityList {
-            title: "Crowd".to_owned(),
-            items: (0..16_382)
-                .map(|i| ObservedEntityItem {
-                    entity_id: format!("e{i}"),
-                    label: format!("Item {i}"),
-                })
-                .collect(),
-        });
+        at_budget.views[0]
+            .sections
+            .push(ObservedSection::EntityList {
+                title: "Crowd".to_owned(),
+                items: (0..16_382)
+                    .map(|i| ObservedEntityItem {
+                        entity_id: format!("e{i}"),
+                        label: format!("Item {i}"),
+                    })
+                    .collect(),
+            });
         assert!(matches!(
             adapter.resolve("inline", &at_budget),
             Resolution::Display(ref lines) if lines.len() == 1
         ));
 
         let mut over_budget = base_obs.clone();
-        over_budget.views[0].sections.push(ObservedSection::EntityList {
-            title: "Crowd".to_owned(),
-            items: (0..16_383)
-                .map(|i| ObservedEntityItem {
-                    entity_id: format!("e{i}"),
-                    label: format!("Item {i}"),
-                })
-                .collect(),
-        });
+        over_budget.views[0]
+            .sections
+            .push(ObservedSection::EntityList {
+                title: "Crowd".to_owned(),
+                items: (0..16_383)
+                    .map(|i| ObservedEntityItem {
+                        entity_id: format!("e{i}"),
+                        label: format!("Item {i}"),
+                    })
+                    .collect(),
+            });
         assert_eq!(adapter.resolve("inline", &over_budget), Resolution::Unknown);
 
         // Exceeding MAX_MATCH_WORK via text lines also aborts atomically.

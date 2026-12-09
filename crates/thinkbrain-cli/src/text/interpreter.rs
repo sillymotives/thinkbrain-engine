@@ -424,6 +424,10 @@ impl CompiledSelectors {
             }
         }
 
+        for bucket in exact.values_mut() {
+            bucket.sort_by_key(|s| s.fallback);
+        }
+
         Ok(Self { exact })
     }
 }
@@ -1121,7 +1125,11 @@ mod tests {
             let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
             assert_eq!(code, std::process::ExitCode::SUCCESS);
             let text = String::from_utf8(out).unwrap();
-            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
             assert!(text.contains("You chose path B."));
             assert!(text.contains("The adventure has ended."));
             assert!(!text.contains("PING_DISPATCHED"));
@@ -1193,7 +1201,11 @@ mod tests {
             let code = play(&mut input, &mut out, &mut session, &empty_override).unwrap();
             assert_eq!(code, std::process::ExitCode::SUCCESS);
             let text = String::from_utf8(out).unwrap();
-            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
             assert!(!text.contains("Default end:"));
             assert!(!text.contains("PING_DISPATCHED"));
             assert_eq!(
@@ -1222,7 +1234,11 @@ mod tests {
             let code = play(&mut input, &mut out, &mut session, &ordinary).unwrap();
             assert_eq!(code, std::process::ExitCode::SUCCESS);
             let text = String::from_utf8(out).unwrap();
-            assert_eq!(text.matches("Type a command, an advertised number, or q: ").count(), 1);
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
             assert!(!text.contains("PING_DISPATCHED"));
             assert_eq!(session.observe().unwrap().step.0, 1);
         }
@@ -1265,15 +1281,15 @@ mod tests {
         let err = make_selector(over_limit, vec![case("flag", "inspect_sign")])
             .err()
             .unwrap();
-        assert!(err.contains("section filter limit"), "unexpected err: {err}");
+        assert!(
+            err.contains("section filter limit"),
+            "unexpected err: {err}"
+        );
 
         // Duplicate selector case labels rejected at compile time.
         let dup_err = make_selector(
             vec!["Flags".to_owned()],
-            vec![
-                case("flag", "inspect_sign"),
-                case("flag", "count_stones"),
-            ],
+            vec![case("flag", "inspect_sign"), case("flag", "count_stones")],
         )
         .err()
         .unwrap();
@@ -1296,13 +1312,15 @@ mod tests {
         let base_obs = session.observe().unwrap();
 
         let mut ok_obs = base_obs.clone();
-        ok_obs.views[0].sections.push(ObservedSection::PropertyList {
-            title: "Flags".to_owned(),
-            entries: vec![ObservedPropertyEntry {
-                label: "flag_a".to_owned(),
-                value: "yes".to_owned(),
-            }],
-        });
+        ok_obs.views[0]
+            .sections
+            .push(ObservedSection::PropertyList {
+                title: "Flags".to_owned(),
+                entries: vec![ObservedPropertyEntry {
+                    label: "flag_a".to_owned(),
+                    value: "yes".to_owned(),
+                }],
+            });
         assert_eq!(
             adapter.resolve("act", &ok_obs),
             Resolution::Event(Event::PlayerAction {
@@ -1314,8 +1332,11 @@ mod tests {
         // Exact MAX_MATCH_WORK (16_384) boundary for a 1-case selector on a 1-section view:
         // existing section (2) + Flags section (2) + exact selector (1) + case (1) +
         // entries + none_lines (1) = entries + 7 -> 16_377 succeeds, 16_378 aborts.
-        let single = make_selector(vec!["Flags".to_owned()], vec![case("flag_a", "inspect_sign")])
-            .unwrap();
+        let single = make_selector(
+            vec!["Flags".to_owned()],
+            vec![case("flag_a", "inspect_sign")],
+        )
+        .unwrap();
         let make_prop_obs = |count: usize| {
             let mut obs = base_obs.clone();
             obs.views[0].sections.push(ObservedSection::PropertyList {
