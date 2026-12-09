@@ -1,6 +1,9 @@
 """Response-table measurement on Secret's bartender surface (talk and lick).
 
-    python3 -I tools/response_table/bartender_measure.py <secret-root> <thinkbrain-bin> <out-dir>
+    python3 -I tools/response_table/bartender_measure.py <secret-root> <thinkbrain-bin> <out-dir> [admission]
+
+[admission] is the comparison envelope: `expanded` (provisional N, Secret's target; needs a CLI
+from #61) packs counter bits 128 per kind; the default `workshop-experimental` uses 32.
 
 <secret-root> must be sillymotives/The-Secret-That-Wasn-t at
 5c4eec8021ef48ac87d4211b8cc194e8faba820a (the commit Kai's Last Orders notes pin).
@@ -36,6 +39,8 @@ PIN = "5c4eec8021ef48ac87d4211b8cc194e8faba820a"
 # Phase bits live on counter entities (Core caps a kind at 32 properties); ENTITY maps a
 # property name to the entity that holds it. Filled in by lower().
 ENTITY: dict[str, str] = {}
+# Properties per counter kind: 32 under conservative S, 128 under provisional N.
+PER_KIND = 32
 
 
 def flag(f, v=True):
@@ -77,11 +82,11 @@ def lower(b, shape):
         phase_props.append("matched")
     ENTITY.clear()
     kinds = {}
-    for i in range(0, len(phase_props), 32):
-        chunk = phase_props[i:i + 32]
-        kinds[f"Phases{i // 32}"] = {"properties": {p: {"type": "bool", "default": False} for p in chunk}}
+    for i in range(0, len(phase_props), PER_KIND):
+        chunk = phase_props[i:i + PER_KIND]
+        kinds[f"Phases{i // PER_KIND}"] = {"properties": {p: {"type": "bool", "default": False} for p in chunk}}
         for p in chunk:
-            ENTITY[p] = f"phases{i // 32}"
+            ENTITY[p] = f"phases{i // PER_KIND}"
     blocks = {}
 
     def modifier_arms(consumed, phase_key):
@@ -220,7 +225,10 @@ def nodes(x):
 
 
 def main():
+    global PER_KIND
     secret, binary, out = sys.argv[1:4]
+    admission = sys.argv[4] if len(sys.argv) > 4 else "workshop-experimental"
+    PER_KIND = 128 if admission == "expanded" else 32
     head = subprocess.run(["git", "-C", secret, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     assert head == PIN, head
     sys.path.insert(0, secret)
@@ -248,11 +256,11 @@ def main():
         raw = json.dumps(world, ensure_ascii=False, separators=(",", ":"))
         path.write_text(raw)
         v = subprocess.run([binary, "validate", str(path)], capture_output=True, text=True)
-        vx = subprocess.run([binary, "validate", str(path), "--admission", "workshop-experimental"],
+        vx = subprocess.run([binary, "validate", str(path), "--admission", admission],
                             capture_output=True, text=True)
         entry = dict(sizes, world_bytes=len(raw.encode()), world_nodes=nodes(world),
-                     validate_conservative_S=(v.stdout.strip() or v.stderr.strip())[:200],
-                     validate_workshop_experimental=(vx.stdout.strip() or vx.stderr.strip())[:200])
+                     validate_conservative_S=(v.stdout + v.stderr).strip()[:200],
+                     **{f"validate_{admission}": (vx.stdout + vx.stderr).strip()[:200]})
         # 2. Behaviour: random flag states, each talked to / licked several times.
         cases, mismatches = 0, 0
         for trial in range(120):
@@ -264,7 +272,7 @@ def main():
             ev.write_text(json.dumps(events))
             # Behaviour only; the opt-in admission is used so an over-S shape can still run.
             res = json.loads(subprocess.run([binary, "run", str(path), "--events", str(ev), "--json",
-                                             "--admission", "workshop-experimental"],
+                                             "--admission", admission],
                                             capture_output=True, text=True).stdout)
             narr = [s["outcome"].get("narrative", []) for s in res["steps"]][len(fs):]
             tc, lc = {}, {}
