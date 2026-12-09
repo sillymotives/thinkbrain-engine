@@ -349,13 +349,8 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
     // aliases byte-for-byte. The full sidecar adds read-only presentation on top.
     let mut routing: J =
         serde_json::from_slice(&std::fs::read(root.join("grammar.json")).unwrap()).unwrap();
-    for key in [
-        "phrases",
-        "reads",
-        "selectors",
-        "diagnostics",
-        "presentation",
-    ] {
+    // Phrase groups stay: since T4 they carry record routing (verb and value spellings).
+    for key in ["reads", "selectors", "diagnostics", "presentation"] {
         routing.as_object_mut().unwrap().remove(key);
     }
     let routing_path = std::env::temp_dir().join(format!(

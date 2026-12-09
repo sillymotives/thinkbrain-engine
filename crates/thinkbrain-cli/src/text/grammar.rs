@@ -1499,17 +1499,12 @@ mod tests {
         let grammar = include_bytes!("../../../../fixtures/errata/grammar.json");
         let exact = Adapter::compile(raw, aliases).unwrap();
         // The factoring guarantee covers routing only: strip the T3 read-only presentation
-        // layer (reads, selectors, diagnostics, presentation, phrase groups) and compare
+        // layer (reads, selectors, diagnostics, presentation; phrase groups stay, as they
+        // carry record routing since T4) and compare
         // every flat phrase exactly. The full sidecar is then checked never to change an
         // event the flat oracle resolves.
         let mut routing: Value = serde_json::from_slice(grammar).unwrap();
-        for key in [
-            "phrases",
-            "reads",
-            "selectors",
-            "diagnostics",
-            "presentation",
-        ] {
+        for key in ["reads", "selectors", "diagnostics", "presentation"] {
             routing.as_object_mut().unwrap().remove(key);
         }
         let factored = Adapter::compile(raw, &serde_json::to_vec(&routing).unwrap()).unwrap();
