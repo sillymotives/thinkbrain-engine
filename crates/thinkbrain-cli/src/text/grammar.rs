@@ -72,6 +72,8 @@ pub(super) struct PatternSource {
     #[serde(default)]
     requires_any_visible: Vec<String>,
     #[serde(default)]
+    requires_advertised: bool,
+    #[serde(default)]
     fallback: bool,
 }
 
@@ -104,6 +106,7 @@ pub(super) struct Slot {
 pub(super) struct ObservedVisibility<'a> {
     pub(super) all: BTreeSet<&'a str>,
     pub(super) sections: BTreeMap<(&'a str, &'a str), BTreeSet<&'a str>>,
+    pub(super) advertised: &'a [thinkbrain_core::ObservedAffordance],
 }
 
 impl<'a> ObservedVisibility<'a> {
@@ -127,7 +130,21 @@ impl<'a> ObservedVisibility<'a> {
                 }
             }
         }
-        Self { all, sections }
+        Self {
+            all,
+            sections,
+            advertised: &observation.affordances,
+        }
+    }
+
+    pub(super) fn is_advertised(
+        &self,
+        action_id: &str,
+        bindings: &BTreeMap<String, String>,
+    ) -> bool {
+        self.advertised
+            .iter()
+            .any(|aff| aff.action_id == action_id && &aff.bindings == bindings)
     }
 
     pub(super) fn for_slot(&self, scope: Option<&SlotScope>) -> Option<&BTreeSet<&'a str>> {
@@ -178,6 +195,7 @@ struct ZeroSlotPattern {
     event: Event,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
+    requires_advertised: bool,
     fallback: bool,
 }
 
@@ -190,6 +208,7 @@ struct Pattern {
     pair_filter: PairFilter,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
+    requires_advertised: bool,
     fallback: bool,
 }
 
@@ -677,6 +696,7 @@ impl Grammar {
                         },
                         required: required.clone(),
                         required_any: required_any.clone(),
+                        requires_advertised: source.requires_advertised,
                         fallback: source.fallback,
                     });
                 } else {
@@ -689,6 +709,7 @@ impl Grammar {
                         pair_filter: pair_filter.clone(),
                         required: required.clone(),
                         required_any: required_any.clone(),
+                        requires_advertised: source.requires_advertised,
                         fallback: source.fallback,
                     });
                 }
@@ -742,6 +763,8 @@ impl Grammar {
         action_id: &str,
         fixed_bindings: &BTreeMap<String, String>,
         extra: &[(&Slot, &str)],
+        requires_advertised: bool,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<bool, ()> {
         charge(work, 1)?;
@@ -749,6 +772,12 @@ impl Grammar {
         for (slot, entity) in extra {
             if slot.kind.is_some() {
                 bindings.insert(slot.name.clone(), (*entity).to_owned());
+            }
+        }
+        if requires_advertised {
+            charge(work, 1 + visible.advertised.len())?;
+            if !visible.is_advertised(action_id, &bindings) {
+                return Ok(false);
             }
         }
         Ok(state.record(ResolvedTarget::Event(Event::PlayerAction {
@@ -787,6 +816,8 @@ impl Grammar {
                     &pattern.action_id,
                     &pattern.fixed_bindings,
                     &[(first, id)],
+                    pattern.requires_advertised,
+                    visible,
                     work,
                 )? {
                     return Ok(true);
@@ -820,6 +851,8 @@ impl Grammar {
                         &pattern.action_id,
                         &pattern.fixed_bindings,
                         &[(first, *a), (second, *b)],
+                        pattern.requires_advertised,
+                        visible,
                         work,
                     )? {
                         return Ok(true);
@@ -855,6 +888,19 @@ impl Grammar {
                 }
                 if !visibility_ok(&pat.required, &pat.required_any, &visible.all) {
                     continue;
+                }
+                if pat.requires_advertised {
+                    if charge(&mut work, 1 + visible.advertised.len()).is_err() {
+                        return Resolution::Unknown;
+                    }
+                    if let Event::PlayerAction {
+                        action_id,
+                        bindings,
+                    } = &pat.event
+                        && !visible.is_advertised(action_id, bindings)
+                    {
+                        continue;
+                    }
                 }
                 if primary.record(ResolvedTarget::Event(pat.event.clone())) {
                     return Resolution::Ambiguous;
@@ -931,6 +977,19 @@ impl Grammar {
                 }
                 if !visibility_ok(&pat.required, &pat.required_any, &visible.all) {
                     continue;
+                }
+                if pat.requires_advertised {
+                    if charge(&mut work, 1 + visible.advertised.len()).is_err() {
+                        return Resolution::Unknown;
+                    }
+                    if let Event::PlayerAction {
+                        action_id,
+                        bindings,
+                    } = &pat.event
+                        && !visible.is_advertised(action_id, bindings)
+                    {
+                        continue;
+                    }
                 }
                 if fallback.record(ResolvedTarget::Event(pat.event.clone())) {
                     return Resolution::Ambiguous;
@@ -1859,5 +1918,150 @@ mod tests {
         //    and across fallbacks (exact read + exact selector).
         assert_eq!(adapter.resolve("clash", &obs), Resolution::Ambiguous);
         assert_eq!(adapter.resolve("fallclash", &obs), Resolution::Ambiguous);
+    }
+
+    #[test]
+    fn gatekeeper_requires_advertised_distinguishes_visible_eligible_and_advertised() {
+        // 1. Visible target vs advertised affordance on locked_door:
+        //    brass_key is visible in Anteroom, but unlock_door is only advertised once carried.
+        let door_raw = include_bytes!("../../../../fixtures/scenarios/locked_door.json");
+        let door_sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "locked_door",
+            "lexicon": [
+                {"entity": "brass_key", "phrases": ["key", "brass key"]},
+                {"entity": "iron_door", "phrases": ["door", "iron door"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take_item", "requires_advertised": true},
+                {
+                    "template": "unlock {door} with {key}",
+                    "action_id": "unlock_door",
+                    "requires_advertised": true
+                },
+                {
+                    "template": "quick unlock",
+                    "action_id": "unlock_door",
+                    "bindings": {"door": "iron_door", "key": "brass_key"},
+                    "requires_advertised": true
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "unlock {door} with {key}",
+                    "slots": {
+                        "door": {"allow": ["iron_door"]},
+                        "key": {"allow": ["brass_key"]}
+                    },
+                    "lines": ["You cannot unlock {door} with {key} right now."]
+                },
+                {
+                    "template": "quick unlock",
+                    "lines": ["Quick unlock is not advertised yet."]
+                }
+            ]
+        });
+        let door_adapter =
+            Adapter::compile(door_raw, &serde_json::to_vec(&door_sidecar).unwrap()).unwrap();
+        let mut door_session = Session::new(compile_world_bytes(door_raw).unwrap(), 42);
+        let obs0 = door_session.observe().unwrap();
+
+        // Not yet carried -> unlock_door not advertised -> falls through cleanly to diagnostics.
+        assert_eq!(
+            door_adapter.resolve("unlock iron door with brass key", &obs0),
+            Resolution::Display(vec![
+                "You cannot unlock iron door with brass key right now.".to_owned()
+            ])
+        );
+        assert_eq!(
+            door_adapter.resolve("quick unlock", &obs0),
+            Resolution::Display(vec!["Quick unlock is not advertised yet.".to_owned()])
+        );
+
+        // Take key (advertised) -> now unlock_door IS advertised -> resolves and commits!
+        let Resolution::Event(take_ev) = door_adapter.resolve("take brass key", &obs0) else {
+            panic!("expected advertised take_item");
+        };
+        assert!(matches!(
+            door_session.step(take_ev),
+            StepOutcome::Committed { .. }
+        ));
+        let obs1 = door_session.observe().unwrap();
+        assert_eq!(
+            door_adapter.resolve("unlock iron door with brass key", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+        assert_eq!(
+            door_adapter.resolve("quick unlock", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+
+        // 2. Core-eligible (allow_when: true) vs advertised (discover_when: false):
+        //    drink_bartender is eligible in Core, NOT in observation.affordances!
+        let workshop_raw = crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &Limits::default(),
+        )
+        .unwrap();
+        let workshop_sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
+            "patterns": [
+                {
+                    "template": "drink {target}",
+                    "action_id": "drink_bartender"
+                },
+                {
+                    "template": "advertised drink {target}",
+                    "action_id": "drink_bartender",
+                    "requires_advertised": true
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "advertised drink {*who}",
+                    "lines": ["Not advertised for {who}."]
+                }
+            ]
+        });
+        let workshop_adapter = Adapter::compile(
+            &workshop_raw,
+            &serde_json::to_vec(&workshop_sidecar).unwrap(),
+        )
+        .unwrap();
+        let mut workshop_session = Session::new(compile_world_bytes(&workshop_raw).unwrap(), 42);
+        let wobs = workshop_session.observe().unwrap();
+
+        // Unadvertised eligible action still works with default requires_advertised: false.
+        let Resolution::Event(ev) = workshop_adapter.resolve("drink bartender", &wobs) else {
+            panic!("expected unadvertised eligible drink_bartender");
+        };
+        assert!(matches!(
+            workshop_session.step(ev),
+            StepOutcome::Committed { .. }
+        ));
+        // With requires_advertised: true, adapter checks ONLY observation.affordances (never
+        // re-evaluates Core allow_when), so it cleanly falls through to the diagnostic!
+        assert_eq!(
+            workshop_adapter.resolve("advertised drink bartender", &wobs),
+            Resolution::Display(vec!["Not advertised for bartender.".to_owned()])
+        );
     }
 }
