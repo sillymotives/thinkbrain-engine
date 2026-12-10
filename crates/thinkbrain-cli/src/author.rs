@@ -497,43 +497,65 @@ impl Composer {
         Ok(())
     }
 
-    fn finish(self) -> LowerResult<Vec<u8>> {
+    fn finish_detailed(self) -> Result<Vec<u8>, EmitError> {
         // Account for root depth and check actual emitted bytes independently.
         measure(&self.core, &self.limits)?;
-        let bytes = serde_json::to_vec(&self.core).map_err(|e| e.to_string())?;
-        validate_core(&bytes, &self.limits)?;
+        let bytes = serde_json::to_vec(&self.core).map_err(|e| EmitError::from(e.to_string()))?;
+        validate_core_detailed(&bytes, &self.limits)?;
         Ok(bytes)
     }
 }
 
-fn validate_core(bytes: &[u8], limits: &Limits) -> LowerResult<()> {
+pub(crate) struct EmitError {
+    pub(crate) message: String,
+    pub(crate) core_diagnostics: Vec<thinkbrain_core::CompileDiagnostic>,
+}
+
+impl From<String> for EmitError {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            core_diagnostics: Vec::new(),
+        }
+    }
+}
+
+fn validate_core_detailed(bytes: &[u8], limits: &Limits) -> Result<(), EmitError> {
     compile_world_bytes_with_limits(bytes, limits.clone())
         .map(|_| ())
         .map_err(|error| {
-            error
+            let message = error
                 .diagnostics
                 .iter()
                 .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
                 .collect::<Vec<_>>()
-                .join("\n")
+                .join("\n");
+            EmitError {
+                message,
+                core_diagnostics: error.diagnostics,
+            }
         })
 }
 
 /// Raw core worlds are a supported bypass; author documents lower once, offline.
 pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
+    emit_core_detailed(raw, limits).map_err(|e| e.message)
+}
+
+pub(crate) fn emit_core_detailed(raw: &[u8], limits: &Limits) -> Result<Vec<u8>, EmitError> {
     let parsed = parse_strict_json(
         raw,
         limits.max_source_bytes,
         limits.max_json_depth,
         limits.max_json_nodes,
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| EmitError::from(e.to_string()))?;
     let schema = parsed
         .as_obj()
         .and_then(|root| root.get("schema_version"))
         .and_then(thinkbrain_core::JsonVal::as_str);
     if schema == Some(EXPERIMENTAL_SCHEMA_VERSION_1) {
-        validate_core(raw, limits)?;
+        validate_core_detailed(raw, limits)?;
         return Ok(raw.to_vec());
     }
     let Document {
@@ -542,16 +564,21 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         core,
         presets,
         replacements,
-    } = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+    } = serde_json::from_slice(raw).map_err(|e| EmitError::from(e.to_string()))?;
     if schema_version != AUTHOR_VERSION_1 {
-        return Err(format!("unsupported authoring schema {schema_version:?}"));
+        return Err(EmitError::from(format!(
+            "unsupported authoring schema {schema_version:?}"
+        )));
     }
     let mut composer = Composer::new(world_id, core, limits.clone())?;
     let mut instances = BTreeSet::new();
     for preset in presets {
         check_id(preset.id())?;
         if !instances.insert(preset.id().to_owned()) {
-            return Err(format!("duplicate preset instance {:?}", preset.id()));
+            return Err(EmitError::from(format!(
+                "duplicate preset instance {:?}",
+                preset.id()
+            )));
         }
         match preset {
             Preset::Spatial(spec) => lower_spatial(&mut composer, spec)?,
@@ -564,7 +591,7 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
     for replacement in replacements {
         composer.replace(replacement)?;
     }
-    composer.finish()
+    composer.finish_detailed()
 }
 
 fn equal(a: &str, b: &str) -> Value {
