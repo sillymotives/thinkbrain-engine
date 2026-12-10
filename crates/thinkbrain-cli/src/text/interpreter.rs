@@ -652,10 +652,72 @@ pub(super) struct DiagnosticSource {
     requires_any_visible: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum CaptureArity {
+    OneOrMore,
+    ExactOne,
+}
+
+impl CaptureArity {
+    fn matches(&self, len: usize) -> bool {
+        match self {
+            Self::OneOrMore => len >= 1,
+            Self::ExactOne => len == 1,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ParsedDiagSlot {
+    Entity(String),
+    Capture { name: String, arity: CaptureArity },
+}
+
+impl ParsedDiagSlot {
+    fn base_name(&self) -> &str {
+        match self {
+            Self::Entity(name) | Self::Capture { name, .. } => name.as_str(),
+        }
+    }
+
+    fn is_capture(&self) -> bool {
+        matches!(self, Self::Capture { .. })
+    }
+}
+
+fn parse_diag_slot_token(raw: &str) -> Result<ParsedDiagSlot, String> {
+    if let Some(rest) = raw.strip_prefix('*') {
+        let (name, arity) = if let Some((head, modifier)) = rest.split_once(':') {
+            if modifier != "word" {
+                return Err(format!(
+                    "unsupported capture modifier {modifier:?} in {{{raw}}} (only \":word\" is supported)"
+                ));
+            }
+            (head, CaptureArity::ExactOne)
+        } else {
+            (rest, CaptureArity::OneOrMore)
+        };
+        if name.is_empty() || has_template_syntax(name) || name.contains(['*', ':']) {
+            return Err(format!(
+                "diagnostic contains invalid {{*capture}} slot {raw:?}"
+            ));
+        }
+        Ok(ParsedDiagSlot::Capture {
+            name: name.to_owned(),
+            arity,
+        })
+    } else {
+        if raw.is_empty() || has_template_syntax(raw) || raw.contains(':') {
+            return Err(format!("diagnostic contains invalid entity slot {raw:?}"));
+        }
+        Ok(ParsedDiagSlot::Entity(raw.to_owned()))
+    }
+}
+
 #[derive(Clone)]
 enum DiagSlot {
     Entity(Slot),
-    Capture(String),
+    Capture { name: String, arity: CaptureArity },
 }
 
 #[derive(Clone)]
@@ -760,19 +822,20 @@ fn expand_compact_diagnostic(
 
 fn parse_compact_diagnostic(
     tokens: &[RawDiagToken],
-) -> Result<(Vec<String>, Vec<Vec<DiagPiece>>), String> {
+) -> Result<(Vec<ParsedDiagSlot>, Vec<Vec<DiagPiece>>), String> {
     let mut segments: Vec<Vec<DiagPiece>> = vec![Vec::new()];
-    let mut slot_names = Vec::new();
-    let mut seen = BTreeSet::new();
+    let mut parsed_slots: Vec<ParsedDiagSlot> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut max_bytes = 0usize;
 
     for tok in tokens {
         match tok {
-            RawDiagToken::Slot(name) => {
-                if slot_names.len() == 2 || !seen.insert(name.as_str()) {
+            RawDiagToken::Slot(raw_name) => {
+                let parsed = parse_diag_slot_token(raw_name)?;
+                if parsed_slots.len() == 2 || !seen.insert(parsed.base_name().to_owned()) {
                     return Err("diagnostic must use at most two distinct slots".to_owned());
                 }
-                slot_names.push(name.clone());
+                parsed_slots.push(parsed);
                 segments.push(Vec::new());
             }
             RawDiagToken::Literal(word) => {
@@ -800,13 +863,17 @@ fn parse_compact_diagnostic(
         return Err("diagnostic template literal length exceeded".to_owned());
     }
     if segments[0].is_empty() {
-        let starts_with_capture = slot_names.first().is_some_and(|s| s.starts_with('*'));
+        let starts_with_capture = parsed_slots.first().is_some_and(ParsedDiagSlot::is_capture);
         if !starts_with_capture {
             return Err(
                 "diagnostic must begin with a literal, phrase group, or {*capture}".to_owned(),
             );
         }
-        let anchored = slot_names.len() > 1 || !segments[1].is_empty();
+        // Capture-first diagnostics require a real trailing anchor: at least one
+        // literal/phrase-group segment or an observation-visible entity slot.
+        // Capture-only templates such as `{*a:word}` or `{*a:word} {*b}` are rejected.
+        let anchored = segments[1..].iter().any(|seg| !seg.is_empty())
+            || parsed_slots.iter().any(|slot| !slot.is_capture());
         if !anchored {
             return Err("capture-first diagnostic must include a trailing anchor".to_owned());
         }
@@ -823,7 +890,7 @@ fn parse_compact_diagnostic(
             _ => {}
         }
     }
-    Ok((slot_names, segments))
+    Ok((parsed_slots, segments))
 }
 
 impl CompiledDiagnostics {
@@ -893,82 +960,87 @@ impl CompiledDiagnostics {
                 .saturating_add(effective_total);
 
             let mut parsed_variants = Vec::with_capacity(compact_all.len());
-            let mut canonical_slots: Option<Vec<String>> = None;
+            let mut canonical_slots: Option<Vec<ParsedDiagSlot>> = None;
             for (tidx, tokens) in &compact_all {
                 let tpath = if using_single {
                     format!("{base}.template")
                 } else {
                     format!("{base}.templates[{tidx}]")
                 };
-                let (slot_names, segments) = parse_compact_diagnostic(tokens)
+                let (slot_defs, segments) = parse_compact_diagnostic(tokens)
                     .map_err(|msg| TextCompileError::at(&tpath, msg))?;
                 if let Some(expected) = &canonical_slots {
-                    if *expected != slot_names {
+                    if *expected != slot_defs {
                         return Err(TextCompileError::at(
                             tpath,
                             format!(
-                                "all templates in a diagnostic must use the same slots (expected {expected:?}, got {slot_names:?})"
+                                "all templates in a diagnostic must use the same slots (expected {expected:?}, got {slot_defs:?})"
                             ),
                         ));
                     }
                 } else {
-                    canonical_slots = Some(slot_names);
+                    canonical_slots = Some(slot_defs);
                 }
                 parsed_variants.push((tidx, segments));
             }
-            let raw_slot_names = canonical_slots.unwrap_or_default();
+            let parsed_slot_defs = canonical_slots.unwrap_or_default();
 
-            let mut compiled_slots = Vec::with_capacity(raw_slot_names.len());
+            let mut compiled_slots = Vec::with_capacity(parsed_slot_defs.len());
             let mut used_entity_slots = BTreeSet::new();
-            for raw_name in &raw_slot_names {
-                if let Some(cap) = raw_name.strip_prefix('*') {
-                    if cap.is_empty() || has_template_syntax(cap) {
-                        return Err(TextCompileError::at(
-                            &base,
-                            format!(
-                                "diagnostic contains invalid {{*capture}} slot {:?}",
-                                raw_name
-                            ),
-                        ));
-                    }
-                    if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
-                        return Err(TextCompileError::at(
-                            format!("{base}.slots.{cap}"),
-                            "capture slot must not appear in entity slots specification",
-                        ));
-                    }
-                    compiled_slots.push(DiagSlot::Capture(cap.to_owned()));
-                } else {
-                    let spath = format!("{base}.slots.{raw_name}");
-                    let Some(spec) = source
-                        .slots
-                        .get(raw_name)
-                        .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
-                    else {
-                        return Err(TextCompileError::at(
-                            spath,
-                            "diagnostic entity slot must declare a non-empty allowlist (and no exclude)",
-                        ));
-                    };
-                    let scope =
-                        validate_slot_scope(spec.scope.as_ref(), world, &format!("{spath}.scope"))?;
-                    let mut set = BTreeSet::new();
-                    for (aidx, id) in spec.allow.iter().enumerate() {
-                        if !world.entity_kinds.contains_key(id.as_str()) {
+            for slot_def in &parsed_slot_defs {
+                match slot_def {
+                    ParsedDiagSlot::Capture { name, arity } => {
+                        let star_key = format!("*{name}");
+                        let word_key = format!("*{name}:word");
+                        if source.slots.contains_key(name)
+                            || source.slots.contains_key(&star_key)
+                            || source.slots.contains_key(&word_key)
+                        {
                             return Err(TextCompileError::at(
-                                format!("{spath}.allow[{aidx}]"),
-                                format!("diagnostic slot references unknown entity {:?}", id),
+                                format!("{base}.slots.{name}"),
+                                "capture slot must not appear in entity slots specification",
                             ));
                         }
-                        set.insert(id.clone());
+                        compiled_slots.push(DiagSlot::Capture {
+                            name: name.clone(),
+                            arity: arity.clone(),
+                        });
                     }
-                    used_entity_slots.insert(raw_name.clone());
-                    compiled_slots.push(DiagSlot::Entity(Slot {
-                        name: raw_name.clone(),
-                        kind: None,
-                        filter: SlotFilter::Allow(set),
-                        scope,
-                    }));
+                    ParsedDiagSlot::Entity(raw_name) => {
+                        let spath = format!("{base}.slots.{raw_name}");
+                        let Some(spec) = source
+                            .slots
+                            .get(raw_name)
+                            .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
+                        else {
+                            return Err(TextCompileError::at(
+                                spath,
+                                "diagnostic entity slot must declare a non-empty allowlist (and no exclude)",
+                            ));
+                        };
+                        let scope = validate_slot_scope(
+                            spec.scope.as_ref(),
+                            world,
+                            &format!("{spath}.scope"),
+                        )?;
+                        let mut set = BTreeSet::new();
+                        for (aidx, id) in spec.allow.iter().enumerate() {
+                            if !world.entity_kinds.contains_key(id.as_str()) {
+                                return Err(TextCompileError::at(
+                                    format!("{spath}.allow[{aidx}]"),
+                                    format!("diagnostic slot references unknown entity {:?}", id),
+                                ));
+                            }
+                            set.insert(id.clone());
+                        }
+                        used_entity_slots.insert(raw_name.clone());
+                        compiled_slots.push(DiagSlot::Entity(Slot {
+                            name: raw_name.clone(),
+                            kind: None,
+                            filter: SlotFilter::Allow(set),
+                            scope,
+                        }));
+                    }
                 }
             }
             for key in source.slots.keys() {
@@ -1018,10 +1090,19 @@ impl CompiledDiagnostics {
                 ));
             }
 
-            let both_captures = compiled_slots.len() == 2
+            let both_unbounded_captures = compiled_slots.len() == 2
                 && matches!(
                     (&compiled_slots[0], &compiled_slots[1]),
-                    (DiagSlot::Capture(_), DiagSlot::Capture(_))
+                    (
+                        DiagSlot::Capture {
+                            arity: CaptureArity::OneOrMore,
+                            ..
+                        },
+                        DiagSlot::Capture {
+                            arity: CaptureArity::OneOrMore,
+                            ..
+                        }
+                    )
                 );
             for (tidx, segments) in parsed_variants {
                 let tpath = if using_single {
@@ -1029,7 +1110,7 @@ impl CompiledDiagnostics {
                 } else {
                     format!("{base}.templates[{tidx}]")
                 };
-                if both_captures && segments[1].is_empty() {
+                if both_unbounded_captures && segments[1].is_empty() {
                     return Err(TextCompileError::at(
                         tpath,
                         "two {*capture} slots in a diagnostic must be separated by a literal or phrase group",
@@ -1238,12 +1319,14 @@ fn match_diagnostic(
                 }
                 let middle = &words[s..e];
                 match &diag.slots[0] {
-                    DiagSlot::Capture(name) => {
-                        let captured = middle.join(" ");
-                        return Ok(Some(interpolate_bindings(
-                            &diag.lines,
-                            &[(name.as_str(), captured.as_str())],
-                        )));
+                    DiagSlot::Capture { name, arity } => {
+                        if arity.matches(middle.len()) {
+                            let captured = middle.join(" ");
+                            return Ok(Some(interpolate_bindings(
+                                &diag.lines,
+                                &[(name.as_str(), captured.as_str())],
+                            )));
+                        }
                     }
                     DiagSlot::Entity(slot) => {
                         if has_visible_entity(nouns, middle, slot, visible, work)? {
@@ -1280,8 +1363,10 @@ fn match_diagnostic(
                     let lhs = &words[s0..split];
                     let rhs = &words[s1..e1];
                     match (&diag.slots[0], &diag.slots[1]) {
-                        (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
-                            if has_visible_entity(nouns, lhs, slot, visible, work)? {
+                        (DiagSlot::Entity(slot), DiagSlot::Capture { name, arity }) => {
+                            if arity.matches(rhs.len())
+                                && has_visible_entity(nouns, lhs, slot, visible, work)?
+                            {
                                 let left = lhs.join(" ");
                                 let right = rhs.join(" ");
                                 return Ok(Some(interpolate_bindings(
@@ -1293,8 +1378,10 @@ fn match_diagnostic(
                                 )));
                             }
                         }
-                        (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
-                            if has_visible_entity(nouns, rhs, slot, visible, work)? {
+                        (DiagSlot::Capture { name, arity }, DiagSlot::Entity(slot)) => {
+                            if arity.matches(lhs.len())
+                                && has_visible_entity(nouns, rhs, slot, visible, work)?
+                            {
                                 let left = lhs.join(" ");
                                 let right = rhs.join(" ");
                                 return Ok(Some(interpolate_bindings(
@@ -1321,13 +1408,24 @@ fn match_diagnostic(
                                 )));
                             }
                         }
-                        (DiagSlot::Capture(n0), DiagSlot::Capture(n1)) => {
-                            let left = lhs.join(" ");
-                            let right = rhs.join(" ");
-                            return Ok(Some(interpolate_bindings(
-                                &diag.lines,
-                                &[(n0.as_str(), left.as_str()), (n1.as_str(), right.as_str())],
-                            )));
+                        (
+                            DiagSlot::Capture {
+                                name: n0,
+                                arity: a0,
+                            },
+                            DiagSlot::Capture {
+                                name: n1,
+                                arity: a1,
+                            },
+                        ) => {
+                            if a0.matches(lhs.len()) && a1.matches(rhs.len()) {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[(n0.as_str(), left.as_str()), (n1.as_str(), right.as_str())],
+                                )));
+                            }
                         }
                     }
                 }
@@ -2354,5 +2452,147 @@ mod tests {
             bomb_adapter.resolve("probe nope", &obs),
             Resolution::Unknown
         );
+    }
+
+    #[test]
+    fn grammarian_one_word_capture_p3_semantics_bounds_and_rejections() {
+        let raw = crate::author::emit_core(
+            include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
+            &thinkbrain_core::Limits::default(),
+        )
+        .unwrap();
+        let world = thinkbrain_core::compile_world_bytes(&raw).unwrap();
+        let session = Session::new(world, 42);
+        let obs = session.observe().unwrap();
+
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "xref": ["xref", "compare"],
+                "conn": ["with", "and"]
+            },
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "hidden_item", "phrases": ["secret"]}
+            ],
+            "patterns": [
+                {"template": "drink {target}", "action_id": "drink_bartender"}
+            ],
+            "diagnostics": [
+                {"template": "@xref {*only:word}", "lines": ["Usage: xref A B (got '{only}')."]},
+                {"template": "@xref {*lhs} @conn {*rhs}", "lines": ["Connector unknown '{lhs}' vs '{rhs}'."]},
+                {"template": "@xref {*lhs:word} {*rest}", "lines": ["Unknown left '{lhs}' before '{rest}'."]},
+                {"template": "pair {*a:word} {*b:word}", "lines": ["Two words: {a} | {b}"]},
+                {"template": "tail {*lead} {*last:word}", "lines": ["Lead '{lead}' + last '{last}'"]},
+                {"template": "{*verb:word} {who}", "slots": {"who": {"allow": ["bartender", "hidden_item"]}}, "lines": ["One-word verb '{verb}' on {who}."]}
+            ]
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+
+        // 1. Exact one-word capture matches 1 word (`xref zzz`), never 2 words (`xref zzz folio`).
+        assert_eq!(
+            adapter.resolve("xref zzz", &obs),
+            Resolution::Display(vec!["Usage: xref A B (got 'zzz').".to_owned()])
+        );
+        assert_eq!(
+            adapter.resolve("compare zzz", &obs),
+            Resolution::Display(vec!["Usage: xref A B (got 'zzz').".to_owned()])
+        );
+
+        // 2. Adjacent {*lhs:word} {*rest} splits unambiguously at token 1 (`xref zzz folio` and `xref zzz a b`).
+        assert_eq!(
+            adapter.resolve("xref zzz folio", &obs),
+            Resolution::Display(vec!["Unknown left 'zzz' before 'folio'.".to_owned()])
+        );
+        assert_eq!(
+            adapter.resolve("xref zzz old map", &obs),
+            Resolution::Display(vec!["Unknown left 'zzz' before 'old map'.".to_owned()])
+        );
+        // Connector rule precedes bare split when connector is present.
+        assert_eq!(
+            adapter.resolve("xref two words with folio", &obs),
+            Resolution::Display(vec!["Connector unknown 'two words' vs 'folio'.".to_owned()])
+        );
+
+        // 3. Exact-one + exact-one and multi + exact-one split unambiguously.
+        assert_eq!(
+            adapter.resolve("pair alpha beta", &obs),
+            Resolution::Display(vec!["Two words: alpha | beta".to_owned()])
+        );
+        assert_eq!(
+            adapter.resolve("pair alpha beta gamma", &obs),
+            Resolution::Unknown
+        );
+        assert_eq!(
+            adapter.resolve("tail one two three", &obs),
+            Resolution::Display(vec!["Lead 'one two' + last 'three'".to_owned()])
+        );
+
+        // 4. Anchored capture-first {*verb:word} {who}: matches 1-word verb on visible entity,
+        //    never matches 2-word verb, never shadows valid action, never discloses hidden entity.
+        assert_eq!(
+            adapter.resolve("poke bartender", &obs),
+            Resolution::Display(vec!["One-word verb 'poke' on bartender.".to_owned()])
+        );
+        assert_eq!(
+            adapter.resolve("gently poke bartender", &obs),
+            Resolution::Unknown
+        );
+        assert!(matches!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Event(_)
+        ));
+        assert_eq!(adapter.resolve("poke secret", &obs), Resolution::Unknown);
+
+        // 5. Single-pass interpolation: typed "{rest}" in lhs is never re-expanded.
+        assert_eq!(
+            adapter.resolve("xref {rest} folio", &obs),
+            Resolution::Display(vec!["Unknown left '{rest}' before 'folio'.".to_owned()])
+        );
+
+        // 6. Malformed modifiers, unanchored capture-first (including capture-only pairs),
+        //    adjacent unbounded captures, duplicate base names, and mixed arities are rejected.
+        for bad_tpl in [
+            "xref {*a:two}",
+            "xref {*a:}",
+            "xref {*:word}",
+            "xref {*a:word:word}",
+            "xref {who:word}",
+            "xref {*a} {*b}",
+            "xref {*a:word} {*a}",
+            "{*only:word}",
+            "{*a:word} {*b}",
+            "{*a:word} {*b:word}",
+        ] {
+            let bad = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "diagnostics": [{
+                    "template": bad_tpl,
+                    "slots": if bad_tpl.contains("{who") {
+                        json!({"who": {"allow": ["bartender"]}})
+                    } else {
+                        json!({})
+                    },
+                    "lines": ["bad"]
+                }]
+            });
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&bad).unwrap()).is_err(),
+                "expected rejection for {bad_tpl}"
+            );
+        }
+
+        // Mixed arity across templates in a single diagnostic must be rejected.
+        let mixed = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "diagnostics": [{
+                "templates": ["xref {*a:word}", "xref {*a}"],
+                "lines": ["bad"]
+            }]
+        });
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&mixed).unwrap()).is_err());
     }
 }
