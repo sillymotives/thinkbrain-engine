@@ -5,7 +5,8 @@
 
 A branch (branchcov.universe) counts as covered when an exactly matching response in any
 harness contains its signature. Every branch left uncovered must be proven dead in Python, or
-the tool fails: today the only accepted reason is a room target whose `target_blocks` entry
+the tool fails. It also fails if branchcov.py or explore.py classified any mismatching row as
+unexplained (residuals.py). Today the only accepted reason for an uncovered branch is a room target whose `target_blocks` entry
 ends in an unconditional `replace` block (living_prose.compose_prose_blocks discards the base
 `targets` text whenever such a block applies, so the plain description can never print).
 """
@@ -46,10 +47,13 @@ def main() -> None:
               "by_source": {k: len(v) for k, v in sources.items()},
               "uncovered_dead_in_python": {b: r for b, r in dead.items() if r},
               "uncovered_unexplained": [b for b, r in dead.items() if not r],
-              "seen_but_mismatched_branchcov": bc["seen_but_mismatched"]}
+              "seen_but_mismatched_branchcov": bc["seen_but_mismatched"],
+              "unexplained_rows": {"branchcov": bc.get("mismatch_classes", {}).get("unexplained", 0),
+                                   "explore": ex.get("mismatch_classes", {}).get("unexplained", 0)}}
     json.dump(report, open(out, "w"), ensure_ascii=False, indent=1)
     print(json.dumps(report, indent=1))
-    if report["uncovered_unexplained"] or report["seen_but_mismatched_branchcov"]:
+    if (report["uncovered_unexplained"] or report["seen_but_mismatched_branchcov"]
+            or any(report["unexplained_rows"].values())):
         sys.exit(1)
 
 

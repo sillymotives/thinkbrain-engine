@@ -1,7 +1,7 @@
 """PALIMPSEST-002 T4/T5: Python-guided exploration differential for Errata.
 
     python3 -I tools/errata/explore.py <oracle-root> <thinkbrain-bin> <world.json> \
-        <grammar.json> <out.json> [sessions] [length] [first-seed]
+        <grammar.json> <out.json> [sessions] [length] [first-seed] [mismatches.jsonl]
 
 Each session is chosen step by step from the oracle's own state (never from Rust): moves through
 current exits, taking and dropping items, drafting, redacting, restoring, discarding and stamping
@@ -9,7 +9,9 @@ records with random values, talking to present characters, inspecting targets an
 cross-referencing carried evidence, supplemental verbs, and (rarely, in the Belltower) concluding
 followed by post-ending commands. The finished command list is replayed through Rust
 `play-text`, and every response is compared exactly (difftest.py's normalisation). Branch coverage
-uses branchcov.py's universe. Evidence tool only.
+uses branchcov.py's universe. Every mismatch is classified by residuals.py: accepted residual
+classes only when every difference is one of the documented transformations, else 'unexplained'.
+Evidence tool only.
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from branchcov import universe  # noqa: E402
 from difftest import ORACLE, rust_run  # noqa: E402
+import residuals  # noqa: E402
 
 EXTRA = ["look", "inventory", "notebook", "ledger", "diff", "help", "talk", "sleep", "dance",
          "xyzzy", "eat ink", "amend weather", "redact bramwell", "discard", "stamp", "discard all",
@@ -103,26 +106,9 @@ def session(args):
     return seed, cmds, outs
 
 
-def classify(r) -> str:
-    """Assign a mismatch to a documented residual class, or 'unexplained'."""
-    py, rs, cmd = r["py"], r["rs"], r["cmd"]
-    # HOMECOMING: BABEL-004 removed the `use` and inventory-prefix text-layer classes, so
-    # those commands get no blanket class. Inventory may differ only in acquisition order
-    # (the accepted T3 world-state residual): same header, same lines, different order.
-    if cmd in ("inventory", "i", "inv") and py[:1] == rs[:1] and sorted(py) == sorted(rs):
-        return "inventory-acquisition-order"
-    if py and py[0].startswith("Help — "):
-        return "help-residual"
-    if sorted(py) == sorted(rs):
-        return "order-only"
-    lead = lambda ls: [l for l in ls if not l.startswith("You see: ")]
-    if lead(py) == lead(rs) and any(l.startswith("You see: ") for l in py + rs):
-        return "starts_in-arrival"
-    # Comma lists whose members only differ in order (pending drafts, insight lists).
-    norm = lambda ls: [", ".join(sorted(re.split(r"[,.():]\s*", l))) for l in ls]
-    if norm(py) == norm(rs):
-        return "order-only"
-    return "unexplained"
+def classify(r, vocab) -> str:
+    """Accepted residual classes (joined with '+'), or 'unexplained'. See residuals.py."""
+    return "+".join(residuals.classify(r["py"], r["rs"], vocab))
 
 
 def compare(args):
@@ -137,12 +123,14 @@ def main() -> None:
     n = int(sys.argv[6]) if len(sys.argv) > 6 else 60
     length = int(sys.argv[7]) if len(sys.argv) > 7 else 200
     first = int(sys.argv[8]) if len(sys.argv) > 8 else 5000
+    dump = sys.argv[9] if len(sys.argv) > 9 else None  # optional JSONL of every mismatching row
     oracle = json.load(open(Path(__file__).resolve().parents[2] / "fixtures/errata/oracle.json"))
     prefixes = [[s["command"] for s in w["steps"] if s.get("skip") is None] for w in oracle["walkthroughs"]]
     with ProcessPoolExecutor() as pool:
         sessions = list(pool.map(session, [(root, first + k, length, prefixes) for k in range(n)]))
         rows = [r for rs in pool.map(compare, [(binary, world, grammar, s, c, o) for s, c, o in sessions]) for r in rs]
     story = json.load(open(root + "/examples/errata_clerk_v2/story.json"))
+    vocab = residuals.Vocabulary(story)
     sigs = universe(story)
     covered = {b: False for b in sigs}
     for row in rows:
@@ -155,7 +143,7 @@ def main() -> None:
     classes = {}
     for r in rows:
         if not r["match"]:
-            r["class"] = classify(r)
+            r["class"] = classify(r, vocab)
             classes[r["class"]] = classes.get(r["class"], 0) + 1
             distinct.setdefault((r["class"], r["cmd"].split()[0], tuple(r["py"])[:1], tuple(r["rs"])[:1]), r)
     report = {"sessions": n, "length": length, "comparisons": len(rows),
@@ -166,6 +154,11 @@ def main() -> None:
               "covered_ids": sorted(b for b, v in covered.items() if v),
               "distinct_mismatches": list(distinct.values())}
     json.dump(report, open(out, "w"), ensure_ascii=False, indent=1)
+    if dump:
+        with open(dump, "w") as f:
+            for r in rows:
+                if not r["match"]:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k not in ("distinct_mismatches", "covered_ids")}))
     print("distinct mismatch classes:", len(distinct))
 
