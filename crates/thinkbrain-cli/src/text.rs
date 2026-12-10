@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
-use thinkbrain_core::{Event, Observation, ObservedSection, Session, parse_strict_json};
+use thinkbrain_core::{Event, Observation, Session, parse_strict_json};
 
 mod grammar;
 mod interpreter;
@@ -327,33 +327,22 @@ impl Adapter {
             return Resolution::Unknown;
         }
         if let Some(ending_id) = &observation.ended {
-            return if self.presentation.has_ended_response() {
-                Resolution::Display(self.presentation.render_ended(ending_id))
-            } else {
-                Resolution::Unknown
-            };
+            return self
+                .presentation
+                .render_ended(ending_id)
+                .map_or(Resolution::Unknown, Resolution::Display);
         }
         let Some(phrase) = normalise(input) else {
             return Resolution::Unknown;
         };
         let routes = self.routes.get(&phrase).map_or(&[][..], Vec::as_slice);
-        let mut visible = BTreeSet::new();
-        for affordance in &observation.affordances {
-            visible.extend(affordance.bindings.values().map(String::as_str));
-        }
-        for view in &observation.views {
-            for section in &view.sections {
-                if let ObservedSection::EntityList { items, .. } = section {
-                    visible.extend(items.iter().map(|item| item.entity_id.as_str()));
-                }
-            }
-        }
+        let visible = grammar::ObservedVisibility::from_observation(observation);
         let mut found: Option<&Event> = None;
         for route in routes {
             if !route
                 .required
                 .iter()
-                .all(|id| visible.contains(id.as_str()))
+                .all(|id| visible.all.contains(id.as_str()))
             {
                 continue;
             }
@@ -394,7 +383,9 @@ pub(crate) fn play(
             }
         }
         printed_opening = true;
-        if obs.ended.is_some() && !adapter.presentation.has_ended_response() {
+        if let Some(ending_id) = &obs.ended
+            && !adapter.presentation.has_ended_response_for(ending_id)
+        {
             return Ok(ExitCode::SUCCESS);
         }
         loop {
@@ -435,7 +426,10 @@ pub(crate) fn play(
                 return Ok(ExitCode::SUCCESS);
             }
             let resolved = if let Some(ending_id) = &obs.ended {
-                Resolution::Display(adapter.presentation.render_ended(ending_id))
+                let Some(lines) = adapter.presentation.render_ended(ending_id) else {
+                    return Ok(ExitCode::SUCCESS);
+                };
+                Resolution::Display(lines)
             } else if let Ok(number) = choice.parse::<usize>() {
                 number
                     .checked_sub(1)

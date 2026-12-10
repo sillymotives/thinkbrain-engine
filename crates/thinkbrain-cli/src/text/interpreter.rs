@@ -4,13 +4,15 @@
 //! Reads strictly from `Observation` and player input; never inspects debug state.
 
 use super::grammar::{
-    RawToken, ResolvedTarget, Slot, SlotFilter, SlotSpec, charge, expand_template,
-    has_template_syntax, parse_expanded_tokens, token_slice_matches, visibility_ok,
+    MAX_GROUP_REFS_PER_TEMPLATE, MAX_OPTIONALS_PER_TEMPLATE, ObservedVisibility, RawToken,
+    ResolvedTarget, Slot, SlotFilter, SlotSpec, charge, expand_template, has_template_syntax,
+    parse_expanded_tokens, token_slice_matches, validate_slot_scope, visibility_ok,
 };
-use super::scribe::validate_lines;
-use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
+use super::scribe::{MAX_SECTION_FILTERS, validate_lines};
+use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl, normalise};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use thinkbrain_core::{Event, Observation, ObservedSection};
 
 const MAX_COMPILED_SELECTORS: usize = 256;
@@ -18,6 +20,8 @@ const MAX_EXPANDED_PER_SELECTOR: usize = 64;
 const MAX_SELECTOR_CASES: usize = 32;
 const MAX_COMPILED_DIAGNOSTICS: usize = 512;
 const MAX_EXPANDED_PER_DIAGNOSTIC: usize = 128;
+const MAX_CAPTURE_FIRST_DIAGNOSTICS: usize = 64;
+const MAX_DIAGNOSTIC_INDEX_REFS: usize = 4_096;
 
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -98,28 +102,33 @@ impl PresentationConfig {
         &self.opening_lines
     }
 
-    pub(crate) fn has_ended_response(&self) -> bool {
-        !self.ended_lines.is_empty() || !self.ended_by_id.is_empty()
+    fn ended_template_for(&self, ending_id: &str) -> Option<&[String]> {
+        match self.ended_by_id.get(ending_id) {
+            Some(lines) => (!lines.is_empty()).then_some(lines.as_slice()),
+            None => (!self.ended_lines.is_empty()).then_some(self.ended_lines.as_slice()),
+        }
     }
 
-    pub(crate) fn render_ended(&self, ending_id: &str) -> Vec<String> {
-        let template = self
-            .ended_by_id
-            .get(ending_id)
-            .filter(|lines| !lines.is_empty())
-            .unwrap_or(&self.ended_lines);
+    pub(crate) fn has_ended_response_for(&self, ending_id: &str) -> bool {
+        self.ended_template_for(ending_id).is_some()
+    }
+
+    pub(crate) fn render_ended(&self, ending_id: &str) -> Option<Vec<String>> {
+        let template = self.ended_template_for(ending_id)?;
         let ending_text = self
             .ending_texts
             .get(ending_id)
             .map(String::as_str)
             .unwrap_or("");
-        template
-            .iter()
-            .map(|line| {
-                line.replace("{ending_id}", ending_id)
-                    .replace("{ending_text}", ending_text)
-            })
-            .collect()
+        Some(
+            template
+                .iter()
+                .map(|line| {
+                    line.replace("{ending_id}", ending_id)
+                        .replace("{ending_text}", ending_text)
+                })
+                .collect(),
+        )
     }
 
     pub(crate) fn refusal_prefix(&self) -> &str {
@@ -222,7 +231,7 @@ impl CompiledSelector {
         let mut active: Vec<&SelectorCase> = Vec::new();
         if let Some(view) = obs.views.iter().find(|v| v.id == self.view) {
             for section in &view.sections {
-                charge(work, 1)?;
+                charge(work, 1 + self.section_titles.len())?;
                 let ObservedSection::PropertyList { title, entries } = section else {
                     continue;
                 };
@@ -236,20 +245,28 @@ impl CompiledSelector {
                     if !case.required.iter().all(|id| visible.contains(id.as_str())) {
                         continue;
                     }
-                    if entries
-                        .iter()
-                        .any(|e| e.label == case.label && case.matcher.is_active(&e.value))
-                        && !active.iter().any(|prev| prev.label == case.label)
-                    {
+                    let mut matched = false;
+                    for entry in entries {
+                        charge(work, 1)?;
+                        if entry.label == case.label && case.matcher.is_active(&entry.value) {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if matched && !active.iter().any(|prev| prev.label == case.label) {
                         active.push(case);
                     }
                 }
             }
         }
         match active.len() {
-            0 => Ok(ResolvedTarget::Display(self.none_lines.clone())),
+            0 => {
+                charge(work, self.none_lines.len())?;
+                Ok(ResolvedTarget::Display(self.none_lines.clone()))
+            }
             1 => Ok(ResolvedTarget::Event(active[0].event.clone())),
             _ => {
+                charge(work, active.len() + self.many_lines.len())?;
                 let joined = active
                     .iter()
                     .map(|c| c.display.as_str())
@@ -281,6 +298,9 @@ impl CompiledSelectors {
             }
             if source.cases.is_empty() || source.cases.len() > MAX_SELECTOR_CASES {
                 return Err("selector must declare 1..=32 cases".to_owned());
+            }
+            if source.section_titles.len() > MAX_SECTION_FILTERS {
+                return Err("selector section filter limit exceeded".to_owned());
             }
             validate_lines(&source.none_lines, "selector none_lines")?;
             validate_lines(&source.many_lines, "selector many_lines")?;
@@ -330,9 +350,13 @@ impl CompiledSelectors {
             }
 
             let mut cases = Vec::with_capacity(source.cases.len());
+            let mut seen_labels = BTreeSet::new();
             for c in source.cases {
                 if c.label.is_empty() || c.display.is_empty() {
                     return Err("selector case requires non-empty label and display".to_owned());
+                }
+                if !seen_labels.insert(c.label.clone()) {
+                    return Err("selector contains duplicate case label".to_owned());
                 }
                 let matcher = match (c.active_values.is_empty(), c.inactive_values.is_empty()) {
                     (false, true) => ValueMatch::ActiveIn(c.active_values.into_iter().collect()),
@@ -404,6 +428,10 @@ impl CompiledSelectors {
             }
         }
 
+        for bucket in exact.values_mut() {
+            bucket.sort_by_key(|s| s.fallback);
+        }
+
         Ok(Self { exact })
     }
 }
@@ -430,17 +458,172 @@ enum DiagSlot {
     Capture(String),
 }
 
+#[derive(Clone)]
+enum DiagPiece {
+    Literal(String),
+    Group(Arc<Vec<Vec<String>>>),
+}
+
+#[derive(Clone)]
+enum RawDiagToken {
+    Literal(String),
+    Group(Arc<Vec<Vec<String>>>),
+    Slot(String),
+}
+
 struct CompiledDiagnostic {
     slots: Vec<DiagSlot>,
-    literals: Vec<Vec<String>>,
+    segments: Vec<Vec<DiagPiece>>,
     lines: Vec<String>,
     required: BTreeSet<String>,
     required_any: BTreeSet<String>,
 }
 
 pub(super) struct CompiledDiagnostics {
-    // Indexed by first literal token, preserving authored priority order within each bucket.
-    by_first: BTreeMap<String, Vec<CompiledDiagnostic>>,
+    // Compact diagnostic rules (phrase groups matched directly without Cartesian expansion).
+    rules: Vec<CompiledDiagnostic>,
+    // Literal-first rule indices by first token, preserving authored priority order.
+    by_first: BTreeMap<String, Vec<usize>>,
+    // Capture-first rule indices, evaluated strictly after literal-first diagnostics.
+    capture_first: Vec<usize>,
+}
+
+fn expand_compact_diagnostic(
+    raw: &str,
+    groups: &BTreeMap<String, Arc<Vec<Vec<String>>>>,
+    effective_budget: usize,
+) -> Result<(Vec<Vec<RawDiagToken>>, usize), String> {
+    let norm = normalise(raw).ok_or_else(|| "invalid diagnostic template".to_owned())?;
+    let mut group_refs = 0usize;
+    let mut optionals = 0usize;
+    let mut effective = 1usize;
+    let mut acc: Vec<Vec<RawDiagToken>> = vec![Vec::new()];
+
+    for word in norm.split_whitespace() {
+        if let Some(name) = word.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+            if name.is_empty() || has_template_syntax(name) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Slot(name.to_owned()));
+            }
+        } else if let Some(group_name) = word.strip_prefix('@') {
+            group_refs += 1;
+            if group_refs > MAX_GROUP_REFS_PER_TEMPLATE {
+                return Err("too many phrase group references in template".to_owned());
+            }
+            let variants = groups
+                .get(group_name)
+                .ok_or_else(|| "unknown phrase group reference".to_owned())?;
+            effective = effective
+                .checked_mul(variants.len())
+                .ok_or_else(|| "diagnostic template expansion overflow".to_owned())?;
+            if effective > effective_budget {
+                return Err("diagnostic template expansion limit exceeded".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Group(Arc::clone(variants)));
+            }
+        } else if let Some(opt) = word.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            optionals += 1;
+            if optionals > MAX_OPTIONALS_PER_TEMPLATE {
+                return Err("too many optional tokens in template".to_owned());
+            }
+            if opt.is_empty() || has_template_syntax(opt) {
+                return Err("invalid optional literal token".to_owned());
+            }
+            effective = effective
+                .checked_mul(2)
+                .ok_or_else(|| "diagnostic template expansion overflow".to_owned())?;
+            if effective > effective_budget {
+                return Err("diagnostic template expansion limit exceeded".to_owned());
+            }
+            let mut next = Vec::with_capacity(acc.len() * 2);
+            for seq in acc {
+                let mut with_opt = seq.clone();
+                with_opt.push(RawDiagToken::Literal(opt.to_owned()));
+                next.push(with_opt);
+                next.push(seq);
+            }
+            acc = next;
+        } else {
+            if has_template_syntax(word) {
+                return Err("slots must be whole tokens".to_owned());
+            }
+            for seq in &mut acc {
+                seq.push(RawDiagToken::Literal(word.to_owned()));
+            }
+        }
+    }
+    Ok((acc, effective))
+}
+
+fn parse_compact_diagnostic(
+    tokens: &[RawDiagToken],
+) -> Result<(Vec<String>, Vec<Vec<DiagPiece>>), String> {
+    let mut segments: Vec<Vec<DiagPiece>> = vec![Vec::new()];
+    let mut slot_names = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut max_bytes = 0usize;
+
+    for tok in tokens {
+        match tok {
+            RawDiagToken::Slot(name) => {
+                if slot_names.len() == 2 || !seen.insert(name.as_str()) {
+                    return Err("diagnostic must use at most two distinct slots".to_owned());
+                }
+                slot_names.push(name.clone());
+                segments.push(Vec::new());
+            }
+            RawDiagToken::Literal(word) => {
+                max_bytes = max_bytes.saturating_add(word.len() + 1);
+                segments
+                    .last_mut()
+                    .unwrap()
+                    .push(DiagPiece::Literal(word.clone()));
+            }
+            RawDiagToken::Group(variants) => {
+                let worst = variants
+                    .iter()
+                    .map(|v| v.iter().map(|w| w.len() + 1).sum::<usize>())
+                    .max()
+                    .unwrap_or(0);
+                max_bytes = max_bytes.saturating_add(worst);
+                segments
+                    .last_mut()
+                    .unwrap()
+                    .push(DiagPiece::Group(Arc::clone(variants)));
+            }
+        }
+    }
+    if max_bytes > MAX_INPUT_BYTES + 1 {
+        return Err("diagnostic template literal length exceeded".to_owned());
+    }
+    if segments[0].is_empty() {
+        let starts_with_capture = slot_names.first().is_some_and(|s| s.starts_with('*'));
+        if !starts_with_capture {
+            return Err(
+                "diagnostic must begin with a literal, phrase group, or {*capture}".to_owned(),
+            );
+        }
+        let anchored = slot_names.len() > 1 || !segments[1].is_empty();
+        if !anchored {
+            return Err("capture-first diagnostic must include a trailing anchor".to_owned());
+        }
+    } else {
+        let is_reserved =
+            |w: &str| w == "q" || w == "quit" || w.bytes().all(|b| b.is_ascii_digit());
+        match &segments[0][0] {
+            DiagPiece::Literal(w) if is_reserved(w) => {
+                return Err("reserved diagnostic prefix".to_owned());
+            }
+            DiagPiece::Group(variants) if variants.iter().any(|v| is_reserved(&v[0])) => {
+                return Err("reserved diagnostic prefix".to_owned());
+            }
+            _ => {}
+        }
+    }
+    Ok((slot_names, segments))
 }
 
 impl CompiledDiagnostics {
@@ -449,8 +632,14 @@ impl CompiledDiagnostics {
         groups: &BTreeMap<String, Vec<Vec<String>>>,
         sources: Vec<DiagnosticSource>,
     ) -> Result<Self, String> {
-        let mut by_first: BTreeMap<String, Vec<CompiledDiagnostic>> = BTreeMap::new();
-        let mut count = 0usize;
+        let shared_groups: BTreeMap<String, Arc<Vec<Vec<String>>>> = groups
+            .iter()
+            .map(|(k, v)| (k.clone(), Arc::new(v.clone())))
+            .collect();
+        let mut rules: Vec<CompiledDiagnostic> = Vec::new();
+        let mut by_first: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+        let mut capture_first: Vec<usize> = Vec::new();
+        let mut index_refs = 0usize;
 
         for source in sources {
             validate_lines(&source.lines, "diagnostic lines")?;
@@ -467,20 +656,22 @@ impl CompiledDiagnostics {
                 }
             };
 
-            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
+            let mut compact_all: Vec<Vec<RawDiagToken>> = Vec::new();
+            let mut effective_total = 0usize;
             for raw in &raw_templates {
-                let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(expanded_all.len());
+                let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(effective_total);
                 if remaining == 0 {
                     return Err("diagnostic template expansion limit exceeded".to_owned());
                 }
-                let mut part = expand_template(raw, groups, remaining)?;
-                expanded_all.append(&mut part);
+                let (mut part, eff) = expand_compact_diagnostic(raw, &shared_groups, remaining)?;
+                effective_total += eff;
+                compact_all.append(&mut part);
             }
 
-            let mut parsed_variants = Vec::with_capacity(expanded_all.len());
+            let mut parsed_variants = Vec::with_capacity(compact_all.len());
             let mut canonical_slots: Option<Vec<String>> = None;
-            for tokens in &expanded_all {
-                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+            for tokens in &compact_all {
+                let (slot_names, segments) = parse_compact_diagnostic(tokens)?;
                 if let Some(expected) = &canonical_slots {
                     if *expected != slot_names {
                         return Err(
@@ -490,20 +681,16 @@ impl CompiledDiagnostics {
                 } else {
                     canonical_slots = Some(slot_names);
                 }
-                parsed_variants.push(literals);
+                parsed_variants.push(segments);
             }
             let raw_slot_names = canonical_slots.unwrap_or_default();
 
             let mut compiled_slots = Vec::with_capacity(raw_slot_names.len());
-            let mut capture_count = 0usize;
             let mut used_entity_slots = BTreeSet::new();
             for raw_name in &raw_slot_names {
                 if let Some(cap) = raw_name.strip_prefix('*') {
-                    capture_count += 1;
-                    if capture_count > 1 || cap.is_empty() || has_template_syntax(cap) {
-                        return Err(
-                            "diagnostic may use at most one valid {*capture} slot".to_owned()
-                        );
+                    if cap.is_empty() || has_template_syntax(cap) {
+                        return Err("diagnostic contains invalid {*capture} slot".to_owned());
                     }
                     if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
                         return Err(
@@ -521,6 +708,7 @@ impl CompiledDiagnostics {
                             "diagnostic entity slot must declare a non-empty allowlist".to_owned()
                         );
                     };
+                    let scope = validate_slot_scope(spec.scope.as_ref(), world)?;
                     let mut set = BTreeSet::new();
                     for id in &spec.allow {
                         if !world.entity_kinds.contains_key(id.as_str()) {
@@ -533,6 +721,7 @@ impl CompiledDiagnostics {
                         name: raw_name.clone(),
                         kind: None,
                         filter: SlotFilter::Allow(set),
+                        scope,
                     }));
                 }
             }
@@ -555,15 +744,50 @@ impl CompiledDiagnostics {
                 return Err("invalid diagnostic visibility references".to_owned());
             }
 
-            for literals in parsed_variants {
-                count += 1;
-                if count > MAX_COMPILED_DIAGNOSTICS {
+            let both_captures = compiled_slots.len() == 2
+                && matches!(
+                    (&compiled_slots[0], &compiled_slots[1]),
+                    (DiagSlot::Capture(_), DiagSlot::Capture(_))
+                );
+            for segments in parsed_variants {
+                if both_captures && segments[1].is_empty() {
+                    return Err(
+                        "two {*capture} slots in a diagnostic must be separated by a literal or phrase group"
+                            .to_owned(),
+                    );
+                }
+                if rules.len() >= MAX_COMPILED_DIAGNOSTICS {
                     return Err("compiled diagnostic limit exceeded".to_owned());
                 }
-                let first = literals[0][0].clone();
-                by_first.entry(first).or_default().push(CompiledDiagnostic {
+                let rule_idx = rules.len();
+                if segments[0].is_empty() {
+                    if capture_first.len() >= MAX_CAPTURE_FIRST_DIAGNOSTICS {
+                        return Err("capture-first diagnostic limit exceeded".to_owned());
+                    }
+                    capture_first.push(rule_idx);
+                } else {
+                    let mut first_words = BTreeSet::new();
+                    match &segments[0][0] {
+                        DiagPiece::Literal(w) => {
+                            first_words.insert(w.clone());
+                        }
+                        DiagPiece::Group(variants) => {
+                            for v in variants.iter() {
+                                first_words.insert(v[0].clone());
+                            }
+                        }
+                    }
+                    for first in first_words {
+                        index_refs += 1;
+                        if index_refs > MAX_DIAGNOSTIC_INDEX_REFS {
+                            return Err("diagnostic index reference limit exceeded".to_owned());
+                        }
+                        by_first.entry(first).or_default().push(rule_idx);
+                    }
+                }
+                rules.push(CompiledDiagnostic {
                     slots: compiled_slots.clone(),
-                    literals,
+                    segments,
                     lines: source.lines.clone(),
                     required: required.clone(),
                     required_any: required_any.clone(),
@@ -571,24 +795,35 @@ impl CompiledDiagnostics {
             }
         }
 
-        Ok(Self { by_first })
+        Ok(Self {
+            rules,
+            by_first,
+            capture_first,
+        })
     }
 
     /// Evaluate fallback diagnostics ONLY after all actions, reads, and selectors
-    /// yielded `Unknown`. Capture slots echo only the player's own normalized input
+    /// yielded `Unknown`. Literal-first diagnostics always take priority over
+    /// capture-first diagnostics. Slots echo only the player's own normalized input
     /// tokens and never probe hidden entities.
     pub(super) fn resolve(
         &self,
         words: &[&str],
         nouns: &BTreeMap<String, BTreeMap<String, String>>,
-        visible: &BTreeSet<&str>,
+        visible: &ObservedVisibility<'_>,
         work: &mut usize,
     ) -> Result<Option<Vec<String>>, ()> {
-        let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) else {
-            return Ok(None);
-        };
-        for diag in candidates {
-            if let Some(lines) = match_diagnostic(diag, words, nouns, visible, work)? {
+        if let Some(candidates) = words.first().and_then(|w| self.by_first.get(*w)) {
+            for &idx in candidates {
+                if let Some(lines) =
+                    match_diagnostic(&self.rules[idx], words, nouns, visible, work)?
+                {
+                    return Ok(Some(lines));
+                }
+            }
+        }
+        for &idx in &self.capture_first {
+            if let Some(lines) = match_diagnostic(&self.rules[idx], words, nouns, visible, work)? {
                 return Ok(Some(lines));
             }
         }
@@ -596,84 +831,205 @@ impl CompiledDiagnostics {
     }
 }
 
+fn match_segment_prefix(
+    words: &[&str],
+    start: usize,
+    pieces: &[DiagPiece],
+    work: &mut usize,
+) -> Result<Vec<usize>, ()> {
+    let mut positions = vec![start];
+    for piece in pieces {
+        let mut next = Vec::new();
+        for pos in positions {
+            match piece {
+                DiagPiece::Literal(lit) => {
+                    charge(work, 1)?;
+                    if words.get(pos).is_some_and(|w| *w == lit.as_str())
+                        && !next.contains(&(pos + 1))
+                    {
+                        next.push(pos + 1);
+                    }
+                }
+                DiagPiece::Group(variants) => {
+                    for variant in variants.iter() {
+                        charge(work, 1)?;
+                        if token_slice_matches(words, pos, variant) {
+                            let end = pos + variant.len();
+                            if !next.contains(&end) {
+                                next.push(end);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if next.is_empty() {
+            return Ok(Vec::new());
+        }
+        positions = next;
+    }
+    Ok(positions)
+}
+
+fn match_segment_exact(words: &[&str], pieces: &[DiagPiece], work: &mut usize) -> Result<bool, ()> {
+    let ends = match_segment_prefix(words, 0, pieces, work)?;
+    Ok(ends.contains(&words.len()))
+}
+
+fn match_segment_suffix_starts(
+    words: &[&str],
+    min_start: usize,
+    pieces: &[DiagPiece],
+    work: &mut usize,
+) -> Result<Vec<usize>, ()> {
+    if pieces.is_empty() {
+        return Ok(if min_start <= words.len() {
+            vec![words.len()]
+        } else {
+            Vec::new()
+        });
+    }
+    let mut starts = Vec::new();
+    for pos in min_start..words.len() {
+        charge(work, 1)?;
+        if match_segment_exact(&words[pos..], pieces, work)? {
+            starts.push(pos);
+        }
+    }
+    Ok(starts)
+}
+
 fn match_diagnostic(
     diag: &CompiledDiagnostic,
     words: &[&str],
     nouns: &BTreeMap<String, BTreeMap<String, String>>,
-    visible: &BTreeSet<&str>,
+    visible: &ObservedVisibility<'_>,
     work: &mut usize,
 ) -> Result<Option<Vec<String>>, ()> {
     charge(work, 1 + words.len())?;
-    if !visibility_ok(&diag.required, &diag.required_any, visible) {
+    if !visibility_ok(&diag.required, &diag.required_any, &visible.all) {
         return Ok(None);
     }
     if diag.slots.is_empty() {
-        return if words.len() == diag.literals[0].len()
-            && token_slice_matches(words, 0, &diag.literals[0])
-        {
+        return if match_segment_exact(words, &diag.segments[0], work)? {
             Ok(Some(diag.lines.clone()))
         } else {
             Ok(None)
         };
     }
 
-    let prefix = &diag.literals[0];
-    let suffix = diag.literals.last().unwrap();
-    let Some(end) = words.len().checked_sub(suffix.len()) else {
-        return Ok(None);
+    let starts = if diag.segments[0].is_empty() {
+        vec![0]
+    } else {
+        match_segment_prefix(words, 0, &diag.segments[0], work)?
     };
-    if end <= prefix.len()
-        || !token_slice_matches(words, 0, prefix)
-        || !token_slice_matches(words, end, suffix)
-    {
+    if starts.is_empty() {
         return Ok(None);
     }
-    let middle = &words[prefix.len()..end];
 
     if diag.slots.len() == 1 {
-        return match &diag.slots[0] {
-            DiagSlot::Capture(name) => {
-                let captured = middle.join(" ");
-                Ok(Some(interpolate_capture(&diag.lines, name, &captured)))
-            }
-            DiagSlot::Entity(slot) => {
-                if has_visible_entity(nouns, middle, slot, visible, work)? {
-                    Ok(Some(diag.lines.clone()))
-                } else {
-                    Ok(None)
+        for s in starts {
+            let ends = match_segment_suffix_starts(words, s + 1, &diag.segments[1], work)?;
+            for e in ends {
+                if e <= s {
+                    continue;
+                }
+                let middle = &words[s..e];
+                match &diag.slots[0] {
+                    DiagSlot::Capture(name) => {
+                        let captured = middle.join(" ");
+                        return Ok(Some(interpolate_bindings(
+                            &diag.lines,
+                            &[(name.as_str(), captured.as_str())],
+                        )));
+                    }
+                    DiagSlot::Entity(slot) => {
+                        if has_visible_entity(nouns, middle, slot, visible, work)? {
+                            let typed = middle.join(" ");
+                            return Ok(Some(interpolate_bindings(
+                                &diag.lines,
+                                &[(slot.name.as_str(), typed.as_str())],
+                            )));
+                        }
+                    }
                 }
             }
-        };
+        }
+        return Ok(None);
     }
 
-    let between = &diag.literals[1];
-    for split in 1..middle.len() {
-        charge(work, 1 + between.len())?;
-        let next = split + between.len();
-        if next >= middle.len() || !token_slice_matches(middle, split, between) {
-            continue;
-        }
-        let lhs = &middle[..split];
-        let rhs = &middle[next..];
-        match (&diag.slots[0], &diag.slots[1]) {
-            (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
-                if has_visible_entity(nouns, lhs, slot, visible, work)? {
-                    return Ok(Some(interpolate_capture(&diag.lines, name, &rhs.join(" "))));
+    for s0 in starts {
+        let ends = match_segment_suffix_starts(words, s0 + 2, &diag.segments[2], work)?;
+        for e1 in ends {
+            if e1 < s0 + 2 {
+                continue;
+            }
+            for split in (s0 + 1)..e1 {
+                charge(work, 1)?;
+                let mid_ends = if diag.segments[1].is_empty() {
+                    vec![split]
+                } else {
+                    match_segment_prefix(words, split, &diag.segments[1], work)?
+                };
+                for s1 in mid_ends {
+                    if s1 >= e1 {
+                        continue;
+                    }
+                    let lhs = &words[s0..split];
+                    let rhs = &words[s1..e1];
+                    match (&diag.slots[0], &diag.slots[1]) {
+                        (DiagSlot::Entity(slot), DiagSlot::Capture(name)) => {
+                            if has_visible_entity(nouns, lhs, slot, visible, work)? {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (slot.name.as_str(), left.as_str()),
+                                        (name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
+                            if has_visible_entity(nouns, rhs, slot, visible, work)? {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (name.as_str(), left.as_str()),
+                                        (slot.name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Entity(s0_slot), DiagSlot::Entity(s1_slot)) => {
+                            if has_visible_entity(nouns, lhs, s0_slot, visible, work)?
+                                && has_visible_entity(nouns, rhs, s1_slot, visible, work)?
+                            {
+                                let left = lhs.join(" ");
+                                let right = rhs.join(" ");
+                                return Ok(Some(interpolate_bindings(
+                                    &diag.lines,
+                                    &[
+                                        (s0_slot.name.as_str(), left.as_str()),
+                                        (s1_slot.name.as_str(), right.as_str()),
+                                    ],
+                                )));
+                            }
+                        }
+                        (DiagSlot::Capture(n0), DiagSlot::Capture(n1)) => {
+                            let left = lhs.join(" ");
+                            let right = rhs.join(" ");
+                            return Ok(Some(interpolate_bindings(
+                                &diag.lines,
+                                &[(n0.as_str(), left.as_str()), (n1.as_str(), right.as_str())],
+                            )));
+                        }
+                    }
                 }
             }
-            (DiagSlot::Capture(name), DiagSlot::Entity(slot)) => {
-                if has_visible_entity(nouns, rhs, slot, visible, work)? {
-                    return Ok(Some(interpolate_capture(&diag.lines, name, &lhs.join(" "))));
-                }
-            }
-            (DiagSlot::Entity(s0), DiagSlot::Entity(s1)) => {
-                if has_visible_entity(nouns, lhs, s0, visible, work)?
-                    && has_visible_entity(nouns, rhs, s1, visible, work)?
-                {
-                    return Ok(Some(diag.lines.clone()));
-                }
-            }
-            (DiagSlot::Capture(_), DiagSlot::Capture(_)) => unreachable!(),
         }
     }
     Ok(None)
@@ -683,24 +1039,50 @@ fn has_visible_entity(
     nouns: &BTreeMap<String, BTreeMap<String, String>>,
     words: &[&str],
     slot: &Slot,
-    visible: &BTreeSet<&str>,
+    visible: &ObservedVisibility<'_>,
     work: &mut usize,
 ) -> Result<bool, ()> {
-    charge(work, visible.len() + 1)?;
+    let Some(pool) = visible.for_slot(slot.scope.as_ref()) else {
+        charge(work, 1)?;
+        return Ok(false);
+    };
+    charge(work, pool.len() + 1)?;
     let phrase = words.join(" ");
     let Some(entries) = nouns.get(&phrase) else {
         return Ok(false);
     };
-    Ok(visible
+    Ok(pool
         .iter()
         .any(|id| entries.contains_key(*id) && slot.filter.permits(id)))
 }
 
-fn interpolate_capture(lines: &[String], name: &str, value: &str) -> Vec<String> {
-    let placeholder = format!("{{{name}}}");
+// Single-pass simultaneous placeholder interpolation: player-typed values are never
+// re-scanned as template placeholders and internal entity IDs are never exposed.
+fn interpolate_bindings(lines: &[String], bindings: &[(&str, &str)]) -> Vec<String> {
     lines
         .iter()
-        .map(|l| l.replace(&placeholder, value))
+        .map(|line| {
+            let mut out = String::with_capacity(line.len());
+            let mut rest = line.as_str();
+            while let Some(open) = rest.find('{') {
+                out.push_str(&rest[..open]);
+                let after = &rest[open + 1..];
+                if let Some(close) = after.find('}') {
+                    let key = &after[..close];
+                    if !key.contains('{')
+                        && let Some((_, val)) = bindings.iter().find(|(k, _)| *k == key)
+                    {
+                        out.push_str(val);
+                        rest = &after[close + 1..];
+                        continue;
+                    }
+                }
+                out.push('{');
+                rest = after;
+            }
+            out.push_str(rest);
+            out
+        })
         .collect()
 }
 
@@ -957,7 +1339,7 @@ mod tests {
             "world_id": "curiosity_workshop",
             "selectors": [{
                 "template": "go",
-                "view": "tavern",
+                "view": "things",
                 "cases": [{
                     "label": "a",
                     "active_values": ["x"],
@@ -969,11 +1351,11 @@ mod tests {
                 "many_lines": ["many"]
             }]
         }));
-        // Diagnostic with two capture slots.
+        // Diagnostic with adjacent capture slots (no separator between them).
         check_err(json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "diagnostics": [{"template": "give {*a} to {*b}", "lines": ["bad"]}]
+            "diagnostics": [{"template": "give {*a} {*b}", "lines": ["bad"]}]
         }));
         // Diagnostic with empty lines.
         check_err(json!({
@@ -990,5 +1372,685 @@ mod tests {
                 field: if field == "presentation" { json!({}) } else { json!([]) }
             }));
         }
+    }
+
+    fn two_ending_world() -> Vec<u8> {
+        serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-core-exp-1",
+            "world_id": "two_endings",
+            "kinds": {
+                "Actor": {
+                    "properties": {
+                        "state": {"type": "text", "max_bytes": 16, "default": "open"},
+                        "pinged": {"type": "bool", "default": false}
+                    }
+                }
+            },
+            "relations": {},
+            "entities": [{"id": "player", "kind": "Actor"}],
+            "initial_relations": [],
+            "actions": [
+                {
+                    "id": "ping",
+                    "label": "Ping",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "pinged", "value": true},
+                            {"op": "emit", "text": "PING_DISPATCHED"}
+                        ]
+                    }]
+                },
+                {
+                    "id": "finish_a",
+                    "label": "Finish A",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "state", "value": "a"},
+                            {"op": "emit", "text": "Reached A."}
+                        ]
+                    }]
+                },
+                {
+                    "id": "finish_b",
+                    "label": "Finish B",
+                    "params": {},
+                    "allow_when": {"op": "true"},
+                    "discover_when": {"op": "true"},
+                    "rules": [{
+                        "effects": [
+                            {"op": "set_prop", "entity": "player", "prop": "state", "value": "b"},
+                            {"op": "emit", "text": "Reached B."}
+                        ]
+                    }]
+                }
+            ],
+            "views": [{
+                "id": "status",
+                "title": "Status",
+                "sections": [{"kind": "text", "fallback": "State: {player.state}"}]
+            }],
+            "endings": [
+                {
+                    "id": "ending_a",
+                    "when": {"op": "prop_eq", "entity": "player", "prop": "state", "value": "a"},
+                    "text": "You chose path A."
+                },
+                {
+                    "id": "ending_b",
+                    "when": {"op": "prop_eq", "entity": "player", "prop": "state", "value": "b"},
+                    "text": "You chose path B."
+                }
+            ]
+        }))
+        .unwrap()
+    }
+
+    fn two_ending_adapter(raw: &[u8], presentation: Value) -> Adapter {
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "two_endings",
+            "routes": [
+                {"phrase": "ping", "action_id": "ping"},
+                {"phrase": "finish a", "action_id": "finish_a"},
+                {"phrase": "finish b", "action_id": "finish_b"}
+            ],
+            "presentation": presentation
+        });
+        Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn sentinel_silent_ending_loop_and_post_ending_invariants() {
+        let raw = two_ending_world();
+
+        // 1. Unconfigured ending in ended_by_id (with empty ended_lines) must exit immediately
+        //    rather than entering a silent prompt loop; resolve() returns Unknown.
+        let partial = two_ending_adapter(
+            &raw,
+            json!({"ended_by_id": {"ending_a": ["Over ({ending_id}): {ending_text}"]}}),
+        );
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            // Trailing commands would loop forever or print silent prompts if play() did not exit.
+            let mut input = Cursor::new(b"finish b\nping\n1\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
+            assert!(text.contains("You chose path B."));
+            assert!(text.contains("The adventure has ended."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+            assert_eq!(
+                partial.resolve("ping", &session.observe().unwrap()),
+                Resolution::Unknown
+            );
+        }
+
+        // 2. Configured ending prints reminder on repeated commands (phrases + numbered affordance),
+        //    never dispatches another world action, and exits cleanly on `q`.
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n1\nunknown cmd\nq\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Over (ending_a): You chose path A.").count(),
+                3
+            );
+            assert!(text.contains("Leaving the adventure."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+            let mut control = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let _ = control.step(Event::PlayerAction {
+                action_id: "finish_a".to_owned(),
+                bindings: BTreeMap::new(),
+            });
+            assert_eq!(
+                session.export_snapshot_json().unwrap(),
+                control.export_snapshot_json().unwrap()
+            );
+            assert_eq!(session.inspect_debug(), control.inspect_debug());
+        }
+
+        // 3. Configured ending handles EOF cleanly without dispatching any action.
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &partial).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Over (ending_a): You chose path A.").count(),
+                1
+            );
+            assert!(text.contains("End of input."));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+        }
+
+        // 4. Explicit empty response in ended_by_id (both with and without default ended_lines)
+        //    terminates cleanly instead of silently looping, while other endings keep default.
+        let empty_override = two_ending_adapter(
+            &raw,
+            json!({
+                "ended_lines": ["Default end: {ending_id}"],
+                "ended_by_id": {"ending_a": []}
+            }),
+        );
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &empty_override).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
+            assert!(!text.contains("Default end:"));
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(
+                empty_override.resolve("ping", &session.observe().unwrap()),
+                Resolution::Unknown
+            );
+        }
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish b\nping\nq\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &empty_override).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(text.matches("Default end: ending_b").count(), 1);
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+        }
+
+        // 5. Ordinary termination (no ended_lines or ended_by_id) is preserved.
+        let ordinary = two_ending_adapter(&raw, json!({}));
+        {
+            let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 1);
+            let mut input = Cursor::new(b"finish a\nping\n".as_slice());
+            let mut out = Vec::new();
+            let code = play(&mut input, &mut out, &mut session, &ordinary).unwrap();
+            assert_eq!(code, std::process::ExitCode::SUCCESS);
+            let text = String::from_utf8(out).unwrap();
+            assert_eq!(
+                text.matches("Type a command, an advertised number, or q: ")
+                    .count(),
+                1
+            );
+            assert!(!text.contains("PING_DISPATCHED"));
+            assert_eq!(session.observe().unwrap().step.0, 1);
+        }
+    }
+
+    #[test]
+    fn scribe_selector_bounds_duplicate_labels_and_entry_metering() {
+        use super::MAX_SECTION_FILTERS;
+        use thinkbrain_core::{ObservedPropertyEntry, ObservedSection};
+
+        let raw = curiosity_core();
+        let make_selector = |section_titles: Vec<String>, cases: Vec<Value>| {
+            let doc = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "selectors": [{
+                    "template": "act",
+                    "view": "things",
+                    "section_titles": section_titles,
+                    "cases": cases,
+                    "none_lines": ["None."],
+                    "many_lines": ["Many: {matches}"]
+                }]
+            });
+            Adapter::compile(&raw, &serde_json::to_vec(&doc).unwrap())
+        };
+        let case = |label: &str, action_id: &str| {
+            json!({
+                "label": label,
+                "active_values": ["yes"],
+                "display": label,
+                "action_id": action_id
+            })
+        };
+
+        // Exact section_titles boundary: 32 accepted, 33 rejected.
+        let at_limit: Vec<String> = (0..MAX_SECTION_FILTERS).map(|i| format!("s{i}")).collect();
+        assert!(make_selector(at_limit, vec![case("flag", "inspect_sign")]).is_ok());
+        let over_limit: Vec<String> = (0..=MAX_SECTION_FILTERS).map(|i| format!("s{i}")).collect();
+        let err = make_selector(over_limit, vec![case("flag", "inspect_sign")])
+            .err()
+            .unwrap();
+        assert!(
+            err.contains("section filter limit"),
+            "unexpected err: {err}"
+        );
+
+        // Duplicate selector case labels rejected at compile time.
+        let dup_err = make_selector(
+            vec!["Flags".to_owned()],
+            vec![case("flag", "inspect_sign"), case("flag", "count_stones")],
+        )
+        .err()
+        .unwrap();
+        assert!(
+            dup_err.contains("duplicate case label"),
+            "unexpected err: {dup_err}"
+        );
+
+        // Distinct case labels accepted; selector entries are metered against MAX_MATCH_WORK.
+        let adapter = make_selector(
+            vec!["Flags".to_owned()],
+            vec![
+                case("flag_a", "inspect_sign"),
+                case("flag_b", "count_stones"),
+            ],
+        )
+        .unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let before_snap = session.export_snapshot_json().unwrap();
+        let base_obs = session.observe().unwrap();
+
+        let mut ok_obs = base_obs.clone();
+        ok_obs.views[0]
+            .sections
+            .push(ObservedSection::PropertyList {
+                title: "Flags".to_owned(),
+                entries: vec![ObservedPropertyEntry {
+                    label: "flag_a".to_owned(),
+                    value: "yes".to_owned(),
+                }],
+            });
+        assert_eq!(
+            adapter.resolve("act", &ok_obs),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "inspect_sign".to_owned(),
+                bindings: BTreeMap::new(),
+            })
+        );
+
+        // Exact MAX_MATCH_WORK (16_384) boundary for a 1-case selector on a 1-section view:
+        // existing section (2) + Flags section (2) + exact selector (1) + case (1) +
+        // entries + none_lines (1) = entries + 7 -> 16_377 succeeds, 16_378 aborts.
+        let single = make_selector(
+            vec!["Flags".to_owned()],
+            vec![case("flag_a", "inspect_sign")],
+        )
+        .unwrap();
+        let make_prop_obs = |count: usize| {
+            let mut obs = base_obs.clone();
+            obs.views[0].sections.push(ObservedSection::PropertyList {
+                title: "Flags".to_owned(),
+                entries: (0..count)
+                    .map(|i| ObservedPropertyEntry {
+                        label: format!("other_{i}"),
+                        value: "no".to_owned(),
+                    })
+                    .collect(),
+            });
+            obs
+        };
+        assert_eq!(
+            single.resolve("act", &make_prop_obs(16_377)),
+            Resolution::Display(vec!["None.".to_owned()])
+        );
+        assert_eq!(
+            single.resolve("act", &make_prop_obs(16_378)),
+            Resolution::Unknown
+        );
+        assert_eq!(
+            adapter.resolve("act", &make_prop_obs(16_378)),
+            Resolution::Unknown
+        );
+        assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
+    }
+
+    #[test]
+    fn lexicographer_slot_spelling_interpolation_and_section_scopes() {
+        let raw = include_bytes!("../../../../fixtures/scenarios/locked_door.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "locked_door",
+            "lexicon": [
+                {"entity": "brass_key", "phrases": ["key", "brass key", "shiny key"]},
+                {"entity": "iron_door", "phrases": ["door", "iron door", "bolted door"]},
+                {"entity": "secret_hatch", "phrases": ["hatch"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take_item"},
+                {
+                    "template": "unlock {door} with {key}",
+                    "action_id": "unlock_door",
+                    "slots": {
+                        "key": {"scope": {"view": "carried", "section": "Holding"}}
+                    }
+                }
+            ],
+            "reads": [
+                {
+                    "template": "inspect carried {tool}",
+                    "slots": {
+                        "tool": {
+                            "allow": ["brass_key"],
+                            "scope": {"view": "carried", "section": "Holding"}
+                        }
+                    },
+                    "lines": ["You turn the carried key over in your palm."]
+                }
+            ],
+            "diagnostics": [
+                // 1. Carried key + visible door -> echoes player-typed spellings (single-pass!).
+                {
+                    "template": "use {tool} on {target}",
+                    "slots": {
+                        "tool": {
+                            "allow": ["brass_key"],
+                            "scope": {"view": "carried", "section": "Holding"}
+                        },
+                        "target": {"allow": ["iron_door", "secret_hatch"]}
+                    },
+                    "lines": ["Nothing happens when you use {tool} on {target}."]
+                },
+                // 2. Visible-but-not-carried key -> distinct refusal!
+                {
+                    "template": "use {tool} on {target}",
+                    "slots": {
+                        "tool": {"allow": ["brass_key"]},
+                        "target": {"allow": ["iron_door", "secret_hatch"]}
+                    },
+                    "lines": ["You need to take {tool} first before using it on {target}."]
+                },
+                // 3. Uncarried unlock fallback.
+                {
+                    "template": "unlock {door} with {*tool}",
+                    "slots": {"door": {"allow": ["iron_door"]}},
+                    "lines": ["You are not carrying {tool} to unlock {door}."]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 42);
+        let obs0 = session.observe().unwrap();
+
+        // Key is visible in Anteroom (`scene` / `Items Here`), NOT carried (`carried` / `Holding`):
+        // - `unlock bolted door with brass key` skips carried-scoped pattern and hits diagnostic.
+        assert_eq!(
+            adapter.resolve("unlock bolted door with brass key", &obs0),
+            Resolution::Display(vec![
+                "You are not carrying brass key to unlock bolted door.".to_owned()
+            ])
+        );
+        // - `inspect carried key` does not match carried-scoped read.
+        assert_eq!(
+            adapter.resolve("inspect carried key", &obs0),
+            Resolution::Unknown
+        );
+        // - `use shiny key on bolted door` hits uncarried diagnostic, echoing typed spellings.
+        assert_eq!(
+            adapter.resolve("use shiny key on bolted door", &obs0),
+            Resolution::Display(vec![
+                "You need to take shiny key first before using it on bolted door.".to_owned()
+            ])
+        );
+        // - Hidden `secret_hatch` never matches either diagnostic.
+        assert_eq!(
+            adapter.resolve("use key on hatch", &obs0),
+            Resolution::Unknown
+        );
+
+        // Take brass key -> now in `carried` / `Holding`!
+        let Resolution::Event(take_ev) = adapter.resolve("take key", &obs0) else {
+            panic!("expected take_item(brass_key)");
+        };
+        assert!(matches!(
+            session.step(take_ev),
+            StepOutcome::Committed { .. }
+        ));
+        let obs1 = session.observe().unwrap();
+
+        assert_eq!(
+            adapter.resolve("unlock bolted door with brass key", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "unlock_door".to_owned(),
+                bindings: [
+                    ("door".to_owned(), "iron_door".to_owned()),
+                    ("key".to_owned(), "brass_key".to_owned()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+        );
+        assert_eq!(
+            adapter.resolve("inspect carried key", &obs1),
+            Resolution::Display(vec![
+                "You turn the carried key over in your palm.".to_owned()
+            ])
+        );
+        assert_eq!(
+            adapter.resolve("use shiny key on bolted door", &obs1),
+            Resolution::Display(vec![
+                "Nothing happens when you use shiny key on bolted door.".to_owned()
+            ])
+        );
+        // Single-pass substitution: a player typing `{door}` for {*tool} is NEVER re-expanded!
+        assert_eq!(
+            adapter.resolve("unlock iron door with {door}", &obs0),
+            Resolution::Display(vec![
+                "You are not carrying {door} to unlock iron door.".to_owned()
+            ])
+        );
+
+        // Compile-time validation rejects unknown scope views and empty/oversized sections.
+        for bad_scope in [
+            json!({"view": "missing_view", "section": "Holding"}),
+            json!({"view": "carried", "section": ""}),
+            json!({"view": "carried", "section": "x".repeat(257)}),
+        ] {
+            let bad = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "locked_door",
+                "patterns": [{
+                    "template": "take {item}",
+                    "action_id": "take_item",
+                    "slots": {"item": {"scope": bad_scope}}
+                }]
+            });
+            assert!(Adapter::compile(raw, &serde_json::to_vec(&bad).unwrap()).is_err());
+        }
+    }
+
+    #[test]
+    fn interpreter_capture_first_and_compact_phrase_group_diagnostics_bounds() {
+        let raw = curiosity_core();
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "maren": ["maren", "cartographer", "maren voss"],
+                "verbs": (0..64).map(|i| format!("verb{i}")).collect::<Vec<_>>()
+            },
+            "lexicon": [
+                {"entity": "bartender", "phrases": ["bartender", "publican"]},
+                {"entity": "hidden_item", "phrases": ["relic"]}
+            ],
+            "patterns": [
+                {"template": "drink {target}", "action_id": "drink_bartender"}
+            ],
+            "diagnostics": [
+                // Capture-first declared BEFORE literal-first to verify literal-first still wins!
+                {
+                    "template": "{*verb} {who}",
+                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                    "lines": ["Nothing happens when you {verb} {who}."]
+                },
+                {
+                    "template": "{*verb} @maren",
+                    "lines": ["There is no Maren here (tried '{verb}')."]
+                },
+                {
+                    "template": "greet @maren",
+                    "lines": ["Literal-first greeting beat capture-first."]
+                },
+                {
+                    "template": "@verbs {who}",
+                    "slots": {"who": {"allow": ["bartender"]}},
+                    "lines": ["Compact group matched {who}."]
+                },
+                {
+                    "template": "use {*tool} on {*target}",
+                    "lines": ["There is no {tool} here (for {target})."]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
+        let obs = session.observe().unwrap();
+
+        // 0. Separated two-capture diagnostic works cleanly for two-operand absent commands.
+        assert_eq!(
+            adapter.resolve("use loupe on rubbing", &obs),
+            Resolution::Display(vec!["There is no loupe here (for rubbing).".to_owned()])
+        );
+
+        // 1. Valid action still beats capture-first diagnostic!
+        assert!(matches!(
+            adapter.resolve("drink bartender", &obs),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+        ));
+        // 2. Literal-first diagnostic beats capture-first diagnostic even when declared later!
+        assert_eq!(
+            adapter.resolve("greet maren voss", &obs),
+            Resolution::Display(vec![
+                "Literal-first greeting beat capture-first.".to_owned()
+            ])
+        );
+        // 3. Capture-first with phrase-group anchor matches any verb!
+        assert_eq!(
+            adapter.resolve("kick the cartographer", &obs),
+            Resolution::Display(vec![
+                "There is no Maren here (tried 'kick the').".to_owned()
+            ])
+        );
+        // 4. Capture-first with visible entity slot echoes both verb and entity spelling.
+        assert_eq!(
+            adapter.resolve("poke publican", &obs),
+            Resolution::Display(vec!["Nothing happens when you poke publican.".to_owned()])
+        );
+        // 5. Hidden entity NEVER matches capture-first entity slot!
+        assert_eq!(adapter.resolve("poke relic", &obs), Resolution::Unknown);
+        // 6. Compact @group diagnostic matches any of the 64 variants without expanding to 64 rules!
+        assert_eq!(
+            adapter.resolve("verb63 bartender", &obs),
+            Resolution::Display(vec!["Compact group matched bartender.".to_owned()])
+        );
+
+        // 7. Compact representation fits 20 * 64 = 1,280 effective variants into 20 rules
+        //    (well under MAX_COMPILED_DIAGNOSTICS = 512) when they share one first-word prefix.
+        let compact_many = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"tail": (0..64).map(|i| format!("t{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..20)
+                .map(|i| json!({"template": format!("cmd{i} @tail"), "lines": [format!("ok {i}")]}))
+                .collect::<Vec<_>>()
+        });
+        let compact_adapter =
+            Adapter::compile(&raw, &serde_json::to_vec(&compact_many).unwrap()).unwrap();
+        assert_eq!(
+            compact_adapter.resolve("cmd19 t63", &obs),
+            Resolution::Display(vec!["ok 19".to_owned()])
+        );
+
+        // 8. Cannot circumvent MAX_EXPANDED_PER_DIAGNOSTIC (16 * 16 = 256 > 128 rejected!).
+        let exp_bomb = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {
+                "a": (0..16).map(|i| format!("a{i}")).collect::<Vec<_>>(),
+                "b": (0..16).map(|i| format!("b{i}")).collect::<Vec<_>>()
+            },
+            "diagnostics": [{"template": "@a @b", "lines": ["bomb"]}]
+        });
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&exp_bomb).unwrap()).is_err());
+
+        // 9. Unanchored bare {*anything} and leading entity slot {who} rejected!
+        for bad_tpl in ["{*anything}", "{who} here"] {
+            let bad = json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "diagnostics": [{
+                    "template": bad_tpl,
+                    "slots": if bad_tpl.contains("{who}") {
+                        json!({"who": {"allow": ["bartender"]}})
+                    } else {
+                        json!({})
+                    },
+                    "lines": ["bad"]
+                }]
+            });
+            assert!(
+                Adapter::compile(&raw, &serde_json::to_vec(&bad).unwrap()).is_err(),
+                "expected error for {bad_tpl}"
+            );
+        }
+
+        // 10. Exact MAX_CAPTURE_FIRST_DIAGNOSTICS (64) boundary: 64 accepted, 65 rejected.
+        let make_cap_first = |n: usize| {
+            json!({
+                "schema_version": "thinkbrain-text-exp-1",
+                "world_id": "curiosity_workshop",
+                "diagnostics": (0..n)
+                    .map(|i| json!({"template": format!("{{*v}} anchor{i}"), "lines": ["ok"]}))
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&make_cap_first(64)).unwrap()).is_ok());
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&make_cap_first(65)).unwrap()).is_err());
+
+        // 11. Index fan-out bound (65 rules * 64 distinct first words = 4,160 > 4,096 rejected!).
+        let fanout = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"g": (0..64).map(|i| format!("w{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..65)
+                .map(|i| json!({"template": format!("@g end{i}"), "lines": ["ok"]}))
+                .collect::<Vec<_>>()
+        });
+        assert!(Adapter::compile(&raw, &serde_json::to_vec(&fanout).unwrap()).is_err());
+
+        // 12. Runtime MAX_MATCH_WORK (16_384) still bounds compact group matching!
+        //     300 rules under "probe" * 64 group variants = 19,200 > 16,384 -> aborts cleanly.
+        let runtime_bomb = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "phrases": {"g": (0..64).map(|i| format!("v{i}")).collect::<Vec<_>>()},
+            "diagnostics": (0..300)
+                .map(|_| json!({"template": "probe @g", "lines": ["hit"]}))
+                .collect::<Vec<_>>()
+        });
+        let bomb_adapter =
+            Adapter::compile(&raw, &serde_json::to_vec(&runtime_bomb).unwrap()).unwrap();
+        assert_eq!(
+            bomb_adapter.resolve("probe nope", &obs),
+            Resolution::Unknown
+        );
     }
 }
