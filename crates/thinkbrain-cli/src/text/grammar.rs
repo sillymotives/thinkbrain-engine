@@ -1691,6 +1691,7 @@ mod tests {
                 .unwrap();
         let world = compile_world_bytes(raw).unwrap();
         let mut checkpoints = 0;
+        let mut unbound_refusals = 0;
         for walk in oracle["walkthroughs"].as_array().unwrap() {
             let mut session = Session::new(world.clone(), walk["seed"].as_u64().unwrap());
             for row in walk["steps"].as_array().unwrap() {
@@ -1698,12 +1699,29 @@ mod tests {
                 let obs = session.observe().unwrap();
                 for phrase in &phrases {
                     let expected = exact.resolve(phrase, &obs);
-                    assert_eq!(
-                        expected,
-                        factored.resolve(phrase, &obs),
-                        "{} checkpoint {checkpoints}: {phrase}",
-                        walk["name"]
-                    );
+                    let got = factored.resolve(phrase, &obs);
+                    if expected != got {
+                        // HOMECOMING-001: `drop {item}` requires an advertised affordance and
+                        // `use {tool} @useprep {target}` scopes the key to the inventory, so
+                        // the factored grammar no longer binds an event the flat table did.
+                        // Allowed only when Core refuses that event (no state change); the
+                        // full sidecar then prints Python's text instead.
+                        let Resolution::Event(event) = &expected else {
+                            panic!("{} checkpoint {checkpoints}: {phrase}", walk["name"]);
+                        };
+                        assert_eq!(got, Resolution::Unknown, "{phrase}");
+                        assert!(
+                            matches!(session.clone().step(event.clone()), StepOutcome::Refused(_)),
+                            "{} checkpoint {checkpoints}: unbound {phrase} was not refused",
+                            walk["name"]
+                        );
+                        assert!(
+                            matches!(full.resolve(phrase, &obs), Resolution::Display(_)),
+                            "{phrase}"
+                        );
+                        unbound_refusals += 1;
+                        continue;
+                    }
                     if matches!(expected, Resolution::Event(_)) {
                         assert_eq!(
                             expected,
@@ -1728,6 +1746,10 @@ mod tests {
             }
         }
         assert_eq!(checkpoints, 124);
+        assert!(
+            unbound_refusals > 0,
+            "expected drop/use refusals to be unbound"
+        );
     }
 
     #[test]

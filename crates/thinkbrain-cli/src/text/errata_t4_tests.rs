@@ -173,14 +173,13 @@ fn look_and_inventory_match_their_contracts() {
         session.step(e);
     }
     let obs = session.observe().unwrap();
-    // Python prints "- Folio #409" with no prefix. Scribe's inline lists currently always
-    // print "Title: " (show_section_titles is ignored for inline lists); that one-line change is
-    // requested from Anti (T4 text-layer request, item 6). When it lands, drop the prefix here.
+    // Python prints "- Folio #409" with no prefix: BABEL-004 (#81) lets inline lists honour
+    // show_section_titles: false, so the T4 "Carrying: " pin is gone.
     assert_eq!(
         adapter.resolve("i", &obs),
         Resolution::Display(vec![
             "You are carrying:".to_owned(),
-            "Carrying: - Folio #409\n- Notary's Brass Seal".to_owned()
+            "- Folio #409\n- Notary's Brass Seal".to_owned()
         ])
     );
 }

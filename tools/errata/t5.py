@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from difftest import python_run, rust_run  # noqa: E402
+from branchcov import universe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -76,6 +77,8 @@ def main() -> None:
     story = json.load(open(root + "/examples/errata_clerk_v2/story.json"))
     all_suites, gather_len, matrix_len = suites(story)
     report = {"suites": {}, "mismatches": []}
+    sigs = universe(story)
+    covered = set()
     for name, (seed, cmds) in all_suites.items():
         _, py = python_run(root, cmds, seed)
         rs = rust_run(binary, world, grammar, cmds, seed)
@@ -88,11 +91,15 @@ def main() -> None:
             entry["matrix_matched"] = sum(p == r for _, p, r in seg)
         report["suites"][name] = entry
         for i, (c, p, r) in enumerate(rows):
+            if p == r:
+                text = "\n".join(p)
+                covered |= {b for b, sig in sigs.items() if sig and sig in text}
             if p != r:
                 report["mismatches"].append({"suite": name, "i": i, "cmd": c, "py": p, "rs": r})
         print(f"{name}: {matched}/{len(cmds)}")
     report["total_commands"] = sum(s["commands"] for s in report["suites"].values())
     report["total_matched"] = sum(s["matched"] for s in report["suites"].values())
+    report["covered_ids"] = sorted(covered)
     json.dump(report, open(out_path, "w"), ensure_ascii=False, indent=1)
     print(f"total: {report['total_matched']}/{report['total_commands']}")
 

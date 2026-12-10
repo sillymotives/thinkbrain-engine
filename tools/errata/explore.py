@@ -106,10 +106,11 @@ def session(args):
 def classify(r) -> str:
     """Assign a mismatch to a documented residual class, or 'unexplained'."""
     py, rs, cmd = r["py"], r["rs"], r["cmd"]
-    if cmd.split()[0] == "use":
-        return "use-text-layer"
-    if cmd in ("inventory", "i", "inv"):
-        return "inventory-text-layer"
+    # HOMECOMING: BABEL-004 removed the `use` and inventory-prefix text-layer classes, so
+    # those commands get no blanket class. Inventory may differ only in acquisition order
+    # (the accepted T3 world-state residual): same header, same lines, different order.
+    if cmd in ("inventory", "i", "inv") and py[:1] == rs[:1] and sorted(py) == sorted(rs):
+        return "inventory-acquisition-order"
     if py and py[0].startswith("Help — "):
         return "help-residual"
     if sorted(py) == sorted(rs):

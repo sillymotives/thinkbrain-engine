@@ -13,6 +13,8 @@ mod interpreter;
 mod scribe;
 
 #[cfg(test)]
+mod errata_homecoming_tests;
+#[cfg(test)]
 mod errata_t3_tests;
 #[cfg(test)]
 mod errata_t4_tests;
