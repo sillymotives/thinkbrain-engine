@@ -57,7 +57,7 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 
 | Layer | Responsibility | Hard Boundary |
 | --- | --- | --- |
-| **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
+| **Open Engine Core (`thinkbrain-core`, MPL-2.0; see [scope](LICENSING.md))** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
 | **Free Creator Toolchain (`thinkbrain-cli`, public schemas, experimental lowering presets & text adapter)** | Offline validation, observation, playtesting, regression replay, and open `.tbp` package creation/verification | Always free and offline; no mandatory account, store approval, or AI service |
 | **Official Reader (nominal £1 / "One Pound Feesh" store app)** | Accessible offline mobile/web UI, media playback, local library, embedded Bookshop, free independent `.tbp` imports, portable save export/import | Must dogfood the exact public core ABI—no private backdoors |
 | **Downloadable Catalogue & Optional Storefront (future)** | Minimal signed static free catalogue first; first-party purchases at Reader launch; later optional third-party commerce & payouts | Never coupled into the core or `.tbp` format; creators retain ownership and external distribution rights |
@@ -95,5 +95,9 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 | [`crates/thinkbrain-cli`](crates/thinkbrain-cli) | Minimal `thinkbrain` CLI (`validate`, `observe`, `run`) |
 | [`fixtures/scenarios`](fixtures/scenarios) & [`fixtures/authoring_trial`](fixtures/authoring_trial) | Six qualified micro-worlds (*The Locked Door*, *The Errant Record*, *The Witness*, *Old Mill Lock*, *Merchant's Stall*, *The Relay Tape*) and event traces |
 | [`fixtures/reference_corpus_v1/rng_vectors.json`](fixtures/reference_corpus_v1/rng_vectors.json) | Frozen bit-exact SplitMix64 reference vectors from Python `2a358130` |
+
+## Licence
+
+The original software in the three Rust workspace crates is licensed under the [Mozilla Public License 2.0](LICENSE). See [LICENSING.md](LICENSING.md) for the precise scope, including separate adventure content, assets, branding and product rights. Publication of the engine source is not a Reader release or a compatibility freeze.
 
 > Build something that gives other people the joy of building.
