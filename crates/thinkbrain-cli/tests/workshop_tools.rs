@@ -243,3 +243,174 @@ fn surveyor_check_text_reports_world_compile_diagnostics_and_refuses_bad_cli_arg
 
     let _ = fs::remove_file(&bad_world);
 }
+
+#[test]
+fn cartographer_list_actions_exposes_preset_provenance_params_and_replacements() {
+    // 1. Preset-driven authoring world (record + deductions presets).
+    let json_out = run_ok(&[
+        "compile",
+        "fixtures/authoring/relay_registry.json",
+        "--list-actions",
+        "--json",
+    ]);
+    let list: Value = serde_json::from_str(&json_out).expect("valid action list JSON");
+    assert_eq!(list["world_id"], "relay_registry");
+    assert_eq!(list["input_schema"], "thinkbrain-author-exp-1");
+    assert_eq!(list["admission_tier"], "conservative");
+    let actions = list["actions"].as_array().unwrap();
+    assert_eq!(actions.len(), list["action_count"].as_u64().unwrap() as usize);
+
+    let commit = actions
+        .iter()
+        .find(|a| a["id"] == "relay_commit")
+        .expect("record preset generates relay_commit");
+    assert_eq!(commit["owner"], "relay");
+    assert_eq!(commit["preset_kind"], "record");
+    assert_eq!(commit["replaced"], false);
+
+    let compare = actions
+        .iter()
+        .find(|a| a["id"] == "analysis_compare")
+        .expect("deductions preset generates analysis_compare");
+    assert_eq!(compare["owner"], "analysis");
+    assert_eq!(compare["preset_kind"], "deductions");
+    assert_eq!(compare["params"].as_array().unwrap().len(), 2);
+
+    // 2. Spatial preset with scoped parameter.
+    let spatial_json = run_ok(&[
+        "compile",
+        "fixtures/authoring/spatial_workshop.json",
+        "--list-actions",
+        "--json",
+    ]);
+    let spatial_list: Value = serde_json::from_str(&spatial_json).unwrap();
+    let move_act = spatial_list["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["preset_kind"] == "spatial")
+        .expect("spatial preset action");
+    assert_eq!(move_act["params"][0]["scoped"], true);
+
+    // 3. Raw Core world bypass also works cleanly.
+    let raw_human = run_ok(&[
+        "compile",
+        "fixtures/scenarios/locked_door.json",
+        "--list-actions",
+    ]);
+    assert!(raw_human.contains("ACTIONS locked_door"));
+    assert!(raw_human.contains("schema=thinkbrain-core-exp-1"));
+    assert!(raw_human.contains("owner=core"));
+
+    // 4. Replacement provenance is flagged as replaced=true.
+    let mut doc: Value = serde_json::from_str(
+        &fs::read_to_string(root().join("fixtures/authoring/spatial_workshop.json")).unwrap(),
+    )
+    .unwrap();
+    let emitted = run_ok(&[
+        "compile",
+        "fixtures/authoring/spatial_workshop.json",
+        "--emit-core",
+    ]);
+    let emitted_val: Value = serde_json::from_str(&emitted).unwrap();
+    let move_id = move_act["id"].as_str().unwrap().to_owned();
+    let move_owner = move_act["owner"].as_str().unwrap().to_owned();
+    let mut replaced_decl = emitted_val["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == move_id)
+        .unwrap()
+        .clone();
+    replaced_decl["label"] = json!("Custom move through {$exit.name}");
+    doc["replacements"] = json!([{
+        "owner": move_owner,
+        "section": "actions",
+        "id": move_id,
+        "declaration": replaced_decl
+    }]);
+    let repl_file = temp_file(
+        "replaced_spatial.json",
+        &serde_json::to_string_pretty(&doc).unwrap(),
+    );
+    let repl_json = run_ok(&[
+        "compile",
+        repl_file.to_str().unwrap(),
+        "--list-actions",
+        "--json",
+    ]);
+    let repl_list: Value = serde_json::from_str(&repl_json).unwrap();
+    let repl_act = repl_list["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == move_id)
+        .unwrap();
+    assert_eq!(repl_act["owner"], move_owner);
+    assert_eq!(repl_act["preset_kind"], "spatial");
+    assert_eq!(repl_act["replaced"], true);
+    let _ = fs::remove_file(&repl_file);
+}
+
+#[test]
+fn cartographer_compile_report_attributes_sizes_and_views_and_rejects_bad_flags() {
+    let human = run_ok(&[
+        "compile",
+        "fixtures/authoring/relay_registry.json",
+        "--report",
+    ]);
+    assert!(human.contains("COMPILE REPORT relay_registry"));
+    assert!(human.contains("Attribution by owner / preset"));
+    assert!(human.contains("relay (record)"));
+    assert!(human.contains("analysis (deductions)"));
+    assert!(human.contains("Views (1):"));
+
+    let json_out = run_ok(&[
+        "compile",
+        "fixtures/authoring/relay_registry.json",
+        "--report",
+        "--json",
+        "--admission",
+        "workshop-experimental",
+    ]);
+    let report: Value = serde_json::from_str(&json_out).expect("valid report JSON");
+    assert_eq!(report["world_id"], "relay_registry");
+    assert_eq!(report["admission_tier"], "workshop-experimental");
+    assert_eq!(report["lowered_bytes"]["limit"], 10 * 1024 * 1024);
+    assert!(report["authored_bytes"].as_u64().unwrap() > 0);
+    assert!(report["lowered_bytes"]["used"].as_u64().unwrap() > 0);
+    assert!(
+        report["by_owner"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|o| o["owner"] == "relay" && o["preset_kind"] == "record" && o["bytes"].as_u64().unwrap() > 0)
+    );
+    assert_eq!(report["views"].as_array().unwrap().len(), 1);
+    assert_eq!(report["views"][0]["id"], "desk");
+    assert!(report["views"][0]["bytes"].as_u64().unwrap() > 0);
+
+    // Invalid flag combinations exit with usage code 2.
+    assert_eq!(
+        run_raw(&[
+            "compile",
+            "fixtures/authoring/relay_registry.json",
+            "--emit-core",
+            "--json"
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+    assert_eq!(
+        run_raw(&[
+            "compile",
+            "fixtures/authoring/relay_registry.json",
+            "--list-actions",
+            "--report"
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+}

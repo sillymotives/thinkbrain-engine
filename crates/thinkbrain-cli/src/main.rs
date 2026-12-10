@@ -62,7 +62,7 @@ struct CheckTextErrorOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
     );
 }
 
@@ -118,7 +118,7 @@ fn main() -> ExitCode {
         }
     };
     match cmd {
-        "compile" => cmd_compile(&rest, &limits),
+        "compile" => cmd_compile(&rest, &limits, admission_tier),
         "validate" => cmd_validate(&rest, &limits),
         "check-text" => cmd_check_text(&rest, &limits, admission_tier),
         "observe" => cmd_observe(&rest, &limits),
@@ -137,12 +137,41 @@ fn main() -> ExitCode {
     }
 }
 
-fn cmd_compile(args: &[String], limits: &Limits) -> ExitCode {
-    let [path, flag] = args else {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CompileMode {
+    EmitCore,
+    ListActions,
+    Report,
+}
+
+fn cmd_compile(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
+    let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
     };
-    if flag != "--emit-core" {
+    if path.starts_with("--") {
+        usage();
+        return ExitCode::from(2);
+    }
+    let mut mode: Option<CompileMode> = None;
+    let mut as_json = false;
+    for flag in &args[1..] {
+        match flag.as_str() {
+            "--emit-core" if mode.is_none() => mode = Some(CompileMode::EmitCore),
+            "--list-actions" if mode.is_none() => mode = Some(CompileMode::ListActions),
+            "--report" if mode.is_none() => mode = Some(CompileMode::Report),
+            "--json" if !as_json => as_json = true,
+            _ => {
+                usage();
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(mode) = mode else {
+        usage();
+        return ExitCode::from(2);
+    };
+    if mode == CompileMode::EmitCore && as_json {
         usage();
         return ExitCode::from(2);
     }
@@ -153,18 +182,203 @@ fn cmd_compile(args: &[String], limits: &Limits) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    match author::emit_core(&raw, limits) {
-        Ok(bytes) => match io::stdout().lock().write_all(&bytes) {
-            Ok(()) => ExitCode::SUCCESS,
+    match mode {
+        CompileMode::EmitCore => match author::emit_core(&raw, limits) {
+            Ok(bytes) => match io::stdout().lock().write_all(&bytes) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(err) => {
+                    eprintln!("error writing core JSON: {err}");
+                    ExitCode::from(1)
+                }
+            },
             Err(err) => {
-                eprintln!("error writing core JSON: {err}");
+                eprintln!("authoring compile failed: {}", presentation::plain(&err));
                 ExitCode::from(1)
             }
         },
-        Err(err) => {
-            eprintln!("authoring compile failed: {err}");
-            ExitCode::from(1)
-        }
+        CompileMode::ListActions => match author::list_actions(&raw, limits, admission_tier) {
+            Ok(list) => {
+                if as_json {
+                    println!("{}", serde_json::to_string_pretty(&list).unwrap_or_default());
+                } else {
+                    println!(
+                        "ACTIONS {} ({} total, schema={}, admission={}):",
+                        presentation::plain(&list.world_id),
+                        list.action_count,
+                        presentation::plain(&list.input_schema),
+                        presentation::plain(&list.admission_tier),
+                    );
+                    if list.actions.is_empty() {
+                        println!("  (none)");
+                    }
+                    for action in &list.actions {
+                        let provenance = match (&action.preset_kind, action.replaced) {
+                            (Some(kind), true) => format!(
+                                "{} ({}, replaced)",
+                                presentation::plain(&action.owner),
+                                presentation::plain(kind)
+                            ),
+                            (Some(kind), false) => format!(
+                                "{} ({})",
+                                presentation::plain(&action.owner),
+                                presentation::plain(kind)
+                            ),
+                            (None, _) => presentation::plain(&action.owner),
+                        };
+                        if action.category.is_empty() {
+                            println!(
+                                "  {}  [owner={}]",
+                                presentation::plain(&action.id),
+                                provenance,
+                            );
+                        } else {
+                            println!(
+                                "  {}  [category={}, owner={}]",
+                                presentation::plain(&action.id),
+                                presentation::plain(&action.category),
+                                provenance,
+                            );
+                        }
+                        println!("    label:  {}", presentation::plain(&action.label));
+                        if action.params.is_empty() {
+                            println!("    params: (none)");
+                        } else {
+                            let formatted: Vec<String> = action
+                                .params
+                                .iter()
+                                .map(|p| {
+                                    if p.scoped {
+                                        format!(
+                                            "{}: {} (scoped)",
+                                            presentation::plain(&p.name),
+                                            presentation::plain(&p.kind)
+                                        )
+                                    } else {
+                                        format!(
+                                            "{}: {}",
+                                            presentation::plain(&p.name),
+                                            presentation::plain(&p.kind)
+                                        )
+                                    }
+                                })
+                                .collect();
+                            println!("    params: {}", formatted.join(", "));
+                        }
+                    }
+                }
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!(
+                    "authoring compile failed: {}",
+                    presentation::plain(&err.message)
+                );
+                ExitCode::from(1)
+            }
+        },
+        CompileMode::Report => match author::compile_report(&raw, limits, admission_tier) {
+            Ok(report) => {
+                if as_json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).unwrap_or_default()
+                    );
+                } else {
+                    println!(
+                        "COMPILE REPORT {} (schema={}, admission={})",
+                        presentation::plain(&report.world_id),
+                        presentation::plain(&report.input_schema),
+                        presentation::plain(&report.admission_tier),
+                    );
+                    println!("\nSizes:");
+                    println!(
+                        "  authored: {} bytes, {} nodes",
+                        report.authored_bytes, report.authored_nodes
+                    );
+                    println!(
+                        "  lowered:  {} / {} bytes ({:.1}%), {} / {} nodes ({:.1}%)",
+                        report.lowered_bytes.used,
+                        report.lowered_bytes.limit,
+                        pct(report.lowered_bytes.used, report.lowered_bytes.limit),
+                        report.lowered_nodes.used,
+                        report.lowered_nodes.limit,
+                        pct(report.lowered_nodes.used, report.lowered_nodes.limit),
+                    );
+                    println!("\nSections:");
+                    for (name, usage) in &report.sections {
+                        let count_col = match usage.limit {
+                            Some(lim) => format!("{} / {}", usage.count, lim),
+                            None => format!("{}", usage.count),
+                        };
+                        println!(
+                            "  {:<18} {:<16} {:>9} bytes  {:>7} nodes",
+                            presentation::plain(name),
+                            count_col,
+                            usage.bytes,
+                            usage.nodes
+                        );
+                    }
+                    println!("\nAttribution by owner / preset (declaration payload sizes):");
+                    for entry in &report.by_owner {
+                        let tag = match &entry.preset_kind {
+                            Some(k) => format!(
+                                "{} ({})",
+                                presentation::plain(&entry.owner),
+                                presentation::plain(k)
+                            ),
+                            None => presentation::plain(&entry.owner),
+                        };
+                        println!(
+                            "  {:<28} {:>4} decls  {:>9} bytes ({:>5.1}%)  {:>7} nodes",
+                            tag,
+                            entry.declarations,
+                            entry.bytes,
+                            pct(entry.bytes, report.lowered_bytes.used),
+                            entry.nodes,
+                        );
+                    }
+                    println!("\nViews ({}):", report.views.len());
+                    if report.views.is_empty() {
+                        println!("  (none)");
+                    }
+                    for view in &report.views {
+                        let owner_tag = match &view.preset_kind {
+                            Some(k) => format!(
+                                "{} ({})",
+                                presentation::plain(&view.owner),
+                                presentation::plain(k)
+                            ),
+                            None => presentation::plain(&view.owner),
+                        };
+                        println!(
+                            "  {:<24} {:>2} sections  {:>8} bytes  {:>6} nodes  owner={}  title={:?}",
+                            presentation::plain(&view.id),
+                            view.sections,
+                            view.bytes,
+                            view.nodes,
+                            owner_tag,
+                            presentation::plain(&view.title),
+                        );
+                    }
+                }
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!(
+                    "authoring compile failed: {}",
+                    presentation::plain(&err.message)
+                );
+                ExitCode::from(1)
+            }
+        },
+    }
+}
+
+fn pct(used: usize, total: usize) -> f64 {
+    if total == 0 {
+        0.0
+    } else {
+        (used as f64) * 100.0 / (total as f64)
     }
 }
 
