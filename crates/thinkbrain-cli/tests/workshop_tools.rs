@@ -204,6 +204,38 @@ fn lantern_check_text_reports_json_paths_while_play_text_stays_player_safe() {
     assert!(!play_stderr.contains("missing_action"));
 
     let _ = fs::remove_file(&bad_sidecar);
+
+    // A1 regression: wrong schema_version on an exp-1 shaped sidecar with `lexicon`
+    // must report `$.schema_version`, never an unknown `lexicon` field.
+    let bad_schema = temp_file(
+        "bad_schema_sidecar.json",
+        &serde_json::to_string_pretty(&json!({
+            "schema_version": "thinkbrain-text-exp-99",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{ "phrase": "bartender", "entity": "bartender" }],
+            "patterns": []
+        }))
+        .unwrap(),
+    );
+    let schema_out = run_raw(&[
+        "check-text",
+        "fixtures/authoring/curiosity_workshop.json",
+        "--aliases",
+        bad_schema.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(schema_out.status.code(), Some(1));
+    let schema_json: Value = serde_json::from_slice(&schema_out.stdout).expect("schema error JSON");
+    assert_eq!(schema_json["valid"], false);
+    assert_eq!(schema_json["stage"], "sidecar_compile");
+    assert_eq!(schema_json["error"]["path"], "$.schema_version");
+    assert!(
+        schema_json["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("invalid alias schema")
+    );
+    let _ = fs::remove_file(&bad_schema);
 }
 
 #[test]

@@ -310,12 +310,30 @@ impl Adapter {
         let parsed = parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
             .map_err(|e| TextCompileError::at("$", e.to_string()))?;
         let source_nodes = count_json_nodes(&parsed);
-        let schema_str = parsed
+        let root_obj = parsed
             .as_obj()
-            .and_then(|obj| obj.get("schema_version"))
+            .ok_or_else(|| TextCompileError::at("$", "sidecar document must be a JSON object"))?;
+        let schema_str = root_obj
+            .get("schema_version")
             .and_then(|value| value.as_str())
-            .map(str::to_owned);
-        let compositional = schema_str.as_deref() == Some("thinkbrain-text-exp-1");
+            .ok_or_else(|| {
+                TextCompileError::at(
+                    "$.schema_version",
+                    "missing or non-string schema_version (expected \"thinkbrain-text-exp-0\" or \"thinkbrain-text-exp-1\")",
+                )
+            })?;
+        let compositional = match schema_str {
+            "thinkbrain-text-exp-1" => true,
+            "thinkbrain-text-exp-0" => false,
+            other => {
+                return Err(TextCompileError::at(
+                    "$.schema_version",
+                    format!(
+                        "invalid alias schema {other:?} (expected \"thinkbrain-text-exp-0\" or \"thinkbrain-text-exp-1\")"
+                    ),
+                ));
+            }
+        };
         drop(parsed);
 
         let world = WorldDecl::parse(core)
@@ -904,12 +922,24 @@ mod lantern_tests {
     fn lantern_reports_exact_json_paths_across_all_sidecar_sections() {
         let core = fixture_core();
 
-        // 1. Unknown schema_version
+        // 1. Unknown schema_version (including exp-1 shaped sidecars with lexicon/patterns)
         let err = compile_err(
             &core,
             json!({ "schema_version": "thinkbrain-text-exp-99", "world_id": "curiosity_workshop", "routes": [] }),
         );
         assert_eq!(err.path, "$.schema_version");
+        let err = compile_err(
+            &core,
+            json!({
+                "schema_version": "thinkbrain-text-exp-99",
+                "world_id": "curiosity_workshop",
+                "lexicon": [{ "phrase": "bartender", "entity": "bartender" }],
+                "patterns": []
+            }),
+        );
+        assert_eq!(err.path, "$.schema_version");
+        assert!(err.message.contains("invalid alias schema"));
+        assert!(!err.message.contains("lexicon"));
 
         // 2. World mismatch
         let err = compile_err(
