@@ -6,10 +6,18 @@
 
 ThinkBrain is an offline-first, deterministic interactive world runtime written in Rust. Its goal is to make building, sharing, and experiencing rich interactive fiction approachable for independent authors, players, and people creating with their own AI tools—without locking anyone to proprietary servers, mandatory subscriptions, or fragile bespoke scripts.
 
-> **Current status (M3, The Clerk's Workshop):** M2 and M3a.0/1 are merged; [Grand Consolidation #33](https://github.com/sillymotives/thinkbrain-rust/pull/33) and [Lean Shipwright #42](https://github.com/sillymotives/thinkbrain-rust/pull/42) are now on main (`0cb4ad73f68e`). This Clean Slate integration candidate brings together the [Errata world](docs/M3-ERRATA-CONVERSION.md), [compositional text](docs/TEXT-ADAPTER-EXP1.md) and [creator checkpoints](docs/CREATOR-CHECKPOINTS.md). Generic record/deduction and dialogue presets, supplemental parity and Stranger's Quill II remain open. [Deep Horizon #52](https://github.com/sillymotives/thinkbrain-rust/pull/52) is independent experimental capacity work. See [integration evidence](docs/M3-CREATOR-INTEGRATION.md) and the [roadmap](docs/ROADMAP.md). The Android/WASM probes are not the Reader or public ABI.
-> **Experimental notice:** The engine and creator formats are still development formats, not public commitments. The merged baseline supports Core exp-0/exp-1 and dense snapshot exp-1; this candidate admits Core/author exp-1 only and uses sparse, canonical-or-reject snapshot exp-2 as its sole persistence format. Text sidecars retain independent exp-0/exp-1 versions. Conservative admission remains the default; wider creator envelopes are explicit experiments, not qualified Reader tiers. Development integration requires exact combined-head CI, WASI, Core memory evidence and independent review. Physical Pixel and constrained 3 GB emulator qualification belong to the Reader gate. No release, app-store distribution, or public contract freeze authorized.
+> **Development status (10 December 2026):** M2 platform qualification is complete. [Clean Slate #58](https://github.com/sillymotives/thinkbrain-rust/pull/58), [records/deductions #62](https://github.com/sillymotives/thinkbrain-rust/pull/62) and [reusable history #64](https://github.com/sillymotives/thinkbrain-rust/pull/64) are merged; Core maintenance fixes and structural boundary tests followed in #65–66. M3, The Clerk's Workshop, remains active. [Homecoming #87](https://github.com/sillymotives/thinkbrain-rust/pull/87) is an unmerged Errata trial-freeze candidate; the independent authoring trial and Reader qualification are separate gates. The [Sovereign Shipyard #88](https://github.com/sillymotives/thinkbrain-rust/pull/88) is a draft local qualification proposal. See the [roadmap](docs/ROADMAP.md), [status register](STATUS.md) and [pending status refresh #63](https://github.com/sillymotives/thinkbrain-rust/pull/63); historical and draft evidence must not be mistaken for current main.
+>
+> **Public development is not a product release.** Core/author exp-1 and sparse snapshot exp-2 are experimental development formats; text sidecars are independently versioned. Conservative admission remains the merged default; expanded envelopes are opt-in experiments until qualified. No stable API, save compatibility, public device tier, Reader release, app-store listing or v1 format freeze is claimed. Android/WASM probes are qualification tools, not the official Reader.
 
 ---
+
+## Start here
+
+- **Players:** try the interactive CLI example below. It is a development tool, not a released Reader.
+- **Authors:** see the creator integration preview and authoring references below. Published formats are not yet frozen.
+- **Contributors and AI agents:** read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before changing code; use the pinned toolchain and exact-head evidence.
+- **Licence and security:** see [LICENSING.md](LICENSING.md), the [MPL-2.0 text](LICENSE) and [SECURITY.md](SECURITY.md).
 
 ## Quick Start (Contributor & Author Workflow)
 
@@ -57,14 +65,14 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 
 | Layer | Responsibility | Hard Boundary |
 | --- | --- | --- |
-| **Open Engine Core (`thinkbrain-core`, intended MPL-2.0)** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
+| **Open Engine Core (`thinkbrain-core`, MPL-2.0; see [scope](LICENSING.md))** | Strict bounded compiler (`CompiledWorld`), deterministic transactional `Session::step`, pure read-only `Session::observe`, SplitMix64 RNG, lossless snapshot export/restore, execution & observation budgets | Zero filesystem, network, clocks, GUI, audio hardware, DRM, or store hooks |
 | **Free Creator Toolchain (`thinkbrain-cli`, public schemas, experimental lowering presets & text adapter)** | Offline validation, observation, playtesting, regression replay, and open `.tbp` package creation/verification | Always free and offline; no mandatory account, store approval, or AI service |
 | **Official Reader (nominal £1 / "One Pound Feesh" store app)** | Accessible offline mobile/web UI, media playback, local library, embedded Bookshop, free independent `.tbp` imports, portable save export/import | Must dogfood the exact public core ABI—no private backdoors |
 | **Downloadable Catalogue & Optional Storefront (future)** | Minimal signed static free catalogue first; first-party purchases at Reader launch; later optional third-party commerce & payouts | Never coupled into the core or `.tbp` format; creators retain ownership and external distribution rights |
 
 ---
 
-**Product direction:** Engine and free creator tools remain in this workspace; Reader and future Studio have separate product repositories when authorized. Bookshop is embedded in Reader. Errata is the first conversion/internal qualification title. The commercial £1 Reader includes complete *The Secret That Wasn't*, with *The Errata Clerk* and *Energy Never Dies… But You Can* intended as separate £1 purchases. Independent imports and basic creator tools remain free. See the [3 December product addendum](docs/ADR-001-FOUNDING-DECISIONS.md#3-december-2026--reader-bookshop-and-product-boundaries).
+**Product direction:** Engine and free creator tools remain in this workspace; Reader and future Studio have separate product repositories when authorized. Bookshop is embedded in Reader. Errata is the first conversion/internal qualification title. The planned commercial £1 Reader is intended to include complete *The Secret That Wasn't*, with *The Errata Clerk* and *Energy Never Dies… But You Can* intended as separate £1 purchases. Independent imports and basic creator tools remain free. See the [3 December product addendum](docs/ADR-001-FOUNDING-DECISIONS.md#3-december-2026--reader-bookshop-and-product-boundaries).
 
 ---
 
@@ -84,7 +92,7 @@ ThinkBrain separates **what a world's rules mean** from **how authors write worl
 | [`docs/ADR-001-FOUNDING-DECISIONS.md`](docs/ADR-001-FOUNDING-DECISIONS.md) | Accepted product direction, intended MPL-2.0 licence, creator independence, and nominal paid official player |
 | [`docs/ADR-002-WORLD-CORE-ARCHITECTURE.md`](docs/ADR-002-WORLD-CORE-ARCHITECTURE.md) | Accepted core runtime primitives, transactional semantics, observation safety, and 3 micro-scenario specifications |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Accepted three-phase roadmap (Phase I First Product, Phase II Full Stack Recovery, Phase III Storefront & Ecosystem), gates, and preserved R0/R1a history |
-| [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Historical exp-0 authoring reference; not the current candidate's runnable schema |
+| [`docs/WORLD-CORE-AUTHORING-GUIDE.md`](docs/WORLD-CORE-AUTHORING-GUIDE.md) | Historical exp-0 authoring reference; not the current runnable schema |
 | [`docs/STAGE2-MEASUREMENTS-AND-TRACES.md`](docs/STAGE2-MEASUREMENTS-AND-TRACES.md) | Historical Stage 2 desktop binary sizes (`600.0 KiB` raw / `284.0 KiB` gzip-9), scenario traces, and confidentiality boundary |
 | [`docs/M1A-MEASUREMENTS.md`](docs/M1A-MEASUREMENTS.md) | Mission M1a desktop binary sizes, commerce proof, `DecimalI64` contract, and limitations |
 | [`docs/M1B-MEASUREMENTS.md`](docs/M1B-MEASUREMENTS.md) | Mission M1b desktop binary sizes, transactional `MediaCue` proof, 6-world qualification, and M2/M3 follow-ups |
