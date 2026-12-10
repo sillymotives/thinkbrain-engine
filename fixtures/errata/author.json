@@ -6398,6 +6398,27 @@
       "label": "REC-105"
      }
     ]
+   },
+   {
+    "id": "surroundings",
+    "title": "Surroundings",
+    "sections": [
+     {
+      "kind": "entity_list",
+      "title": "Scenery",
+      "entity_kind": "Scenery",
+      "filter": {
+       "op": "rel_has",
+       "rel": "scenery_at",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "player"
+       }
+      },
+      "label": "{$self.name}"
+     }
+    ]
    }
   ],
   "endings": [

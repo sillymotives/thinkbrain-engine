@@ -321,16 +321,6 @@
    "bindings": {}
   },
   {
-   "phrase": "use key on cabinet",
-   "action_id": "unlock_cabinet",
-   "bindings": {}
-  },
-  {
-   "phrase": "use bindery key on cabinet",
-   "action_id": "unlock_cabinet",
-   "bindings": {}
-  },
-  {
    "phrase": "conclude",
    "action_id": "conclude",
    "bindings": {}
@@ -2290,7 +2280,8 @@
   },
   {
    "template": "drop {item}",
-   "action_id": "drop"
+   "action_id": "drop",
+   "requires_advertised": true
   },
   {
    "template": "inspect {item}",
@@ -3651,6 +3642,26 @@
   {
    "template": "compare {a} & {b}",
    "action_id": "errata_compare"
+  },
+  {
+   "template": "use {tool} @useprep {target}",
+   "action_id": "unlock_cabinet",
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "sc_bindery_2"
+     ]
+    }
+   }
   }
  ],
  "phrases": {
@@ -3843,6 +3854,81 @@
    "deputy",
    "deputy archivist",
    "archivist"
+  ],
+  "useprep": [
+   "on",
+   "with"
+  ],
+  "xrefverb": [
+   "cross-reference",
+   "crossreference",
+   "cross reference",
+   "xref",
+   "compare"
+  ],
+  "ev_folio_409_spellings": [
+   "folio"
+  ],
+  "ev_old_survey_map_spellings": [
+   "map"
+  ],
+  "ev_survey_deed_spellings": [
+   "deed"
+  ],
+  "ev_alderman_memo_spellings": [
+   "memo"
+  ],
+  "ev_tamsin_scarf_spellings": [
+   "scarf"
+  ],
+  "ev_charter_rubbing_spellings": [
+   "rubbing"
+  ],
+  "ev_surveyors_loupe_spellings": [
+   "loupe"
+  ],
+  "ev_rec_101_spellings": [
+   "101",
+   "bridge",
+   "millrace",
+   "millrace bridge",
+   "rec-101",
+   "rec101"
+  ],
+  "ev_rec_102_spellings": [
+   "102",
+   "gate",
+   "rec-102",
+   "rec102",
+   "sluice"
+  ],
+  "ev_rec_103_spellings": [
+   "103",
+   "lamps",
+   "rec-103",
+   "rec103"
+  ],
+  "ev_rec_104_spellings": [
+   "104",
+   "annex",
+   "corridor",
+   "rec-104",
+   "rec104"
+  ],
+  "ev_rec_105_spellings": [
+   "105",
+   "charter",
+   "rec-105",
+   "rec105"
+  ],
+  "xrefconn": [
+   "with",
+   "and",
+   "to",
+   "against",
+   "vs",
+   "vs.",
+   "&"
   ]
  },
  "reads": [
@@ -4146,6 +4232,3003 @@
   }
  ],
  "diagnostics": [
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "charter_rubbing",
+      "sc_ledger_vault_4"
+     ]
+    }
+   },
+   "lines": [
+    "Through Maren's brass loupe, Alderman Vane's fresh varnish on Clause 7 shimmers faintly above older 1842 iron-gall strokes: 'PUBLIC_COMMONS'."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "folio_409"
+     ]
+    }
+   },
+   "lines": [
+    "Under the loupe, the tomorrow-morning stamp on Folio #409 isn't dry yet—its edges tremble slightly, waiting to see what you stamp before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "You peer through Maren's brass loupe. Tiny fibres of rag paper and half-erased pencil ticks jump into crisp focus."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "brass_seal",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "To enact an archival change, draft it first with 'amend <record> to <value>' (or 'redact <record>'), then type 'stamp <record>' while carrying your Brass Seal and the required ink."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Folio #409 on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Folio #409 with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Pocket Errata Notebook on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Pocket Errata Notebook with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1894 Oakhaven Survey Map on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1894 Oakhaven Survey Map with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tarnished Cabinet Key on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tarnished Cabinet Key with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Alderman's Torn Memo on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Alderman's Torn Memo with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1889 Bridge & Sluice Certificate on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1889 Bridge & Sluice Certificate with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tamsin's Woollen Scarf on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tamsin's Woollen Scarf with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Stormproof Brass Lantern on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Stormproof Brass Lantern with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1842 Charter Charcoal Rubbing on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1842 Charter Charcoal Rubbing with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @bramwell"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @maren"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @tamsin"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Tamsin Vale here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no {target} here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Folio #409 first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Pocket Errata Notebook first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1894 Oakhaven Survey Map first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Surveyor's Brass Loupe first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "brass_seal"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Notary's Brass Seal first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "verdigris_ink"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Bottle of Verdigris Ink first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Vial of Vermilion Charter Ink first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Tarnished Cabinet Key first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Alderman's Torn Memo first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1889 Bridge & Sluice Certificate first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Tamsin's Woollen Scarf first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Stormproof Brass Lantern first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1842 Charter Charcoal Rubbing first."
+   ]
+  },
+  {
+   "templates": [
+    "use {*tool} @useprep {*target}"
+   ],
+   "lines": [
+    "There is no {tool} here."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_folio_409_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_folio_409_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_old_survey_map_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_old_survey_map_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_survey_deed_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_survey_deed_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_alderman_memo_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_alderman_memo_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_tamsin_scarf_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_tamsin_scarf_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_charter_rubbing_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_charter_rubbing_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_surveyors_loupe_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_surveyors_loupe_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_rec_101_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-101 (Millrace Bridge)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_rec_101_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-101 (Millrace Bridge)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_rec_102_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-102 (Sluice Gate)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_rec_102_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-102 (Sluice Gate)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_rec_103_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-103 (Lamplight Roll)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_rec_103_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-103 (Lamplight Roll)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_rec_104_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-104 (East Annex)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_rec_104_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-104 (East Annex)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @ev_rec_105_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-105 (Municipal Charter)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} {*conn} @ev_rec_105_spellings"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't currently have access to REC-105 (Municipal Charter)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn {*rest}",
+    "@xrefverb {a} {*rest}"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_folio_409_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_old_survey_map_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_survey_deed_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_alderman_memo_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_tamsin_scarf_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_charter_rubbing_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_surveyors_loupe_spellings {*rest}"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_rec_101_spellings {*rest}"
+   ],
+   "lines": [
+    "You don't currently have access to REC-101 (Millrace Bridge)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_rec_102_spellings {*rest}"
+   ],
+   "lines": [
+    "You don't currently have access to REC-102 (Sluice Gate)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_rec_103_spellings {*rest}"
+   ],
+   "lines": [
+    "You don't currently have access to REC-103 (Lamplight Roll)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_rec_104_spellings {*rest}"
+   ],
+   "lines": [
+    "You don't currently have access to REC-104 (East Annex)."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb @ev_rec_105_spellings {*rest}"
+   ],
+   "lines": [
+    "You don't currently have access to REC-105 (Municipal Charter)."
+   ]
+  },
   {
    "templates": [
     "amend time",
@@ -4515,816 +7598,6 @@
   },
   {
    "templates": [
-    "kick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kick the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "push {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you push the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "pull {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pull the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "poke {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you poke the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "hit {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hit the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "hug {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hug the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "kiss {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kiss the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "pat {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pat the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "tickle {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tickle the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "touch {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you touch the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "smell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you smell the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "lick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you lick the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "shake {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you shake the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "thank {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you thank the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "greet {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you greet the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "ask {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you ask the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "tell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tell the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "follow {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "bramwell"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you follow the Bramwell."
-   ]
-  },
-  {
-   "templates": [
-    "kick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kick the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "push {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you push the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "pull {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pull the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "poke {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you poke the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "hit {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hit the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "hug {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hug the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "kiss {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kiss the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "pat {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pat the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "tickle {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tickle the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "touch {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you touch the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "smell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you smell the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "lick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you lick the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "shake {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you shake the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "thank {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you thank the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "greet {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you greet the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "ask {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you ask the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "tell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tell the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "follow {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "maren"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you follow the Maren."
-   ]
-  },
-  {
-   "templates": [
-    "kick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kick the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "push {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you push the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "pull {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pull the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "poke {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you poke the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "hit {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hit the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "hug {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you hug the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "kiss {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you kiss the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "pat {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you pat the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "tickle {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tickle the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "touch {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you touch the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "smell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you smell the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "lick {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you lick the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "shake {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you shake the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "thank {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you thank the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "greet {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you greet the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "ask {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you ask the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "tell {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you tell the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
-    "follow {who}"
-   ],
-   "slots": {
-    "who": {
-     "allow": [
-      "tamsin"
-     ]
-    }
-   },
-   "lines": [
-    "Nothing interesting happens when you follow the Tamsin Vale."
-   ]
-  },
-  {
-   "templates": [
     "talk to @bramwell",
     "speak to @bramwell",
     "talk @bramwell",
@@ -5645,6 +7918,75 @@
    ],
    "lines": [
     "You are not carrying {target}."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @bramwell"
+   ],
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @maren"
+   ],
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @tamsin"
+   ],
+   "lines": [
+    "There is no Tamsin Vale here."
    ]
   }
  ],
