@@ -1,66 +1,57 @@
 # T6 acceptance checklist (Stranger's Quill II readiness)
 
-**From:** Umbral, HOMECOMING-001, 10 December 2026. **Inputs:** [T6-AUTHORING-FRICTION](T6-AUTHORING-FRICTION.md) (T3–T5), BABEL-004's friction notes, and what HOMECOMING-001's integration needed.
+**Written:** HOMECOMING-001, from [T6-AUTHORING-FRICTION](T6-AUTHORING-FRICTION.md), BABEL-004's notes and the integration's own needs.
+**Executed:** HOMECOMING-004, 10 December 2026, by Umbral, on the combined #84 + #83 candidate (branch `homecoming/004-final-binding`).
 
-This is a finite list. T6 is ready when every row's acceptance test holds on one exact head. A row may also close with an explicit crew decision recorded against it ("won't do for M3"). Owners:
-- **Anti:** the text layer.
-- **Kai:** Workshop presets and the CLI.
-- **Umbral:** Errata data and docs.
+Every row is closed: 15 pass and 2 are closed by the decision HOMECOMING-004 gave. No row needed a Core change, and no feature was added to make a row pass.
 
-No row needs a Core change.
-
-The trial itself is out of scope for everyone here. It needs an independent author with no privileged implementation knowledge, so Umbral does not run it.
+One criterion changed. The owner directed that detailed diagnostics stay in creator tooling, not player-facing output. A1 is therefore judged on `check-text`, with `play-text` required to stay generic.
 
 ## A. Diagnostics (owner: Anti)
 
-| # | Friction | Acceptance test | Status |
+| # | Acceptance test | Result | Evidence |
 | --- | --- | --- | --- |
-| A1 | A bad sidecar prints only "Text playtest could not be prepared". HOMECOMING-001 again needed a bisecting script for the same-slots rule. | `play-text` with an invalid sidecar prints the compile error and its JSON path (e.g. `$.diagnostics[41].templates[1]: all templates in a diagnostic must use the same slots`). One negative test per error family. | Open |
-| A2 | Capture-first diagnostics were rejected. | `{*verb} @maren` admitted and ordered after literal-first rules. | **Done** in #81. Errata uses it (6 rules). |
-| A3 | Inline lists ignored `show_section_titles`. | Inventory prints `- Folio #409` without a title. | **Done** in #81. Errata's pin is dropped. |
-| A4 | A diagnostic can echo only the typed words, not the entity's name. Errata's `use` fallback needs one rule per item (9 items × 2 connectors; the other 4 tools have story rules). | Either `{slot.label}` read from the matched `ObservedEntityItem`, or a crew decision that per-item rules are acceptable. | Open (decision) |
-| A5 | Undocumented rules: all templates in a diagnostic share their slots; a diagnostic entity slot needs a non-empty allowlist; two captures need a literal or group between them. | Each rule is stated in `TEXT-ADAPTER-EXP1.md` beside its error message. | Open |
+| A1 | A broken sidecar's error names its JSON path, one check per error family; player output stays generic | **Pass** | 12 deliberately broken Errata sidecars, one per family: mixed slots, unknown action, unknown group, three group references, expansion over 128, unknown view, unknown allowlisted entity, unknown scope view, unanchored capture-first, adjacent captures, 513 diagnostics, bad schema. `check-text` exits 1 with the exact path each time, e.g. `$.diagnostics[0].slots.tool.scope.view`. `play-text` prints only "Text playtest could not be prepared. Use check-text for author diagnostics." in all 12. **Nit for Anti:** a wrong `schema_version` is reported as an unknown `lexicon` field rather than as the version. |
+| A2 | `{*verb} @maren` is admitted and ordered after literal-first rules | **Pass** | Errata uses 6 capture-first rules; `any_verb_on_a_character_answers_like_python`. |
+| A3 | Inventory prints `- Folio #409` without a title | **Pass** | `look_and_inventory_match_their_contracts`. |
+| A4 | Canonical entity label, or a decision to keep per-item rules | **Closed by decision** | Per-item rules are kept for M3 (31 rules, within budget). The longer-term `{slot.label}` is recorded as P1 in [M3-FOLLOWUP-PROPOSALS](M3-FOLLOWUP-PROPOSALS.md). |
+| A5 | The undocumented rules are stated in `TEXT-ADAPTER-EXP1.md` | **Pass** | Slot consistency (§ Patterns); a non-empty `allow` for diagnostic entity slots and captures separated by a literal or group (§ diagnostics). The guide's troubleshooting table carries the error texts. |
 
-## B. Budget reporting (owners: Anti for text, Kai for author)
+## B. Budget reporting (owners: Anti, Kai)
 
-| # | Friction | Acceptance test | Status |
+| # | Acceptance test | Result | Evidence |
 | --- | --- | --- | --- |
-| B1 | Text budgets are invisible until exceeded: 512 compiled diagnostics, 64 capture-first, 128 expansions per diagnostic, 4,096 patterns, 4,096 index references, 2 group references per template. | One command, e.g. `thinkbrain check-text <world> --aliases <sidecar>`, prints each budget's use and limit. For Errata it must show 398/512 diagnostics and 6/64 capture-first. | Open |
-| B2 | The 128-expansion budget is per diagnostic, so `@alias × @connector × @evidence` had to be split by hand into connector and no-connector rules, with `{*conn}` loosening precision. | The B1 report names the diagnostic that would exceed the budget, and the docs show the split pattern. | Open |
-| B3 | World size per preset and per view is not reported. Errata is at 87.4% of S by bytes. | `compile --emit-core --report` prints bytes and nodes per preset, view and action group. | Open |
+| B1 | One command prints each text budget's use and limit | **Pass** | `check-text` on Errata: `compiled_diagnostics: 453 / 512 (capture_first: 6 / 64, index_refs: 659 / 4096)`; patterns 1,514 / 4,096; reads 36 / 512; bytes 155,544 / 524,288. Runtime ceilings are reported separately. |
+| B2 | The report names the diagnostic that would exceed a budget; docs show how to split | **Pass** | `$.diagnostics[0].templates[0]: diagnostic template expansion limit exceeded`; TEXT-ADAPTER-EXP1 has the `{slot}` vs `@group` budget tip. Errata's split (one source per command alias) is in `homecoming.py`. |
+| B3 | Bytes and nodes per preset and view | **Pass** | `compile --report` on Errata: 229,067 / 262,144 B (87.4%), 12,119 / 20,000 nodes. Attribution: core 40.6%, desk (record_desk) 19.4%, errata (deductions) 7.6%, rec101–105, ledger. All 10 views itemised. |
 
-## C. Preset composition and visibility (owners: Kai for presets, Anti for visibility)
+## C. Presets and visibility (owners: Kai, Anti)
 
-| # | Friction | Acceptance test | Status |
+| # | Acceptance test | Result | Evidence |
 | --- | --- | --- | --- |
-| C1 | Slots see only entities in an advertised action or a view's entity list. Errata needs a `record_index` view (T4) and a `surroundings` scenery view (HOMECOMING-001) purely for the text layer. | Either the record and spatial presets emit such lists, or `TEXT-ADAPTER-EXP1.md` documents "visible" with the Errata pattern as its example. | Open |
-| C2 | Diagnostic allowlists must list ids one by one. "Any visible item, scenery or character" repeats a 68-id list; allowlists are 35 KB of Errata's 153 KB sidecar. | An allowlist by kind (e.g. `"allow_kinds": ["Item", "Scenery"]`) validated against the world, or a crew decision to keep explicit lists. | Open (decision) |
-| C3 | The spatial preset does not compose with containment, character placement or arrival narration, so Errata stays raw Core. | Documented as a known limit in the authoring guide, or a composition design accepted. | Open (doc) |
+| C1 | "Visible" is documented, with the Errata pattern | **Pass** | WORKSHOP-AUTHORING-GUIDE § 7 (three layers; `PropertyList` pitfall). [ERRATA-AUTHOR-EXAMPLE](ERRATA-AUTHOR-EXAMPLE.md) explains the `surroundings` view. |
+| C2 | Allowlist by kind, or a decision to keep explicit lists | **Closed by decision** | Explicit lists are kept for M3 (33,118 B of 155,544). `allow_kinds` is recorded as P2. |
+| C3 | The spatial preset's composition limit is documented | **Pass** | WORKSHOP-AUTHORING-GUIDE § 4, "What `spatial` does not generate" (added by HOMECOMING-004). |
 
-## D. Action discovery (owners: Kai for the CLI, Umbral for the docs)
+## D. Action discovery (owners: Kai, Umbral)
 
-| # | Friction | Acceptance test | Status |
+| # | Acceptance test | Result | Evidence |
 | --- | --- | --- | --- |
-| D1 | Record actions are lowered by presets and absent from `core.actions`, so generators that read `core.actions` silently produce nothing. | `thinkbrain compile <author.json> --list-actions` prints every lowered action id with its params and source preset. | Open |
-| D2 | Three different meanings of "available": visible target, Core-eligible action, advertised affordance. `requires_advertised` makes routing depend on the third. | `TEXT-ADAPTER-EXP1.md` has one worked example of each (BABEL-004 states the distinction; the Errata `drop` case should be the example). | Open (doc) |
-| D3 | A flat route table can bind an event Core refuses; `requires_advertised` and scoped slots change which events bind. | Documented: these features only unbind events Core would refuse. Proven for Errata in `errata_factored_grammar_preserves_observed_resolution`. | **Done** (test). Doc open. |
+| D1 | `compile --list-actions` prints every lowered action with params and source preset | **Pass** | Errata lists 48 actions: core 15, rec101–rec104 6 each, rec105 7, errata 1, desk 1 (`desk_discard_all  [owner=desk (record_desk)]`). The `--json` form agrees. |
+| D2 | One worked example of each meaning of "available" | **Pass** | WORKSHOP-AUTHORING-GUIDE § 7. The Errata `drop` case is in the author example. |
+| D3 | Documented: these features only unbind events Core refuses, proven for Errata | **Pass** | `errata_factored_grammar_preserves_observed_resolution`, plus the author example's statement of where that does *not* hold (`discover_when: false`). |
 
 ## E. Workflow and documentation (owner: Umbral)
 
-| # | Friction | Acceptance test | Status |
+| # | Acceptance test | Result | Evidence |
 | --- | --- | --- | --- |
-| E1 | The corpus passed while Python's wider grammar did not. | Coverage-driven checks are the documented authoring check: `branchcov.py`, `explore.py`, `union_coverage.py`. | **Done**: [ERRATA-AUTHOR-EXAMPLE](ERRATA-AUTHOR-EXAMPLE.md) runs them. |
-| E2 | No start-to-finish example that is known to work. | The author example's shell blocks pass on the candidate head (`tools/errata/verify_author_example.sh`). | **Done** at the HOMECOMING-001 head. |
-| E3 | The generator chain looks like a workflow. | The example says the chain is provenance; new authors edit `author.json` and `grammar.json`. | **Done**. |
+| E1 | Coverage-driven checks are the documented authoring check | **Pass** | The author example runs `t5.py`, `branchcov.py`, `explore.py` and `union_coverage.py`. The last fails on any unexplained row or branch. |
+| E2 | The author example's shell blocks pass on the candidate | **Pass** | `verify_author_example.sh`: 7/7 blocks, oracle block included. |
+| E3 | The generator chain is presented as provenance | **Pass** | The author example's last section. |
 
-## Summary
+## Stranger's Quill II environment
 
-| Area | Rows | Done | Open |
-| --- | --- | --- | --- |
-| A Diagnostics | 5 | 2 | 3 |
-| B Budget reporting | 3 | 0 | 3 |
-| C Presets and visibility | 3 | 0 | 3 |
-| D Action discovery | 3 | 1 (test) | 2 + 1 doc |
-| E Workflow | 3 | 3 | 0 |
-
-Two rows ask for a crew decision rather than code: A4 and C2. Of the rest, A1, B1 and D1 matter most to a stranger, because each turns a silent failure into a message.
+Verified on the combined candidate, without running or coaching the trial:
+- WORKSHOP-AUTHORING-GUIDE § 1's quickstart runs verbatim: `--list-actions`, `--report`, `--emit-core`, `validate`, `check-text`, `run` to "The adventure has ended.", and `play-text`.
+- The guide's § 11 holds the environment and acceptance checklist for the trial author.
+- The preset table now includes `record_desk`, which was missing because #83 predates T3.

@@ -313,3 +313,13 @@ T4's six text-layer requests landed in #81. HOMECOMING-001 integrates #79 with #
 - **Residuals:** the remaining differences are the three accepted T3 classes: acquisition and list order, and help suffixes.
 - **Evidence:** [HOMECOMING-001](palimpsest/HOMECOMING-001.md) has the full evidence, sizes and blockers.
 - **T6:** [ERRATA-AUTHOR-EXAMPLE](palimpsest/ERRATA-AUTHOR-EXAMPLE.md) and [T6-ACCEPTANCE-CHECKLIST](palimpsest/T6-ACCEPTANCE-CHECKLIST.md) prepare it.
+
+## HOMECOMING-004: the final binding (10 December 2026)
+
+HOMECOMING-004 merges #84 with #83 (the open workshop) into one M3 Workshop candidate.
+- **Examination:** a strict residual classifier with regression tests; Python's cross-reference precedence.
+- **T6:** all 17 checklist rows are executed.
+- **Memory:** the CLI `play-text` heap is measured against the development gate.
+
+See [HOMECOMING-004](palimpsest/HOMECOMING-004.md).
+

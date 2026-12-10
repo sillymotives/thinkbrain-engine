@@ -201,6 +201,9 @@ An authoring document (`"schema_version": "thinkbrain-author-exp-1"`) has four s
 | `record` | `signal_log` | `signal_log_draft_<value>`, `signal_log_restore`, `signal_log_discard`, `signal_log_commit` (all 0-param) | `signal_log_record` (`official`, `pending`, `revisions`) |
 | `deductions` | `analysis` | `analysis_compare` (`params: { a: <EvidenceKind>, b: <EvidenceKind> }`) | `analysis_insight_<pair>` (`seen` bool) |
 | `journal` | `registry` | *(none — attaches to `record` presets via `"journal": "registry"`)* | `registry_journal`, `registry_journal_slot_000..`, `registry_journal_cursor`, `registry_journal_next`, per-record `<rec>_journal_append` block |
+| `record_desk` | `desk` | `desk_discard_all` (0-param, hidden; omitted with `"discard_all": false`) | views named by the author for the ledger, record inspection, the archival diff and pending drafts, over records declared by earlier `record` presets (see [M3A2-RECORDS-DEDUCTIONS.md](M3A2-RECORDS-DEDUCTIONS.md)) |
+
+**What `spatial` does not generate.** A `spatial` instance generates its own actor, room and exit kinds, the player, rooms, exits, the player's location, one move action and one scene view. It places no items or characters and has no containment or arrival narration. A world that needs those writes its rooms, exits and placement in raw Core instead, as *The Errata Clerk* does (`fixtures/errata/author.json`). Raw Core and presets can be mixed in one author document.
 
 ### Never guess generated IDs or sizes — use Cartographer tools
 
