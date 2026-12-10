@@ -233,9 +233,23 @@ def installed_rust_targets() -> list[str]:
 
 
 def collect_toolchains(args: argparse.Namespace) -> dict[str, Any]:
-    def ver(cmd: list[str]) -> str | None:
-        rc, out = capture_cmd(cmd)
-        return out.splitlines()[0] if rc == 0 and out else None
+    def ver(cmd: list[str], use_stderr: bool = False) -> str | None:
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=REPO_ROOT,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            return None
+        if proc.returncode != 0:
+            return None
+        stream = proc.stderr if use_stderr and proc.stderr.strip() else (proc.stdout or proc.stderr)
+        lines = [ln.strip() for ln in stream.splitlines() if ln.strip()]
+        return lines[0] if lines else None
 
     wasmtime = resolve_wasmtime(args.wasmtime)
     chrome = resolve_chromium_bin(args.chrome_bin)
@@ -255,7 +269,7 @@ def collect_toolchains(args: argparse.Namespace) -> dict[str, Any]:
         "chromium": ver([chrome, "--version"]) if chrome else None,
         "firefox_path": firefox,
         "firefox": ver([firefox, "--version"]) if firefox else None,
-        "java": ver(["java", "-version"]),
+        "java": ver(["java", "-version"], use_stderr=True),
         "gradle": ver(["gradle", "--version"]),
         "adb": ver(["adb", "version"]),
         "android_home": android_home,
