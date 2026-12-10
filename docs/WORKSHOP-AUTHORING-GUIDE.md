@@ -257,9 +257,9 @@ Dispatch a single bare command (such as `stamp` or `discard`) purely from `Prope
 
 ### Fallback diagnostics (`diagnostics`)
 Evaluated **only** when all routes, patterns, reads, and selectors yield `Unknown`:
-- Support 0–2 slots: visible entity `{slot}` (requires non-empty `allow` list and optional `scope`) and free-text `{*capture}` wildcards (two captures require a non-empty literal or `@group` separator between them).
-- Placeholders (`{slot}` or `{capture}`) interpolate **only** the player's own normalized typed spelling — never internal entity IDs or hidden state.
-- Capture-first templates (starting with `{*capture}` followed by a literal, `@group`, or entity anchor) are evaluated strictly after literal-first diagnostics.
+- Support 0–2 slots: visible entity `{slot}` (requires non-empty `allow` list and optional `scope`), multi-word free-text `{*capture}` wildcards, and exact single-word `{*capture:word}` wildcards. Two multi-word captures require a non-empty literal or `@group` separator between them; adjacent captures are allowed when at least one is `{*name:word}` (fixing an unambiguous split boundary).
+- Placeholders (`{slot}` or `{capture}`, without `:word`) interpolate **only** the player's own normalized typed spelling — never internal entity IDs or hidden state.
+- Capture-first templates (starting with `{*capture}` or `{*capture:word}` and anchored by at least one literal, `@group`, or visible entity slot) are evaluated strictly after literal-first diagnostics. Capture-only templates with no anchor are rejected.
 - Phrase groups in diagnostics are matched compactly without expanding into separate compiled entries, while still enforcing effective expansion (`128`), `capture-first` (`64`), and index fan-out (`4,096`) limits.
 
 ### Presentation (`presentation`)
