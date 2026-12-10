@@ -3,12 +3,14 @@
 This creator-only slice introduces two optional presets through the existing author document envelope. It does not introduce a record subsystem, a deduction runtime, a new Core schema, or new limits. The independent Relay Registry fixture is a small engineering registry with typed settings, interlocks and evidence. It is not the Errata game.
 
 ```sh
+cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --list-actions
+cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --report
 cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --emit-core > /tmp/relay-registry-new.json
 cargo run --locked -p thinkbrain-cli -- play /tmp/relay-registry-new.json
 cargo test --locked -p thinkbrain-cli records_tests
 ```
 
-Use a fresh output path. The compiler emits nothing on failure; shell redirection itself can truncate an existing file. Raw Core, explicit whole-declaration replacements and existing presets remain available.
+Use `compile --list-actions [--json]` anytime to discover every generated action ID, parameter kind, and preset owner without guessing naming conventions, and `compile --report [--json]` to inspect per-preset lowered byte/node sizes. Use a fresh output path for `--emit-core`. The compiler emits nothing on failure; shell redirection itself can truncate an existing file. Raw Core, explicit whole-declaration replacements and existing presets remain available.
 
 ## One record instance
 
@@ -28,7 +30,7 @@ Use a fresh output path. The compiler emits nothing on failure; shell redirectio
 
 The author chooses the positive bounded revision maximum. Value IDs must be distinct lower-case identifiers; `none` is reserved as the pending sentinel. The initial value must be declared. Each value may specify `draftable` (default true), `draft_lines`, `commit_lines` (optional arrays of authored Core narrative templates; an explicitly empty array suppresses the default), and `on_commit` (ordered Core effects). Optional `journal` names an earlier [journal preset](M3A2B-JOURNAL-PRESET.md) that receives one entry per successful commit. At instance level optional `allow_when` (default true) applies to all generated actions; optional `discover_when` (default false) controls advertising, not permission. Set an appropriate guard when record access is restricted. No automatic record view is generated; the author controls visibility using ordinary views.
 
-Generated IDs: `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state.
+Generated IDs (inspectable directly via `thinkbrain compile <author.json> --list-actions`): `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state.
 
 ### Living Records semantics and messages (PALIMPSEST-002 T1)
 

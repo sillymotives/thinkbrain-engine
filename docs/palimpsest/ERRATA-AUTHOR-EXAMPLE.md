@@ -1,6 +1,6 @@
 # Errata as an authoring example
 
-*The Errata Clerk* is a complete adventure written in ThinkBrain's authoring data. This page shows a newcomer how it is put together and how to change it. Every shell block on this page is executed by `tools/errata/verify_author_example.sh`, against the combined HOMECOMING-001 candidate. If a command here stops working, that script fails.
+*The Errata Clerk* is a complete adventure written in ThinkBrain's authoring data. This page shows a newcomer how it is put together and how to change it. Every shell block on this page is executed by `tools/errata/verify_author_example.sh`, against the combined HOMECOMING-001 candidate. If a command here stops working, that script fails. For a world of your own, start from [WORKSHOP-AUTHORING-GUIDE](../WORKSHOP-AUTHORING-GUIDE.md); this page shows a finished game.
 
 Run everything from the repository root after `cargo build --release -p thinkbrain-cli`, with the CLI on your path:
 
@@ -43,6 +43,22 @@ printf 'take folio\nuse folio on desk\ninventory\nq\n' \
 grep -F 'Nothing happens when you use the Folio #409 on desk.' /tmp/errata-example/play.txt
 grep -Fx -- '- Folio #409' /tmp/errata-example/play.txt
 ```
+
+## Creator tools
+
+These explain a world and its sidecar without playing them. Their detail is for authors; `play-text` only says a sidecar could not be prepared and points here.
+
+```sh
+thinkbrain compile fixtures/errata/author.json --list-actions > /tmp/errata-example/actions.txt
+grep -F 'desk_discard_all  [owner=desk (record_desk)]' /tmp/errata-example/actions.txt
+thinkbrain compile fixtures/errata/author.json --report > /tmp/errata-example/report.txt
+grep -F 'desk (record_desk)' /tmp/errata-example/report.txt
+thinkbrain check-text fixtures/errata/author.json --aliases fixtures/errata/grammar.json > /tmp/errata-example/check.txt
+grep -F 'VALID TEXT SIDECAR errata_clerk' /tmp/errata-example/check.txt
+grep -E 'compiled_diagnostics: +[0-9]+ / 512' /tmp/errata-example/check.txt
+```
+
+`--list-actions` names every action with its parameters and the preset that generated it. `--report` attributes the lowered world's bytes to each preset and view, against the admission tier. `check-text` reports each text budget's use and limit, or, for a broken sidecar, the exact JSON path at fault, such as `$.diagnostics[0].templates[1]: all templates in a diagnostic must use the same slots`.
 
 ## Save and resume
 
@@ -87,6 +103,7 @@ What the sidecar can use, and its limits, are in [`docs/TEXT-ADAPTER-EXP1.md`](.
 - An entity slot matches only entities the player can currently see: those in an advertised action or listed in some view's entity list. Errata adds a `surroundings` view so scenery can be named.
 - All templates in one diagnostic must use the same slots.
 - Literal-first diagnostics are tried before capture-first ones (`{*verb} @maren`), and both only after every action, read and selector.
+- `"requires_advertised": true` on a pattern binds only an action the Observation currently advertises. Errata's `drop {item}` uses it, so dropping something you don't carry reaches the diagnostic "You are not carrying folio." instead of an event. For Errata, a test proves at every walkthrough checkpoint that this and the inventory-scoped `use` pattern only ever unbind events Core would refuse. In another world, an action with `discover_when: false` is never advertised, so `requires_advertised` would unbind it even when Core would accept it.
 
 ## Checking against the original (maintainers)
 

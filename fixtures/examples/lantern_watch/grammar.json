@@ -1,0 +1,120 @@
+{
+  "schema_version": "thinkbrain-text-exp-1",
+  "world_id": "lantern_watch",
+  "phrases": {
+    "take": ["take", "pick up", "grab"],
+    "light": ["light", "ignite"],
+    "go": ["go", "climb", "walk"]
+  },
+  "lexicon": [
+    { "entity": "brass_lantern", "phrases": ["brass lantern", "lantern", "lamp"] },
+    { "entity": "tinderbox", "phrases": ["tinderbox", "tinder"] },
+    { "entity": "watch_exit_up", "phrases": ["up", "stairs", "stairs up", "parapet"] },
+    { "entity": "watch_exit_down", "phrases": ["down", "stairs", "stairs down", "guardroom"] }
+  ],
+  "routes": [
+    { "phrase": "draft lit", "action_id": "signal_log_draft_lit" },
+    { "phrase": "commit log", "action_id": "signal_log_commit" },
+    { "phrase": "discard log", "action_id": "signal_log_discard" }
+  ],
+  "patterns": [
+    {
+      "template": "@take [the] {item}",
+      "action_id": "take_item",
+      "slots": {
+        "item": { "scope": { "view": "surroundings", "section": "Items here" } }
+      }
+    },
+    {
+      "template": "@light [the] {item}",
+      "action_id": "light_lantern",
+      "slots": {
+        "item": { "scope": { "view": "surroundings", "section": "Carried" } }
+      }
+    },
+    {
+      "template": "@go [the] {exit}",
+      "action_id": "watch_move",
+      "requires_advertised": true
+    }
+  ],
+  "reads": [
+    {
+      "templates": ["look", "l"],
+      "view": "watch_scene",
+      "show_view_title": false
+    },
+    {
+      "templates": ["inventory", "inv", "i"],
+      "view": "surroundings",
+      "section_titles": ["Carried"],
+      "inline_lists": true,
+      "show_view_title": false,
+      "show_section_titles": false,
+      "header": ["Carrying:"],
+      "empty": ["You are carrying nothing."]
+    },
+    {
+      "template": "log",
+      "view": "surroundings",
+      "section_titles": ["Signal log"],
+      "show_view_title": false
+    },
+    {
+      "template": "help",
+      "lines": [
+        "Commands: look, inventory, log, take <item>, go <direction>, light <item>, draft lit, stamp, q."
+      ]
+    }
+  ],
+  "selectors": [
+    {
+      "template": "stamp",
+      "view": "surroundings",
+      "section_titles": ["Signal log"],
+      "cases": [
+        {
+          "label": "Pending draft",
+          "inactive_values": ["none"],
+          "display": "signal log",
+          "action_id": "signal_log_commit"
+        }
+      ],
+      "none_lines": ["No pending draft in the signal log to stamp."],
+      "many_lines": ["Multiple pending drafts: {matches}."]
+    }
+  ],
+  "diagnostics": [
+    {
+      "template": "@take [the] {item}",
+      "slots": {
+        "item": {
+          "allow": ["brass_lantern", "tinderbox"],
+          "scope": { "view": "surroundings", "section": "Carried" }
+        }
+      },
+      "lines": ["You are already carrying the {item}."]
+    },
+    {
+      "template": "@light [the] {*item}",
+      "lines": ["You are not carrying any '{item}' to light."]
+    },
+    {
+      "template": "{*item} please",
+      "lines": ["Politeness is appreciated, but try a verb before '{item}'."]
+    }
+  ],
+  "presentation": {
+    "opening_lines": [
+      "Lantern Watch — light the Brass Lantern on the Parapet and log the signal."
+    ],
+    "ended_by_id": {
+      "harbour_warned": [
+        "Watch complete: {ending_text}",
+        "Enter q to leave."
+      ]
+    },
+    "refusal_prefix": "",
+    "unknown_message": "Unknown command. Type 'help' for a summary."
+  }
+}

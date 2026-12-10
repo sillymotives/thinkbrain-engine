@@ -2,14 +2,20 @@
 
 The creator CLI's text adapter translates bounded natural-language-shaped commands into existing typed Core events. It is outside Core and uses only the player-visible observation at resolution time. This is an opt-in experimental sidecar format, not a general natural-language parser or a frozen product contract.
 
-## Run a text playtest
+## Validate, inspect budgets, and run a text playtest
+
+Always validate your sidecar before playtesting:
 
 ```sh
+thinkbrain check-text world.json --aliases grammar.json
+thinkbrain check-text world.json --aliases grammar.json --json
 thinkbrain play-text world.json --aliases grammar.json
 thinkbrain play-text world.json --aliases grammar.json --seed 42
 ```
 
-The world can also be an authoring document accepted by `thinkbrain compile --emit-core`. At a prompt, enter a command, an advertised action number, or `q` to leave. There is no automatic abbreviation, spell correction, stemming, or arbitrary sentence interpretation.
+- **`check-text`** is the creator-side validator and budget surveyor. On failure it pinpoints the exact JSON path and field name (for example `$.patterns[3].action_id` or `$.reads[1].view`) and distinguishes world-compilation errors from sidecar errors. On success it reports **compile-time utilisation** (`used / limit` for bytes, nodes, exact routes, phrase groups, lexicon entries, compiled patterns, reads, selectors, diagnostics, capture-first diagnostics, diagnostic index refs, and effective phrase-group expansions) separately from **runtime per-command ceilings** (`MAX_MATCH_WORK`, `MAX_INPUT_BYTES`, `MAX_REFERENCES`, etc.).
+- **`play-text`** is a player-facing playtest surface. On preparation failure it prints a generic message pointing creators to `check-text` without leaking internal JSON paths, hidden entities, or author declarations.
+- Both commands accept either a raw Core world (`thinkbrain-core-exp-1`) or an authoring document (`thinkbrain-author-exp-1`), and honor `--admission <conservative|workshop-experimental>`. At a `play-text` prompt, enter a command, an advertised action number, or `q` to leave. There is no automatic abbreviation, spell correction, stemming, or arbitrary sentence interpretation.
 
 ## The sidecar
 
@@ -57,7 +63,9 @@ The same pattern binds either order, for example `compare old map with captain l
 - **Visibility & room-scoped resolution:**
   - `"requires_visible": [...]` requires every listed entity ID to appear in the current observation.
   - `"requires_any_visible": [...]` (optional) requires at least one listed entity ID to appear in the current observation, supporting multi-room or contextual scoping without inspecting hidden world state.
-  - Every bound entity, fixed binding, match-only slot candidate, and visibility reference must appear in the current observation's entity lists or advertised action bindings. The lexicon is never exposed as an inventory of hidden entities.
+  - Every bound entity, fixed binding, match-only slot candidate, and visibility reference must appear in the current observation's `EntityList` sections or advertised `affordances` bindings. **Important:** `PropertyList` sections display property values (and are read by `selectors` and `reads`), but they do **not** add entities to the observation-visibility set used by `lexicon` / `{slot}` / `requires_visible`. If a player needs to target an entity by noun in a pattern or `requires_visible`, make sure that entity is listed in an `EntityList` section (or bound in an advertised affordance). The lexicon is never exposed as an inventory of hidden entities.
+  - **Budget tip:** An entity `{slot}` counts as **one** compiled pattern or diagnostic entry regardless of how many nouns exist in `lexicon` — preferring a typed or scoped `{slot}` over enumerating per-entity templates keeps `compiled_patterns` and `compiled_diagnostics` compact. By contrast, `@group` variants in `patterns`/`reads` expand at compile time, while `@group` variants in `diagnostics` are matched compactly against the effective-expansion cap (`128` per diagnostic).
+  - **Slot consistency:** Every template in a single `patterns[i]` or `diagnostics[i]` entry's `templates` array must declare the exact same slots in the exact same order. Split templates with different slot shapes into separate entries.
   - Any slot in `patterns`, `reads`, or `diagnostics` may optionally declare `"scope": {"view": "<view_id>", "section": "<section_title>"}` to restrict matching strictly to entities currently listed in that player-visible `EntityList` section (for example distinguishing items carried in an inventory section from items merely visible in the room). `view` is validated against Core `views` at compile time.
   - A pattern may optionally set `"requires_advertised": true` (default `false`) to require that the resolved `(action_id, bindings)` is currently present in `Observation.affordances`. This distinguishes three distinct states: a **visible target**, a **Core-eligible action** (`allow_when`), and an **advertised affordance** (`discover_when` + `allow_when`). Authors must keep `"requires_advertised": false` on unadvertised experimentation actions (`discover_when: false`); Core always remains the final transactional authority.
 - **Exact routes & explicit precedence (`fallback`):**

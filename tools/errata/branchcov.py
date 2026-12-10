@@ -127,11 +127,20 @@ def main() -> None:
         "seen_but_mismatched": sorted(b for b in sigs if seen_py[b] and not covered[b]),
         "battery": battery,
     }
+    # HOMECOMING-004: every mismatching row is classified strictly (residuals.py).
+    import residuals
+    vocab = residuals.Vocabulary(story)
+    classes = {}
+    for r in mism:
+        r["class"] = "+".join(residuals.classify(r["py"], r["rs"] or [], vocab))
+        classes[r["class"]] = classes.get(r["class"], 0) + 1
+    report["mismatch_classes"] = classes
     distinct = {}
     for r in mism:
         distinct.setdefault((r["cmd"], tuple(r["py"]), tuple(r["rs"] or [])), r)
     report["distinct_mismatches"] = [
-        {"walk": r["walk"], "k": r["k"], "cmd": r["cmd"], "py": r["py"], "rs": r["rs"]}
+        {"walk": r["walk"], "k": r["k"], "cmd": r["cmd"], "py": r["py"], "rs": r["rs"],
+         "class": r["class"]}
         for r in distinct.values()]
     json.dump(report, open(out_path, "w"), ensure_ascii=False, indent=1)
     print(json.dumps({k: v for k, v in report.items() if k not in ("battery", "distinct_mismatches", "uncovered", "seen_but_mismatched")}))

@@ -194,4 +194,46 @@ fn cross_reference_reports_inaccessible_and_unknown_evidence() {
         "compare folio map",
         "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now.",
     );
+    // HOMECOMING-004: the connector is not swallowed into the right operand.
+    shows(
+        &adapter,
+        &s,
+        "xref folio with junk map",
+        "You don't recognize 'junk map' as a piece of evidence to cross-reference.",
+    );
+}
+
+/// HOMECOMING-004: Python's precedence when the left operand is an uncarried item — the right
+/// operand is recognised first, so an invalid right operand is named, not the uncarried item.
+#[test]
+fn cross_reference_recognises_operands_before_checking_access() {
+    let adapter = Adapter::compile(WORLD, GRAMMAR).unwrap();
+    let s = Session::new(world(), 101);
+    let not_carrying = "You aren't carrying Folio #409 to cross-reference right now.";
+    for phrase in [
+        "xref folio with map",
+        "xref folio map",
+        "xref folio with rec-101",
+        "xref 101 folio",
+    ] {
+        shows(&adapter, &s, phrase, not_carrying);
+    }
+    for (phrase, rest) in [
+        ("xref folio with zzz", "zzz"),
+        ("xref folio zzz", "zzz"),
+        ("compare folio and junk words", "junk words"),
+        ("xref zzz with folio", "zzz"),
+        ("xref 101 with zzz", "zzz"),
+    ] {
+        shows(
+            &adapter,
+            &s,
+            phrase,
+            &format!("You don't recognize '{rest}' as a piece of evidence to cross-reference."),
+        );
+    }
+    let usage = "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'.";
+    for phrase in ["xref", "xref folio", "compare 101", "cross reference"] {
+        shows(&adapter, &s, phrase, usage);
+    }
 }

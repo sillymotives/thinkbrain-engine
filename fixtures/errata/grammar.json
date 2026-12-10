@@ -3866,61 +3866,6 @@
    "xref",
    "compare"
   ],
-  "ev_folio_409_spellings": [
-   "folio"
-  ],
-  "ev_old_survey_map_spellings": [
-   "map"
-  ],
-  "ev_survey_deed_spellings": [
-   "deed"
-  ],
-  "ev_alderman_memo_spellings": [
-   "memo"
-  ],
-  "ev_tamsin_scarf_spellings": [
-   "scarf"
-  ],
-  "ev_charter_rubbing_spellings": [
-   "rubbing"
-  ],
-  "ev_surveyors_loupe_spellings": [
-   "loupe"
-  ],
-  "ev_rec_101_spellings": [
-   "101",
-   "bridge",
-   "millrace",
-   "millrace bridge",
-   "rec-101",
-   "rec101"
-  ],
-  "ev_rec_102_spellings": [
-   "102",
-   "gate",
-   "rec-102",
-   "rec102",
-   "sluice"
-  ],
-  "ev_rec_103_spellings": [
-   "103",
-   "lamps",
-   "rec-103",
-   "rec103"
-  ],
-  "ev_rec_104_spellings": [
-   "104",
-   "annex",
-   "corridor",
-   "rec-104",
-   "rec104"
-  ],
-  "ev_rec_105_spellings": [
-   "105",
-   "charter",
-   "rec-105",
-   "rec105"
-  ],
   "xrefconn": [
    "with",
    "and",
@@ -3929,6 +3874,47 @@
    "vs",
    "vs.",
    "&"
+  ],
+  "xrefitem": [
+   "deed",
+   "folio",
+   "loupe",
+   "map",
+   "memo",
+   "rubbing",
+   "scarf"
+  ],
+  "xrefsingle": [
+   "101",
+   "102",
+   "103",
+   "104",
+   "105",
+   "annex",
+   "bridge",
+   "charter",
+   "corridor",
+   "deed",
+   "folio",
+   "gate",
+   "lamps",
+   "loupe",
+   "map",
+   "memo",
+   "millrace",
+   "rec-101",
+   "rec-102",
+   "rec-103",
+   "rec-104",
+   "rec-105",
+   "rec101",
+   "rec102",
+   "rec103",
+   "rec104",
+   "rec105",
+   "rubbing",
+   "scarf",
+   "sluice"
   ]
  },
  "reads": [
@@ -6484,7 +6470,56 @@
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_folio_409_spellings"
+    "@xrefverb"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference @xrefsingle"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference @xrefsingle"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference @xrefsingle"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "xref @xrefsingle"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "compare @xrefsingle"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn folio",
+    "@xrefverb {a} folio"
    ],
    "slots": {
     "a": {
@@ -6510,10 +6545,221 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_folio_409_spellings"
+    "@xrefverb {a} @xrefconn map",
+    "@xrefverb {a} map"
    ],
    "slots": {
     "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn deed",
+    "@xrefverb {a} deed"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn memo",
+    "@xrefverb {a} memo"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn scarf",
+    "@xrefverb {a} scarf"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn rubbing",
+    "@xrefverb {a} rubbing"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn loupe",
+    "@xrefverb {a} loupe"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb folio @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb folio @xrefconn {b}",
+    "@xrefverb folio {b}"
+   ],
+   "slots": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6536,10 +6782,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_old_survey_map_spellings"
+    "cross-reference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb map @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb map @xrefconn {b}",
+    "@xrefverb map {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6562,36 +6857,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_old_survey_map_spellings"
+    "cross-reference deed @xrefconn @xrefitem"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_survey_deed_spellings"
+    "crossreference deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb deed @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb deed @xrefconn {b}",
+    "@xrefverb deed {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6614,36 +6932,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_survey_deed_spellings"
+    "cross-reference memo @xrefconn @xrefitem"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_alderman_memo_spellings"
+    "crossreference memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb memo @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb memo @xrefconn {b}",
+    "@xrefverb memo {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6666,36 +7007,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_alderman_memo_spellings"
+    "cross-reference scarf @xrefconn @xrefitem"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_tamsin_scarf_spellings"
+    "crossreference scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb scarf @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb scarf @xrefconn {b}",
+    "@xrefverb scarf {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6718,36 +7082,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_tamsin_scarf_spellings"
+    "cross-reference rubbing @xrefconn @xrefitem"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_charter_rubbing_spellings"
+    "crossreference rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb rubbing @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb rubbing @xrefconn {b}",
+    "@xrefverb rubbing {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6770,36 +7157,59 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_charter_rubbing_spellings"
+    "cross-reference loupe @xrefconn @xrefitem"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_surveyors_loupe_spellings"
+    "crossreference loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb loupe @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb loupe @xrefconn {b}",
+    "@xrefverb loupe {b}"
    ],
    "slots": {
-    "a": {
+    "b": {
      "allow": [
       "ev_folio_409",
       "ev_old_survey_map",
@@ -6822,288 +7232,65 @@
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_surveyors_loupe_spellings"
+    "@xrefverb folio @xrefconn {*rest}",
+    "@xrefverb folio {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_rec_101_spellings"
+    "@xrefverb map @xrefconn {*rest}",
+    "@xrefverb map {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-101 (Millrace Bridge)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_rec_101_spellings"
+    "@xrefverb deed @xrefconn {*rest}",
+    "@xrefverb deed {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-101 (Millrace Bridge)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_rec_102_spellings"
+    "@xrefverb memo @xrefconn {*rest}",
+    "@xrefverb memo {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-102 (Sluice Gate)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_rec_102_spellings"
+    "@xrefverb scarf @xrefconn {*rest}",
+    "@xrefverb scarf {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-102 (Sluice Gate)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} @ev_rec_103_spellings"
+    "@xrefverb rubbing @xrefconn {*rest}",
+    "@xrefverb rubbing {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-103 (Lamplight Roll)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
    "templates": [
-    "@xrefverb {a} {*conn} @ev_rec_103_spellings"
+    "@xrefverb loupe @xrefconn {*rest}",
+    "@xrefverb loupe {*rest}"
    ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
    "lines": [
-    "You don't currently have access to REC-103 (Lamplight Roll)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb {a} @ev_rec_104_spellings"
-   ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
-   "lines": [
-    "You don't currently have access to REC-104 (East Annex)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb {a} {*conn} @ev_rec_104_spellings"
-   ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
-   "lines": [
-    "You don't currently have access to REC-104 (East Annex)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb {a} @ev_rec_105_spellings"
-   ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
-   "lines": [
-    "You don't currently have access to REC-105 (Municipal Charter)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb {a} {*conn} @ev_rec_105_spellings"
-   ],
-   "slots": {
-    "a": {
-     "allow": [
-      "ev_folio_409",
-      "ev_old_survey_map",
-      "ev_survey_deed",
-      "ev_alderman_memo",
-      "ev_tamsin_scarf",
-      "ev_charter_rubbing",
-      "ev_surveyors_loupe",
-      "ev_rec_101",
-      "ev_rec_102",
-      "ev_rec_103",
-      "ev_rec_104",
-      "ev_rec_105"
-     ]
-    }
-   },
-   "lines": [
-    "You don't currently have access to REC-105 (Municipal Charter)."
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
    ]
   },
   {
@@ -7135,98 +7322,10 @@
   },
   {
    "templates": [
-    "@xrefverb @ev_folio_409_spellings {*rest}"
+    "@xrefverb {*lhs} @xrefconn {*rest}"
    ],
    "lines": [
-    "You aren't carrying Folio #409 to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_old_survey_map_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_survey_deed_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_alderman_memo_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_tamsin_scarf_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_charter_rubbing_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_surveyors_loupe_spellings {*rest}"
-   ],
-   "lines": [
-    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_rec_101_spellings {*rest}"
-   ],
-   "lines": [
-    "You don't currently have access to REC-101 (Millrace Bridge)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_rec_102_spellings {*rest}"
-   ],
-   "lines": [
-    "You don't currently have access to REC-102 (Sluice Gate)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_rec_103_spellings {*rest}"
-   ],
-   "lines": [
-    "You don't currently have access to REC-103 (Lamplight Roll)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_rec_104_spellings {*rest}"
-   ],
-   "lines": [
-    "You don't currently have access to REC-104 (East Annex)."
-   ]
-  },
-  {
-   "templates": [
-    "@xrefverb @ev_rec_105_spellings {*rest}"
-   ],
-   "lines": [
-    "You don't currently have access to REC-105 (Municipal Charter)."
+    "You don't recognize '{lhs}' as a piece of evidence to cross-reference."
    ]
   },
   {

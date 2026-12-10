@@ -152,34 +152,60 @@ def main() -> None:
         if e["entity"].startswith("ev_"):
             ev_spell.setdefault(e["entity"], []).append(e["phrase"])
     evidence = [f"ev_{ev['id']}" for ev in dd["evidence"]]
-    xref = []
+    # In Errata every record is always accessible (no record has visible_when), and the lexicon
+    # spells each item's evidence exactly one way; the rules below rely on both and fail here if
+    # either stops holding. So an accessible operand is a visible `{a}`/`{b}` slot, and an
+    # inaccessible one can only be an uncarried item, matched by its literal spelling (a template
+    # may name at most two phrase groups).
+    assert all(not r.get("visible_when") for r in story["records"]), "records must stay accessible"
     for ev in dd["evidence"]:
-        eid = f"ev_{ev['id']}"
-        group = f"{eid}_spellings"
-        assert group not in grammar["phrases"]
-        grammar["phrases"][group] = sorted(ev_spell[eid])
-        line = (f"You aren't carrying {ev['label']} to cross-reference right now."
-                if ev["kind"] == "item" else f"You don't currently have access to {ev['label']}.")
         assert not ev.get("inaccessible_lines") and not ev.get("access_when")
-        # Right operand inaccessible, left accessible (with or without a connector).
-        # (A diagnostic's templates must share their slots, so the connector form is separate.)
-        xref.append({"templates": [f"@{xa} {{a}} @{group}"],
-                     "slots": {"a": {"allow": evidence}}, "lines": [line]})
-        xref.append({"templates": [f"@{xa} {{a}} {{*conn}} @{group}"],
-                     "slots": {"a": {"allow": evidence}}, "lines": [line]})
-    # Left operand accessible, right operand not evidence at all.
-    # Python's chosen right operand excludes a connector (connector splits are tried first).
-    assert "xrefconn" not in grammar["phrases"]
+    items = [ev for ev in dd["evidence"] if ev["kind"] == "item"]
+    for ev in items:
+        assert len(ev_spell[f"ev_{ev['id']}"]) == 1, "one spelling per item evidence"
+    assert not {"xrefconn", "xrefitem"} & set(grammar["phrases"])
     grammar["phrases"]["xrefconn"] = dd["connectors"]
+    grammar["phrases"]["xrefitem"] = sorted(ev_spell[f"ev_{ev['id']}"][0] for ev in items)
+    unknown = "You don't recognize '{%s}' as a piece of evidence to cross-reference."
+    (usage,) = dd["usage_lines"]
+    carrying = {ev["id"]: f"You aren't carrying {ev['label']} to cross-reference right now."
+                for ev in items}
+    xref = []
+    # Python's order (deductionist.handle_command), for commands the errata_compare pattern
+    # did not bind:
+    # 1. An empty body, or a single word, gets the usage line.
+    xref.append({"templates": [f"@{xa}"], "lines": [usage]})
+    single = sorted({p for e in evidence for p in ev_spell[e] if " " not in p})
+    assert "xrefsingle" not in grammar["phrases"]
+    grammar["phrases"]["xrefsingle"] = single
+    for alias in dd["command_aliases"]:  # one source per alias: <=128 expansions each
+        xref.append({"templates": [f"{alias} @xrefsingle"], "lines": [usage]})
+    # 2. Both operands recognised: the left operand's access, then the right one's.
+    #    Right operand uncarried while the left is accessible (a visible {a}); these come first
+    #    because they cannot match when the left operand is itself inaccessible.
+    for ev in items:
+        (x,) = ev_spell[f"ev_{ev['id']}"]
+        xref.append({"templates": [f"@{xa} {{a}} @xrefconn {x}", f"@{xa} {{a}} {x}"],
+                     "slots": {"a": {"allow": evidence}}, "lines": [carrying[ev["id"]]]})
+    #    Left operand uncarried (any recognised right operand).
+    for ev in items:
+        (x,) = ev_spell[f"ev_{ev['id']}"]
+        for alias in dd["command_aliases"]:
+            xref.append({"templates": [f"{alias} {x} @xrefconn @xrefitem"], "lines": [carrying[ev["id"]]]})
+        xref.append({"templates": [f"@{xa} {x} @xrefitem"], "lines": [carrying[ev["id"]]]})
+        xref.append({"templates": [f"@{xa} {x} @xrefconn {{b}}", f"@{xa} {x} {{b}}"],
+                     "slots": {"b": {"allow": evidence}}, "lines": [carrying[ev["id"]]]})
+    # 3. Left operand recognised, right operand not (connector splits are tried first, so the
+    #    named operand excludes the connector).
+    for ev in items:
+        (x,) = ev_spell[f"ev_{ev['id']}"]
+        xref.append({"templates": [f"@{xa} {x} @xrefconn {{*rest}}", f"@{xa} {x} {{*rest}}"],
+                     "lines": [unknown % "rest"]})
     xref.append({"templates": [f"@{xa} {{a}} @xrefconn {{*rest}}", f"@{xa} {{a}} {{*rest}}"],
-                 "slots": {"a": {"allow": evidence}},
-                 "lines": ["You don't recognize '{rest}' as a piece of evidence to cross-reference."]})
-    for ev in dd["evidence"]:
-        eid = f"ev_{ev['id']}"
-        line = (f"You aren't carrying {ev['label']} to cross-reference right now."
-                if ev["kind"] == "item" else f"You don't currently have access to {ev['label']}.")
-        # Left operand inaccessible (checked before the right one).
-        xref.append({"templates": [f"@{xa} @{eid}_spellings {{*rest}}"], "lines": [line]})
+                 "slots": {"a": {"allow": evidence}}, "lines": [unknown % "rest"]})
+    # 4. Left operand not recognised, before a connector. (Without a connector Python names the
+    #    first word only; no capture can match exactly one word, so that case stays unmatched.)
+    xref.append({"templates": [f"@{xa} {{*lhs}} @xrefconn {{*rest}}"], "lines": [unknown % "lhs"]})
 
     grammar["diagnostics"] = diags + xref + kept + capture_first
 

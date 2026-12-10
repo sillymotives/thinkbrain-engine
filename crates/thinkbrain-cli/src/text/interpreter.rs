@@ -9,19 +9,36 @@ use super::grammar::{
     parse_expanded_tokens, token_slice_matches, validate_slot_scope, visibility_ok,
 };
 use super::scribe::{MAX_SECTION_FILTERS, validate_lines};
-use super::{MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl, normalise};
+use super::{
+    MAX_INPUT_BYTES, MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, TextCompileError, WorldDecl, normalise,
+};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use thinkbrain_core::{Event, Observation, ObservedSection};
 
-const MAX_COMPILED_SELECTORS: usize = 256;
+pub(super) const MAX_COMPILED_SELECTORS: usize = 256;
 const MAX_EXPANDED_PER_SELECTOR: usize = 64;
-const MAX_SELECTOR_CASES: usize = 32;
-const MAX_COMPILED_DIAGNOSTICS: usize = 512;
-const MAX_EXPANDED_PER_DIAGNOSTIC: usize = 128;
-const MAX_CAPTURE_FIRST_DIAGNOSTICS: usize = 64;
-const MAX_DIAGNOSTIC_INDEX_REFS: usize = 4_096;
+pub(super) const MAX_SELECTOR_CASES: usize = 32;
+pub(super) const MAX_COMPILED_DIAGNOSTICS: usize = 512;
+pub(super) const MAX_EXPANDED_PER_DIAGNOSTIC: usize = 128;
+pub(super) const MAX_CAPTURE_FIRST_DIAGNOSTICS: usize = 64;
+pub(super) const MAX_DIAGNOSTIC_INDEX_REFS: usize = 4_096;
+
+#[derive(Default)]
+pub(super) struct SelectorStats {
+    pub(super) compiled_selectors: usize,
+    pub(super) max_cases_per_selector: usize,
+}
+
+#[derive(Default)]
+pub(super) struct DiagnosticStats {
+    pub(super) compiled_diagnostics: usize,
+    pub(super) capture_first_diagnostics: usize,
+    pub(super) index_refs: usize,
+    pub(super) max_effective_expansion: usize,
+    pub(super) total_effective_variants: usize,
+}
 
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -63,14 +80,32 @@ impl PresentationConfig {
         }
     }
 
-    pub(crate) fn compile(source: PresentationSource, world: &WorldDecl) -> Result<Self, String> {
-        validate_lines(&source.opening_lines, "presentation opening_lines")?;
-        validate_lines(&source.ended_lines, "presentation ended_lines")?;
+    pub(crate) fn compile(
+        source: PresentationSource,
+        world: &WorldDecl,
+    ) -> Result<Self, TextCompileError> {
+        validate_lines(
+            &source.opening_lines,
+            "$.presentation.opening_lines",
+            "presentation opening_lines",
+        )?;
+        validate_lines(
+            &source.ended_lines,
+            "$.presentation.ended_lines",
+            "presentation ended_lines",
+        )?;
         for (ending_id, lines) in &source.ended_by_id {
+            let epath = format!("$.presentation.ended_by_id.{ending_id}");
             if !world.ending_texts.contains_key(ending_id.as_str()) {
-                return Err("presentation ended_by_id references unknown ending".to_owned());
+                return Err(TextCompileError::at(
+                    epath,
+                    format!(
+                        "presentation ended_by_id references unknown ending {:?}",
+                        ending_id
+                    ),
+                ));
             }
-            validate_lines(lines, "presentation ended_by_id")?;
+            validate_lines(lines, &epath, "presentation ended_by_id")?;
         }
         let refusal_prefix = source
             .refusal_prefix
@@ -81,11 +116,35 @@ impl PresentationConfig {
         let ambiguous_message = source
             .ambiguous_message
             .unwrap_or_else(|| "Be more specific.".to_owned());
-        if refusal_prefix.len() > MAX_INPUT_BYTES
-            || unknown_message.len() > MAX_INPUT_BYTES
-            || ambiguous_message.len() > MAX_INPUT_BYTES
-        {
-            return Err("presentation message length limit exceeded".to_owned());
+        if refusal_prefix.len() > MAX_INPUT_BYTES {
+            return Err(TextCompileError::at(
+                "$.presentation.refusal_prefix",
+                format!(
+                    "presentation message length limit exceeded ({} > {} bytes)",
+                    refusal_prefix.len(),
+                    MAX_INPUT_BYTES
+                ),
+            ));
+        }
+        if unknown_message.len() > MAX_INPUT_BYTES {
+            return Err(TextCompileError::at(
+                "$.presentation.unknown_message",
+                format!(
+                    "presentation message length limit exceeded ({} > {} bytes)",
+                    unknown_message.len(),
+                    MAX_INPUT_BYTES
+                ),
+            ));
+        }
+        if ambiguous_message.len() > MAX_INPUT_BYTES {
+            return Err(TextCompileError::at(
+                "$.presentation.ambiguous_message",
+                format!(
+                    "presentation message length limit exceeded ({} > {} bytes)",
+                    ambiguous_message.len(),
+                    MAX_INPUT_BYTES
+                ),
+            ));
         }
         Ok(Self {
             opening_lines: source.opening_lines,
@@ -288,109 +347,238 @@ impl CompiledSelectors {
         world: &WorldDecl,
         groups: &BTreeMap<String, Vec<Vec<String>>>,
         sources: Vec<SelectorSource>,
-    ) -> Result<Self, String> {
+    ) -> Result<(Self, SelectorStats), TextCompileError> {
         let mut exact: BTreeMap<String, Vec<CompiledSelector>> = BTreeMap::new();
-        let mut count = 0usize;
+        let mut stats = SelectorStats::default();
 
-        for source in sources {
+        for (sidx, source) in sources.into_iter().enumerate() {
+            let base = format!("$.selectors[{sidx}]");
             if !world.view_ids.contains(source.view.as_str()) {
-                return Err("selector references unknown view".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.view"),
+                    format!("selector references unknown view {:?}", source.view),
+                ));
             }
             if source.cases.is_empty() || source.cases.len() > MAX_SELECTOR_CASES {
-                return Err("selector must declare 1..=32 cases".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.cases"),
+                    format!(
+                        "selector must declare 1..={} cases (got {})",
+                        MAX_SELECTOR_CASES,
+                        source.cases.len()
+                    ),
+                ));
             }
+            stats.max_cases_per_selector = stats.max_cases_per_selector.max(source.cases.len());
             if source.section_titles.len() > MAX_SECTION_FILTERS {
-                return Err("selector section filter limit exceeded".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.section_titles"),
+                    format!(
+                        "selector section filter limit exceeded ({} > {})",
+                        source.section_titles.len(),
+                        MAX_SECTION_FILTERS
+                    ),
+                ));
             }
-            validate_lines(&source.none_lines, "selector none_lines")?;
-            validate_lines(&source.many_lines, "selector many_lines")?;
-            if source.none_lines.is_empty() || source.many_lines.is_empty() {
-                return Err("selector must provide non-empty none_lines and many_lines".to_owned());
+            validate_lines(
+                &source.none_lines,
+                &format!("{base}.none_lines"),
+                "selector none_lines",
+            )?;
+            validate_lines(
+                &source.many_lines,
+                &format!("{base}.many_lines"),
+                "selector many_lines",
+            )?;
+            if source.none_lines.is_empty() {
+                return Err(TextCompileError::at(
+                    format!("{base}.none_lines"),
+                    "selector must provide non-empty none_lines and many_lines",
+                ));
+            }
+            if source.many_lines.is_empty() {
+                return Err(TextCompileError::at(
+                    format!("{base}.many_lines"),
+                    "selector must provide non-empty none_lines and many_lines",
+                ));
             }
 
+            let using_single = source.template.is_some();
             let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
                 (Some(single), true) => vec![single],
                 (None, false) => source.templates,
                 _ => {
-                    return Err(
-                        "selector must specify either template or non-empty templates".to_owned(),
-                    );
+                    return Err(TextCompileError::at(
+                        &base,
+                        "selector must specify either template or non-empty templates",
+                    ));
                 }
             };
-            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
-            for raw in &raw_templates {
+            let mut expanded_all: Vec<(usize, Vec<RawToken>)> = Vec::new();
+            for (tidx, raw) in raw_templates.iter().enumerate() {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
                 let remaining = MAX_EXPANDED_PER_SELECTOR.saturating_sub(expanded_all.len());
                 if remaining == 0 {
-                    return Err("selector template expansion limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        tpath,
+                        format!(
+                            "selector template expansion limit exceeded (limit {})",
+                            MAX_EXPANDED_PER_SELECTOR
+                        ),
+                    ));
                 }
-                let mut part = expand_template(raw, groups, remaining)?;
-                expanded_all.append(&mut part);
+                let part = expand_template(raw, groups, remaining)
+                    .map_err(|msg| TextCompileError::at(tpath, msg))?;
+                for seq in part {
+                    expanded_all.push((tidx, seq));
+                }
             }
 
             let mut phrases = Vec::with_capacity(expanded_all.len());
-            for tokens in &expanded_all {
-                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+            for (tidx, tokens) in &expanded_all {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
+                let (slot_names, literals) = parse_expanded_tokens(tokens)
+                    .map_err(|msg| TextCompileError::at(&tpath, msg))?;
                 if !slot_names.is_empty() {
-                    return Err("selector templates must not contain dynamic slots".to_owned());
+                    return Err(TextCompileError::at(
+                        tpath,
+                        "selector templates must not contain dynamic slots",
+                    ));
                 }
                 phrases.push(literals[0].join(" "));
             }
 
+            for (vidx, id) in source.requires_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_visible[{vidx}]"),
+                        format!(
+                            "invalid selector visibility reference: unknown entity {:?}",
+                            id
+                        ),
+                    ));
+                }
+            }
+            for (vidx, id) in source.requires_any_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_any_visible[{vidx}]"),
+                        format!(
+                            "invalid selector visibility reference: unknown entity {:?}",
+                            id
+                        ),
+                    ));
+                }
+            }
             let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
             let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
-            if required.len() + required_any.len() > MAX_REFERENCES
-                || required
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-                || required_any
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-            {
-                return Err("invalid selector visibility references".to_owned());
+            if required.len() + required_any.len() > MAX_REFERENCES {
+                return Err(TextCompileError::at(
+                    &base,
+                    format!(
+                        "invalid selector visibility references: {} exceeds limit {}",
+                        required.len() + required_any.len(),
+                        MAX_REFERENCES
+                    ),
+                ));
             }
 
             let mut cases = Vec::with_capacity(source.cases.len());
             let mut seen_labels = BTreeSet::new();
-            for c in source.cases {
+            for (cidx, c) in source.cases.into_iter().enumerate() {
+                let cpath = format!("{base}.cases[{cidx}]");
                 if c.label.is_empty() || c.display.is_empty() {
-                    return Err("selector case requires non-empty label and display".to_owned());
+                    return Err(TextCompileError::at(
+                        &cpath,
+                        "selector case requires non-empty label and display",
+                    ));
                 }
                 if !seen_labels.insert(c.label.clone()) {
-                    return Err("selector contains duplicate case label".to_owned());
+                    return Err(TextCompileError::at(
+                        format!("{cpath}.label"),
+                        format!("selector contains duplicate case label {:?}", c.label),
+                    ));
                 }
                 let matcher = match (c.active_values.is_empty(), c.inactive_values.is_empty()) {
                     (false, true) => ValueMatch::ActiveIn(c.active_values.into_iter().collect()),
                     (true, false) => ValueMatch::NotIn(c.inactive_values.into_iter().collect()),
                     _ => {
-                        return Err(
-                            "selector case must specify either active_values or inactive_values"
-                                .to_owned(),
-                        );
+                        return Err(TextCompileError::at(
+                            &cpath,
+                            "selector case must specify either active_values or inactive_values",
+                        ));
                     }
                 };
                 let params = world
                     .action_params
                     .get(c.action_id.as_str())
-                    .ok_or("selector case references unknown action")?;
+                    .ok_or_else(|| {
+                        TextCompileError::at(
+                            format!("{cpath}.action_id"),
+                            format!("selector case references unknown action {:?}", c.action_id),
+                        )
+                    })?;
                 if c.bindings.len() != params.len() || c.bindings.len() > MAX_REFERENCES {
-                    return Err("selector case binding count mismatch".to_owned());
+                    return Err(TextCompileError::at(
+                        format!("{cpath}.bindings"),
+                        format!(
+                            "selector case binding count mismatch for action {:?}: got {}, expected {}",
+                            c.action_id,
+                            c.bindings.len(),
+                            params.len()
+                        ),
+                    ));
                 }
                 let mut case_req = BTreeSet::new();
                 for (param, entity) in &c.bindings {
-                    let expected = params.get(param).ok_or("selector case unknown parameter")?;
+                    let expected = params.get(param).ok_or_else(|| {
+                        TextCompileError::at(
+                            format!("{cpath}.bindings.{param}"),
+                            format!(
+                                "selector case unknown parameter {:?} on action {:?}",
+                                param, c.action_id
+                            ),
+                        )
+                    })?;
                     if world.entity_kinds.get(entity.as_str()) != Some(expected) {
-                        return Err("selector case binding kind mismatch".to_owned());
+                        return Err(TextCompileError::at(
+                            format!("{cpath}.bindings.{param}"),
+                            format!(
+                                "selector case binding kind mismatch: entity {:?} is {:?}, expected {:?}",
+                                entity,
+                                world.entity_kinds.get(entity.as_str()),
+                                expected
+                            ),
+                        ));
                     }
                     case_req.insert(entity.clone());
                 }
-                for id in c.requires_visible {
+                for (ridx, id) in c.requires_visible.into_iter().enumerate() {
                     if !world.entity_kinds.contains_key(id.as_str()) {
-                        return Err("selector case unknown visibility reference".to_owned());
+                        return Err(TextCompileError::at(
+                            format!("{cpath}.requires_visible[{ridx}]"),
+                            format!("selector case unknown visibility reference {:?}", id),
+                        ));
                     }
                     case_req.insert(id);
                 }
                 if case_req.len() > MAX_REFERENCES {
-                    return Err("selector case visibility reference limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        format!("{cpath}.requires_visible"),
+                        format!(
+                            "selector case visibility reference limit exceeded ({} > {})",
+                            case_req.len(),
+                            MAX_REFERENCES
+                        ),
+                    ));
                 }
                 cases.push(SelectorCase {
                     label: c.label,
@@ -416,13 +604,25 @@ impl CompiledSelectors {
             };
 
             for phrase in phrases {
-                count += 1;
-                if count > MAX_COMPILED_SELECTORS {
-                    return Err("compiled selector limit exceeded".to_owned());
+                stats.compiled_selectors += 1;
+                if stats.compiled_selectors > MAX_COMPILED_SELECTORS {
+                    return Err(TextCompileError::at(
+                        &base,
+                        format!(
+                            "compiled selector limit exceeded (limit {})",
+                            MAX_COMPILED_SELECTORS
+                        ),
+                    ));
                 }
                 let bucket = exact.entry(phrase).or_default();
                 if bucket.len() >= MAX_ROUTES_PER_PHRASE {
-                    return Err("selector per-phrase limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        &base,
+                        format!(
+                            "selector per-phrase limit exceeded (limit {})",
+                            MAX_ROUTES_PER_PHRASE
+                        ),
+                    ));
                 }
                 bucket.push(compiled.clone());
             }
@@ -432,7 +632,7 @@ impl CompiledSelectors {
             bucket.sort_by_key(|s| s.fallback);
         }
 
-        Ok(Self { exact })
+        Ok((Self { exact }, stats))
     }
 }
 
@@ -631,7 +831,7 @@ impl CompiledDiagnostics {
         world: &WorldDecl,
         groups: &BTreeMap<String, Vec<Vec<String>>>,
         sources: Vec<DiagnosticSource>,
-    ) -> Result<Self, String> {
+    ) -> Result<(Self, DiagnosticStats), TextCompileError> {
         let shared_groups: BTreeMap<String, Arc<Vec<Vec<String>>>> = groups
             .iter()
             .map(|(k, v)| (k.clone(), Arc::new(v.clone())))
@@ -639,49 +839,82 @@ impl CompiledDiagnostics {
         let mut rules: Vec<CompiledDiagnostic> = Vec::new();
         let mut by_first: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut capture_first: Vec<usize> = Vec::new();
-        let mut index_refs = 0usize;
+        let mut stats = DiagnosticStats::default();
 
-        for source in sources {
-            validate_lines(&source.lines, "diagnostic lines")?;
+        for (didx, source) in sources.into_iter().enumerate() {
+            let base = format!("$.diagnostics[{didx}]");
+            validate_lines(&source.lines, &format!("{base}.lines"), "diagnostic lines")?;
             if source.lines.is_empty() {
-                return Err("diagnostic must provide non-empty lines".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.lines"),
+                    "diagnostic must provide non-empty lines",
+                ));
             }
+            let using_single = source.template.is_some();
             let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
                 (Some(single), true) => vec![single],
                 (None, false) => source.templates,
                 _ => {
-                    return Err(
-                        "diagnostic must specify either template or non-empty templates".to_owned(),
-                    );
+                    return Err(TextCompileError::at(
+                        &base,
+                        "diagnostic must specify either template or non-empty templates",
+                    ));
                 }
             };
 
-            let mut compact_all: Vec<Vec<RawDiagToken>> = Vec::new();
+            let mut compact_all: Vec<(usize, Vec<RawDiagToken>)> = Vec::new();
             let mut effective_total = 0usize;
-            for raw in &raw_templates {
+            for (tidx, raw) in raw_templates.iter().enumerate() {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
                 let remaining = MAX_EXPANDED_PER_DIAGNOSTIC.saturating_sub(effective_total);
                 if remaining == 0 {
-                    return Err("diagnostic template expansion limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        tpath,
+                        format!(
+                            "diagnostic template expansion limit exceeded (effective limit {})",
+                            MAX_EXPANDED_PER_DIAGNOSTIC
+                        ),
+                    ));
                 }
-                let (mut part, eff) = expand_compact_diagnostic(raw, &shared_groups, remaining)?;
+                let (part, eff) = expand_compact_diagnostic(raw, &shared_groups, remaining)
+                    .map_err(|msg| TextCompileError::at(tpath, msg))?;
                 effective_total += eff;
-                compact_all.append(&mut part);
+                for seq in part {
+                    compact_all.push((tidx, seq));
+                }
             }
+            stats.max_effective_expansion = stats.max_effective_expansion.max(effective_total);
+            stats.total_effective_variants = stats
+                .total_effective_variants
+                .saturating_add(effective_total);
 
             let mut parsed_variants = Vec::with_capacity(compact_all.len());
             let mut canonical_slots: Option<Vec<String>> = None;
-            for tokens in &compact_all {
-                let (slot_names, segments) = parse_compact_diagnostic(tokens)?;
+            for (tidx, tokens) in &compact_all {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
+                let (slot_names, segments) = parse_compact_diagnostic(tokens)
+                    .map_err(|msg| TextCompileError::at(&tpath, msg))?;
                 if let Some(expected) = &canonical_slots {
                     if *expected != slot_names {
-                        return Err(
-                            "all templates in a diagnostic must use the same slots".to_owned()
-                        );
+                        return Err(TextCompileError::at(
+                            tpath,
+                            format!(
+                                "all templates in a diagnostic must use the same slots (expected {expected:?}, got {slot_names:?})"
+                            ),
+                        ));
                     }
                 } else {
                     canonical_slots = Some(slot_names);
                 }
-                parsed_variants.push(segments);
+                parsed_variants.push((tidx, segments));
             }
             let raw_slot_names = canonical_slots.unwrap_or_default();
 
@@ -690,29 +923,42 @@ impl CompiledDiagnostics {
             for raw_name in &raw_slot_names {
                 if let Some(cap) = raw_name.strip_prefix('*') {
                     if cap.is_empty() || has_template_syntax(cap) {
-                        return Err("diagnostic contains invalid {*capture} slot".to_owned());
+                        return Err(TextCompileError::at(
+                            &base,
+                            format!(
+                                "diagnostic contains invalid {{*capture}} slot {:?}",
+                                raw_name
+                            ),
+                        ));
                     }
                     if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
-                        return Err(
-                            "capture slot must not appear in entity slots specification".to_owned()
-                        );
+                        return Err(TextCompileError::at(
+                            format!("{base}.slots.{cap}"),
+                            "capture slot must not appear in entity slots specification",
+                        ));
                     }
                     compiled_slots.push(DiagSlot::Capture(cap.to_owned()));
                 } else {
+                    let spath = format!("{base}.slots.{raw_name}");
                     let Some(spec) = source
                         .slots
                         .get(raw_name)
                         .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
                     else {
-                        return Err(
-                            "diagnostic entity slot must declare a non-empty allowlist".to_owned()
-                        );
+                        return Err(TextCompileError::at(
+                            spath,
+                            "diagnostic entity slot must declare a non-empty allowlist (and no exclude)",
+                        ));
                     };
-                    let scope = validate_slot_scope(spec.scope.as_ref(), world)?;
+                    let scope =
+                        validate_slot_scope(spec.scope.as_ref(), world, &format!("{spath}.scope"))?;
                     let mut set = BTreeSet::new();
-                    for id in &spec.allow {
+                    for (aidx, id) in spec.allow.iter().enumerate() {
                         if !world.entity_kinds.contains_key(id.as_str()) {
-                            return Err("diagnostic slot references unknown entity".to_owned());
+                            return Err(TextCompileError::at(
+                                format!("{spath}.allow[{aidx}]"),
+                                format!("diagnostic slot references unknown entity {:?}", id),
+                            ));
                         }
                         set.insert(id.clone());
                     }
@@ -727,21 +973,49 @@ impl CompiledDiagnostics {
             }
             for key in source.slots.keys() {
                 if !used_entity_slots.contains(key) {
-                    return Err("diagnostic slot specification references unused slot".to_owned());
+                    return Err(TextCompileError::at(
+                        format!("{base}.slots.{key}"),
+                        format!(
+                            "diagnostic slot specification references unused slot {:?}",
+                            key
+                        ),
+                    ));
                 }
             }
 
+            for (vidx, id) in source.requires_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_visible[{vidx}]"),
+                        format!(
+                            "invalid diagnostic visibility reference: unknown entity {:?}",
+                            id
+                        ),
+                    ));
+                }
+            }
+            for (vidx, id) in source.requires_any_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_any_visible[{vidx}]"),
+                        format!(
+                            "invalid diagnostic visibility reference: unknown entity {:?}",
+                            id
+                        ),
+                    ));
+                }
+            }
             let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
             let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
-            if required.len() + required_any.len() + used_entity_slots.len() > MAX_REFERENCES
-                || required
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-                || required_any
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-            {
-                return Err("invalid diagnostic visibility references".to_owned());
+            if required.len() + required_any.len() + used_entity_slots.len() > MAX_REFERENCES {
+                return Err(TextCompileError::at(
+                    &base,
+                    format!(
+                        "invalid diagnostic visibility references: {} exceeds limit {}",
+                        required.len() + required_any.len() + used_entity_slots.len(),
+                        MAX_REFERENCES
+                    ),
+                ));
             }
 
             let both_captures = compiled_slots.len() == 2
@@ -749,20 +1023,37 @@ impl CompiledDiagnostics {
                     (&compiled_slots[0], &compiled_slots[1]),
                     (DiagSlot::Capture(_), DiagSlot::Capture(_))
                 );
-            for segments in parsed_variants {
+            for (tidx, segments) in parsed_variants {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
                 if both_captures && segments[1].is_empty() {
-                    return Err(
-                        "two {*capture} slots in a diagnostic must be separated by a literal or phrase group"
-                            .to_owned(),
-                    );
+                    return Err(TextCompileError::at(
+                        tpath,
+                        "two {*capture} slots in a diagnostic must be separated by a literal or phrase group",
+                    ));
                 }
                 if rules.len() >= MAX_COMPILED_DIAGNOSTICS {
-                    return Err("compiled diagnostic limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        &base,
+                        format!(
+                            "compiled diagnostic limit exceeded (limit {})",
+                            MAX_COMPILED_DIAGNOSTICS
+                        ),
+                    ));
                 }
                 let rule_idx = rules.len();
                 if segments[0].is_empty() {
                     if capture_first.len() >= MAX_CAPTURE_FIRST_DIAGNOSTICS {
-                        return Err("capture-first diagnostic limit exceeded".to_owned());
+                        return Err(TextCompileError::at(
+                            tpath,
+                            format!(
+                                "capture-first diagnostic limit exceeded (limit {})",
+                                MAX_CAPTURE_FIRST_DIAGNOSTICS
+                            ),
+                        ));
                     }
                     capture_first.push(rule_idx);
                 } else {
@@ -778,9 +1069,15 @@ impl CompiledDiagnostics {
                         }
                     }
                     for first in first_words {
-                        index_refs += 1;
-                        if index_refs > MAX_DIAGNOSTIC_INDEX_REFS {
-                            return Err("diagnostic index reference limit exceeded".to_owned());
+                        stats.index_refs += 1;
+                        if stats.index_refs > MAX_DIAGNOSTIC_INDEX_REFS {
+                            return Err(TextCompileError::at(
+                                &base,
+                                format!(
+                                    "diagnostic index reference limit exceeded (limit {})",
+                                    MAX_DIAGNOSTIC_INDEX_REFS
+                                ),
+                            ));
                         }
                         by_first.entry(first).or_default().push(rule_idx);
                     }
@@ -795,11 +1092,16 @@ impl CompiledDiagnostics {
             }
         }
 
-        Ok(Self {
-            rules,
-            by_first,
-            capture_first,
-        })
+        stats.compiled_diagnostics = rules.len();
+        stats.capture_first_diagnostics = capture_first.len();
+        Ok((
+            Self {
+                rules,
+                by_first,
+                capture_first,
+            },
+            stats,
+        ))
     }
 
     /// Evaluate fallback diagnostics ONLY after all actions, reads, and selectors
