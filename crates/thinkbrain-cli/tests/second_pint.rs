@@ -3421,10 +3421,7 @@ fn last_orders_bartender_questions_remember_topic_and_update_answers() {
     assert!(reply.contains("You have the key."));
     committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
     let snapshot = s.export_snapshot_json().unwrap();
-    assert!(matches!(
-        s.step(event(vow, &[])),
-        StepOutcome::Refused(_)
-    ));
+    assert!(matches!(s.step(event(vow, &[])), StepOutcome::Refused(_)));
     assert_eq!(s.export_snapshot_json().unwrap(), snapshot);
     committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
     committed_lines(&mut s, "take", &[("item", "torch")]);
