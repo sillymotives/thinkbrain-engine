@@ -3,7 +3,6 @@
 
 use crate::presentation;
 use serde::Deserialize;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
@@ -49,7 +48,7 @@ impl AliasLimits {
             Self {
                 max_bytes: 1024 * 1024,
                 max_nodes: 131_072,
-                max_routes: 2_048,
+                max_routes: 4_096,
             }
         } else {
             Self::conservative()
@@ -77,12 +76,83 @@ struct RouteSource {
 }
 
 #[derive(Deserialize)]
+struct CoreWorldDecl {
+    world_id: String,
+    entities: Vec<CoreEntityDecl>,
+    actions: Vec<CoreActionDecl>,
+}
+
+#[derive(Deserialize)]
+struct CoreEntityDecl {
+    id: String,
+    kind: String,
+}
+
+#[derive(Deserialize)]
+struct CoreActionDecl {
+    id: String,
+    #[serde(default)]
+    params: BTreeMap<String, CoreParamDecl>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum CoreParamDecl {
+    Kind(String),
+    Scoped { kind: String },
+}
+
+impl CoreParamDecl {
+    fn kind(&self) -> &str {
+        match self {
+            Self::Kind(k) | Self::Scoped { kind: k } => k.as_str(),
+        }
+    }
+}
+
+pub(super) struct WorldDecl {
+    pub(super) world_id: String,
+    pub(super) entity_kinds: BTreeMap<String, String>,
+    pub(super) action_params: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+impl WorldDecl {
+    fn parse(core: &[u8]) -> Result<Self, String> {
+        let decl: CoreWorldDecl = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        let entity_kinds = decl
+            .entities
+            .into_iter()
+            .map(|entity| (entity.id, entity.kind))
+            .collect();
+        let action_params = decl
+            .actions
+            .into_iter()
+            .map(|action| {
+                let params = action
+                    .params
+                    .into_iter()
+                    .map(|(name, def)| (name, def.kind().to_owned()))
+                    .collect();
+                (action.id, params)
+            })
+            .collect();
+        Ok(Self {
+            world_id: decl.world_id,
+            entity_kinds,
+            action_params,
+        })
+    }
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct GrammarFile {
     schema_version: String,
     world_id: String,
     #[serde(default)]
     routes: Vec<RouteSource>,
+    #[serde(default)]
+    phrases: BTreeMap<String, Vec<String>>,
     lexicon: Vec<grammar::NounSource>,
     patterns: Vec<grammar::PatternSource>,
 }
@@ -143,7 +213,7 @@ impl Adapter {
             .and_then(|value| value.as_str())
             == Some("thinkbrain-text-exp-1");
         drop(parsed);
-        let world: Value = serde_json::from_slice(core).map_err(|e| e.to_string())?;
+        let world = WorldDecl::parse(core)?;
         let (world_id, source_routes, grammar_source) = if compositional {
             let source: GrammarFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
             if source.schema_version != "thinkbrain-text-exp-1" {
@@ -152,7 +222,7 @@ impl Adapter {
             (
                 source.world_id,
                 source.routes,
-                Some((source.lexicon, source.patterns)),
+                Some((source.phrases, source.lexicon, source.patterns)),
             )
         } else {
             let source: AliasFile = serde_json::from_slice(aliases).map_err(|e| e.to_string())?;
@@ -161,60 +231,42 @@ impl Adapter {
             }
             (source.world_id, source.routes, None)
         };
-        if world["world_id"].as_str() != Some(world_id.as_str())
-            || source_routes.len() > limits.max_routes
-        {
+        if world.world_id != world_id || source_routes.len() > limits.max_routes {
             return Err("invalid alias schema, world identity or route count".to_owned());
         }
         let grammar = grammar_source
-            .map(|(lexicon, patterns)| grammar::Grammar::compile(&world, lexicon, patterns))
+            .map(|(phrases, lexicon, patterns)| {
+                grammar::Grammar::compile(&world, phrases, lexicon, patterns)
+            })
             .transpose()?;
-        let entities = world["entities"]
-            .as_array()
-            .ok_or_else(|| "missing world entities".to_owned())?;
-        let actions = world["actions"]
-            .as_array()
-            .ok_or_else(|| "missing world actions".to_owned())?;
-        let entity_kinds: BTreeMap<&str, &str> = entities
-            .iter()
-            .filter_map(|entity| Some((entity["id"].as_str()?, entity["kind"].as_str()?)))
-            .collect();
-        let action_by_id: BTreeMap<&str, &Value> = actions
-            .iter()
-            .filter_map(|action| Some((action["id"].as_str()?, action)))
-            .collect();
-        let entity_kind = |id: &str| entity_kinds.get(id).copied();
 
         let mut routes: BTreeMap<String, Vec<Route>> = BTreeMap::new();
         for route in source_routes {
             let phrase = normalise(&route.phrase)
                 .filter(|p| p != "q" && p != "quit" && !p.bytes().all(|b| b.is_ascii_digit()))
                 .ok_or_else(|| "invalid or reserved alias phrase".to_owned())?;
-            let action = action_by_id
+            let params = world
+                .action_params
                 .get(route.action_id.as_str())
                 .ok_or_else(|| "alias references an unknown action".to_owned())?;
-            let params = action.get("params").and_then(Value::as_object);
             if route.bindings.len() > MAX_REFERENCES
                 || route.requires_visible.len() > MAX_REFERENCES
-                || route.bindings.len() != params.map_or(0, |p| p.len())
+                || route.bindings.len() != params.len()
             {
                 return Err("alias binding count mismatch or limit".to_owned());
             }
             let mut required = BTreeSet::new();
             for (param, entity) in &route.bindings {
-                let definition = params
-                    .and_then(|p| p.get(param))
+                let expected = params
+                    .get(param)
                     .ok_or_else(|| "unknown alias parameter".to_owned())?;
-                let expected = definition
-                    .as_str()
-                    .or_else(|| definition.get("kind").and_then(Value::as_str));
-                if expected.is_none() || expected != entity_kind(entity) {
+                if world.entity_kinds.get(entity.as_str()) != Some(expected) {
                     return Err("alias binding kind mismatch".to_owned());
                 }
                 required.insert(entity.clone());
             }
             for entity in route.requires_visible {
-                if entity_kind(&entity).is_none() {
+                if !world.entity_kinds.contains_key(entity.as_str()) {
                     return Err("alias visibility reference is unknown".to_owned());
                 }
                 required.insert(entity);
@@ -363,7 +415,7 @@ pub(crate) fn play(
 #[cfg(test)]
 mod capacity_tests {
     use super::*;
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     fn fixture_core() -> Vec<u8> {
         crate::author::emit_core(
@@ -462,22 +514,60 @@ mod capacity_tests {
     #[test]
     fn selected_expanded_and_horizon_route_limits_are_bounded() {
         let core = fixture_core();
-        for (admission, count) in [
-            (AdmissionLimits::expanded(), 2_048),
-            (AdmissionLimits::workshop_open_horizon(), 8_192),
+        let conservative = AliasLimits::for_admission(AdmissionLimits::conservative());
+        assert_eq!(conservative.max_bytes, MAX_ALIAS_BYTES);
+        assert_eq!(conservative.max_nodes, MAX_ALIAS_NODES);
+        assert_eq!(conservative.max_routes, MAX_ROUTES);
+
+        let conservative_world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let expanded_world = thinkbrain_core::compile_world_bytes_with_limits(
+            &core,
+            thinkbrain_core::Limits::expanded(),
+        )
+        .unwrap();
+        assert_eq!(
+            conservative_world.world_digest(),
+            expanded_world.world_digest()
+        );
+        assert_eq!(
+            conservative_world.execution_profile_id(),
+            expanded_world.execution_profile_id()
+        );
+
+        for (admission, count, expected_bytes, expected_nodes) in [
+            (AdmissionLimits::expanded(), 4_096, 1024 * 1024, 131_072),
+            (
+                AdmissionLimits::workshop_open_horizon(),
+                8_192,
+                4 * 1024 * 1024,
+                524_288,
+            ),
         ] {
             let limits = AliasLimits::for_admission(admission);
             assert_eq!(limits.max_routes, count);
+            assert_eq!(limits.max_bytes, expected_bytes);
+            assert_eq!(limits.max_nodes, expected_nodes);
             let bytes = sidecar(ordinary_routes(count));
+            assert!(bytes.len() <= limits.max_bytes);
             let adapter = Adapter::compile_with_limits(&core, &bytes, limits).unwrap();
-            let session = Session::new(thinkbrain_core::compile_world_bytes(&core).unwrap(), 42);
-            assert!(matches!(
-                adapter.resolve(
-                    &format!("sample bartender {}", count - 1),
-                    &session.observe().unwrap()
-                ),
-                Resolution::Event(_)
-            ));
+            let session = Session::new(expanded_world.clone(), 42);
+            let obs = session.observe().unwrap();
+            for index in [0, count / 2, count - 1] {
+                assert_eq!(
+                    adapter.resolve(&format!("sample bartender {index}"), &obs),
+                    Resolution::Event(Event::PlayerAction {
+                        action_id: "drink_bartender".to_owned(),
+                        bindings: [("target".to_owned(), "bartender".to_owned())]
+                            .into_iter()
+                            .collect(),
+                    })
+                );
+            }
+            assert_eq!(
+                adapter.resolve(&format!("sample bartender {count}"), &obs),
+                Resolution::Unknown
+            );
+            // Conservative default still refuses expanded route counts.
             assert!(Adapter::compile(&core, &bytes).is_err());
             assert!(
                 Adapter::compile_with_limits(&core, &sidecar(ordinary_routes(count + 1)), limits)
@@ -499,8 +589,54 @@ mod capacity_tests {
             padded.resize(limits.max_bytes, b' ');
             assert!(Adapter::compile_with_limits(&core, &padded, limits).is_ok());
             padded.push(b' ');
-            assert!(Adapter::compile_with_limits(&core, &padded, limits).is_err());
+            assert!(
+                Adapter::compile_with_limits(&core, &padded, limits)
+                    .err()
+                    .unwrap()
+                    .contains("JSON payload size")
+            );
+            let over_nodes = serde_json::to_vec(&json!({
+                "schema_version": "thinkbrain-text-exp-0",
+                "world_id": "curiosity_workshop",
+                "routes": [],
+                "invalid": vec![0; limits.max_nodes + 1]
+            }))
+            .unwrap();
+            assert!(over_nodes.len() <= limits.max_bytes);
+            assert!(
+                Adapter::compile_with_limits(&core, &over_nodes, limits)
+                    .err()
+                    .unwrap()
+                    .contains("JSON node count")
+            );
         }
+
+        // Compositional exp-1 sidecars obey the same expanded exact-route ceiling.
+        let expanded_limits = AliasLimits::for_admission(AdmissionLimits::expanded());
+        let grammar_at_cap = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"phrase": "bartender", "entity": "bartender"}],
+            "patterns": [{"template": "sip {target}", "action_id": "drink_bartender"}],
+            "routes": ordinary_routes(4_096)
+        }))
+        .unwrap();
+        assert!(Adapter::compile_with_limits(&core, &grammar_at_cap, expanded_limits).is_ok());
+        assert!(Adapter::compile(&core, &grammar_at_cap).is_err());
+        let grammar_over_cap = serde_json::to_vec(&json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "curiosity_workshop",
+            "lexicon": [{"phrase": "bartender", "entity": "bartender"}],
+            "patterns": [{"template": "sip {target}", "action_id": "drink_bartender"}],
+            "routes": ordinary_routes(4_097)
+        }))
+        .unwrap();
+        assert!(
+            Adapter::compile_with_limits(&core, &grammar_over_cap, expanded_limits)
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
     }
 
     #[test]

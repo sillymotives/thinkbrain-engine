@@ -1680,6 +1680,13 @@
       "action": "use_item_item",
       "item": "old_key",
       "target": "sword"
+    },
+    {
+      "ordinal": 641,
+      "room": "tavern",
+      "action": "use_item_scenery",
+      "item": "crumpled_map",
+      "target": "tavern_stairs"
     }
   ]
 }

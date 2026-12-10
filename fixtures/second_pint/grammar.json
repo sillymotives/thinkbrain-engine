@@ -1,0 +1,4470 @@
+{
+  "schema_version": "thinkbrain-text-exp-1",
+  "world_id": "secret_last_orders",
+  "phrases": {
+    "inspect_scenery": [
+      "inspect",
+      "examine"
+    ],
+    "inspect_char": [
+      "inspect",
+      "examine",
+      "look at"
+    ],
+    "pet": [
+      "pet",
+      "pat",
+      "stroke"
+    ],
+    "poke": [
+      "poke",
+      "prod"
+    ],
+    "lick": [
+      "lick",
+      "taste"
+    ],
+    "sit": [
+      "sit",
+      "sit on"
+    ],
+    "give": [
+      "give",
+      "offer"
+    ],
+    "present": [
+      "use",
+      "rub",
+      "show"
+    ],
+    "speak": [
+      "speak",
+      "speak to",
+      "talk",
+      "talk to",
+      "chat",
+      "chat to"
+    ],
+    "steal": [
+      "steal",
+      "rob",
+      "nick"
+    ],
+    "dignity": [
+      "barkeep dignity",
+      "barkeep's dignity",
+      "bartender dignity",
+      "bartender's dignity",
+      "bartender's remaining dignity",
+      "bartenders dignity",
+      "dignity",
+      "dignity from barkeep",
+      "dignity from bartender",
+      "dignity from innkeeper",
+      "dignity from the barkeep",
+      "dignity from the bartender",
+      "dignity from the innkeeper",
+      "his dignity",
+      "his remaining dignity",
+      "innkeeper dignity",
+      "innkeeper's dignity",
+      "remaining dignity",
+      "the barkeep's dignity",
+      "the bartender's dignity",
+      "the bartender's remaining dignity",
+      "the bartenders dignity",
+      "the innkeeper's dignity"
+    ],
+    "beast_topic": [
+      "beast",
+      "beasts",
+      "cave beasts",
+      "creatures",
+      "custard",
+      "gravy",
+      "monsters"
+    ],
+    "beast_den_nouns": [
+      "beast",
+      "beasts",
+      "creature",
+      "creatures",
+      "monster",
+      "monsters",
+      "the beast",
+      "the beasts"
+    ],
+    "drink_noun": [
+      "drink",
+      "ale"
+    ],
+    "use_rub": [
+      "use",
+      "rub"
+    ],
+    "request_verb": [
+      "ask",
+      "question",
+      "enquire",
+      "inquire"
+    ],
+    "request_key": [
+      "key",
+      "the key",
+      "a key",
+      "an key",
+      "old key",
+      "the old key",
+      "a old key",
+      "an old key",
+      "cellar key",
+      "the cellar key",
+      "a cellar key",
+      "an cellar key",
+      "his key",
+      "the his key",
+      "a his key",
+      "an his key",
+      "bartender's key",
+      "the bartender's key",
+      "a bartender's key",
+      "an bartender's key",
+      "bartender key",
+      "the bartender key",
+      "a bartender key",
+      "an bartender key"
+    ],
+    "request_drink": [
+      "drink",
+      "the drink",
+      "a drink",
+      "an drink",
+      "ale",
+      "the ale",
+      "a ale",
+      "an ale",
+      "beer",
+      "the beer",
+      "a beer",
+      "an beer",
+      "booze",
+      "the booze",
+      "a booze",
+      "an booze",
+      "chai latte",
+      "the chai latte",
+      "a chai latte",
+      "an chai latte",
+      "latte",
+      "the latte",
+      "a latte",
+      "an latte"
+    ],
+    "request_map": [
+      "map",
+      "the map",
+      "a map",
+      "an map",
+      "crumpled map",
+      "the crumpled map",
+      "a crumpled map",
+      "an crumpled map"
+    ],
+    "question_topic_raiders": [
+      "raiders",
+      "the raiders",
+      "raider",
+      "the raider",
+      "bandits",
+      "the bandits"
+    ],
+    "question_topic_mags": [
+      "mags",
+      "the mags",
+      "captain mags",
+      "the captain mags"
+    ],
+    "question_topic_colin": [
+      "colin",
+      "the colin"
+    ],
+    "question_topic_terry": [
+      "terry",
+      "the terry"
+    ],
+    "question_topic_tavern": [
+      "tavern",
+      "the tavern",
+      "end",
+      "the end",
+      "end tavern",
+      "the end tavern",
+      "pub",
+      "the pub",
+      "inn",
+      "the inn"
+    ],
+    "question_topic_forest": [
+      "forest",
+      "the forest",
+      "forest path",
+      "the forest path",
+      "woods",
+      "the woods"
+    ],
+    "question_topic_map": [
+      "map",
+      "the map",
+      "crumpled map",
+      "the crumpled map"
+    ],
+    "question_topic_key": [
+      "key",
+      "the key",
+      "old key",
+      "the old key",
+      "cellar key",
+      "the cellar key"
+    ],
+    "question_topic_torch": [
+      "torch",
+      "the torch",
+      "light",
+      "the light"
+    ],
+    "question_topic_sword": [
+      "sword",
+      "the sword",
+      "blade",
+      "the blade"
+    ],
+    "question_topic_vow": [
+      "vow",
+      "the vow",
+      "forgotten vow",
+      "the forgotten vow",
+      "oath",
+      "the oath",
+      "forgotten oath",
+      "the forgotten oath"
+    ]
+  },
+  "lexicon": [
+    {
+      "entity": "bar",
+      "phrases": [
+        "bar"
+      ]
+    },
+    {
+      "entity": "bartender",
+      "phrases": [
+        "barkeep",
+        "bartender",
+        "innkeeper"
+      ]
+    },
+    {
+      "entity": "bartender_boot",
+      "phrases": [
+        "bartender's boot",
+        "bartender's left boot",
+        "boot",
+        "burning boot",
+        "burning left boot",
+        "fire boot",
+        "flaming boot",
+        "flaming left boot",
+        "left boot"
+      ]
+    },
+    {
+      "entity": "basin",
+      "phrases": [
+        "basin",
+        "dry basin",
+        "stone basin",
+        "trough"
+      ]
+    },
+    {
+      "entity": "beast_drink",
+      "phrases": [
+        "beast drink"
+      ]
+    },
+    {
+      "entity": "beasts",
+      "phrases": [
+        "beast",
+        "beasts",
+        "cave beast",
+        "cave beasts",
+        "creature",
+        "creatures",
+        "monster",
+        "monsters"
+      ]
+    },
+    {
+      "entity": "bones",
+      "phrases": [
+        "bones"
+      ]
+    },
+    {
+      "entity": "bushes",
+      "phrases": [
+        "bush",
+        "bushes"
+      ]
+    },
+    {
+      "entity": "cask",
+      "phrases": [
+        "cask"
+      ]
+    },
+    {
+      "entity": "cellar_door",
+      "phrases": [
+        "cellar door",
+        "door",
+        "iron door"
+      ]
+    },
+    {
+      "entity": "cellar_floor",
+      "phrases": [
+        "floor"
+      ]
+    },
+    {
+      "entity": "cellar_wall",
+      "phrases": [
+        "wall"
+      ]
+    },
+    {
+      "entity": "chair",
+      "phrases": [
+        "chair"
+      ]
+    },
+    {
+      "entity": "crumpled_map",
+      "phrases": [
+        "crumpled map",
+        "map"
+      ]
+    },
+    {
+      "entity": "damp_stone",
+      "phrases": [
+        "damp stone"
+      ]
+    },
+    {
+      "entity": "darkness",
+      "phrases": [
+        "darkness"
+      ]
+    },
+    {
+      "entity": "den",
+      "phrases": [
+        "beast den",
+        "den"
+      ]
+    },
+    {
+      "entity": "den_darkness",
+      "phrases": [
+        "darkness"
+      ]
+    },
+    {
+      "entity": "den_floor",
+      "phrases": [
+        "floor"
+      ]
+    },
+    {
+      "entity": "den_stone",
+      "phrases": [
+        "stone"
+      ]
+    },
+    {
+      "entity": "den_wall",
+      "phrases": [
+        "wall"
+      ]
+    },
+    {
+      "entity": "eyes",
+      "phrases": [
+        "eyes",
+        "glowing eyes"
+      ]
+    },
+    {
+      "entity": "forest",
+      "phrases": [
+        "forest"
+      ]
+    },
+    {
+      "entity": "forest_floor",
+      "phrases": [
+        "floor"
+      ]
+    },
+    {
+      "entity": "grass",
+      "phrases": [
+        "grass",
+        "in grass"
+      ]
+    },
+    {
+      "entity": "impossible_drink",
+      "phrases": [
+        "impossible",
+        "impossible drink"
+      ]
+    },
+    {
+      "entity": "kai",
+      "phrases": [
+        "dragon",
+        "kai",
+        "kai the dragon"
+      ]
+    },
+    {
+      "entity": "mouth_floor",
+      "phrases": [
+        "floor"
+      ]
+    },
+    {
+      "entity": "mouth_stone",
+      "phrases": [
+        "stone"
+      ]
+    },
+    {
+      "entity": "mouth_wall",
+      "phrases": [
+        "wall"
+      ]
+    },
+    {
+      "entity": "mud",
+      "phrases": [
+        "mud"
+      ]
+    },
+    {
+      "entity": "mug",
+      "phrases": [
+        "mug"
+      ]
+    },
+    {
+      "entity": "old_key",
+      "phrases": [
+        "key",
+        "old key"
+      ]
+    },
+    {
+      "entity": "path",
+      "phrases": [
+        "path"
+      ]
+    },
+    {
+      "entity": "raider_fork",
+      "phrases": [
+        "fork"
+      ]
+    },
+    {
+      "entity": "raider_spoon",
+      "phrases": [
+        "spoon"
+      ]
+    },
+    {
+      "entity": "raiders",
+      "phrases": [
+        "bandit",
+        "bandits",
+        "raider",
+        "raiders"
+      ]
+    },
+    {
+      "entity": "stairs",
+      "phrases": [
+        "stairs"
+      ]
+    },
+    {
+      "entity": "sword",
+      "phrases": [
+        "blade",
+        "sword"
+      ]
+    },
+    {
+      "entity": "tavern_door",
+      "phrases": [
+        "door"
+      ]
+    },
+    {
+      "entity": "tavern_floor",
+      "phrases": [
+        "floor"
+      ]
+    },
+    {
+      "entity": "tavern_lantern",
+      "phrases": [
+        "lantern"
+      ]
+    },
+    {
+      "entity": "tavern_sign",
+      "phrases": [
+        "sign"
+      ]
+    },
+    {
+      "entity": "tavern_wall",
+      "phrases": [
+        "wall"
+      ]
+    },
+    {
+      "entity": "torch",
+      "phrases": [
+        "torch"
+      ]
+    },
+    {
+      "entity": "torch_bracket",
+      "phrases": [
+        "torch bracket"
+      ]
+    },
+    {
+      "entity": "tree",
+      "phrases": [
+        "tree"
+      ]
+    },
+    {
+      "entity": "trophies",
+      "phrases": [
+        "trophies"
+      ]
+    },
+    {
+      "entity": "tavern_stairs",
+      "phrases": [
+        "stairs",
+        "stair",
+        "staircase",
+        "stairway",
+        "stone stair",
+        "stone stairs"
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "template": "use {item} on {target}",
+      "action_id": "use_item_scenery",
+      "allow_pairs": [
+        [
+          "bartender_boot",
+          "bar"
+        ],
+        [
+          "bartender_boot",
+          "bones"
+        ],
+        [
+          "bartender_boot",
+          "cellar_door"
+        ],
+        [
+          "bartender_boot",
+          "cellar_wall"
+        ],
+        [
+          "bartender_boot",
+          "chair"
+        ],
+        [
+          "bartender_boot",
+          "darkness"
+        ],
+        [
+          "bartender_boot",
+          "den"
+        ],
+        [
+          "bartender_boot",
+          "den_darkness"
+        ],
+        [
+          "bartender_boot",
+          "den_stone"
+        ],
+        [
+          "bartender_boot",
+          "eyes"
+        ],
+        [
+          "bartender_boot",
+          "forest"
+        ],
+        [
+          "bartender_boot",
+          "forest_floor"
+        ],
+        [
+          "bartender_boot",
+          "mouth_floor"
+        ],
+        [
+          "bartender_boot",
+          "mouth_wall"
+        ],
+        [
+          "bartender_boot",
+          "mug"
+        ],
+        [
+          "bartender_boot",
+          "raider_fork"
+        ],
+        [
+          "bartender_boot",
+          "raider_spoon"
+        ],
+        [
+          "bartender_boot",
+          "stairs"
+        ],
+        [
+          "bartender_boot",
+          "tavern_door"
+        ],
+        [
+          "bartender_boot",
+          "tavern_lantern"
+        ],
+        [
+          "bartender_boot",
+          "tavern_sign"
+        ],
+        [
+          "bartender_boot",
+          "tavern_wall"
+        ],
+        [
+          "bartender_boot",
+          "torch_bracket"
+        ],
+        [
+          "bartender_boot",
+          "tree"
+        ],
+        [
+          "bartender_boot",
+          "trophies"
+        ],
+        [
+          "beast_drink",
+          "bones"
+        ],
+        [
+          "beast_drink",
+          "bushes"
+        ],
+        [
+          "beast_drink",
+          "cask"
+        ],
+        [
+          "beast_drink",
+          "cellar_door"
+        ],
+        [
+          "beast_drink",
+          "cellar_wall"
+        ],
+        [
+          "beast_drink",
+          "darkness"
+        ],
+        [
+          "beast_drink",
+          "den"
+        ],
+        [
+          "beast_drink",
+          "den_darkness"
+        ],
+        [
+          "beast_drink",
+          "eyes"
+        ],
+        [
+          "beast_drink",
+          "mouth_floor"
+        ],
+        [
+          "beast_drink",
+          "mouth_stone"
+        ],
+        [
+          "beast_drink",
+          "mug"
+        ],
+        [
+          "beast_drink",
+          "raider_spoon"
+        ],
+        [
+          "beast_drink",
+          "stairs"
+        ],
+        [
+          "beast_drink",
+          "tavern_sign"
+        ],
+        [
+          "beast_drink",
+          "tavern_wall"
+        ],
+        [
+          "beast_drink",
+          "torch_bracket"
+        ],
+        [
+          "beast_drink",
+          "tree"
+        ],
+        [
+          "crumpled_map",
+          "bones"
+        ],
+        [
+          "crumpled_map",
+          "cask"
+        ],
+        [
+          "crumpled_map",
+          "cellar_door"
+        ],
+        [
+          "crumpled_map",
+          "chair"
+        ],
+        [
+          "crumpled_map",
+          "darkness"
+        ],
+        [
+          "crumpled_map",
+          "den"
+        ],
+        [
+          "crumpled_map",
+          "eyes"
+        ],
+        [
+          "crumpled_map",
+          "mouth_wall"
+        ],
+        [
+          "crumpled_map",
+          "path"
+        ],
+        [
+          "crumpled_map",
+          "raider_fork"
+        ],
+        [
+          "crumpled_map",
+          "raider_spoon"
+        ],
+        [
+          "crumpled_map",
+          "tavern_door"
+        ],
+        [
+          "crumpled_map",
+          "tavern_sign"
+        ],
+        [
+          "crumpled_map",
+          "tavern_wall"
+        ],
+        [
+          "crumpled_map",
+          "torch_bracket"
+        ],
+        [
+          "crumpled_map",
+          "trophies"
+        ],
+        [
+          "impossible_drink",
+          "bar"
+        ],
+        [
+          "impossible_drink",
+          "bones"
+        ],
+        [
+          "impossible_drink",
+          "cask"
+        ],
+        [
+          "impossible_drink",
+          "cellar_door"
+        ],
+        [
+          "impossible_drink",
+          "cellar_wall"
+        ],
+        [
+          "impossible_drink",
+          "damp_stone"
+        ],
+        [
+          "impossible_drink",
+          "darkness"
+        ],
+        [
+          "impossible_drink",
+          "den_stone"
+        ],
+        [
+          "impossible_drink",
+          "eyes"
+        ],
+        [
+          "impossible_drink",
+          "mouth_wall"
+        ],
+        [
+          "impossible_drink",
+          "mud"
+        ],
+        [
+          "impossible_drink",
+          "mug"
+        ],
+        [
+          "impossible_drink",
+          "tavern_door"
+        ],
+        [
+          "impossible_drink",
+          "tavern_lantern"
+        ],
+        [
+          "impossible_drink",
+          "tavern_sign"
+        ],
+        [
+          "impossible_drink",
+          "tavern_wall"
+        ],
+        [
+          "impossible_drink",
+          "torch_bracket"
+        ],
+        [
+          "impossible_drink",
+          "tree"
+        ],
+        [
+          "old_key",
+          "bar"
+        ],
+        [
+          "old_key",
+          "bones"
+        ],
+        [
+          "old_key",
+          "cask"
+        ],
+        [
+          "old_key",
+          "cellar_wall"
+        ],
+        [
+          "old_key",
+          "darkness"
+        ],
+        [
+          "old_key",
+          "den"
+        ],
+        [
+          "old_key",
+          "den_darkness"
+        ],
+        [
+          "old_key",
+          "den_stone"
+        ],
+        [
+          "old_key",
+          "eyes"
+        ],
+        [
+          "old_key",
+          "mouth_floor"
+        ],
+        [
+          "old_key",
+          "mouth_stone"
+        ],
+        [
+          "old_key",
+          "raider_fork"
+        ],
+        [
+          "old_key",
+          "stairs"
+        ],
+        [
+          "old_key",
+          "tavern_door"
+        ],
+        [
+          "old_key",
+          "tavern_sign"
+        ],
+        [
+          "old_key",
+          "tree"
+        ],
+        [
+          "sword",
+          "bones"
+        ],
+        [
+          "sword",
+          "cask"
+        ],
+        [
+          "sword",
+          "cellar_door"
+        ],
+        [
+          "sword",
+          "chair"
+        ],
+        [
+          "sword",
+          "darkness"
+        ],
+        [
+          "sword",
+          "den_stone"
+        ],
+        [
+          "sword",
+          "eyes"
+        ],
+        [
+          "sword",
+          "forest_floor"
+        ],
+        [
+          "sword",
+          "mouth_wall"
+        ],
+        [
+          "sword",
+          "mug"
+        ],
+        [
+          "sword",
+          "raider_fork"
+        ],
+        [
+          "sword",
+          "raider_spoon"
+        ],
+        [
+          "sword",
+          "stairs"
+        ],
+        [
+          "sword",
+          "tavern_door"
+        ],
+        [
+          "sword",
+          "tavern_sign"
+        ],
+        [
+          "sword",
+          "torch_bracket"
+        ],
+        [
+          "sword",
+          "tree"
+        ],
+        [
+          "sword",
+          "trophies"
+        ],
+        [
+          "torch",
+          "bar"
+        ],
+        [
+          "torch",
+          "bones"
+        ],
+        [
+          "torch",
+          "bushes"
+        ],
+        [
+          "torch",
+          "cellar_door"
+        ],
+        [
+          "torch",
+          "cellar_wall"
+        ],
+        [
+          "torch",
+          "chair"
+        ],
+        [
+          "torch",
+          "darkness"
+        ],
+        [
+          "torch",
+          "den"
+        ],
+        [
+          "torch",
+          "den_stone"
+        ],
+        [
+          "torch",
+          "den_wall"
+        ],
+        [
+          "torch",
+          "eyes"
+        ],
+        [
+          "torch",
+          "forest"
+        ],
+        [
+          "torch",
+          "mouth_stone"
+        ],
+        [
+          "torch",
+          "mouth_wall"
+        ],
+        [
+          "torch",
+          "mug"
+        ],
+        [
+          "torch",
+          "raider_fork"
+        ],
+        [
+          "torch",
+          "stairs"
+        ],
+        [
+          "torch",
+          "tavern_lantern"
+        ],
+        [
+          "torch",
+          "tavern_sign"
+        ],
+        [
+          "torch",
+          "tavern_wall"
+        ],
+        [
+          "crumpled_map",
+          "tavern_stairs"
+        ]
+      ],
+      "fallback": true
+    },
+    {
+      "template": "rub {item} on {target}",
+      "action_id": "rub_item_scenery",
+      "allow_pairs": [
+        [
+          "bartender_boot",
+          "bar"
+        ],
+        [
+          "bartender_boot",
+          "bones"
+        ],
+        [
+          "bartender_boot",
+          "bushes"
+        ],
+        [
+          "bartender_boot",
+          "cellar_door"
+        ],
+        [
+          "bartender_boot",
+          "cellar_wall"
+        ],
+        [
+          "bartender_boot",
+          "chair"
+        ],
+        [
+          "bartender_boot",
+          "darkness"
+        ],
+        [
+          "bartender_boot",
+          "den"
+        ],
+        [
+          "bartender_boot",
+          "den_darkness"
+        ],
+        [
+          "bartender_boot",
+          "den_stone"
+        ],
+        [
+          "bartender_boot",
+          "eyes"
+        ],
+        [
+          "bartender_boot",
+          "forest"
+        ],
+        [
+          "bartender_boot",
+          "mouth_floor"
+        ],
+        [
+          "bartender_boot",
+          "mouth_stone"
+        ],
+        [
+          "bartender_boot",
+          "mug"
+        ],
+        [
+          "bartender_boot",
+          "raider_fork"
+        ],
+        [
+          "bartender_boot",
+          "raider_spoon"
+        ],
+        [
+          "bartender_boot",
+          "tavern_door"
+        ],
+        [
+          "bartender_boot",
+          "tavern_lantern"
+        ],
+        [
+          "bartender_boot",
+          "tavern_sign"
+        ],
+        [
+          "bartender_boot",
+          "tavern_wall"
+        ],
+        [
+          "bartender_boot",
+          "torch_bracket"
+        ],
+        [
+          "bartender_boot",
+          "tree"
+        ],
+        [
+          "bartender_boot",
+          "trophies"
+        ],
+        [
+          "beast_drink",
+          "bar"
+        ],
+        [
+          "beast_drink",
+          "bones"
+        ],
+        [
+          "beast_drink",
+          "cask"
+        ],
+        [
+          "beast_drink",
+          "cellar_door"
+        ],
+        [
+          "beast_drink",
+          "cellar_wall"
+        ],
+        [
+          "beast_drink",
+          "chair"
+        ],
+        [
+          "beast_drink",
+          "damp_stone"
+        ],
+        [
+          "beast_drink",
+          "darkness"
+        ],
+        [
+          "beast_drink",
+          "den"
+        ],
+        [
+          "beast_drink",
+          "den_darkness"
+        ],
+        [
+          "beast_drink",
+          "den_floor"
+        ],
+        [
+          "beast_drink",
+          "den_wall"
+        ],
+        [
+          "beast_drink",
+          "eyes"
+        ],
+        [
+          "beast_drink",
+          "mouth_floor"
+        ],
+        [
+          "beast_drink",
+          "mouth_stone"
+        ],
+        [
+          "beast_drink",
+          "mouth_wall"
+        ],
+        [
+          "beast_drink",
+          "mud"
+        ],
+        [
+          "beast_drink",
+          "path"
+        ],
+        [
+          "beast_drink",
+          "raider_spoon"
+        ],
+        [
+          "beast_drink",
+          "tavern_wall"
+        ],
+        [
+          "beast_drink",
+          "torch_bracket"
+        ],
+        [
+          "crumpled_map",
+          "bones"
+        ],
+        [
+          "crumpled_map",
+          "cask"
+        ],
+        [
+          "crumpled_map",
+          "cellar_door"
+        ],
+        [
+          "crumpled_map",
+          "chair"
+        ],
+        [
+          "crumpled_map",
+          "damp_stone"
+        ],
+        [
+          "crumpled_map",
+          "darkness"
+        ],
+        [
+          "crumpled_map",
+          "den"
+        ],
+        [
+          "crumpled_map",
+          "den_darkness"
+        ],
+        [
+          "crumpled_map",
+          "den_wall"
+        ],
+        [
+          "crumpled_map",
+          "eyes"
+        ],
+        [
+          "crumpled_map",
+          "mouth_floor"
+        ],
+        [
+          "crumpled_map",
+          "mud"
+        ],
+        [
+          "crumpled_map",
+          "raider_spoon"
+        ],
+        [
+          "crumpled_map",
+          "stairs"
+        ],
+        [
+          "crumpled_map",
+          "tavern_sign"
+        ],
+        [
+          "crumpled_map",
+          "tree"
+        ],
+        [
+          "crumpled_map",
+          "trophies"
+        ],
+        [
+          "impossible_drink",
+          "bar"
+        ],
+        [
+          "impossible_drink",
+          "bones"
+        ],
+        [
+          "impossible_drink",
+          "bushes"
+        ],
+        [
+          "impossible_drink",
+          "cask"
+        ],
+        [
+          "impossible_drink",
+          "cellar_door"
+        ],
+        [
+          "impossible_drink",
+          "cellar_floor"
+        ],
+        [
+          "impossible_drink",
+          "damp_stone"
+        ],
+        [
+          "impossible_drink",
+          "darkness"
+        ],
+        [
+          "impossible_drink",
+          "den"
+        ],
+        [
+          "impossible_drink",
+          "den_darkness"
+        ],
+        [
+          "impossible_drink",
+          "den_stone"
+        ],
+        [
+          "impossible_drink",
+          "eyes"
+        ],
+        [
+          "impossible_drink",
+          "mouth_stone"
+        ],
+        [
+          "impossible_drink",
+          "mouth_wall"
+        ],
+        [
+          "impossible_drink",
+          "mug"
+        ],
+        [
+          "impossible_drink",
+          "stairs"
+        ],
+        [
+          "impossible_drink",
+          "tavern_door"
+        ],
+        [
+          "impossible_drink",
+          "tavern_lantern"
+        ],
+        [
+          "impossible_drink",
+          "tavern_sign"
+        ],
+        [
+          "impossible_drink",
+          "tavern_wall"
+        ],
+        [
+          "impossible_drink",
+          "tree"
+        ],
+        [
+          "old_key",
+          "bushes"
+        ],
+        [
+          "old_key",
+          "cask"
+        ],
+        [
+          "old_key",
+          "cellar_door"
+        ],
+        [
+          "old_key",
+          "chair"
+        ],
+        [
+          "old_key",
+          "darkness"
+        ],
+        [
+          "old_key",
+          "den_floor"
+        ],
+        [
+          "old_key",
+          "den_stone"
+        ],
+        [
+          "old_key",
+          "eyes"
+        ],
+        [
+          "old_key",
+          "mouth_stone"
+        ],
+        [
+          "old_key",
+          "mug"
+        ],
+        [
+          "old_key",
+          "raider_fork"
+        ],
+        [
+          "old_key",
+          "raider_spoon"
+        ],
+        [
+          "old_key",
+          "tavern_sign"
+        ],
+        [
+          "old_key",
+          "torch_bracket"
+        ],
+        [
+          "sword",
+          "cask"
+        ],
+        [
+          "sword",
+          "cellar_door"
+        ],
+        [
+          "sword",
+          "damp_stone"
+        ],
+        [
+          "sword",
+          "darkness"
+        ],
+        [
+          "sword",
+          "den"
+        ],
+        [
+          "sword",
+          "den_stone"
+        ],
+        [
+          "sword",
+          "eyes"
+        ],
+        [
+          "sword",
+          "mouth_stone"
+        ],
+        [
+          "sword",
+          "mug"
+        ],
+        [
+          "sword",
+          "raider_fork"
+        ],
+        [
+          "sword",
+          "stairs"
+        ],
+        [
+          "sword",
+          "tavern_sign"
+        ],
+        [
+          "sword",
+          "trophies"
+        ],
+        [
+          "torch",
+          "damp_stone"
+        ],
+        [
+          "torch",
+          "darkness"
+        ],
+        [
+          "torch",
+          "den_darkness"
+        ],
+        [
+          "torch",
+          "eyes"
+        ],
+        [
+          "torch",
+          "mouth_floor"
+        ],
+        [
+          "torch",
+          "mouth_stone"
+        ],
+        [
+          "torch",
+          "mud"
+        ],
+        [
+          "torch",
+          "path"
+        ],
+        [
+          "torch",
+          "raider_spoon"
+        ],
+        [
+          "torch",
+          "tavern_floor"
+        ],
+        [
+          "torch",
+          "tavern_lantern"
+        ],
+        [
+          "torch",
+          "tree"
+        ]
+      ],
+      "fallback": true
+    },
+    {
+      "template": "use {item} on {target}",
+      "action_id": "use_item_item",
+      "allow_pairs": [
+        [
+          "bartender_boot",
+          "sword"
+        ],
+        [
+          "bartender_boot",
+          "torch"
+        ],
+        [
+          "beast_drink",
+          "sword"
+        ],
+        [
+          "beast_drink",
+          "torch"
+        ],
+        [
+          "crumpled_map",
+          "sword"
+        ],
+        [
+          "crumpled_map",
+          "torch"
+        ],
+        [
+          "impossible_drink",
+          "sword"
+        ],
+        [
+          "impossible_drink",
+          "torch"
+        ],
+        [
+          "old_key",
+          "bartender_boot"
+        ],
+        [
+          "old_key",
+          "sword"
+        ],
+        [
+          "old_key",
+          "torch"
+        ],
+        [
+          "torch",
+          "sword"
+        ]
+      ],
+      "fallback": true
+    },
+    {
+      "template": "use {item} on {target}",
+      "action_id": "use_portable_character",
+      "slots": {
+        "item": {
+          "allow": [
+            "old_key",
+            "crumpled_map",
+            "torch",
+            "sword",
+            "bartender_boot",
+            "beast_drink",
+            "impossible_drink"
+          ]
+        },
+        "target": {
+          "allow": [
+            "bartender",
+            "raiders",
+            "beasts"
+          ]
+        }
+      },
+      "exclude_pairs": [
+        [
+          "torch",
+          "bartender"
+        ],
+        [
+          "torch",
+          "beasts"
+        ],
+        [
+          "sword",
+          "bartender"
+        ],
+        [
+          "bartender_boot",
+          "bartender"
+        ],
+        [
+          "bartender_boot",
+          "beasts"
+        ],
+        [
+          "beast_drink",
+          "beasts"
+        ]
+      ]
+    },
+    {
+      "template": "rub {item} on {target}",
+      "action_id": "rub_portable_character",
+      "slots": {
+        "item": {
+          "allow": [
+            "old_key",
+            "crumpled_map",
+            "torch",
+            "sword",
+            "bartender_boot",
+            "beast_drink",
+            "impossible_drink"
+          ]
+        },
+        "target": {
+          "allow": [
+            "bartender",
+            "raiders",
+            "beasts"
+          ]
+        }
+      },
+      "exclude_pairs": [
+        [
+          "torch",
+          "bartender"
+        ],
+        [
+          "sword",
+          "bartender"
+        ],
+        [
+          "bartender_boot",
+          "bartender"
+        ],
+        [
+          "bartender_boot",
+          "beasts"
+        ],
+        [
+          "beast_drink",
+          "bartender"
+        ],
+        [
+          "impossible_drink",
+          "bartender"
+        ],
+        [
+          "old_key",
+          "raiders"
+        ],
+        [
+          "sword",
+          "raiders"
+        ]
+      ]
+    },
+    {
+      "template": "use {item} on bartender face",
+      "action_id": "use_portable_bartender_face",
+      "slots": {
+        "item": {
+          "allow": [
+            "old_key",
+            "bartender_boot"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "rub {item} on bartender face",
+      "action_id": "rub_portable_bartender_face",
+      "slots": {
+        "item": {
+          "allow": [
+            "beast_drink",
+            "impossible_drink"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "use coin on {target}",
+      "action_id": "use_coin_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "raiders",
+            "beasts"
+          ]
+        }
+      }
+    },
+    {
+      "template": "rub coin on {target}",
+      "action_id": "rub_coin_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "raiders",
+            "beasts"
+          ]
+        }
+      }
+    },
+    {
+      "template": "use @drink_noun on bartender",
+      "action_id": "use_drink_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "template": "use @drink_noun on bartender face",
+      "action_id": "use_drink_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "rub @drink_noun on bartender",
+      "action_id": "rub_drink_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "rub @drink_noun on bartender face",
+      "action_id": "rub_drink_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "sit [on] bartender face",
+      "action_id": "sit_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@lick [the] {who}",
+      "action_id": "lick_bartender",
+      "slots": {
+        "who": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@lick bartender face",
+      "action_id": "lick_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@pet {target}",
+      "action_id": "pet_scenery",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "cellar_wall",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@sit {target}",
+      "action_id": "sit",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "cellar_wall",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@inspect_scenery {target}",
+      "action_id": "inspect",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "basin",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "cellar_wall",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@poke {target}",
+      "action_id": "poke",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "cellar_wall",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@lick {target}",
+      "action_id": "lick",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "kick {target}",
+      "action_id": "kick",
+      "slots": {
+        "target": {
+          "allow": [
+            "bar",
+            "bones",
+            "bushes",
+            "cask",
+            "cellar_door",
+            "cellar_floor",
+            "cellar_wall",
+            "chair",
+            "damp_stone",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_floor",
+            "den_stone",
+            "den_wall",
+            "eyes",
+            "forest",
+            "forest_floor",
+            "grass",
+            "mouth_floor",
+            "mouth_stone",
+            "mouth_wall",
+            "mud",
+            "path",
+            "raider_fork",
+            "raider_spoon",
+            "stairs",
+            "tavern_door",
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree",
+            "trophies",
+            "tavern_stairs",
+            "mug"
+          ]
+        }
+      }
+    },
+    {
+      "template": "use coin on {target}",
+      "action_id": "use_coin_scenery",
+      "slots": {
+        "target": {
+          "allow": [
+            "bones",
+            "cask",
+            "cellar_door",
+            "cellar_wall",
+            "chair",
+            "darkness",
+            "den",
+            "den_darkness",
+            "den_wall",
+            "eyes",
+            "mouth_stone",
+            "mouth_wall",
+            "raider_fork",
+            "raider_spoon",
+            "tavern_door",
+            "tavern_lantern",
+            "tavern_sign",
+            "tavern_wall",
+            "torch_bracket",
+            "tree"
+          ]
+        }
+      }
+    },
+    {
+      "template": "use @drink_noun on {target}",
+      "action_id": "use_drink_scenery",
+      "slots": {
+        "target": {
+          "allow": [
+            "chair",
+            "tavern_door",
+            "trophies"
+          ]
+        }
+      }
+    },
+    {
+      "template": "rub @drink_noun on {target}",
+      "action_id": "rub_drink_scenery",
+      "slots": {
+        "target": {
+          "allow": [
+            "tavern_floor",
+            "tavern_lantern",
+            "tavern_sign"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@pet [the] {target}",
+      "action_id": "pet",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@poke [the] {target}",
+      "action_id": "poke_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@sit [the] {target}",
+      "action_id": "sit_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@inspect_char [the] {target}",
+      "action_id": "inspect_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@lick [the] {target}",
+      "action_id": "lick_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "kick [the] {target}",
+      "action_id": "kick_character",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@speak [the] {target}",
+      "action_id": "speak",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "kai",
+            "raiders"
+          ]
+        }
+      }
+    },
+    {
+      "template": "ask {target} about @beast_topic",
+      "action_id": "ask_about_beasts",
+      "slots": {
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts"
+          ]
+        }
+      }
+    },
+    {
+      "template": "@give [the] {gift} to [the] {target}",
+      "action_id": "give_impossible",
+      "slots": {
+        "gift": {
+          "allow": [
+            "impossible_drink"
+          ]
+        },
+        "target": {
+          "allow": [
+            "bartender",
+            "beasts",
+            "kai",
+            "raiders"
+          ]
+        }
+      },
+      "requires_visible": [
+        "impossible_drink"
+      ]
+    },
+    {
+      "template": "@steal @dignity",
+      "action_id": "steal_dignity"
+    },
+    {
+      "template": "@present {boot} on [the] {who}",
+      "action_id": "use_boot_bartender",
+      "slots": {
+        "boot": {
+          "allow": [
+            "bartender_boot"
+          ]
+        },
+        "who": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender_boot",
+        "bartender"
+      ]
+    },
+    {
+      "template": "@present {blade} on [the] {who}",
+      "action_id": "use_sword_bartender",
+      "slots": {
+        "blade": {
+          "allow": [
+            "sword"
+          ]
+        },
+        "who": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "sword",
+        "bartender"
+      ]
+    },
+    {
+      "template": "@speak @beast_den_nouns",
+      "action_id": "speak_beasts_in_den",
+      "requires_visible": [
+        "den"
+      ]
+    },
+    {
+      "template": "@inspect_char [the] {who}",
+      "action_id": "inspect_bartender",
+      "slots": {
+        "who": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "use {boot} on {target}",
+      "action_id": "use_boot_surface",
+      "slots": {
+        "boot": {
+          "allow": [
+            "bartender_boot"
+          ]
+        },
+        "target": {
+          "allow": [
+            "damp_stone",
+            "grass",
+            "mud"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "template": "rub {boot} on {target}",
+      "action_id": "rub_boot_surface",
+      "slots": {
+        "boot": {
+          "allow": [
+            "bartender_boot"
+          ]
+        },
+        "target": {
+          "allow": [
+            "damp_stone",
+            "grass"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "template": "use {boot} on [the] {who}",
+      "action_id": "use_boot_beasts",
+      "slots": {
+        "boot": {
+          "allow": [
+            "bartender_boot"
+          ]
+        },
+        "who": {
+          "allow": [
+            "beasts"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "template": "rub {boot} on [the] {who}",
+      "action_id": "rub_boot_beasts",
+      "slots": {
+        "boot": {
+          "allow": [
+            "bartender_boot"
+          ]
+        },
+        "who": {
+          "allow": [
+            "beasts"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender_boot",
+        "beasts"
+      ]
+    },
+    {
+      "template": "@use_rub {item} on {cask}",
+      "action_id": "ignite_cask",
+      "slots": {
+        "item": {
+          "allow": [
+            "torch",
+            "bartender_boot"
+          ]
+        },
+        "cask": {
+          "allow": [
+            "cask"
+          ]
+        }
+      },
+      "requires_visible": [
+        "cask"
+      ]
+    },
+    {
+      "template": "@request_verb bartender for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the bartender for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barkeep for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the barkeep for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb innkeeper for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the innkeeper for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb for @request_key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb bartender for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the bartender for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barkeep for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the barkeep for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb innkeeper for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the innkeeper for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb for @request_drink",
+      "action_id": "ask_bartender_drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb bartender for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the bartender for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barkeep for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the barkeep for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb innkeeper for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb the innkeeper for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb for @request_map",
+      "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "requires_visible": [
+        "bartender"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "phrase": "north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_north"
+      }
+    },
+    {
+      "phrase": "go north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_north"
+      }
+    },
+    {
+      "phrase": "east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_east"
+      }
+    },
+    {
+      "phrase": "go east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "tavern_east"
+      }
+    },
+    {
+      "phrase": "south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_south"
+      }
+    },
+    {
+      "phrase": "go south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_south"
+      }
+    },
+    {
+      "phrase": "east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_east"
+      }
+    },
+    {
+      "phrase": "go east",
+      "action_id": "move",
+      "bindings": {
+        "exit": "cellar_east"
+      }
+    },
+    {
+      "phrase": "west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_west"
+      }
+    },
+    {
+      "phrase": "go west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_west"
+      }
+    },
+    {
+      "phrase": "north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_north"
+      }
+    },
+    {
+      "phrase": "go north",
+      "action_id": "move",
+      "bindings": {
+        "exit": "mouth_north"
+      }
+    },
+    {
+      "phrase": "south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "den_south"
+      }
+    },
+    {
+      "phrase": "go south",
+      "action_id": "move",
+      "bindings": {
+        "exit": "den_south"
+      }
+    },
+    {
+      "phrase": "west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "go west",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "turn back",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "go back",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "retreat",
+      "action_id": "move",
+      "bindings": {
+        "exit": "forest_west"
+      }
+    },
+    {
+      "phrase": "drink",
+      "action_id": "drink"
+    },
+    {
+      "phrase": "buy drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "take old key",
+      "action_id": "take",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "take torch",
+      "action_id": "take",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "take coin",
+      "action_id": "take",
+      "bindings": {
+        "item": "cellar_coin"
+      }
+    },
+    {
+      "phrase": "take sword",
+      "action_id": "take",
+      "bindings": {
+        "item": "sword"
+      }
+    },
+    {
+      "phrase": "take hidden treasure",
+      "action_id": "take",
+      "bindings": {
+        "item": "hidden_treasure"
+      }
+    },
+    {
+      "phrase": "take bartender's left boot",
+      "action_id": "take",
+      "bindings": {
+        "item": "bartender_boot"
+      }
+    },
+    {
+      "phrase": "take treasure",
+      "action_id": "take",
+      "bindings": {
+        "item": "hidden_treasure"
+      }
+    },
+    {
+      "phrase": "take key",
+      "action_id": "take",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use old key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "unlock key",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      }
+    },
+    {
+      "phrase": "use key on cellar door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on iron door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "use key on locked door",
+      "action_id": "use_key",
+      "bindings": {
+        "item": "old_key"
+      },
+      "requires_visible": [
+        "cellar_door"
+      ]
+    },
+    {
+      "phrase": "fight bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "attack bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "strike bartender",
+      "action_id": "fight",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "fight beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "attack beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "strike beasts",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "fight raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "attack raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "strike raiders",
+      "action_id": "fight",
+      "bindings": {
+        "target": "raiders"
+      }
+    },
+    {
+      "phrase": "pound chest",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "den_south"
+      ]
+    },
+    {
+      "phrase": "gorilla",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "chest",
+      "action_id": "pound_chest",
+      "requires_visible": [
+        "beasts"
+      ]
+    },
+    {
+      "phrase": "use torch",
+      "action_id": "use_torch",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "use light",
+      "action_id": "use_torch",
+      "bindings": {
+        "item": "torch"
+      }
+    },
+    {
+      "phrase": "use torch on bartender",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "use torch on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "steal",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "steal from bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "steal bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rob bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "nick bartender",
+      "action_id": "steal",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "drink bartender",
+      "action_id": "drink_bartender",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "look",
+      "action_id": "look"
+    },
+    {
+      "phrase": "l",
+      "action_id": "look"
+    },
+    {
+      "phrase": "leave",
+      "action_id": "leave"
+    },
+    {
+      "phrase": "leave with kai",
+      "action_id": "leave_with_kai"
+    },
+    {
+      "phrase": "buy map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "buy the map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase the map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "buy crumpled map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "purchase crumpled map",
+      "action_id": "buy_map"
+    },
+    {
+      "phrase": "map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "m",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "use map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "use crumpled map",
+      "action_id": "read_map"
+    },
+    {
+      "phrase": "buy chai",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy chai latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase chai",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase chai latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "purchase latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "buy chi latte",
+      "action_id": "drink_chai"
+    },
+    {
+      "phrase": "challenge bartender to a dance-off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge the barkeep to dance off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge bartender to dance",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance-off with the bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance off bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance battle bartender",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "challenge bartender to dance-off",
+      "action_id": "challenge_bartender_dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance",
+      "action_id": "dance"
+    },
+    {
+      "phrase": "dance with bartender",
+      "action_id": "dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance with the bartender",
+      "action_id": "dance",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "jig with bartender",
+      "action_id": "jig",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "jig with the bartender",
+      "action_id": "jig",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "boogie with bartender",
+      "action_id": "boogie",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "boogie with the bartender",
+      "action_id": "boogie",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "dance jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance a jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance the jig",
+      "action_id": "jig"
+    },
+    {
+      "phrase": "dance boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "dance a boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "dance the boogie",
+      "action_id": "boogie"
+    },
+    {
+      "phrase": "threaten bartender",
+      "action_id": "threaten_bartender",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "ask bartender for key",
+      "action_id": "ask_bartender_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "drink impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink impossible",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "drink the impossible drink",
+      "action_id": "drink_impossible"
+    },
+    {
+      "phrase": "buy the drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy an ale",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "purchase a drink",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from the bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "buy a drink from bartender",
+      "action_id": "drink",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "fight beast",
+      "action_id": "fight",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast drink on beast",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use beast ale on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use cave drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use monster drink on beasts",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask bartender about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask bartender about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "ask beasts about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about beast drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about stone basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about dry basin",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about trough",
+      "action_id": "ask_about_basin",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beasts about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "ask beast about drink",
+      "action_id": "ask_about_beast_drink",
+      "bindings": {
+        "target": "beasts"
+      }
+    },
+    {
+      "phrase": "use torch on boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "use torch on bartender's left boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "light boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "ignite boot",
+      "action_id": "ignite_boot",
+      "requires_visible": [
+        "bartender_boot",
+        "torch"
+      ]
+    },
+    {
+      "phrase": "give boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give kai boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give boot kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "give bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "offer bartender's left boot to kai",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "kai"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "return boot to bartender",
+      "action_id": "give_boot",
+      "bindings": {
+        "target": "bartender"
+      },
+      "requires_visible": [
+        "bartender_boot"
+      ]
+    },
+    {
+      "phrase": "rub torch on bartender",
+      "action_id": "use_on",
+      "bindings": {
+        "item": "torch",
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub key on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "old_key",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub old key on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "old_key",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub boot on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub boot on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub bartender's left boot on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "bartender_boot",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub torch on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "torch",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub key on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "old_key",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub old key on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "old_key",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub beast drink on sword",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub beast drink on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "beast_drink",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub map on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub crumpled map on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "crumpled_map",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub impossible on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "rub impossible drink on torch",
+      "action_id": "rub_item_item",
+      "bindings": {
+        "item": "impossible_drink",
+        "target": "torch"
+      }
+    },
+    {
+      "phrase": "use coin on sword",
+      "action_id": "use_coin_item",
+      "bindings": {
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on cask",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "cask"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mouth_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on tree",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "rub coin on chair",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "rub coin on beast den",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "rub coin on damp stone",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "damp_stone"
+      }
+    },
+    {
+      "phrase": "rub coin on glowing eyes",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "eyes"
+      }
+    },
+    {
+      "phrase": "rub coin on mud",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "rub coin on bones",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "rub coin on lantern",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "tavern_lantern"
+      }
+    },
+    {
+      "phrase": "rub coin on torch bracket",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "torch_bracket"
+      }
+    },
+    {
+      "phrase": "rub coin on stone",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "mouth_stone"
+      }
+    },
+    {
+      "phrase": "rub coin on wall",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den_wall"
+      }
+    },
+    {
+      "phrase": "rub coin on fork",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "raider_fork"
+      }
+    },
+    {
+      "phrase": "rub coin on darkness",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "rub coin on darkness",
+      "action_id": "rub_coin_scenery",
+      "bindings": {
+        "target": "den_darkness"
+      }
+    },
+    {
+      "phrase": "rub coin on sword",
+      "action_id": "rub_coin_item",
+      "bindings": {
+        "target": "sword"
+      }
+    },
+    {
+      "phrase": "use coin on bartender face",
+      "action_id": "use_coin_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "use mug on bartender",
+      "action_id": "use_mug_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub coin on bartender face",
+      "action_id": "rub_coin_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "rub mug on bartender",
+      "action_id": "rub_mug_character",
+      "bindings": {
+        "target": "bartender"
+      }
+    },
+    {
+      "phrase": "rub mug on bartender face",
+      "action_id": "rub_mug_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "inspect bartender face",
+      "action_id": "inspect_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "poke bartender face",
+      "action_id": "poke_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "kick bartender face",
+      "action_id": "kick_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "phrase": "pet bartender face",
+      "action_id": "pet_bartender_face",
+      "requires_visible": [
+        "bartender"
+      ]
+    }
+  ]
+}

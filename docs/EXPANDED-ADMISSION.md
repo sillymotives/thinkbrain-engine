@@ -17,7 +17,7 @@
 | Views | 32 | 64 | 256 |
 | Endings | 32 | 64 | 128 |
 | Blocks | 64 | 512 | 4,096 |
-| Exact text routes | 1,024 | 2,048 | 8,192 |
+| Exact text routes | 1,024 | 4,096 | 8,192 |
 | Text source bytes | 512 KiB | 1 MiB | 4 MiB |
 | Text JSON nodes | 65,536 | 131,072 | 524,288 |
 

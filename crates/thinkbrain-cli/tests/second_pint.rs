@@ -45,10 +45,15 @@ fn event(id: &str, bindings: &[(&str, &str)]) -> Event {
 }
 
 fn play(input: &str) -> String {
+    play_with_sidecar(input, "aliases.json")
+}
+
+fn play_with_sidecar(input: &str, sidecar: &str) -> String {
     let mut child = cli("play-text")
         .arg(fixture("secret.json"))
         .arg("--aliases")
-        .arg(fixture("aliases.json"))
+        .arg(fixture(sidecar))
+        .args(["--seed", "42"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -865,6 +870,18 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
     ))
     .unwrap();
     for (room, action, target, ordinal) in [
+        ("tavern", "inspect", "tavern_stairs", 0),
+        ("tavern", "poke", "tavern_stairs", 1),
+        ("tavern", "kick", "tavern_stairs", 2),
+        ("tavern", "lick", "tavern_stairs", 3),
+        ("tavern", "pet_scenery", "tavern_stairs", 4),
+        ("tavern", "sit", "tavern_stairs", 5),
+        ("tavern", "inspect", "mug", 485),
+        ("tavern", "poke", "mug", 486),
+        ("tavern", "kick", "mug", 487),
+        ("tavern", "lick", "mug", 488),
+        ("tavern", "pet_scenery", "mug", 489),
+        ("tavern", "sit", "mug", 490),
         ("tavern", "inspect", "bar", 26),
         ("tavern", "kick", "bar", 32),
         ("tavern", "kick", "chair", 33),
@@ -1083,7 +1100,6 @@ fn last_orders_static_scenery_routes_do_not_expose_remote_targets() {
         ("kick", "tree"),
         ("lick", "darkness"),
         ("sit", "mud"),
-        ("pet_scenery", "mug"),
         ("inspect", "grass"),
         ("poke", "damp_stone"),
     ] {
@@ -2834,7 +2850,7 @@ fn last_orders_impossible_gifts_keep_recipient_specific_context() {
 }
 
 #[test]
-fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
+fn last_orders_item_catalogue_matches_all_241_pinned_rows() {
     let payload: serde_json::Value = serde_json::from_slice(include_bytes!(
         "../../../fixtures/last_orders/interaction_payload.json"
     ))
@@ -2845,7 +2861,7 @@ fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
     .unwrap();
     assert_eq!(register["source_commit"], payload["source_commit"]);
     let cases = register["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 240);
+    assert_eq!(cases.len(), 241);
     let owned = [
         "old_key",
         "torch",
@@ -2911,7 +2927,7 @@ fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
         session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
         assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
     }
-    assert_eq!(checked, 240);
+    assert_eq!(checked, 241);
 }
 
 #[test]
@@ -3297,4 +3313,213 @@ fn last_orders_beast_item_rank_and_rub_hydration_are_transactional() {
     let snapshot = s.export_snapshot_json().unwrap();
     s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
     assert_eq!(s.export_snapshot_json().unwrap(), snapshot);
+}
+
+#[test]
+fn homecoming_factored_grammar_matches_existing_cli_transcripts() {
+    for script in [
+        WIN,
+        "drink\ninspect floor\nnorth\nexamine floor\ntake torch\nuse key\n\
+         inspect floor\nnorth\nexamine floor\nsouth\nwest\nsouth\neast\ninspect floor\nq\n",
+        "inspect bartender face\nuse coin on bartender face\nuse mug on bartender\n\
+         drink\nuse key on bartender face\nrub ale on bartender face\nlick bartender face\nq\n",
+        "ask bartender for key\ndrink\nask bartender for key\nq\n",
+    ] {
+        assert_eq!(
+            play_with_sidecar(script, "grammar.json"),
+            play(script),
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn last_orders_bartender_requests_do_not_purchase_or_grant_items() {
+    let mut s = last_orders_session();
+    let before = saved_state(&s);
+    for (action, expected) in [
+        (
+            "ask_bartender_key",
+            "Buy a damn drink. One coin, one favour.",
+        ),
+        ("ask_bartender_drink", "You can buy a damn drink. One coin."),
+        (
+            "ask_bartender_map",
+            "Buy a damn drink first. Maps are for customers.",
+        ),
+    ] {
+        assert!(committed_lines(&mut s, action, &[]).contains(expected));
+        let after = saved_state(&s);
+        assert_eq!(after["props"], before["props"]);
+        assert_eq!(after["rels"], before["rels"]);
+    }
+
+    committed_lines(&mut s, "drink", &[]);
+    let before = saved_state(&s);
+    assert!(committed_lines(&mut s, "ask_bartender_key", &[]).contains("already gave you the key"));
+    assert!(committed_lines(&mut s, "ask_bartender_map", &[]).contains("One coin for a map."));
+    let after = saved_state(&s);
+    assert_eq!(after["props"], before["props"]);
+    assert_eq!(after["rels"], before["rels"]);
+
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let before = s.export_snapshot_json().unwrap();
+    for action in [
+        "ask_bartender_key",
+        "ask_bartender_drink",
+        "ask_bartender_map",
+    ] {
+        assert!(matches!(
+            s.step(event(action, &[])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), before);
+    }
+
+    committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    committed_lines(&mut s, "buy_map", &[]);
+    let before = saved_state(&s);
+    assert!(committed_lines(&mut s, "ask_bartender_map", &[]).contains("You already have a map."));
+    let after = saved_state(&s);
+    assert_eq!(after["props"], before["props"]);
+    assert_eq!(after["rels"], before["rels"]);
+
+    let transcript = play_with_sidecar(
+        "ask bartender for key\nquestion publican for a drink\nask for a map\n\
+         drink\nenquire the barkeep for the cellar key\nask for map\n\
+         north\nask bartender for map\ntake coin\nsouth\nbuy map\n\
+         inquire innkeeper for crumpled map\nq\n",
+        "grammar.json",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "Buy a damn drink. One coin, one favour.",
+            "You can buy a damn drink. One coin.",
+            "Buy a damn drink first. Maps are for customers.",
+            "already gave you the key",
+            "One coin for a map. Say buy map",
+            "You already have a map.",
+        ],
+    );
+    assert_eq!(transcript.matches("Command not understood.").count(), 1);
+    assert!(!transcript.contains("Be more specific."));
+}
+
+#[test]
+fn last_orders_bartender_questions_remember_topic_and_update_answers() {
+    let mut s = last_orders_session();
+    let vow = "ask_bartender_about_vow";
+    let map = "ask_bartender_about_map";
+    let repeat = "You asked me that already.";
+    let first = committed_lines(&mut s, vow, &[]);
+    assert!(first.contains("rather less forgotten"));
+    assert!(!first.contains(repeat));
+    let before = saved_state(&s);
+    let first_map = committed_lines(&mut s, map, &[]);
+    assert!(first_map.contains("I sometimes sell a map."));
+    assert!(!first_map.contains(repeat));
+    let after = saved_state(&s);
+    assert_eq!(before["props"]["player"], after["props"]["player"]);
+    assert_eq!(before["rels"], after["rels"]);
+    let snapshot = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    assert!(committed_lines(&mut s, map, &[]).contains(repeat));
+    committed_lines(&mut s, "drink", &[]);
+    let reply = committed_lines(&mut s, vow, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("You have the key."));
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let snapshot = s.export_snapshot_json().unwrap();
+    assert!(matches!(s.step(event(vow, &[])), StepOutcome::Refused(_)));
+    assert_eq!(s.export_snapshot_json().unwrap(), snapshot);
+    committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut s, "move", &[("exit", "mouth_west")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    let reply = committed_lines(&mut s, vow, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("The cellar door is open."));
+    assert!(committed_lines(&mut s, "ask_bartender_about_torch", &[]).contains("Burns reliably."));
+    committed_lines(&mut s, "buy_map", &[]);
+    let reply = committed_lines(&mut s, map, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("You bought the cheap map."));
+}
+
+#[test]
+fn last_orders_bartender_question_catalogue_routes_and_locality() {
+    let text = play_with_sidecar(
+        "ask about the vow\nquestion the barkeep about key\n\
+         enquire publican about captain mags\ninquire barman about colin\n\
+         ask bartender about terry\nask about the end tavern\nask about woods\n\
+         ask bartender about map\nask about torch\nask about blade\n\
+         ask about bandits\nask innkeeper about oath\nnorth\n\
+         ask bartender about vow\nq\n",
+        "grammar.json",
+    );
+    contains_all(
+        &text,
+        &[
+            "rather less forgotten",
+            "Old cellar locks tend to have old cellar keys.",
+            "Captain Mags, self-appointed.",
+            "Colin keeps receipts.",
+            "Terry has a fork",
+            "Name was here before me.",
+            "East. Pines, rain, raiders, treasure rumours.",
+            "I sometimes sell a map.",
+            "There is a torch downstairs.",
+            "I run a bar, not an armoury.",
+            "Forest gets noisy sometimes.",
+            "You asked me that already.",
+        ],
+    );
+    assert_eq!(text.matches("You asked me that already.").count(), 1);
+    assert_eq!(text.matches("Command not understood.").count(), 1);
+    assert!(!text.contains("Be more specific."));
+}
+
+#[test]
+fn unabridged_tavern_stairs_and_mug_are_local_and_playable() {
+    let mut s = last_orders_session();
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let before = s.export_snapshot_json().unwrap();
+    for target in ["tavern_stairs", "mug"] {
+        assert!(matches!(
+            s.step(event("pet_scenery", &[("target", target)])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), before);
+    }
+    let transcript = play_with_sidecar(
+        "inspect stone stairs\npoke staircase\nkick stairs\nlick stairs\n\
+         pet stairs\nsit on stairs\ninspect mug\npoke mug\nkick mug\n\
+         lick mug\npet mug\nsit on mug\ndrink\nnorth\ninspect stairs\n\
+         take coin\nsouth\nbuy map\nuse map on stairs\nq\n",
+        "grammar.json",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "The stairs themselves are not locked.",
+            "structurally indifferent",
+            "architectural knockout",
+            "poor judgement",
+            "The staircase seems touched.",
+            "briefly become a building regulation",
+            "thick ceramic",
+            "has no nerves",
+            "strongly theoretical exercise",
+            "several unresolved allegations",
+            "slightly reassured",
+            "not load-bearing",
+            "The cellar stairs are worn smooth",
+            "'down' and 'north' are currently collaborating.",
+        ],
+    );
+    assert!(!transcript.contains("Command not understood."));
+    assert!(!transcript.contains("Be more specific."));
 }
