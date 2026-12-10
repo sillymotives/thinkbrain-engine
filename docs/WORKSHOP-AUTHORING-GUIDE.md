@@ -306,6 +306,15 @@ Diagnostics can **never** shadow a valid action, read, or selector.
 ### Admission profiles
 Every CLI command defaults to `--admission conservative` (tier **S**: `256 KiB` source, `20,000` JSON nodes, `32` kinds, `64` relations, `256` entities, `64` actions, `64` triggers, `32` views, `32` endings, `64` blocks). Pass `--admission workshop-experimental` (`10 MiB`, `700,000` JSON nodes) for large creator experiments. Execution and persistence budgets are identical under both profiles; unknown profile names are refused.
 
+The flag goes after the subcommand, anywhere among its arguments:
+
+```sh
+thinkbrain validate world.json --admission workshop-experimental
+thinkbrain compile author.json --admission workshop-experimental --report
+```
+
+Placed before the subcommand (`thinkbrain --admission workshop-experimental validate …`), it is not recognised, and the CLI prints its usage and fails.
+
 ### Inspecting budgets before hitting walls
 - **World budgets:** `thinkbrain compile author.json --report [--json]` shows authored vs. lowered bytes/nodes, every section count vs. cap, per-preset payload attribution, and per-view byte/node cost.
 - **Text budgets:** `thinkbrain check-text author.json --aliases grammar.json [--json]` reports **compile-time utilisation** (`used / limit`) separately from **runtime per-command ceilings** (`MAX_MATCH_WORK = 16,384`, `MAX_INPUT_BYTES = 256`, `MAX_REFERENCES = 16`, etc.).

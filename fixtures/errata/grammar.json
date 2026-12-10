@@ -3883,38 +3883,6 @@
    "memo",
    "rubbing",
    "scarf"
-  ],
-  "xrefsingle": [
-   "101",
-   "102",
-   "103",
-   "104",
-   "105",
-   "annex",
-   "bridge",
-   "charter",
-   "corridor",
-   "deed",
-   "folio",
-   "gate",
-   "lamps",
-   "loupe",
-   "map",
-   "memo",
-   "millrace",
-   "rec-101",
-   "rec-102",
-   "rec-103",
-   "rec-104",
-   "rec-105",
-   "rec101",
-   "rec102",
-   "rec103",
-   "rec104",
-   "rec105",
-   "rubbing",
-   "scarf",
-   "sluice"
   ]
  },
  "reads": [
@@ -6478,39 +6446,7 @@
   },
   {
    "templates": [
-    "cross-reference @xrefsingle"
-   ],
-   "lines": [
-    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
-   ]
-  },
-  {
-   "templates": [
-    "crossreference @xrefsingle"
-   ],
-   "lines": [
-    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
-   ]
-  },
-  {
-   "templates": [
-    "cross reference @xrefsingle"
-   ],
-   "lines": [
-    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
-   ]
-  },
-  {
-   "templates": [
-    "xref @xrefsingle"
-   ],
-   "lines": [
-    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
-   ]
-  },
-  {
-   "templates": [
-    "compare @xrefsingle"
+    "@xrefverb {*only:word}"
    ],
    "lines": [
     "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
@@ -7323,6 +7259,14 @@
   {
    "templates": [
     "@xrefverb {*lhs} @xrefconn {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{lhs}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {*lhs:word} {*rest}"
    ],
    "lines": [
     "You don't recognize '{lhs}' as a piece of evidence to cross-reference."

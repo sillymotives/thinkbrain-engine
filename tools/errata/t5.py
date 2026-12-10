@@ -14,6 +14,9 @@ every response is compared exactly (difftest.py's normalisation):
 - ending_scenarios: tools/errata/probes/t4_scenarios.json (three ending variants, each followed by
   fourteen post-ending commands).
 - corpus: the five oracle walkthroughs and the 17-command probe (seeds from the oracle).
+- xref_precedence (HOMECOMING-006): tools/errata/probes/xref_precedence.txt, 27 cross-reference
+  forms (usage, unknown left or right operand with and without a connector, uncarried operands)
+  with the folio uncarried, then `take folio`, then the same 27 carried: 55 commands.
 """
 from __future__ import annotations
 
@@ -69,6 +72,7 @@ def suites(story):
     for name, (seed, cmds) in walks.items():
         out[f"corpus:{name}"] = (seed, cmds)
     out["corpus:feature_probe"] = (101, [c for c in open(ROOT / "tools/errata/probes/feature_probe.txt").read().split("\n") if c.strip()])
+    out["xref_precedence"] = (101, [c for c in open(ROOT / "tools/errata/probes/xref_precedence.txt").read().split("\n") if c.strip()])
     return out, len(gather), len(matrix)
 
 

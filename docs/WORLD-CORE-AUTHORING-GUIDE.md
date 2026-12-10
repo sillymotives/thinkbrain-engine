@@ -10,7 +10,7 @@ This reference documents the direct World Core JSON contract needed to author, v
 
 ## 1. CLI Commands & JSON Conventions
 
-For optional creator-side presets (`spatial`, `discoveries`, `record`, `deductions`, `journal`), discovery tools, and compositional text playtesting, see [WORKSHOP-AUTHORING-GUIDE.md](WORKSHOP-AUTHORING-GUIDE.md). Core JSON remains the direct authoring and runtime interchange form; no preset is required.
+For optional creator-side presets (`spatial`, `discoveries`, `record`, `deductions`, `journal`, `record_desk`), discovery tools, and compositional text playtesting, see [WORKSHOP-AUTHORING-GUIDE.md](WORKSHOP-AUTHORING-GUIDE.md). Core JSON remains the direct authoring and runtime interchange form; no preset is required.
 
 ```bash
 thinkbrain compile    <author.json|world.json> --emit-core
