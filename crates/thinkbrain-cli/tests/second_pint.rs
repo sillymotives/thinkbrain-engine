@@ -870,6 +870,18 @@ fn last_orders_static_scenery_matches_source_rows_without_new_state() {
     ))
     .unwrap();
     for (room, action, target, ordinal) in [
+        ("tavern", "inspect", "tavern_stairs", 0),
+        ("tavern", "poke", "tavern_stairs", 1),
+        ("tavern", "kick", "tavern_stairs", 2),
+        ("tavern", "lick", "tavern_stairs", 3),
+        ("tavern", "pet_scenery", "tavern_stairs", 4),
+        ("tavern", "sit", "tavern_stairs", 5),
+        ("tavern", "inspect", "mug", 485),
+        ("tavern", "poke", "mug", 486),
+        ("tavern", "kick", "mug", 487),
+        ("tavern", "lick", "mug", 488),
+        ("tavern", "pet_scenery", "mug", 489),
+        ("tavern", "sit", "mug", 490),
         ("tavern", "inspect", "bar", 26),
         ("tavern", "kick", "bar", 32),
         ("tavern", "kick", "chair", 33),
@@ -1088,7 +1100,6 @@ fn last_orders_static_scenery_routes_do_not_expose_remote_targets() {
         ("kick", "tree"),
         ("lick", "darkness"),
         ("sit", "mud"),
-        ("pet_scenery", "mug"),
         ("inspect", "grass"),
         ("poke", "damp_stone"),
     ] {
@@ -2839,7 +2850,7 @@ fn last_orders_impossible_gifts_keep_recipient_specific_context() {
 }
 
 #[test]
-fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
+fn last_orders_item_catalogue_matches_all_241_pinned_rows() {
     let payload: serde_json::Value = serde_json::from_slice(include_bytes!(
         "../../../fixtures/last_orders/interaction_payload.json"
     ))
@@ -2850,7 +2861,7 @@ fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
     .unwrap();
     assert_eq!(register["source_commit"], payload["source_commit"]);
     let cases = register["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 240);
+    assert_eq!(cases.len(), 241);
     let owned = [
         "old_key",
         "torch",
@@ -2916,7 +2927,7 @@ fn last_orders_item_catalogue_matches_all_240_pinned_rows() {
         session.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
         assert_eq!(session.export_snapshot_json().unwrap(), snapshot);
     }
-    assert_eq!(checked, 240);
+    assert_eq!(checked, 241);
 }
 
 #[test]
@@ -3469,4 +3480,46 @@ fn last_orders_bartender_question_catalogue_routes_and_locality() {
     assert_eq!(text.matches("You asked me that already.").count(), 1);
     assert_eq!(text.matches("Command not understood.").count(), 1);
     assert!(!text.contains("Be more specific."));
+}
+
+#[test]
+fn unabridged_tavern_stairs_and_mug_are_local_and_playable() {
+    let mut s = last_orders_session();
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let before = s.export_snapshot_json().unwrap();
+    for target in ["tavern_stairs", "mug"] {
+        assert!(matches!(
+            s.step(event("pet_scenery", &[("target", target)])),
+            StepOutcome::Refused(_)
+        ));
+        assert_eq!(s.export_snapshot_json().unwrap(), before);
+    }
+    let transcript = play_with_sidecar(
+        "inspect stone stairs\npoke staircase\nkick stairs\nlick stairs\n\
+         pet stairs\nsit on stairs\ninspect mug\npoke mug\nkick mug\n\
+         lick mug\npet mug\nsit on mug\ndrink\nnorth\ninspect stairs\n\
+         take coin\nsouth\nbuy map\nuse map on stairs\nq\n",
+        "grammar.json",
+    );
+    contains_all(
+        &transcript,
+        &[
+            "The stairs themselves are not locked.",
+            "structurally indifferent",
+            "architectural knockout",
+            "poor judgement",
+            "The staircase seems touched.",
+            "briefly become a building regulation",
+            "thick ceramic",
+            "has no nerves",
+            "strongly theoretical exercise",
+            "several unresolved allegations",
+            "slightly reassured",
+            "not load-bearing",
+            "The cellar stairs are worn smooth",
+            "'down' and 'north' are currently collaborating.",
+        ],
+    );
+    assert!(!transcript.contains("Command not understood."));
+    assert!(!transcript.contains("Be more specific."));
 }

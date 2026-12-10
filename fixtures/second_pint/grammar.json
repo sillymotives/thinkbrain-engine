@@ -572,6 +572,17 @@
       "phrases": [
         "trophies"
       ]
+    },
+    {
+      "entity": "tavern_stairs",
+      "phrases": [
+        "stairs",
+        "stair",
+        "staircase",
+        "stairway",
+        "stone stair",
+        "stone stairs"
+      ]
     }
   ],
   "patterns": [
@@ -1102,6 +1113,10 @@
         [
           "torch",
           "tavern_wall"
+        ],
+        [
+          "crumpled_map",
+          "tavern_stairs"
         ]
       ],
       "fallback": true
@@ -1916,7 +1931,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
@@ -1961,7 +1978,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
@@ -2007,7 +2026,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
@@ -2052,7 +2073,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
@@ -2096,7 +2119,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
@@ -2141,7 +2166,9 @@
             "tavern_wall",
             "torch_bracket",
             "tree",
-            "trophies"
+            "trophies",
+            "tavern_stairs",
+            "mug"
           ]
         }
       }
