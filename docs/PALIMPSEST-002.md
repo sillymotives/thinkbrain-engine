@@ -304,3 +304,12 @@ The full report is [T5-QUALIFICATION](palimpsest/T5-QUALIFICATION.md). T5 adds t
 | Snapshot size | 937 B median, 1,830 B max |
 | Snapshot restore | 41 µs median |
 | Peak RSS, CLI | 13 MiB |
+
+## HOMECOMING-001: integration with BABEL-004 (10 December 2026)
+
+T4's six text-layer requests landed in #81. HOMECOMING-001 integrates #79 with #81 in an isolated candidate. Errata's data uses all six capabilities (`tools/errata/homecoming.py`).
+
+- **Parity:** every reachable Python story branch (192 of 196) matches exactly; the other four are proven dead in Python. T5 is 634/634; exploration shows 0 unexplained mismatches.
+- **Residuals:** the remaining differences are the three accepted T3 classes: acquisition and list order, and help suffixes.
+- **Evidence:** [HOMECOMING-001](palimpsest/HOMECOMING-001.md) has the full evidence, sizes and blockers.
+- **T6:** [ERRATA-AUTHOR-EXAMPLE](palimpsest/ERRATA-AUTHOR-EXAMPLE.md) and [T6-ACCEPTANCE-CHECKLIST](palimpsest/T6-ACCEPTANCE-CHECKLIST.md) prepare it.
