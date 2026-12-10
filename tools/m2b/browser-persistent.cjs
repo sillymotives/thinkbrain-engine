@@ -7,7 +7,19 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
-const { chromium } = require("playwright");
+const { chromium, firefox } = require("playwright");
+
+function resolveChromiumPath() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  for (const candidate of [
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ]) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return "/usr/bin/google-chrome";
+}
 
 async function main() {
   const [wasmPath, referencePath, evidencePath] = process.argv.slice(2);
@@ -43,9 +55,20 @@ async function main() {
     res.writeHead(200, headers);
     res.end(data);
   });
+  const engineName = process.env.BROWSER_ENGINE || "chromium";
+  if (engineName !== "chromium" && engineName !== "firefox") {
+    throw new Error(`Unsupported BROWSER_ENGINE=${engineName}; expected chromium or firefox`);
+  }
+  const engine = engineName === "firefox" ? firefox : chromium;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "tb-landfall-"));
-  const options = { executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome",
-    headless: true, args: ["--no-sandbox", "--disable-background-networking"] };
+  const options =
+    engineName === "firefox"
+      ? (process.env.FIREFOX_BIN ? { executablePath: process.env.FIREFOX_BIN, headless: true } : { headless: true })
+      : {
+          executablePath: resolveChromiumPath(),
+          headless: true,
+          args: ["--no-sandbox", "--disable-background-networking"],
+        };
   let context;
   try {
     await new Promise((resolve, reject) => {
@@ -53,10 +76,10 @@ async function main() {
       server.listen(0, "127.0.0.1", resolve);
     });
     const origin = "http://127.0.0.1:" + server.address().port;
-    context = await chromium.launchPersistentContext(profile, options);
+    context = await engine.launchPersistentContext(profile, options);
     const page = await context.newPage();
     await page.goto(origin + "/");
-    const browserVersion = context.browser()?.version() || "Chromium";
+    const browserVersion = context.browser()?.version() || (engineName === "firefox" ? "Firefox" : "Chromium");
     const installation = await page.evaluate(async (expectedCache) => {
       const started = performance.now();
       await navigator.serviceWorker.register("/sw.js");
@@ -76,12 +99,14 @@ async function main() {
     await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
     const requestsAtShutdown = requests;
 
-    context = await chromium.launchPersistentContext(profile, options);
+    context = await engine.launchPersistentContext(profile, options);
     await context.setOffline(true);
     const offlinePage = await context.newPage();
     const start = Date.now();
     const navigation = await offlinePage.goto(origin + "/");
-    assert.ok(navigation?.fromServiceWorker(), "cold navigation was not served by the worker");
+    if (engineName === "chromium") {
+      assert.ok(navigation?.fromServiceWorker(), "cold navigation was not served by the worker");
+    }
     await offlinePage.waitForFunction(() => typeof window.runQualification === "function");
     const cold = await offlinePage.evaluate(async () => {
       if (navigator.onLine || !navigator.serviceWorker.controller) {
@@ -96,7 +121,9 @@ async function main() {
     const coldMs = Date.now() - start;
     assert.equal(cold.report, reference, "cold offline replay differs");
     const reload = await offlinePage.reload();
-    assert.ok(reload?.fromServiceWorker(), "offline reload not served by worker");
+    if (engineName === "chromium") {
+      assert.ok(reload?.fromServiceWorker(), "offline reload not served by worker");
+    }
     await offlinePage.waitForFunction(() => typeof window.runQualification === "function");
     const repeated = await offlinePage.evaluate(() => window.runQualification());
     assert.equal(repeated.report, reference, "offline reload replay differs");
@@ -114,6 +141,7 @@ async function main() {
     assert.ok(missingAssetRejected);
     assert.equal(requests, requestsAtShutdown);
     const evidence = {
+      browser_engine: engineName,
       browser_version: browserVersion, cache_version: version,
       cached_assets: installation.entries,
       cache_install_ms: installation.install_ms,

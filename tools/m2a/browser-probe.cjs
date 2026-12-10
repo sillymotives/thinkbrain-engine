@@ -5,7 +5,19 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const zlib = require("node:zlib");
-const { chromium } = require("playwright");
+const { chromium, firefox } = require("playwright");
+
+function resolveChromiumPath() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  for (const candidate of [
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ]) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return "/usr/bin/google-chrome";
+}
 
 async function main() {
   const [wasmPath, referencePath, evidencePath] = process.argv.slice(2);
@@ -31,13 +43,23 @@ async function main() {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = "http://127.0.0.1:" + server.address().port;
+  const engineName = process.env.BROWSER_ENGINE || "chromium";
+  if (engineName !== "chromium" && engineName !== "firefox") {
+    throw new Error(`Unsupported BROWSER_ENGINE=${engineName}; expected chromium or firefox`);
+  }
   let browser;
   try {
-    browser = await chromium.launch({
-      executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome",
-      headless: true,
-      args: ["--no-sandbox", "--disable-background-networking"],
-    });
+    if (engineName === "firefox") {
+      const ffOpts = { headless: true };
+      if (process.env.FIREFOX_BIN) ffOpts.executablePath = process.env.FIREFOX_BIN;
+      browser = await firefox.launch(ffOpts);
+    } else {
+      browser = await chromium.launch({
+        executablePath: resolveChromiumPath(),
+        headless: true,
+        args: ["--no-sandbox", "--disable-background-networking"],
+      });
+    }
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.route("**/*", (route) => {
@@ -113,6 +135,7 @@ async function main() {
     });
     assert.equal(result.report, reference, "WASM replay differs from native replay");
     const evidence = {
+      browser_engine: engineName,
       browser_version: browser.version(),
       raw_wasm_bytes: wasm.length,
       gzip_wasm_bytes: compressed.length,
