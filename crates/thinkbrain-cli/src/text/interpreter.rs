@@ -99,7 +99,10 @@ impl PresentationConfig {
             if !world.ending_texts.contains_key(ending_id.as_str()) {
                 return Err(TextCompileError::at(
                     epath,
-                    format!("presentation ended_by_id references unknown ending {:?}", ending_id),
+                    format!(
+                        "presentation ended_by_id references unknown ending {:?}",
+                        ending_id
+                    ),
                 ));
             }
             validate_lines(lines, &epath, "presentation ended_by_id")?;
@@ -457,7 +460,10 @@ impl CompiledSelectors {
                 if !world.entity_kinds.contains_key(id.as_str()) {
                     return Err(TextCompileError::at(
                         format!("{base}.requires_visible[{vidx}]"),
-                        format!("invalid selector visibility reference: unknown entity {:?}", id),
+                        format!(
+                            "invalid selector visibility reference: unknown entity {:?}",
+                            id
+                        ),
                     ));
                 }
             }
@@ -465,7 +471,10 @@ impl CompiledSelectors {
                 if !world.entity_kinds.contains_key(id.as_str()) {
                     return Err(TextCompileError::at(
                         format!("{base}.requires_any_visible[{vidx}]"),
-                        format!("invalid selector visibility reference: unknown entity {:?}", id),
+                        format!(
+                            "invalid selector visibility reference: unknown entity {:?}",
+                            id
+                        ),
                     ));
                 }
             }
@@ -916,7 +925,10 @@ impl CompiledDiagnostics {
                     if cap.is_empty() || has_template_syntax(cap) {
                         return Err(TextCompileError::at(
                             &base,
-                            format!("diagnostic contains invalid {{*capture}} slot {:?}", raw_name),
+                            format!(
+                                "diagnostic contains invalid {{*capture}} slot {:?}",
+                                raw_name
+                            ),
                         ));
                     }
                     if source.slots.contains_key(raw_name) || source.slots.contains_key(cap) {
@@ -963,7 +975,10 @@ impl CompiledDiagnostics {
                 if !used_entity_slots.contains(key) {
                     return Err(TextCompileError::at(
                         format!("{base}.slots.{key}"),
-                        format!("diagnostic slot specification references unused slot {:?}", key),
+                        format!(
+                            "diagnostic slot specification references unused slot {:?}",
+                            key
+                        ),
                     ));
                 }
             }

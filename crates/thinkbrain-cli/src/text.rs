@@ -430,7 +430,10 @@ impl Adapter {
                 let expected = params.get(param).ok_or_else(|| {
                     TextCompileError::at(
                         format!("{base}.bindings.{param}"),
-                        format!("unknown alias parameter {:?} on action {:?}", param, route.action_id),
+                        format!(
+                            "unknown alias parameter {:?} on action {:?}",
+                            param, route.action_id
+                        ),
                     )
                 })?;
                 if world.entity_kinds.get(entity.as_str()) != Some(expected) {

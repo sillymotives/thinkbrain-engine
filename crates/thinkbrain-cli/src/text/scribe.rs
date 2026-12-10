@@ -408,7 +408,8 @@ impl CompiledReads {
                         "read route slot must declare a non-empty allowlist (and no exclude)",
                     ));
                 };
-                let scope = validate_slot_scope(spec.scope.as_ref(), world, &format!("{spath}.scope"))?;
+                let scope =
+                    validate_slot_scope(spec.scope.as_ref(), world, &format!("{spath}.scope"))?;
                 let mut set = BTreeSet::new();
                 for (aidx, id) in spec.allow.iter().enumerate() {
                     if !world.entity_kinds.contains_key(id.as_str()) {
@@ -431,7 +432,10 @@ impl CompiledReads {
                 if !world.entity_kinds.contains_key(id.as_str()) {
                     return Err(TextCompileError::at(
                         format!("{base}.requires_visible[{vidx}]"),
-                        format!("invalid read route visibility reference: unknown entity {:?}", id),
+                        format!(
+                            "invalid read route visibility reference: unknown entity {:?}",
+                            id
+                        ),
                     ));
                 }
             }
@@ -439,7 +443,10 @@ impl CompiledReads {
                 if !world.entity_kinds.contains_key(id.as_str()) {
                     return Err(TextCompileError::at(
                         format!("{base}.requires_any_visible[{vidx}]"),
-                        format!("invalid read route visibility reference: unknown entity {:?}", id),
+                        format!(
+                            "invalid read route visibility reference: unknown entity {:?}",
+                            id
+                        ),
                     ));
                 }
             }

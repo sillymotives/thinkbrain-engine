@@ -574,8 +574,11 @@ impl Composer {
             .usage
             .grow(measure(&edge, &self.limits)?, 1, &self.limits)?;
         items.push(edge);
-        self.edge_owners
-            .push(self.current_preset.clone().unwrap_or_else(|| "core".to_owned()));
+        self.edge_owners.push(
+            self.current_preset
+                .clone()
+                .unwrap_or_else(|| "core".to_owned()),
+        );
         Ok(())
     }
 

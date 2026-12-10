@@ -190,9 +190,7 @@ pub(super) fn validate_slot_scope(
     if sc.section.is_empty() || sc.section.len() > MAX_INPUT_BYTES {
         return Err(TextCompileError::at(
             format!("{path}.section"),
-            format!(
-                "slot scope section title is invalid (must be 1..={MAX_INPUT_BYTES} bytes)"
-            ),
+            format!("slot scope section title is invalid (must be 1..={MAX_INPUT_BYTES} bytes)"),
         ));
     }
     Ok(Some(sc.clone()))
@@ -794,8 +792,11 @@ impl Grammar {
                             ),
                         ));
                     };
-                    let scope =
-                        validate_slot_scope(s.scope.as_ref(), world, &format!("{slot_path}.scope"))?;
+                    let scope = validate_slot_scope(
+                        s.scope.as_ref(),
+                        world,
+                        &format!("{slot_path}.scope"),
+                    )?;
                     let mut set = BTreeSet::new();
                     for (aidx, id) in s.allow.iter().enumerate() {
                         if !world.entity_kinds.contains_key(id.as_str()) {

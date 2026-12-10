@@ -88,7 +88,9 @@ fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String
             };
             (limits, tier) = match name.as_str() {
                 "conservative" => (Limits::conservative(), "conservative"),
-                "workshop-experimental" => (Limits::workshop_experimental(), "workshop-experimental"),
+                "workshop-experimental" => {
+                    (Limits::workshop_experimental(), "workshop-experimental")
+                }
                 other => {
                     return Err(format!(
                         "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
@@ -199,7 +201,10 @@ fn cmd_compile(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCo
         CompileMode::ListActions => match author::list_actions(&raw, limits, admission_tier) {
             Ok(list) => {
                 if as_json {
-                    println!("{}", serde_json::to_string_pretty(&list).unwrap_or_default());
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&list).unwrap_or_default()
+                    );
                 } else {
                     println!(
                         "ACTIONS {} ({} total, schema={}, admission={}):",

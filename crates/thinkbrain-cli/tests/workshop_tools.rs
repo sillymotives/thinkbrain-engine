@@ -231,12 +231,7 @@ fn surveyor_check_text_reports_world_compile_diagnostics_and_refuses_bad_cli_arg
     let parsed: Value = serde_json::from_slice(&out.stdout).expect("world error JSON");
     assert_eq!(parsed["valid"], false);
     assert_eq!(parsed["stage"], "world_compile");
-    assert!(
-        !parsed["world_diagnostics"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    assert!(!parsed["world_diagnostics"].as_array().unwrap().is_empty());
 
     // Missing --aliases flag exits with usage code 2.
     let missing = run_raw(&["check-text", "fixtures/authoring/curiosity_workshop.json"]);
@@ -259,7 +254,10 @@ fn cartographer_list_actions_exposes_preset_provenance_params_and_replacements()
     assert_eq!(list["input_schema"], "thinkbrain-author-exp-1");
     assert_eq!(list["admission_tier"], "conservative");
     let actions = list["actions"].as_array().unwrap();
-    assert_eq!(actions.len(), list["action_count"].as_u64().unwrap() as usize);
+    assert_eq!(
+        actions.len(),
+        list["action_count"].as_u64().unwrap() as usize
+    );
 
     let commit = actions
         .iter()
@@ -385,7 +383,9 @@ fn cartographer_compile_report_attributes_sizes_and_views_and_rejects_bad_flags(
             .as_array()
             .unwrap()
             .iter()
-            .any(|o| o["owner"] == "relay" && o["preset_kind"] == "record" && o["bytes"].as_u64().unwrap() > 0)
+            .any(|o| o["owner"] == "relay"
+                && o["preset_kind"] == "record"
+                && o["bytes"].as_u64().unwrap() > 0)
     );
     assert_eq!(report["views"].as_array().unwrap().len(), 1);
     assert_eq!(report["views"][0]["id"], "desk");
