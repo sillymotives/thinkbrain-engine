@@ -6,16 +6,22 @@ use super::grammar::{
     ObservedVisibility, RawToken, Slot, SlotFilter, SlotSpec, charge, expand_template,
     parse_expanded_tokens, token_slice_matches, validate_slot_scope, visibility_ok,
 };
-use super::{MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, WorldDecl};
+use super::{MAX_REFERENCES, MAX_ROUTES_PER_PHRASE, TextCompileError, WorldDecl};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use thinkbrain_core::{Observation, ObservedSection};
 
-const MAX_COMPILED_READS: usize = 512;
-const MAX_EXPANDED_PER_READ: usize = 128;
+pub(super) const MAX_COMPILED_READS: usize = 512;
+pub(super) const MAX_EXPANDED_PER_READ: usize = 128;
 pub(super) const MAX_AUTHORED_LINES: usize = 64;
 pub(super) const MAX_AUTHORED_LINE_BYTES: usize = 512;
 pub(super) const MAX_SECTION_FILTERS: usize = 32;
+
+#[derive(Default)]
+pub(super) struct ReadStats {
+    pub(super) compiled_reads: usize,
+    pub(super) max_expansion_per_read: usize,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -95,13 +101,31 @@ pub(super) struct CompiledReads {
     pub(super) slotted: BTreeMap<String, Vec<SlottedRead>>,
 }
 
-pub(super) fn validate_lines(lines: &[String], label: &str) -> Result<(), String> {
+pub(super) fn validate_lines(
+    lines: &[String],
+    path: &str,
+    label: &str,
+) -> Result<(), TextCompileError> {
     if lines.len() > MAX_AUTHORED_LINES {
-        return Err(format!("{label} line count limit exceeded"));
+        return Err(TextCompileError::at(
+            path,
+            format!(
+                "{label} line count limit exceeded ({} > {})",
+                lines.len(),
+                MAX_AUTHORED_LINES
+            ),
+        ));
     }
-    for line in lines {
+    for (idx, line) in lines.iter().enumerate() {
         if line.len() > MAX_AUTHORED_LINE_BYTES {
-            return Err(format!("{label} line length limit exceeded"));
+            return Err(TextCompileError::at(
+                format!("{path}[{idx}]"),
+                format!(
+                    "{label} line length limit exceeded ({} > {} bytes)",
+                    line.len(),
+                    MAX_AUTHORED_LINE_BYTES
+                ),
+            ));
         }
     }
     Ok(())
@@ -242,64 +266,118 @@ impl CompiledReads {
         world: &WorldDecl,
         groups: &BTreeMap<String, Vec<Vec<String>>>,
         sources: Vec<ReadSource>,
-    ) -> Result<Self, String> {
+    ) -> Result<(Self, ReadStats), TextCompileError> {
         let mut exact: BTreeMap<String, Vec<ExactRead>> = BTreeMap::new();
         let mut slotted: BTreeMap<String, Vec<SlottedRead>> = BTreeMap::new();
-        let mut compiled_count = 0usize;
+        let mut stats = ReadStats::default();
 
-        for source in sources {
+        for (ridx, source) in sources.into_iter().enumerate() {
+            let base = format!("$.reads[{ridx}]");
             if source.view.is_none() && source.lines.is_empty() && source.header.is_empty() {
-                return Err("read route must declare a view, lines, or header".to_owned());
+                return Err(TextCompileError::at(
+                    &base,
+                    "read route must declare a view, lines, or header",
+                ));
             }
             if let Some(view_id) = &source.view
                 && !world.view_ids.contains(view_id.as_str())
             {
-                return Err("read route references unknown view".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.view"),
+                    format!("read route references unknown view {:?}", view_id),
+                ));
             }
-            if source.section_titles.len() > MAX_SECTION_FILTERS
-                || source.section_labels.len() > MAX_SECTION_FILTERS
-            {
-                return Err("read route section filter limit exceeded".to_owned());
+            if source.section_titles.len() > MAX_SECTION_FILTERS {
+                return Err(TextCompileError::at(
+                    format!("{base}.section_titles"),
+                    format!(
+                        "read route section filter limit exceeded ({} > {})",
+                        source.section_titles.len(),
+                        MAX_SECTION_FILTERS
+                    ),
+                ));
             }
-            validate_lines(&source.header, "read header")?;
-            validate_lines(&source.lines, "read lines")?;
-            validate_lines(&source.empty, "read empty")?;
-            validate_lines(&source.footer, "read footer")?;
+            if source.section_labels.len() > MAX_SECTION_FILTERS {
+                return Err(TextCompileError::at(
+                    format!("{base}.section_labels"),
+                    format!(
+                        "read route section filter limit exceeded ({} > {})",
+                        source.section_labels.len(),
+                        MAX_SECTION_FILTERS
+                    ),
+                ));
+            }
+            validate_lines(&source.header, &format!("{base}.header"), "read header")?;
+            validate_lines(&source.lines, &format!("{base}.lines"), "read lines")?;
+            validate_lines(&source.empty, &format!("{base}.empty"), "read empty")?;
+            validate_lines(&source.footer, &format!("{base}.footer"), "read footer")?;
 
             let list_separator = source.list_separator.unwrap_or_else(|| ", ".to_owned());
             if list_separator.len() > 16 {
-                return Err("read list_separator too long".to_owned());
+                return Err(TextCompileError::at(
+                    format!("{base}.list_separator"),
+                    format!(
+                        "read list_separator too long ({} > 16 bytes)",
+                        list_separator.len()
+                    ),
+                ));
             }
 
+            let using_single = source.template.is_some();
             let raw_templates: Vec<String> = match (source.template, source.templates.is_empty()) {
                 (Some(single), true) => vec![single],
                 (None, false) => source.templates,
                 _ => {
-                    return Err(
-                        "read route must specify either template or non-empty templates".to_owned(),
-                    );
+                    return Err(TextCompileError::at(
+                        &base,
+                        "read route must specify either template or non-empty templates",
+                    ));
                 }
             };
 
-            let mut expanded_all: Vec<Vec<RawToken>> = Vec::new();
-            for raw in &raw_templates {
+            let mut expanded_all: Vec<(usize, Vec<RawToken>)> = Vec::new();
+            for (tidx, raw) in raw_templates.iter().enumerate() {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
                 let remaining = MAX_EXPANDED_PER_READ.saturating_sub(expanded_all.len());
                 if remaining == 0 {
-                    return Err("read template expansion limit exceeded".to_owned());
+                    return Err(TextCompileError::at(
+                        tpath,
+                        format!(
+                            "read template expansion limit exceeded (limit {})",
+                            MAX_EXPANDED_PER_READ
+                        ),
+                    ));
                 }
-                let mut part = expand_template(raw, groups, remaining)?;
-                expanded_all.append(&mut part);
+                let part = expand_template(raw, groups, remaining)
+                    .map_err(|msg| TextCompileError::at(tpath, msg))?;
+                for seq in part {
+                    expanded_all.push((tidx, seq));
+                }
             }
+            stats.max_expansion_per_read = stats.max_expansion_per_read.max(expanded_all.len());
 
             let mut parsed_variants = Vec::with_capacity(expanded_all.len());
             let mut canonical_slots: Option<Vec<String>> = None;
-            for tokens in &expanded_all {
-                let (slot_names, literals) = parse_expanded_tokens(tokens)?;
+            for (tidx, tokens) in &expanded_all {
+                let tpath = if using_single {
+                    format!("{base}.template")
+                } else {
+                    format!("{base}.templates[{tidx}]")
+                };
+                let (slot_names, literals) = parse_expanded_tokens(tokens)
+                    .map_err(|msg| TextCompileError::at(&tpath, msg))?;
                 if let Some(expected) = &canonical_slots {
                     if *expected != slot_names {
-                        return Err(
-                            "all templates in a read route must use the same slots".to_owned()
-                        );
+                        return Err(TextCompileError::at(
+                            tpath,
+                            format!(
+                                "all templates in a read route must use the same slots (expected {expected:?}, got {slot_names:?})"
+                            ),
+                        ));
                     }
                 } else {
                     canonical_slots = Some(slot_names);
@@ -310,24 +388,34 @@ impl CompiledReads {
 
             for key in source.slots.keys() {
                 if !slot_names.iter().any(|s| s == key) {
-                    return Err("read slot specification references unused slot".to_owned());
+                    return Err(TextCompileError::at(
+                        format!("{base}.slots.{key}"),
+                        format!("read slot specification references unused slot {:?}", key),
+                    ));
                 }
             }
 
             let mut compiled_slots = Vec::with_capacity(slot_names.len());
             for name in &slot_names {
+                let spath = format!("{base}.slots.{name}");
                 let Some(spec) = source
                     .slots
                     .get(name)
                     .filter(|s| !s.allow.is_empty() && s.exclude.is_empty())
                 else {
-                    return Err("read route slot must declare a non-empty allowlist".to_owned());
+                    return Err(TextCompileError::at(
+                        spath,
+                        "read route slot must declare a non-empty allowlist (and no exclude)",
+                    ));
                 };
-                let scope = validate_slot_scope(spec.scope.as_ref(), world)?;
+                let scope = validate_slot_scope(spec.scope.as_ref(), world, &format!("{spath}.scope"))?;
                 let mut set = BTreeSet::new();
-                for id in &spec.allow {
+                for (aidx, id) in spec.allow.iter().enumerate() {
                     if !world.entity_kinds.contains_key(id.as_str()) {
-                        return Err("read slot references unknown entity".to_owned());
+                        return Err(TextCompileError::at(
+                            format!("{spath}.allow[{aidx}]"),
+                            format!("read slot references unknown entity {:?}", id),
+                        ));
                     }
                     set.insert(id.clone());
                 }
@@ -339,17 +427,33 @@ impl CompiledReads {
                 });
             }
 
+            for (vidx, id) in source.requires_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_visible[{vidx}]"),
+                        format!("invalid read route visibility reference: unknown entity {:?}", id),
+                    ));
+                }
+            }
+            for (vidx, id) in source.requires_any_visible.iter().enumerate() {
+                if !world.entity_kinds.contains_key(id.as_str()) {
+                    return Err(TextCompileError::at(
+                        format!("{base}.requires_any_visible[{vidx}]"),
+                        format!("invalid read route visibility reference: unknown entity {:?}", id),
+                    ));
+                }
+            }
             let required: BTreeSet<String> = source.requires_visible.into_iter().collect();
             let required_any: BTreeSet<String> = source.requires_any_visible.into_iter().collect();
-            if required.len() + required_any.len() + compiled_slots.len() > MAX_REFERENCES
-                || required
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-                || required_any
-                    .iter()
-                    .any(|id| !world.entity_kinds.contains_key(id.as_str()))
-            {
-                return Err("invalid read route visibility references".to_owned());
+            if required.len() + required_any.len() + compiled_slots.len() > MAX_REFERENCES {
+                return Err(TextCompileError::at(
+                    &base,
+                    format!(
+                        "invalid read route visibility references: {} exceeds limit {}",
+                        required.len() + required_any.len() + compiled_slots.len(),
+                        MAX_REFERENCES
+                    ),
+                ));
             }
 
             let show_view_title = source
@@ -372,15 +476,27 @@ impl CompiledReads {
             };
 
             for literals in parsed_variants {
-                compiled_count += 1;
-                if compiled_count > MAX_COMPILED_READS {
-                    return Err("compiled read route limit exceeded".to_owned());
+                stats.compiled_reads += 1;
+                if stats.compiled_reads > MAX_COMPILED_READS {
+                    return Err(TextCompileError::at(
+                        &base,
+                        format!(
+                            "compiled read route limit exceeded (limit {})",
+                            MAX_COMPILED_READS
+                        ),
+                    ));
                 }
                 if compiled_slots.is_empty() {
                     let phrase = literals[0].join(" ");
                     let bucket = exact.entry(phrase).or_default();
                     if bucket.len() >= MAX_ROUTES_PER_PHRASE {
-                        return Err("read route per-phrase limit exceeded".to_owned());
+                        return Err(TextCompileError::at(
+                            &base,
+                            format!(
+                                "read route per-phrase limit exceeded (limit {})",
+                                MAX_ROUTES_PER_PHRASE
+                            ),
+                        ));
                     }
                     bucket.push(ExactRead {
                         format: format.clone(),
@@ -409,7 +525,7 @@ impl CompiledReads {
             bucket.sort_by_key(|r| r.fallback);
         }
 
-        Ok(Self { exact, slotted })
+        Ok((Self { exact, slotted }, stats))
     }
 
     pub(super) fn match_slotted(
