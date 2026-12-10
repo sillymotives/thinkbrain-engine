@@ -2124,3 +2124,39 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - `M2a Platform Qualification`: [runs/48523382899](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48523382899)
   - `M2b Landfall Qualification`: [runs/48523382832](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48523382832)
 - **Recommendation:** **GO** for Gem's final audit and Stranger's Quill II launch (pending Gem's review, optional Umbral 2-rule P3 `homecoming.py` update, and Duncan's explicit promotion decision; no unilateral merge, release, or format freeze).
+
+---
+
+## 2026-12-10 — Anti: ANCIENT-DRAGON-001 (The Sovereign Shipyard) Complete — Draft PR #88
+
+**Mission:** ANCIENT-DRAGON-001 — The Sovereign Shipyard (local sovereign qualification without paid hosted compute)  
+**Baseline preserved untouched:** PR #87 (`homecoming/006-trial-freeze`), exact HEAD `84fc3b44f9d15b8563273e531a937a65957e044b3be8bb3b548abd9c413f981e`  
+**Draft PR:** #88 (`feat/ancient-dragon-001-sovereign-shipyard` → `homecoming/006-trial-freeze`), exact HEAD `a1725dd3839a1ea57297d13d6e895fde4a2d2b4c9767abd4fb7ae559a6c974ca` (4 commits: `d1c98e9`, `0936aa2`, `b4a11cb`, `a1725dd`; zero edits to `crates/`, `fixtures/`, or `.github/workflows/`). Full plain-text review bundle for Gem in PR #88 description and `docs/ancient-dragon-001/ANCIENT-DRAGON-001-SOVEREIGN-SHIPYARD.md`.
+
+### Deliverables & Agent Summary
+
+- **Agent I — The Quartermaster (`docs/shipyard/SOVEREIGN-SHIPYARD-GUIDE.md` §1–2):**
+  - Audited `ci.yml`, `platform-qualification.yml`, `landfall-qualification.yml`, plus M3 `errata`/`memory`/`wasi`: **zero checks require GitHub hosted infrastructure**; every check runs locally on Debian with pinned toolchains/SDKs.
+  - Investigated PR #87 (`84fc3b44`) `android-emulator` failure via read-only GitHub API: `ThinkBrain Rust CI` (`48611106240`), `M2a` (`48611106060`), and `M2b` `browser-persistent` (`149387187760`) + `android-apk` (`149387245170`) all passed; `android-emulator` failed pre-dispatch on BOTH attempt 1 (`149386824013`, 2s) and attempt 2 (`149387185289`, 2s) with `runner_id: 0`, `steps: []`, and GitHub's exact billing/spending-limit annotation. Zero Core/probe/M2a/M2b files changed since 6/6 green `ea5be677`. Classified honestly as **hosted compute exhaustion** (NOT a regression) with exact-head `android-emulator` status **UNEXECUTED** until run locally on Sanctuary or at a future hosted gate.
+- **Agent II — The Mechanic (`d1c98e9`, `b4a11cb`):**
+  - Added single Python 3 stdlib entrypoint `tools/shipyard/qualify.py` supporting profiles (`m3-local`, `darkstar`, `sanctuary`, `pixel10pro`, `all`) and selectable suites (`native`, `errata`, `memory`, `wasi`, `browser-m2a`, `browser-m2b`, `android-m2a`, `android-apk`, `android-emulator`, `android-physical`). Reuses existing repo scripts verbatim, records commit/dirty provenance, machine specs, pinned toolchains, exit codes, timings, logs, and artifact SHA-256s in `manifest.json` (`thinkbrain-shipyard-evidence-1`) and `SUMMARY.txt`, fails closed (`rc=2` on missing pinned dep, `rc=1` on fail/dirty `--require-clean`), and enforces cryptographic `--resume` (`git_head`, `git_dirty`, `suite_options`, log presence, and artifact SHA-256s).
+  - Updated `tools/m2a/browser-probe.cjs` and `tools/m2b/browser-persistent.cjs` with backwards-compatible `BROWSER_ENGINE=chromium|firefox` support (Chromium default and all Chromium assertions preserved verbatim; Firefox default for `--profile darkstar`).
+  - Added `tools/shipyard/test_qualify.py`: **13/13 unit & mutation tests PASS** (including 6 `--resume` tamper/mismatch mutations).
+- **Agent III — The Ancient Dragon (`docs/shipyard/SOVEREIGN-SHIPYARD-GUIDE.md` §4–5):**
+  - Authored local execution profiles, copy-paste commands, prerequisites (no automatic installs), and output paths for **Darkstar** (Debian 13 i7-3630QM: native, Errata, M-11 memory retention, WASI, Firefox/WASM), **Sanctuary** (full automated M3 + 16 KiB Android 36 KVM emulator + `SHA256SUMS` APK bundle), and **Pixel 10 Pro** (`physical-arm64` offline execution reusing Sanctuary's verified `SHA256SUMS` without altering device radios). Strictly separated M3 development qualification from M4 Reader qualification.
+- **Agent IV — The Accountant (`docs/shipyard/HOSTED-CI-POLICY.md`):**
+  - Quantified per-push hosted waste (bare `pull_request:` triggers 6 jobs on every draft/stacked/docs push, downloading NDK r28c 2×, compiling `thinkbrain-platform-probe` 4×, and booting the Android emulator unnecessarily).
+  - Proposed 5 zero-weakening policy rules (local-first dev checks, `concurrency:` cancellation, draft/stacked quiet mode, path-scoped PR platform triggers with unfiltered `main`/`workflow_dispatch`, and single-build `SHA256SUMS` artifact reuse) + `$0` spend guardrail. `.github/workflows/*.yml` left untouched pending owner approval.
+
+### Clean-Tree Live Local Evidence on Darkstar (`b4a11cb`, `dirty=False`)
+
+- `--profile darkstar --check-only`: `rc=2` (`INCOMPLETE_MISSING_DEPENDENCY`) — `native` & `memory` `ready`; `wasi` (`wasmtime`) and `browser-m2a`/`browser-m2b` (`wasm32-unknown-unknown`, `node`) failed closed cleanly.
+- `--suites native,memory,errata --oracle .../think-brain-engine-ref-2a358130 --require-clean`: `rc=0` (**PASS**):
+  - `native` (`209.10s`): `fmt` + `clippy -D warnings` clean; `cargo test --workspace --locked` **305 passed, 0 failed, 2 ignored**; 6 micro-worlds validate & replay PASS; release CLI `1,533,440 B` raw (`676,097 B` gzip -9, `sha256=8fba5b25...`).
+  - `memory` (`11.25s`): `m11_native.tsv` verified `errata/conservative repeated_10_sessions` **`retained_B = 0`** (`peak_heap_B = 1,658,155 B`), `sustained_200_steps` `peak_heap_B = 22,133 B`.
+  - `errata` (`52.53s`): `test_residuals.py` **6/6 PASS**, `verify_author_example.sh` **7/7 shell blocks PASS** (with frozen oracle `2a358130`), plus hashed creator reports.
+- `--resume --require-clean`: verified all 3 suites & 5 artifact SHA-256 hashes immediately (`skipped_resumed`, `PASS`).
+
+### Verdict & Standing Limits
+
+- **GO** for Sovereign Shipyard local tooling & documentation (PR #88); **HOLD** on `.github/workflows/*.yml` edits pending owner approval; **UNEXECUTED** on PR #87 `android-emulator` until executed locally on Sanctuary or at a future hosted gate. Zero hosted workflows manually triggered or re-run; zero packages installed.
