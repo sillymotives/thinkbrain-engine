@@ -3395,3 +3395,81 @@ fn last_orders_bartender_requests_do_not_purchase_or_grant_items() {
     assert_eq!(transcript.matches("Command not understood.").count(), 1);
     assert!(!transcript.contains("Be more specific."));
 }
+
+#[test]
+fn last_orders_bartender_questions_remember_topic_and_update_answers() {
+    let mut s = last_orders_session();
+    let vow = "ask_bartender_about_vow";
+    let map = "ask_bartender_about_map";
+    let repeat = "You asked me that already.";
+    let first = committed_lines(&mut s, vow, &[]);
+    assert!(first.contains("rather less forgotten"));
+    assert!(!first.contains(repeat));
+    let before = saved_state(&s);
+    let first_map = committed_lines(&mut s, map, &[]);
+    assert!(first_map.contains("I sometimes sell a map."));
+    assert!(!first_map.contains(repeat));
+    let after = saved_state(&s);
+    assert_eq!(before["props"]["player"], after["props"]["player"]);
+    assert_eq!(before["rels"], after["rels"]);
+    let snapshot = s.export_snapshot_json().unwrap();
+    s.restore_snapshot_bytes(snapshot.as_bytes()).unwrap();
+    assert!(committed_lines(&mut s, map, &[]).contains(repeat));
+    committed_lines(&mut s, "drink", &[]);
+    let reply = committed_lines(&mut s, vow, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("You have the key."));
+    committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
+    let snapshot = s.export_snapshot_json().unwrap();
+    assert!(matches!(
+        s.step(event(vow, &[])),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), snapshot);
+    committed_lines(&mut s, "take", &[("item", "cellar_coin")]);
+    committed_lines(&mut s, "take", &[("item", "torch")]);
+    committed_lines(&mut s, "use_key", &[("item", "old_key")]);
+    committed_lines(&mut s, "move", &[("exit", "mouth_west")]);
+    committed_lines(&mut s, "move", &[("exit", "cellar_south")]);
+    let reply = committed_lines(&mut s, vow, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("The cellar door is open."));
+    assert!(committed_lines(&mut s, "ask_bartender_about_torch", &[]).contains("Burns reliably."));
+    committed_lines(&mut s, "buy_map", &[]);
+    let reply = committed_lines(&mut s, map, &[]);
+    assert!(reply.contains(repeat));
+    assert!(reply.contains("You bought the cheap map."));
+}
+
+#[test]
+fn last_orders_bartender_question_catalogue_routes_and_locality() {
+    let text = play_with_sidecar(
+        "ask about the vow\nquestion the barkeep about key\n\
+         enquire publican about captain mags\ninquire barman about colin\n\
+         ask bartender about terry\nask about the end tavern\nask about woods\n\
+         ask bartender about map\nask about torch\nask about blade\n\
+         ask about bandits\nask innkeeper about oath\nnorth\n\
+         ask bartender about vow\nq\n",
+        "grammar.json",
+    );
+    contains_all(
+        &text,
+        &[
+            "rather less forgotten",
+            "Old cellar locks tend to have old cellar keys.",
+            "Captain Mags, self-appointed.",
+            "Colin keeps receipts.",
+            "Terry has a fork",
+            "Name was here before me.",
+            "East. Pines, rain, raiders, treasure rumours.",
+            "I sometimes sell a map.",
+            "There is a torch downstairs.",
+            "I run a bar, not an armoury.",
+            "Forest gets noisy sometimes.",
+            "You asked me that already.",
+        ],
+    );
+    assert_eq!(text.matches("You asked me that already.").count(), 1);
+    assert_eq!(text.matches("Command not understood.").count(), 1);
+    assert!(!text.contains("Be more specific."));
+}

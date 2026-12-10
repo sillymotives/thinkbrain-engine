@@ -169,6 +169,84 @@
       "the crumpled map",
       "a crumpled map",
       "an crumpled map"
+    ],
+    "question_topic_raiders": [
+      "raiders",
+      "the raiders",
+      "raider",
+      "the raider",
+      "bandits",
+      "the bandits"
+    ],
+    "question_topic_mags": [
+      "mags",
+      "the mags",
+      "captain mags",
+      "the captain mags"
+    ],
+    "question_topic_colin": [
+      "colin",
+      "the colin"
+    ],
+    "question_topic_terry": [
+      "terry",
+      "the terry"
+    ],
+    "question_topic_tavern": [
+      "tavern",
+      "the tavern",
+      "end",
+      "the end",
+      "end tavern",
+      "the end tavern",
+      "pub",
+      "the pub",
+      "inn",
+      "the inn"
+    ],
+    "question_topic_forest": [
+      "forest",
+      "the forest",
+      "forest path",
+      "the forest path",
+      "woods",
+      "the woods"
+    ],
+    "question_topic_map": [
+      "map",
+      "the map",
+      "crumpled map",
+      "the crumpled map"
+    ],
+    "question_topic_key": [
+      "key",
+      "the key",
+      "old key",
+      "the old key",
+      "cellar key",
+      "the cellar key"
+    ],
+    "question_topic_torch": [
+      "torch",
+      "the torch",
+      "light",
+      "the light"
+    ],
+    "question_topic_sword": [
+      "sword",
+      "the sword",
+      "blade",
+      "the blade"
+    ],
+    "question_topic_vow": [
+      "vow",
+      "the vow",
+      "forgotten vow",
+      "the forgotten vow",
+      "oath",
+      "the oath",
+      "forgotten oath",
+      "the forgotten oath"
     ]
   },
   "lexicon": [
@@ -2598,6 +2676,391 @@
     {
       "template": "@request_verb for @request_map",
       "action_id": "ask_bartender_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_raiders",
+      "action_id": "ask_bartender_about_raiders",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_mags",
+      "action_id": "ask_bartender_about_mags",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_colin",
+      "action_id": "ask_bartender_about_colin",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_terry",
+      "action_id": "ask_bartender_about_terry",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_tavern",
+      "action_id": "ask_bartender_about_tavern",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_forest",
+      "action_id": "ask_bartender_about_forest",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_map",
+      "action_id": "ask_bartender_about_map",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_key",
+      "action_id": "ask_bartender_about_key",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_torch",
+      "action_id": "ask_bartender_about_torch",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_sword",
+      "action_id": "ask_bartender_about_sword",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb [the] {speaker} about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "slots": {
+        "speaker": {
+          "allow": [
+            "bartender"
+          ]
+        }
+      },
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb barman about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb publican about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
+      "requires_visible": [
+        "bartender"
+      ]
+    },
+    {
+      "template": "@request_verb about @question_topic_vow",
+      "action_id": "ask_bartender_about_vow",
       "requires_visible": [
         "bartender"
       ]
