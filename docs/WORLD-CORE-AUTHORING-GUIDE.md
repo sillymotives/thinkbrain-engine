@@ -1,20 +1,28 @@
-# ThinkBrain World Core — Experimental Authoring Guide (`thinkbrain-core-exp-0`)
+# ThinkBrain World Core — Experimental Authoring Guide (`thinkbrain-core-exp-1`)
 
-> **Experimental status:** `thinkbrain-core-exp-0` is an experimental authoring and interchange schema. It is **not yet frozen** and will evolve through M1–M3 before v1.0.
+> **Experimental status:** `thinkbrain-core-exp-1` is the current experimental World Core authoring and interchange schema (with sparse snapshot schema `thinkbrain-snapshot-exp-2`). Earlier `thinkbrain-core-exp-0`, `thinkbrain-snapshot-exp-0`, and `thinkbrain-snapshot-exp-1` schemas are **historical and retired** — the compiler refuses them rather than silently migrating. This format is **not yet frozen** before v1.0.
+>
+> **Looking for the full Creator Workshop guide (presets, text grammar, budget reporting, troubleshooting, and starter example)?** Start with [WORKSHOP-AUTHORING-GUIDE.md](WORKSHOP-AUTHORING-GUIDE.md).
 
-This standalone guide documents everything needed to author, validate, observe, and playtest a world without reading engine source code.
+This reference documents the direct World Core JSON contract needed to author, validate, observe, and playtest a world without reading engine source code.
 
 ---
 
 ## 1. CLI Commands & JSON Conventions
 
-For the optional experimental creator-side spatial preset, see [M3a.1 spatial authoring](M3A1-SPATIAL-AUTHORING.md). Core JSON remains the direct authoring and runtime interchange form; no preset is required.
+For optional creator-side presets (`spatial`, `discoveries`, `record`, `deductions`, `journal`, `record_desk`), discovery tools, and compositional text playtesting, see [WORKSHOP-AUTHORING-GUIDE.md](WORKSHOP-AUTHORING-GUIDE.md). Core JSON remains the direct authoring and runtime interchange form; no preset is required.
 
 ```bash
-thinkbrain validate <world.json> [--json]
-thinkbrain observe  <world.json> [--seed <u64>] [--json]
-thinkbrain run      <world.json> --events <events.json> [--seed <u64>] [--json]
-thinkbrain play     <world.json> [--seed <u64>]
+thinkbrain compile    <author.json|world.json> --emit-core
+thinkbrain compile    <author.json|world.json> --list-actions [--json]
+thinkbrain compile    <author.json|world.json> --report [--json]
+thinkbrain validate   <world.json> [--json]
+thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]
+thinkbrain observe    <world.json> [--seed <u64>] [--json]
+thinkbrain run        <world.json> --events <events.json> [--seed <u64>] [--json]
+thinkbrain play       <world.json> [--seed <u64>]
+thinkbrain play-text  <author.json|world.json> --aliases <aliases.json> [--seed <u64>]
+thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]
 ```
 
 - **Human-readable creator tools:** `observe` prints all view sections and numbered advertised affordances. `run` prints the initial observation, each attempted event, player-facing result and refreshed observation; committed cues appear as `[channel] alt_text` in exact narrative order. `play` accepts a current affordance number, `q` / `quit`, or EOF. Invalid input does not submit an event; the menu is refreshed after each attempt, and an ending or an empty affordance list stops play. Explicit unadvertised attempts remain available through `run --events` and the typed core API. No actual media playback or natural-language parser is provided. Authored terminal text neutralizes control characters other than tabs and line breaks.
@@ -25,7 +33,7 @@ thinkbrain play     <world.json> [--seed <u64>]
   - Unsigned 64-bit counters and seeds (`step`, `seed`, `rng_seed`, `rng_state`) serialize as canonical decimal strings (`DecimalU64`, e.g., `"step": "0"`, `"seed": "42"`).
   - Signed 64-bit integers (`DecimalI64`) follow an unambiguous, JS/WASM-lossless encoding across all three surfaces:
     1. **Authoring inputs** (`default`, `min`, `max`, entity `props`, `prop_eq`, `prop_cmp`, `set_prop`, `adjust_int`, `roll_int`, `scope.prop_eq`): accept either a strict JSON `i64` or a canonical signed decimal string (`"0"`, `"-9223372036854775808"`, `"9223372036854775807"`). Non-canonical forms (`"+1"`, `"01"`, `"-0"`, whitespace, floats, overflow) are rejected. **JS/WASM host requirement:** JavaScript/WASM hosts **must** serialize integers outside JavaScript's safe integer range ($\pm(2^{53}-1)$) as canonical decimal strings (`DecimalI64` / `DecimalU64`); Rust accepting raw JSON integers for ergonomic native authoring cannot recover precision already lost in a JavaScript `Number`.
-    2. **Snapshots (`thinkbrain-snapshot-exp-1`):** `int` properties always export as canonical `DecimalI64` JSON strings; snapshot restore strictly requires canonical `DecimalI64` strings for `int` properties and rejects raw JSON numbers. **Snapshot contract exp-1 (ADR-003 Ballast):** snapshots now carry a required `execution_profile_id` (lowercase hex SHA-256 over the outcome-affecting execution budgets and snapshot-parse parameters, excluding admission-only limits). Restore refuses a missing, malformed or mismatched id and leaves the session untouched. `exp-0` snapshots are refused as an unsupported version; there is no migration. **Experimental snapshot incompatibility:** M1a snapshots are intentionally incompatible with earlier Stage 2 experimental snapshots (both canonical `world_digest` values and `int` snapshot encoding changed); no legacy experimental-snapshot migration machinery is provided.
+    2. **Snapshots (`thinkbrain-snapshot-exp-2`):** Snapshots use sparse delta encoding against compiled initial state (omitting unchanged properties and relations while preserving exact full-state restore). `int` properties always export as canonical `DecimalI64` JSON strings; snapshot restore strictly requires canonical `DecimalI64` strings for `int` properties and rejects raw JSON numbers. Snapshots carry a required `execution_profile_id` (lowercase hex SHA-256 over the outcome-affecting execution budgets and snapshot-parse parameters, excluding admission-only limits). Restore refuses a missing, malformed, or mismatched id and leaves the session untouched. Retired `exp-0` and `exp-1` snapshots are refused as unsupported versions; there is no legacy snapshot migration.
     3. **External DTOs (`DebugInspection`, `Value`, future WASM/JS boundaries):** tagged wire representation `{"type":"bool","value":true}`, `{"type":"int","value":"-9007199254740993"}`, `{"type":"text","value":"42"}` — eliminating `Int` vs `Text` ambiguity and preserving full `i64` precision beyond $\pm(2^{53}-1)$.
 - **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`:
 
@@ -44,7 +52,7 @@ Save as `lamp.json` and run `thinkbrain validate lamp.json --json`:
 
 ```json
 {
-  "schema_version": "thinkbrain-core-exp-0",
+  "schema_version": "thinkbrain-core-exp-1",
   "world_id": "signal_lamp",
   "kinds": {
     "Lamp": {
@@ -115,7 +123,7 @@ Unknown keys are rejected at the root and in **every** nested object.
 
 | Root Key | Required? | Type & Notes |
 | --- | :---: | --- |
-| `schema_version` | **Required** | Must be `"thinkbrain-core-exp-0"` |
+| `schema_version` | **Required** | Must be `"thinkbrain-core-exp-1"` (`"thinkbrain-core-exp-0"` is retired and refused) |
 | `world_id` | **Required** | Lowercase identifier `[a-z][a-z0-9_]{0,63}` |
 | `kinds` | **Required** | Non-empty object: `KindName` (`[A-Za-z][A-Za-z0-9_]{0,63}`) -> `{ "properties"?: { ... } }` |
 | `entities` | **Required** | Array of `{ "id": "<lower_id>", "kind": "<KindName>", "props"?: { ... } }` (omitted `props` inherit declared defaults) |
@@ -123,6 +131,7 @@ Unknown keys are rejected at the root and in **every** nested object.
 | `relations` | Optional | Object mapping `rel_name` (`[a-z][a-z0-9_]{0,63}`) -> relation definition |
 | `initial_relations` | Optional | Array of `{ "rel": "<rel_name>", "from": "<entity_id>", "to": "<entity_id>" }` |
 | `predicates` | Optional | Object of reusable pure named predicates |
+| `blocks` | Optional | Object of reusable named effect blocks (`{ "params"?: { "<p>": "<Kind>" }, "effects": [...] }`), invoked via `call_block` (acyclic, bounded depth) |
 | `triggers` | Optional | Array of `becomes_true` post-action triggers (evaluated in declaration order, at most once per transition) |
 | `views` | Optional | Array of pure read-only player Views |
 | `endings` | Optional | Array of endings evaluated in **array declaration order** (first matching ending wins) |
@@ -231,6 +240,7 @@ Named predicates live under `"predicates": { "<name>": { "params"?: { "<p>": "<K
   - `clear_rel`: `{ "op": "clear_rel", "rel": "<r>", "from": <ref>, "to"?: <ref> }`
   - `roll_int`: `{ "op": "roll_int", "entity": <ref>, "prop": "<p>", "min": <int>, "max": <int> }`
   - `choose_weighted`: `{ "op": "choose_weighted", "options": [ { "weight": <pos_u32>, "effects": [...] } ] }`
+  - `call_block`: `{ "op": "call_block", "name": "<block_name>", "args"?: { "<p>": <ref> } }` (invokes a declared entry in top-level `blocks`; acyclic and bounded by execution budgets)
   - `emit`: `{ "op": "emit", "text": "..." }` (or `"variants"` + `"fallback"`)
   - `emit_cue`: `{ "op": "emit_cue", "asset_id": "<lower_id>", "channel": "sfx"|"ambience"|"music"|"voice"|"image", "alt_text": "<non_empty_accessible_template>" }`
     - `asset_id` must match `[a-z][a-z0-9_]{0,63}` (arbitrary URLs, filesystem paths, and host commands are strictly rejected).

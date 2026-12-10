@@ -356,3 +356,89 @@ fn lowering_is_deterministic_and_validated() {
     let core: Value = serde_json::from_slice(&lower(&plain).unwrap()).unwrap();
     assert!(core.get("blocks").is_none());
 }
+
+#[test]
+fn rejected_ripple_over_an_occupied_wrapped_slot_keeps_the_old_entry() {
+    // GEM-030: capacity 2, three commits first, so the cursor points at an occupied slot.
+    let mut doc = hydro(2, 100);
+    doc["presets"][1]["values"][1]["on_commit"] =
+        json!([{"op": "reject", "code": "ripple", "text": "The spillway refuses."}]);
+    let mut s = session_for(&doc);
+    commit(&mut s, "take_badge");
+    for value in ["open", "closed", "open"] {
+        commit(&mut s, &format!("reg02_draft_{value}"));
+        commit(&mut s, "reg02_commit");
+    }
+    commit(&mut s, "reg01_draft_sound");
+    let before = s.export_snapshot_json().unwrap();
+    let entries = journal_entries(&s, J);
+    assert_eq!(entries.len(), 2);
+    assert_eq!(
+        entries[0].sequence, 2,
+        "slot holding sequence 2 is the next to be overwritten"
+    );
+    assert!(matches!(
+        step(&mut s, "reg01_commit"),
+        StepOutcome::Refused(_)
+    ));
+    assert_eq!(s.export_snapshot_json().unwrap(), before);
+    assert_eq!(journal_entries(&s, J), entries);
+}
+
+#[test]
+fn journalled_records_keep_authored_blocks_and_respect_max_blocks() {
+    let mut doc = hydro(2, 100);
+    doc["core"]["blocks"] = json!({"chime": {"params": {}, "effects": [
+        {"op": "emit", "text": "Chime."}
+    ]}});
+    doc["core"]["actions"][0]["rules"][0]["effects"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"op": "call", "block": "chime", "args": {}}));
+    let core: Value = serde_json::from_slice(&lower(&doc).unwrap()).unwrap();
+    let blocks = core["blocks"].as_object().unwrap();
+    assert!(blocks.contains_key("chime"));
+    assert!(blocks.contains_key("reg01_journal_append"));
+    assert!(blocks.contains_key("reg02_journal_append"));
+    let mut s = session_for(&doc);
+    let outcome = step(&mut s, "take_badge");
+    assert!(
+        matches!(&outcome, StepOutcome::Committed { narrative, .. } if narrative.iter().any(|l| l == "Chime.")),
+        "{outcome:?}"
+    );
+    // Authored blocks count towards max_blocks: 63 authored + 2 journalled records > 64.
+    let mut full = hydro(2, 100);
+    full["core"]["blocks"] = Value::Object(
+        (0..63)
+            .map(|i| (format!("b{i:02}"), json!({"params": {}, "effects": []})))
+            .collect(),
+    );
+    assert!(
+        lower(&full).unwrap_err().contains("blocks"),
+        "{}",
+        lower(&full).unwrap_err()
+    );
+}
+
+#[test]
+fn turn_map_forgets_sequences_undone_by_restore() {
+    let doc = hydro(4, 100);
+    let mut s = session_for(&doc);
+    let mut turns = TurnMap::default();
+    commit(&mut s, "take_badge");
+    commit(&mut s, "reg01_draft_sound");
+    let early = s.export_snapshot_json().unwrap();
+    commit(&mut s, "reg01_commit");
+    turns.record(&s, J, 3);
+    commit(&mut s, "reg02_draft_open");
+    commit(&mut s, "reg02_commit");
+    turns.record(&s, J, 5);
+    assert_eq!((turns.turn(1), turns.turn(2)), (Some(3), Some(5)));
+    // Restore to before both commits, then commit again on later host turns.
+    s.restore_snapshot_bytes(early.as_bytes()).unwrap();
+    turns.record(&s, J, 6);
+    assert_eq!((turns.turn(1), turns.turn(2)), (None, None));
+    commit(&mut s, "reg01_commit");
+    turns.record(&s, J, 7);
+    assert_eq!(turns.turn(1), Some(7));
+}
