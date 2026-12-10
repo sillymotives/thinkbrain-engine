@@ -65,8 +65,8 @@ Without modifying Umbral's committed `fixtures/errata/*` or `tools/errata/homeco
 4. **Browser memory:** JS heap + WebAssembly linear memory + browser tab/engine overhead. **Not measured here** — remains on the later Reader qualification gate alongside physical Pixel and constrained 3 GB Android emulator checks.
 
 **Environment:** Linux x86-64, `rustc 1.100.1 (20ddd0171 2026-11-25)`, `wasmtime 48.0.11 (4a166e807 2026-12-04)` (tarball SHA256 `662d75719d9619feb70f4b365592c195dc9f62adf9707d4c7f10b0feac938192`). Raw TSVs committed in `docs/homecoming-005/`:
-- `m11_native.tsv` (65 rows: Errata + synthetic M-11 families A–E on `conservative` and `workshop_experimental`)
-- `m11_wasi.tsv` (65 rows: identical harness on `wasm32-wasip1` with `wasm_linear_B`)
+- `m11_native.tsv` (66 data rows after the header: a startup baseline and 65 workload rows; Errata + synthetic M-11 families A–E on `conservative` and `workshop_experimental`)
+- `m11_wasi.tsv` (66 data rows after the header, as above: identical harness on `wasm32-wasip1` with `wasm_linear_B`)
 - `wasi_cli_memory.tsv` (14 rows: unmodified release `thinkbrain.wasm` exact 64 KiB page HWM + host RSS vs native RSS)
 
 ### A. Unmodified Release CLI (`thinkbrain.wasm` vs Native `thinkbrain`) — Exact WASI Linear HWM & Host RSS

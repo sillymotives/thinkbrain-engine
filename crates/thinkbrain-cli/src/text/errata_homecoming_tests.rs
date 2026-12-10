@@ -237,3 +237,26 @@ fn cross_reference_recognises_operands_before_checking_access() {
         shows(&adapter, &s, phrase, usage);
     }
 }
+
+/// HOMECOMING-006: the two forms that needed a one-word capture (#86, P3), with the folio
+/// uncarried and then carried. Python gives a one-word body the usage line, and without a
+/// connector names only the first word of an unrecognised left operand.
+#[test]
+fn cross_reference_one_word_forms_match_python() {
+    let adapter = Adapter::compile(WORLD, GRAMMAR).unwrap();
+    let mut s = Session::new(world(), 101);
+    let usage = "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'.";
+    let unknown =
+        |w: &str| format!("You don't recognize '{w}' as a piece of evidence to cross-reference.");
+    for carried in [false, true] {
+        if carried {
+            step(&adapter, &mut s, "take folio");
+        }
+        for phrase in ["xref zzz", "compare zzz", "cross reference zzz"] {
+            shows(&adapter, &s, phrase, usage);
+        }
+        shows(&adapter, &s, "xref zzz folio", &unknown("zzz"));
+        shows(&adapter, &s, "xref zzz yyy folio", &unknown("zzz"));
+        shows(&adapter, &s, "compare zzz rec-101", &unknown("zzz"));
+    }
+}

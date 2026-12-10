@@ -173,13 +173,10 @@ def main() -> None:
     xref = []
     # Python's order (deductionist.handle_command), for commands the errata_compare pattern
     # did not bind:
-    # 1. An empty body, or a single word, gets the usage line.
+    # 1. An empty body, or a single word (any word: Python has no split candidate), gets the
+    #    usage line. `{*only:word}` matches exactly one word (#86, P3).
     xref.append({"templates": [f"@{xa}"], "lines": [usage]})
-    single = sorted({p for e in evidence for p in ev_spell[e] if " " not in p})
-    assert "xrefsingle" not in grammar["phrases"]
-    grammar["phrases"]["xrefsingle"] = single
-    for alias in dd["command_aliases"]:  # one source per alias: <=128 expansions each
-        xref.append({"templates": [f"{alias} @xrefsingle"], "lines": [usage]})
+    xref.append({"templates": [f"@{xa} {{*only:word}}"], "lines": [usage]})
     # 2. Both operands recognised: the left operand's access, then the right one's.
     #    Right operand uncarried while the left is accessible (a visible {a}); these come first
     #    because they cannot match when the left operand is itself inaccessible.
@@ -203,9 +200,10 @@ def main() -> None:
                      "lines": [unknown % "rest"]})
     xref.append({"templates": [f"@{xa} {{a}} @xrefconn {{*rest}}", f"@{xa} {{a}} {{*rest}}"],
                  "slots": {"a": {"allow": evidence}}, "lines": [unknown % "rest"]})
-    # 4. Left operand not recognised, before a connector. (Without a connector Python names the
-    #    first word only; no capture can match exactly one word, so that case stays unmatched.)
+    # 4. Left operand not recognised: before a connector, the whole left part; without one,
+    #    Python's first whitespace split names the first word only (`{*lhs:word}`, P3).
     xref.append({"templates": [f"@{xa} {{*lhs}} @xrefconn {{*rest}}"], "lines": [unknown % "lhs"]})
+    xref.append({"templates": [f"@{xa} {{*lhs:word}} {{*rest}}"], "lines": [unknown % "lhs"]})
 
     grammar["diagnostics"] = diags + xref + kept + capture_first
 
