@@ -6,8 +6,9 @@
 
 use serde_json::{Value, json};
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -413,4 +414,215 @@ fn cartographer_compile_report_attributes_sizes_and_views_and_rejects_bad_flags(
         .code(),
         Some(2)
     );
+}
+
+#[test]
+fn librarian_lantern_watch_starter_example_passes_full_workshop_workflow() {
+    let author = "fixtures/examples/lantern_watch/author.json";
+    let grammar = "fixtures/examples/lantern_watch/grammar.json";
+    let events = "fixtures/examples/lantern_watch/events.json";
+
+    // 1. compile --emit-core + validate
+    let core_json = run_ok(&["compile", author, "--emit-core"]);
+    let core_file = temp_file("lantern_watch_core.json", &core_json);
+    let val_out: Value = serde_json::from_str(&run_ok(&[
+        "validate",
+        core_file.to_str().unwrap(),
+        "--json",
+    ]))
+    .unwrap();
+    assert_eq!(val_out["valid"], true);
+    assert_eq!(val_out["world_id"], "lantern_watch");
+
+    // 2. compile --list-actions & --report
+    let actions: Value =
+        serde_json::from_str(&run_ok(&["compile", author, "--list-actions", "--json"])).unwrap();
+    assert_eq!(actions["action_count"], 8);
+    let report: Value =
+        serde_json::from_str(&run_ok(&["compile", author, "--report", "--json"])).unwrap();
+    assert_eq!(report["views"].as_array().unwrap().len(), 2);
+
+    // 3. check-text
+    let check: Value = serde_json::from_str(&run_ok(&[
+        "check-text",
+        author,
+        "--aliases",
+        grammar,
+        "--json",
+    ]))
+    .unwrap();
+    assert_eq!(check["valid"], true);
+    assert_eq!(check["compiled_selectors"]["used"], 1);
+    assert_eq!(check["capture_first_diagnostics"]["used"], 1);
+
+    // 4. run typed events to ending
+    let run_json: Value = serde_json::from_str(&run_ok(&[
+        "run",
+        core_file.to_str().unwrap(),
+        "--events",
+        events,
+        "--seed",
+        "42",
+        "--json",
+    ]))
+    .unwrap();
+    let steps = run_json["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 5);
+    assert_eq!(steps[4]["observation"]["ended"], "harbour_warned");
+
+    // 5. split checkpoint save/restore matches uninterrupted run
+    let all_events: Vec<Value> =
+        serde_json::from_str(&fs::read_to_string(root().join(events)).unwrap()).unwrap();
+    let part1 = temp_file(
+        "lw_part1.json",
+        &serde_json::to_string(&all_events[..2]).unwrap(),
+    );
+    let part2 = temp_file(
+        "lw_part2.json",
+        &serde_json::to_string(&all_events[2..]).unwrap(),
+    );
+    let save1 = std::env::temp_dir().join(format!(
+        "thinkbrain-lw-save1-{}-{}.json",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let save2 = std::env::temp_dir().join(format!(
+        "thinkbrain-lw-save2-{}-{}.json",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let _ = fs::remove_file(&save1);
+    let _ = fs::remove_file(&save2);
+
+    let cp1: Value = serde_json::from_str(&run_ok(&[
+        "checkpoint",
+        author,
+        "--seed",
+        "42",
+        "--events",
+        part1.to_str().unwrap(),
+        "--out",
+        save1.to_str().unwrap(),
+    ]))
+    .unwrap();
+    assert_eq!(cp1["committed"], 2);
+
+    let cp2: Value = serde_json::from_str(&run_ok(&[
+        "checkpoint",
+        author,
+        "--load",
+        save1.to_str().unwrap(),
+        "--events",
+        part2.to_str().unwrap(),
+        "--out",
+        save2.to_str().unwrap(),
+    ]))
+    .unwrap();
+    assert_eq!(cp2["committed"], 3);
+    assert_eq!(cp2["observation"], steps[4]["observation"]);
+
+    // 6. interactive play-text exercises reads, scoped slots, diagnostics, selector, and ending
+    let script = concat!(
+        "help\n",
+        "inventory\n",
+        "stamp\n",
+        "take tinderbox\n",
+        "light brass lantern\n",
+        "lantern please\n",
+        "take brass lantern\n",
+        "light lantern\n",
+        "go up\n",
+        "light lantern\n",
+        "draft lit\n",
+        "stamp\n",
+        "look\n",
+        "q\n"
+    );
+    let mut child = cli()
+        .args(["play-text", author, "--aliases", grammar, "--seed", "42"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn play-text");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(script.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        out.status.success(),
+        "play-text failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let transcript = String::from_utf8(out.stdout).unwrap();
+    assert!(transcript.contains("Lantern Watch — light the Brass Lantern"));
+    assert!(transcript.contains("Carrying:\nTinderbox"));
+    assert!(transcript.contains("No pending draft in the signal log to stamp."));
+    assert!(transcript.contains("You are already carrying the tinderbox."));
+    assert!(transcript.contains("You are not carrying any 'brass lantern' to light."));
+    assert!(transcript.contains("Politeness is appreciated, but try a verb before 'lantern'."));
+    assert!(transcript.contains("Carry the Brass Lantern up to the Parapet"));
+    assert!(transcript.contains("The Brass Lantern flares bright against the harbour mist."));
+    assert!(transcript.contains("You ink the signal log: harbour beacon lit."));
+    assert!(transcript.contains("Watch complete: The harbour watch answers your lantern"));
+
+    let _ = fs::remove_file(&core_file);
+    let _ = fs::remove_file(&part1);
+    let _ = fs::remove_file(&part2);
+    let _ = fs::remove_file(&save1);
+    let _ = fs::remove_file(&save2);
+}
+
+#[test]
+fn librarian_world_core_authoring_guide_lamp_example_validates_and_runs() {
+    let guide = fs::read_to_string(root().join("docs/WORLD-CORE-AUTHORING-GUIDE.md")).unwrap();
+    let mut blocks = Vec::new();
+    let mut rest = guide.as_str();
+    while let Some(start) = rest.find("```json\n") {
+        let after = &rest[start + "```json\n".len()..];
+        let end = after.find("\n```").expect("closing fence");
+        blocks.push(&after[..end]);
+        rest = &after[end + 4..];
+    }
+    let lamp_world = blocks
+        .iter()
+        .find(|b| b.contains("\"world_id\": \"signal_lamp\""))
+        .expect("lamp.json block in WORLD-CORE-AUTHORING-GUIDE.md");
+    let lamp_events = blocks
+        .iter()
+        .find(|b| b.contains("\"action_id\": \"ignite\""))
+        .expect("lamp_events.json block in WORLD-CORE-AUTHORING-GUIDE.md");
+
+    let world_file = temp_file("guide_lamp.json", lamp_world);
+    let events_file = temp_file("guide_lamp_events.json", lamp_events);
+    let validated: Value = serde_json::from_str(&run_ok(&[
+        "validate",
+        world_file.to_str().unwrap(),
+        "--json",
+    ]))
+    .unwrap();
+    assert_eq!(validated["valid"], true);
+    assert_eq!(validated["world_id"], "signal_lamp");
+
+    let run_out: Value = serde_json::from_str(&run_ok(&[
+        "run",
+        world_file.to_str().unwrap(),
+        "--events",
+        events_file.to_str().unwrap(),
+        "--seed",
+        "42",
+        "--json",
+    ]))
+    .unwrap();
+    let steps = run_out["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[0]["observation"]["ended"], "beacon_lit");
+    assert_eq!(steps[1]["outcome"]["status"], "refused");
+    assert_eq!(steps[1]["outcome"]["code"], "already_ended");
+
+    let _ = fs::remove_file(&world_file);
+    let _ = fs::remove_file(&events_file);
 }
