@@ -1,0 +1,15 @@
+workload	expected_rc	wasi_min_pages	wasi_linear_HWM_B	wasi_host_maxrss_KiB	native_host_maxrss_KiB
+validate world.json	0	51	3342336	22368	5608
+compile author.json --emit-core	0	92	6029312	25232	9456
+compile author.json --report	0	92	6029312	24748	9628
+check-text author + grammar	0	92	6029312	24968	9656
+play-text start + quit (world)	0	68	4456448	23848	7868
+play-text start + quit (author)	0	92	6029312	25048	9632
+play-text longest walkthrough (38 cmds, world)	0	68	4456448	23584	7772
+play-text sustained 201 cmds (world)	0	68	4456448	23580	7704
+checkpoint save (38 steps -> 1822 B)	0	68	4456448	26140	7800
+checkpoint load + step (1822 B save)	0	68	4456448	23756	7788
+refused: invalid sidecar (check-text)	1	68	4456448	23908	7740
+refused: truncated world JSON	1	26	1703936	20936	3480
+refused: world 1 B over 256 KiB cap	1	33	2162688	21384	3004
+lantern_watch play-text (14 cmds)	0	22	1441792	21840	3348
