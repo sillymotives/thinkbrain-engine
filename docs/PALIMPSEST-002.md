@@ -323,3 +323,12 @@ HOMECOMING-004 merges #84 with #83 (the open workshop) into one M3 Workshop cand
 
 See [HOMECOMING-004](palimpsest/HOMECOMING-004.md).
 
+## HOMECOMING-006: the trial-freeze candidate (10 December 2026)
+
+HOMECOMING-006 closes GEM-035 condition 1.
+- **Errata:** the P3 one-word captures (#86) are integrated (450/512 diagnostics).
+- **Cross-reference:** the grid is a durable T5 suite, 55/55 (T5 now 689/689).
+- **Docs:** Gem's three doc nits are fixed.
+
+See [HOMECOMING-006](palimpsest/HOMECOMING-006.md).
+

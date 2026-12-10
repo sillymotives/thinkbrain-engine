@@ -49,6 +49,15 @@ One criterion changed. The owner directed that detailed diagnostics stay in crea
 | E2 | The author example's shell blocks pass on the candidate | **Pass** | `verify_author_example.sh`: 7/7 blocks, oracle block included. |
 | E3 | The generator chain is presented as provenance | **Pass** | The author example's last section. |
 
+## Re-verification at HOMECOMING-006
+
+Re-verified on the trial-freeze head:
+- A1's `schema_version` nit is fixed in #86 (`$.schema_version`).
+- B1 now reads `compiled_diagnostics: 450 / 512` after the P3 integration.
+- E2 is 7/7 again.
+
+No row changed status.
+
 ## Stranger's Quill II environment
 
 Verified on the combined candidate, without running or coaching the trial:
