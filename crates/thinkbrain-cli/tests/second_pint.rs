@@ -3327,9 +3327,15 @@ fn last_orders_bartender_requests_do_not_purchase_or_grant_items() {
     let mut s = last_orders_session();
     let before = saved_state(&s);
     for (action, expected) in [
-        ("ask_bartender_key", "Buy a damn drink. One coin, one favour."),
+        (
+            "ask_bartender_key",
+            "Buy a damn drink. One coin, one favour.",
+        ),
         ("ask_bartender_drink", "You can buy a damn drink. One coin."),
-        ("ask_bartender_map", "Buy a damn drink first. Maps are for customers."),
+        (
+            "ask_bartender_map",
+            "Buy a damn drink first. Maps are for customers.",
+        ),
     ] {
         assert!(committed_lines(&mut s, action, &[]).contains(expected));
         let after = saved_state(&s);
@@ -3347,8 +3353,15 @@ fn last_orders_bartender_requests_do_not_purchase_or_grant_items() {
 
     committed_lines(&mut s, "move", &[("exit", "tavern_north")]);
     let before = s.export_snapshot_json().unwrap();
-    for action in ["ask_bartender_key", "ask_bartender_drink", "ask_bartender_map"] {
-        assert!(matches!(s.step(event(action, &[])), StepOutcome::Refused(_)));
+    for action in [
+        "ask_bartender_key",
+        "ask_bartender_drink",
+        "ask_bartender_map",
+    ] {
+        assert!(matches!(
+            s.step(event(action, &[])),
+            StepOutcome::Refused(_)
+        ));
         assert_eq!(s.export_snapshot_json().unwrap(), before);
     }
 
