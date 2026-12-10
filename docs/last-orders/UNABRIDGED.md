@@ -61,3 +61,7 @@ Exit: complete source inventory including procedural paths and any post-pin chan
 ## 6. Current CI and limitations
 
 LO-006b run [48475913587](https://github.com/sillymotives/thinkbrain-rust/actions/runs/48475913587) stopped at formatting before Clippy or gameplay tests. Applied the single exact rustfmt correction at `290fc8cfcd80b5320c8c7da8c4fc8821154cfd991b47ae08bc0ce0d631400484`. M2a succeeded on the earlier head; that does not establish Rust gameplay or combined current-head qualification. New exact-head workflows required. This audit uses connector reads and deterministic static analysis; no local Python/Rust execution, full dynamic oracle or device benchmark. Original Python repo untouched. The current audit is a first complete pass over the existing literal catalogue, not a complete behavioural inventory of the game.
+
+## Follow-up: UNABRIDGED-001
+
+See [EXCEPTION-TRIAGE.md](EXCEPTION-TRIAGE.md), the row-level [exception register](../../fixtures/last_orders/fidelity_exceptions.json) and `tools/last-orders/audit_fidelity.py`. All 84 original screen exceptions have source-oriented cohort dispositions, none approved for removal. Thirteen base rows have been restored; runtime parity remains to be verified. The initial register remains frozen historical evidence.

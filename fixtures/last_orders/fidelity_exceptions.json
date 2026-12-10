@@ -1,0 +1,1105 @@
+{
+  "schema": "secret-fidelity-exception-triage-v0",
+  "python_commit": "5c4eec8021ef48ac87d4211b8cc194e8faba820a",
+  "original_screen": "290fc8cfcd80b5320c8c7da8c4fc8821154cfd991b47ae08bc0ce0d631400484",
+  "restoration_commit": "cca273e046388b080cd28acf2474eedcf7072aeb69d008b19512382189109bae",
+  "scope": "Static source handler triage of all 84 initial partial/no literal rows; not executed Python/Rust differential. No accepted removals.",
+  "counts": {
+    "restored_base": 13,
+    "boot_ignition_override": 1,
+    "treasure_source_terminal": 15,
+    "pilot_prose_divergence": 7,
+    "cask_torch_override": 2,
+    "cold_boot_cask_fallback": 2,
+    "torch_context": 12,
+    "treasure_target": 18,
+    "sword_biography": 6,
+    "currency_target": 2,
+    "awake_key_override": 1,
+    "cap_context": 5
+  },
+  "cohorts": {
+    "restored_base": {
+      "disposition": "PRESENT_UNVERIFIED",
+      "reason": "Base source row restored at UNABRIDGED-001 using existing guarded actions. Repeat/restore and routing tests authored. Original optional-signature accounting remains open; mug inspect/lick biography overrides remain open.",
+      "source": "game/transactional_standalone.py; game/interactions.py::ROOM_TARGETS; game/object_biographies.py::_mug_biography_lines",
+      "next": "Run exact-head CI; Python differential for first/repeated commands, mug indemnities/biography and shared stairs spelling. Map use must require possession."
+    },
+    "treasure_source_terminal": {
+      "disposition": "PENDING",
+      "reason": "Hidden treasure is the source operand, not the target. Normal treasure acquisition ends the run or enters a departure-only prompt. Python explicitly tests injected impossible possession with an illegal-move acknowledgement and then bespoke combo prose. No approved removal; do not weaken state validation or infer all these rows unreachable solely from a catalogue.",
+      "source": "game/game.py::_handle_command_impl,_available_interaction_item; game/transactional_endings.py::handle_transactional_treasure_take,handle_transactional_ending_command; game/illegal_moves.py; tests/test_combo_density_foundation.py::test_hidden_treasure_interaction_triggers_illegal_move,test_repeated_illegal_move_has_followup_without_duplicate_achievement,test_combo_audit_treats_treasure_as_progression_terminal",
+      "next": "Trace ordinary acquisition/choice/end paths and separately qualify anomalous-state acknowledgement and continuation. Preserve literal payload; owner decision on safe authored equivalent if needed."
+    },
+    "treasure_target": {
+      "disposition": "PENDING",
+      "reason": "Hidden treasure is the target (or standalone operand), not a carried item. Forest ROOM_TARGETS includes it before acquisition; the standalone handler can resolve scenery or an unresolved normalized target, and static dispatch has exact room keys. Acquisition ending does not make these commands intrinsically terminal.",
+      "source": "game/interactions.py::ROOM_TARGETS,get_static_interaction; game/thinkbrain_runtime.py::_room_scenery; game/transactional_standalone.py::handle_transactional_standalone; game/game.py::use_item_on",
+      "next": "Replay from ordinary forest visits before and after raider defeat. Preserve target flavour, ownership/coin gates, absence and no accidental treasure grant. Check item/scenery name collision and ending paths."
+    },
+    "boot_ignition_override": {
+      "disposition": "PRESENT_UNVERIFIED",
+      "reason": "The original portable interaction dispatcher calls _handle_boot_ignition before static lookup; a torch on the boot returns wet or dry ignition prose (or absent refusal), for rub as well as use.",
+      "source": "game/transactional_interactions.py::_handle_boot_ignition,_handle_transactional_interaction_core",
+      "next": "Differential test rub/use with owned dry/wet/absent boot. Demonstrate whether literal catalogue row is shadowed; preserve its payload in source inventory."
+    },
+    "cask_torch_override": {
+      "disposition": "PRESENT_UNVERIFIED",
+      "reason": "_handle_cask claims torch use/rub at cellar cask before static lookup, with two-stage fire and ending. Literal static response may be shadowed on reachable commands.",
+      "source": "game/transactional_interactions.py::_handle_cask,_handle_transactional_interaction_core",
+      "next": "Trace both verbs at both stages and witness/terminal effects. Retain source row and do not claim dead until tested."
+    },
+    "cold_boot_cask_fallback": {
+      "disposition": "PENDING",
+      "reason": "_handle_cask only claims an owned boot when burning. Cold/wet boot bypasses ignition and may reach static fallback, so these rows must not be discarded as fire-handler overrides.",
+      "source": "game/transactional_interactions.py::_handle_cask,_handle_transactional_interaction_core",
+      "next": "Test cold, wet and burning boot on cask for use and rub, source precedence, ownership and non-consumption."
+    },
+    "currency_target": {
+      "disposition": "PENDING",
+      "reason": "These are map-on-coin interactions, not coin-as-source. Preserve currency/room item target semantics without pretending the purse balance is a freely duplicated Item.",
+      "source": "game/interactions.py::get_static_interaction; game/game.py::_available_interaction_item,use_item_on; game/thinkbrain_runtime.py::item_attempt",
+      "next": "Trace map use/rub on cellar coin before/after take and at zero/positive balance; derive correct target scope from observed Python semantics."
+    },
+    "pilot_prose_divergence": {
+      "disposition": "DIFFERENT",
+      "reason": "The literal source response is absent or partial while the older pilot has an action for the same target family. Source handler precedence, contextual overrides and retained pilot curiosity latches must be reconciled, not used as permission to replace production prose.",
+      "source": "game/transactional_standalone.py::handle_transactional_standalone; game/interactions.py::get_static_interaction; docs/LAST-ORDERS.md",
+      "next": "Replay the exact original command at its room, first/repeat and relevant history. Restore source prose and consequence bookkeeping when reachable; if overridden, record actual governing handler."
+    },
+    "torch_context": {
+      "disposition": "PENDING",
+      "reason": "Torch is both a real item and a room target. In cellar, torch_taken activates the empty-bracket overlay before static response, even for non-inspect verbs. Cave has separate literal rows. Ownership does not justify removing the empty-bracket joke.",
+      "source": "game/transactional_standalone.py::_environmental_lines,handle_transactional_standalone; game/thinkbrain_runtime.py::_room_scenery; game/interactions.py::ROOM_TARGETS",
+      "next": "Trace each verb with torch on wall, carried, absent and in den. Preserve source scope and overlay; avoid leaking hidden items."
+    },
+    "sword_biography": {
+      "disposition": "PENDING",
+      "reason": "_sword_biography_lines takes precedence when sword present; inspect/pet are history-dependent, other verbs return cave static payload. Some catalogue prose may be replaced only in specific reachable states.",
+      "source": "game/object_biographies.py::_sword_biography_lines; game/transactional_standalone.py::handle_transactional_standalone",
+      "next": "Test before/after defeating beasts, before/after taking sword, other rooms, dance wins and mundane uses. Preserve all history-driven branches."
+    },
+    "awake_key_override": {
+      "disposition": "PRESENT_UNVERIFIED",
+      "reason": "The beast flags choose asleep OR thirsty OR hostile; an awake old-key interaction returns the key sniff/sneeze handler before ranked lookup. The petted+thirsty ranked row may be shadowed.",
+      "source": "game/transactional_interactions.py::_beast_flags,_handle_beasts",
+      "next": "Prove awake petted+thirsty path and sleeping counterpart with real Python commands. Do not invent a new branch to force a catalogue line."
+    },
+    "cap_context": {
+      "disposition": "PENDING",
+      "reason": "Requires cap_active and other context; cap/companion/history mechanics remain incomplete. Keep specificity and stable source tie ordering.",
+      "source": "game/transactional_interactions.py::_cap_active,_beast_flags,_raider_flags; game/flavour_composition.py; game/flavour_composition_two.py",
+      "next": "Port cap award/removal and context prerequisites; exercise exact and competing ranked predicates through legitimate play and restore."
+    }
+  },
+  "entries": [
+    {
+      "id": "static:0",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 127
+      }
+    },
+    {
+      "id": "static:1",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 131
+      }
+    },
+    {
+      "id": "static:2",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 135
+      }
+    },
+    {
+      "id": "static:3",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 139
+      }
+    },
+    {
+      "id": "static:4",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 143
+      }
+    },
+    {
+      "id": "static:5",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 147
+      }
+    },
+    {
+      "id": "static:22",
+      "cohort": "boot_ignition_override",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 174
+      }
+    },
+    {
+      "id": "static:23",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 175
+      }
+    },
+    {
+      "id": "static:24",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 176
+      }
+    },
+    {
+      "id": "static:25",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 179
+      }
+    },
+    {
+      "id": "static:34",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 188
+      }
+    },
+    {
+      "id": "static:47",
+      "cohort": "cask_torch_override",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 203
+      }
+    },
+    {
+      "id": "static:48",
+      "cohort": "cold_boot_cask_fallback",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 204
+      }
+    },
+    {
+      "id": "static:57",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 215
+      }
+    },
+    {
+      "id": "static:58",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 216
+      }
+    },
+    {
+      "id": "static:61",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 219
+      }
+    },
+    {
+      "id": "static:86",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 250
+      }
+    },
+    {
+      "id": "static:98",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "STATIC_INTERACTIONS",
+        "line": 264
+      }
+    },
+    {
+      "id": "static:134",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "none",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_expansion.py",
+        "table": "EXTRA_INTERACTIONS",
+        "line": 103
+      }
+    },
+    {
+      "id": "static:190",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_tavern.py",
+        "table": "TAVERN_STATIC_INTERACTIONS",
+        "line": 53
+      }
+    },
+    {
+      "id": "static:191",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_tavern.py",
+        "table": "TAVERN_STATIC_INTERACTIONS",
+        "line": 57
+      }
+    },
+    {
+      "id": "static:206",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATIC_INTERACTIONS",
+        "line": 34
+      }
+    },
+    {
+      "id": "static:207",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATIC_INTERACTIONS",
+        "line": 38
+      }
+    },
+    {
+      "id": "static:224",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_cellar.py",
+        "table": "CELLAR_STATIC_INTERACTIONS",
+        "line": 52
+      }
+    },
+    {
+      "id": "static:231",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_forest.py",
+        "table": "FOREST_STATIC_INTERACTIONS",
+        "line": 22
+      }
+    },
+    {
+      "id": "static:232",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_forest.py",
+        "table": "FOREST_STATIC_INTERACTIONS",
+        "line": 26
+      }
+    },
+    {
+      "id": "static:237",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_forest.py",
+        "table": "FOREST_STATIC_INTERACTIONS",
+        "line": 49
+      }
+    },
+    {
+      "id": "static:238",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_forest.py",
+        "table": "FOREST_STATIC_INTERACTIONS",
+        "line": 53
+      }
+    },
+    {
+      "id": "static:327",
+      "cohort": "pilot_prose_divergence",
+      "initial_literal_status": "partial",
+      "disposition": "DIFFERENT",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_third_wave.py",
+        "table": "THIRD_WAVE_STATIC_INTERACTIONS",
+        "line": 334
+      }
+    },
+    {
+      "id": "static:361",
+      "cohort": "cold_boot_cask_fallback",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_item_density.py",
+        "table": "ITEM_DENSITY_STATIC_INTERACTIONS",
+        "line": 69
+      }
+    },
+    {
+      "id": "static:422",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_item_density.py",
+        "table": "ITEM_DENSITY_STATIC_INTERACTIONS",
+        "line": 320
+      }
+    },
+    {
+      "id": "static:485",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 3
+      }
+    },
+    {
+      "id": "static:486",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 7
+      }
+    },
+    {
+      "id": "static:487",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 11
+      }
+    },
+    {
+      "id": "static:488",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 15
+      }
+    },
+    {
+      "id": "static:489",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 19
+      }
+    },
+    {
+      "id": "static:490",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 23
+      }
+    },
+    {
+      "id": "static:497",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 55
+      }
+    },
+    {
+      "id": "static:498",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 59
+      }
+    },
+    {
+      "id": "static:499",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 63
+      }
+    },
+    {
+      "id": "static:500",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 67
+      }
+    },
+    {
+      "id": "static:501",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 71
+      }
+    },
+    {
+      "id": "static:502",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 77
+      }
+    },
+    {
+      "id": "static:503",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 81
+      }
+    },
+    {
+      "id": "static:504",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 85
+      }
+    },
+    {
+      "id": "static:505",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 89
+      }
+    },
+    {
+      "id": "static:506",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 93
+      }
+    },
+    {
+      "id": "static:507",
+      "cohort": "sword_biography",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 97
+      }
+    },
+    {
+      "id": "static:508",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 104
+      }
+    },
+    {
+      "id": "static:509",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 108
+      }
+    },
+    {
+      "id": "static:510",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 112
+      }
+    },
+    {
+      "id": "static:511",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 116
+      }
+    },
+    {
+      "id": "static:512",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 120
+      }
+    },
+    {
+      "id": "static:513",
+      "cohort": "torch_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 124
+      }
+    },
+    {
+      "id": "static:514",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 130
+      }
+    },
+    {
+      "id": "static:515",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 134
+      }
+    },
+    {
+      "id": "static:516",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 138
+      }
+    },
+    {
+      "id": "static:517",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 142
+      }
+    },
+    {
+      "id": "static:518",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 146
+      }
+    },
+    {
+      "id": "static:519",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_standalone_completion.py",
+        "table": "STANDALONE_COMPLETION_INTERACTIONS",
+        "line": 150
+      }
+    },
+    {
+      "id": "static:546",
+      "cohort": "currency_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_item_density_three.py",
+        "table": "ITEM_DENSITY_WAVE_THREE",
+        "line": 69
+      }
+    },
+    {
+      "id": "static:547",
+      "cohort": "currency_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_item_density_three.py",
+        "table": "ITEM_DENSITY_WAVE_THREE",
+        "line": 73
+      }
+    },
+    {
+      "id": "static:601",
+      "cohort": "cask_torch_override",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 99
+      }
+    },
+    {
+      "id": "static:626",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 214
+      }
+    },
+    {
+      "id": "static:627",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 219
+      }
+    },
+    {
+      "id": "static:630",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 233
+      }
+    },
+    {
+      "id": "static:631",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 237
+      }
+    },
+    {
+      "id": "static:634",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 252
+      }
+    },
+    {
+      "id": "static:635",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_final_density.py",
+        "table": "FINAL_DENSITY_INTERACTIONS",
+        "line": 257
+      }
+    },
+    {
+      "id": "static:641",
+      "cohort": "restored_base",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "OVERLOOKED_MATRIX_INTERACTIONS",
+        "line": 408
+      }
+    },
+    {
+      "id": "static:651",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "OVERLOOKED_MATRIX_INTERACTIONS",
+        "line": 452
+      }
+    },
+    {
+      "id": "static:652",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "OVERLOOKED_MATRIX_INTERACTIONS",
+        "line": 456
+      }
+    },
+    {
+      "id": "static:653",
+      "cohort": "treasure_target",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/interactions.py",
+        "table": "OVERLOOKED_MATRIX_INTERACTIONS",
+        "line": 460
+      }
+    },
+    {
+      "id": "ranked:37",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_tavern.py",
+        "table": "TAVERN_STATE_INTERACTIONS",
+        "line": 258
+      }
+    },
+    {
+      "id": "ranked:81",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATE_INTERACTIONS",
+        "line": 121
+      }
+    },
+    {
+      "id": "ranked:82",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATE_INTERACTIONS",
+        "line": 126
+      }
+    },
+    {
+      "id": "ranked:103",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATE_INTERACTIONS",
+        "line": 222
+      }
+    },
+    {
+      "id": "ranked:104",
+      "cohort": "treasure_source_terminal",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_beasts.py",
+        "table": "BEAST_STATE_INTERACTIONS",
+        "line": 226
+      }
+    },
+    {
+      "id": "ranked:112",
+      "cohort": "awake_key_override",
+      "initial_literal_status": "none",
+      "disposition": "PRESENT_UNVERIFIED",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition.py",
+        "table": "BEAST_COMPOSITION_INTERACTIONS",
+        "line": 110
+      }
+    },
+    {
+      "id": "ranked:125",
+      "cohort": "cap_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition_two.py",
+        "table": "BEAST_DEEP_COMPOSITION_INTERACTIONS",
+        "line": 111
+      }
+    },
+    {
+      "id": "ranked:138",
+      "cohort": "cap_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition.py",
+        "table": "RAIDER_STATE_INTERACTIONS",
+        "line": 206
+      }
+    },
+    {
+      "id": "ranked:145",
+      "cohort": "cap_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition_two.py",
+        "table": "RAIDER_DEEP_COMPOSITION_INTERACTIONS",
+        "line": 157
+      }
+    },
+    {
+      "id": "ranked:147",
+      "cohort": "cap_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition_two.py",
+        "table": "RAIDER_DEEP_COMPOSITION_INTERACTIONS",
+        "line": 168
+      }
+    },
+    {
+      "id": "ranked:148",
+      "cohort": "cap_context",
+      "initial_literal_status": "none",
+      "disposition": "PENDING",
+      "owner_approved_removal": false,
+      "source": {
+        "file": "game/flavour_composition_two.py",
+        "table": "RAIDER_DEEP_COMPOSITION_INTERACTIONS",
+        "line": 173
+      }
+    }
+  ]
+}
