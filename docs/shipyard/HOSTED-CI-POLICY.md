@@ -13,7 +13,7 @@ All three workflows currently checked into `.github/workflows/` were inspected v
 | :--- | :--- | :--- | :--- |
 | `.github/workflows/ci.yml` | `push: [main]`, bare `pull_request:` (all PRs incl. drafts), `workflow_dispatch:` | `rust-ci` | Fires on every push to every draft/stacked PR, even docs-only changes; no `concurrency:` cancellation. |
 | `.github/workflows/platform-qualification.yml` (`M2a`) | `push: [main]`, bare `pull_request:`, `workflow_dispatch:` | `browser-wasm`, `android-native` | Fires on every draft/stacked PR push regardless of changed paths; compiles `thinkbrain-platform-probe` twice (WASM + 3-ABI JNI); downloads & extracts 722 MB NDK r28c zip every run; no `concurrency:` cancellation. |
-| `.github/workflows/landfall-qualification.yml` (`M2b`) | `push: [main]`, bare `pull_request:`, `workflow_dispatch:` | `browser-persistent`, `android-apk`, `android-emulator` | Fires on every draft/stacked PR push regardless of changed paths; **re-downloads 722 MB NDK r28c a second time**; **re-compiles `thinkbrain-platform-probe` WASM and 3-ABI JNI a second time**; installs Gradle + SDK + 16 KiB x86_64 Android 36 system image + boots emulator on every push; no `concurrency:` cancellation. |
+| `.github/workflows/landfall-qualification.yml` (`M2b`) | `push: [main]`, bare `pull_request:`, `workflow_dispatch:` | `browser-persistent`, `android-apk`, `android-emulator` | Fires on every draft/stacked PR push regardless of changed paths; **re-downloads 722 MB NDK r28c a second time**; **re-compiles `thinkbrain-platform-probe` WASM and 3-ABI JNI a second time**; installs Gradle + SDK + 16 KiB x86_64 Android 35 system image + boots emulator on every push; no `concurrency:` cancellation. |
 
 ### Quantified Duplication Per Push (Current Configuration)
 
@@ -22,7 +22,7 @@ Every single push to any PR — including docs-only or Errata-only stacked draft
 1. **6 hosted Linux jobs** across 3 workflows simultaneously.
 2. **2× full downloads & extractions of Android NDK r28c (~1.44 GB total)** (`M2a android-native` + `M2b android-apk`).
 3. **4× compilations of `thinkbrain-platform-probe`** (`M2a browser-wasm`, `M2a android-native`, `M2b browser-persistent`, `M2b android-apk`).
-4. **1× full KVM Android 36 (16 KiB) emulator boot & SDK image pull**, even when `crates/thinkbrain-core/`, `crates/thinkbrain-platform-probe/`, `tools/m2a/`, and `tools/m2b/` were completely untouched (as seen on PR #87 `84fc3b44`, which changed only Errata fixtures/tests and docs yet attempted to run all 6 jobs and exhausted the account's hosted allowance on `android-emulator`).
+4. **1× full KVM Android 35 (16 KiB) emulator boot & SDK image pull** (`platforms;android-35` + `system-images;android-35;google_apis_ps16k;x86_64`, while `android-apk` compiles against `platforms;android-36` + `build-tools;36.0.0`), even when `crates/thinkbrain-core/`, `crates/thinkbrain-platform-probe/`, `tools/m2a/`, and `tools/m2b/` were completely untouched (as seen on PR #87 `84fc3b44`, which changed only Errata fixtures/tests and docs yet attempted to run all 6 jobs and exhausted the account's hosted allowance on `android-emulator`).
 5. **Stacked-PR amplification:** When 3–4 stacked draft PRs are updated in a single mission cycle, each intermediate commit fires all 6 jobs even though only the combined integration head is evaluated for promotion.
 
 ---
@@ -46,24 +46,26 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 ```
 
-### Policy Rule 3 — Gate Heavy Hosted Workflows to Ready-for-Review / Integration Gates
+### Policy Rule 3 — Gate Heavy Hosted Workflows to Ready-for-Review / Integration Gates (Never Stalling Required Checks)
 
-- **Draft PRs:** Skip `platform-qualification.yml` and `landfall-qualification.yml` (and optionally `ci.yml` when local clean `native` evidence is attached) via `if: github.event_name != 'pull_request' || github.event.pull_request.draft == false` or an explicit owner-controlled PR label (`hosted-qualify`) + `workflow_dispatch`.
+- **Ready-for-review transitions:** Declare `pull_request: types: [opened, synchronize, reopened, ready_for_review]` so transitioning a draft PR to ready-for-review immediately triggers the intended hosted checks.
+- **No permanently pending required checks:** Never use workflow-level `on: pull_request: paths:` for required status checks (GitHub leaves skipped workflows stuck in *"Expected — Waiting for status to be reported"* indefinitely). Instead, run a lightweight in-workflow path/draft classifier job (`plan`) plus a fast always-executed terminal gate job (`ci-gate` / `qualification-gate`) that passes when heavy jobs are intentionally skipped on draft or non-platform PRs, and fails closed if any executed job fails or is cancelled.
+- **Draft PRs:** Skip heavy Rust/platform/emulator jobs automatically while reporting an explicit `skipped (draft PR)` status on the terminal gate.
 - **Stacked PRs:** Qualify only the tip/integration candidate on hosted CI, not every intermediate base branch in the stack.
-- **`main` & Release Tags:** Always run full exact-head qualification (hosted gate or verified clean Sanctuary local bundle signed off by reviewer) before any merge to `main` or milestone freeze.
+- **`main` & Release Tags:** Always run full exact-head qualification (hosted gate or verified clean local bundle signed off by reviewer) before any merge to `main` or milestone freeze.
 
-### Policy Rule 4 — Path-Scoped PR Triggers for Platform Qualification (Never Weakening `main`)
+### Policy Rule 4 — In-Workflow Path Classification for Platform Qualification (Never Weakening `main`)
 
-On PR events, only trigger `platform-qualification.yml` and `landfall-qualification.yml` when platform-affecting paths change:
+On ready-for-review PR events, run heavy M2a/M2b platform jobs only when platform-affecting paths change:
 
 - `crates/thinkbrain-core/**`
 - `crates/thinkbrain-platform-probe/**`
 - `tools/m2a/**`
 - `tools/m2b/**`
 - `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`
-- `.github/workflows/platform-qualification.yml`, `.github/workflows/landfall-qualification.yml`
+- `.github/workflows/**`
 
-*Invariant:* `push: branches: [main]` and `workflow_dispatch:` remain **unfiltered**, so deliberate integration gates and `main` merges always execute the complete platform suite regardless of paths.
+*Invariant:* `push: branches: [main]` and `workflow_dispatch:` always force `run_platform=true`, so deliberate integration gates and `main` merges always execute the complete platform suite regardless of changed paths.
 
 ### Policy Rule 5 — Single-Build Artifact Reuse with Cryptographic Provenance
 
