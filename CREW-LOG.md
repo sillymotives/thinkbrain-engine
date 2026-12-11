@@ -2160,3 +2160,25 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 ### Verdict & Standing Limits
 
 - **GO** for Sovereign Shipyard local tooling & documentation (PR #88); **HOLD** on `.github/workflows/*.yml` edits pending owner approval; **UNEXECUTED** on PR #87 `android-emulator` until executed locally on Sanctuary or at a future hosted gate. Zero hosted workflows manually triggered or re-run; zero packages installed.
+
+---
+
+## 2026-12-11 — Anti: ANCIENT-DRAGON-002 (The Sovereign Shipyard) Complete — PR #88 Updated (`cf2afe6`)
+
+**Mission:** ANCIENT-DRAGON-002 — Close PR #87's missing 16 KiB Android emulator qualification (A1), complete PR #88 local qualification (A2), and execute public-repo security & exposure audit (A3) on `sillymotives/thinkbrain-engine`.  
+**Draft PR #88 Updated Head:** `cf2afe6a879d94866a20aa0b08a1ff696ecc989ff55e816a7bd4c0b83a0dc0c3` (`feat/ancient-dragon-001-sovereign-shipyard` → `homecoming/006-trial-freeze`; zero edits to `crates/`, `fixtures/`, or `.github/workflows/`). Plain-text Gem review bundle in PR #88 description and `docs/ancient-dragon-002/ANCIENT-DRAGON-002-REVIEW-BUNDLE.md`.
+
+### Mission Results & Verdicts
+
+- **Mission A1 (The Missing Lantern — PR #87 `84fc3b44` 16 KiB Android Emulator): GO**
+  - Executed **unchanged** PR #87 `tools/m2b/android-emulator.sh` in a clean detached worktree at `84fc3b44f9d15b8563273e531a937a65957e044b3be8bb3b548abd9c413f981e` (`dirty=0`) on Darkstar under KVM (`Android Emulator 37.1.11.0`, `system-images;android-35;google_apis_ps16k;x86_64` `Pkg.Revision=5`, `page_size=16384`, boot `105s`, `5.0–6.7 GiB` RAM available).
+  - Verified PR #87's hosted `m2b-android-apks` (`16434189809`, `SHA256SUMS` 5/5 OK) and cross-verified `native.json` (`190,621 B`, `sha256=be64db3d...`) byte-identical against a fresh local release build of `thinkbrain-platform-probe`.
+  - Result: **`LANDFALL_PASS`** (`INSTRUMENTATION_CODE: -1`), `identical_native_report: true`, `native_load_and_replay_ms: 231.67`, `report_sha256=a96b6c64...`, `apk_sha256=4ec413d6...`, `device/evidence.json` `sha256=9528c291...`. Full report in `docs/ancient-dragon-002/MISSION-A1-PR87-EMULATOR-QUALIFICATION.md`. Completes PR #87's 6/6 qualification (5/6 hosted + 1/6 local KVM) for Umbral, Gem, and Duncan's acceptance.
+- **Mission A2 (The Sovereign Shipyard — PR #88): GO (bounded scope) / HOLD on workflow edits & live browser proof**
+  - Hardened `tools/shipyard/qualify.py` with public-safe `--host-label` (default `"local-host"`, preventing OS hostname leaks), updated `SOVEREIGN-SHIPYARD-GUIDE.md` (`system-images;android-35;google_apis_ps16k;x86_64`, `$ORACLE`), and updated `HOSTED-CI-POLICY.md` with public-repo workflow hardening recommendations (`.github/workflows/*.yml` untouched awaiting owner approval).
+  - Clean-tree Darkstar live runs on PR #88: `test_qualify.py` **14/14 PASS**; `native` **PASS** (305 workspace tests); `errata` **PASS** (6/6 residuals, 7/7 author example blocks); `memory` **PASS** (native + WASI `m11_wasi.tsv`, `repeated_10_sessions` `retained_B = 0`, flat 63 WASM pages); `wasi` **PASS** (`wasmtime 48.0.11` SHA-256 `662d7571...`, `verify-wasi.sh` + `wasi_parity.py` **`52/52` runs, `8,692` commands, `36,291,296 B` stdout byte-identical**); separate PR #88 `android-emulator` **PASS** (`14.78s`, `evidence.json` `sha256=4b163e39...`); `--resume`, `--check-only`, `--require-clean` verified.
+  - Outstanding on Darkstar (uninstalled by choice): `browser-m2a`/`browser-m2b` (awaits optional Node/Playwright approval on Darkstar or Sanctuary), `android-m2a`/`android-apk` (Sanctuary), `android-physical` (Pixel 10 Pro).
+- **Mission A3 (The Open Harbour — Public-Repo Security & Exposure Audit): AUDIT COMPLETE — HOLD pending owner remediation**
+  - Scanned isolated bare mirror (`526` commits, `1,270` unique blobs, `54.73 MB`, `101` branches, `0` tags, `84` PR heads, `40` PR merges) using official **`gitleaks v8.30.1`** (`463` commits / `13.85 MB` in `1.37s`) plus exhaustive blob/entropy/metadata/workflow/API audit.
+  - **Zero active credentials, tokens, or release signing keys found** (1 confirmed Gitleaks false positive on a fixture SHA-256 hash; APK cert verified ephemeral `CN=Android Debug`; `0` Actions secrets; `0` self-hosted runners; private Python oracle isolated).
+  - Detailed private security audit and prioritized P0/P1/P2 remediation register delivered privately to Duncan outside the public repository. No history rewritten, no branches/artifacts deleted, no repository settings changed without owner approval.
