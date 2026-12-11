@@ -2,23 +2,83 @@ name: ThinkBrain Rust CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main, feat/stage2-first-world]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  rust-check:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_rust: ${{ steps.decide.outputs.run_rust }}
+      reason: ${{ steps.decide.outputs.reason }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository for PR path inspection
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide Rust CI execution
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "reason=$EVENT_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$IS_DRAFT" == "true" ]]; then
+            echo "run_rust=false" >> "$GITHUB_OUTPUT"
+            echo "reason=draft_pr" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fail closed to run_rust=true if git diff cannot resolve base...head.
+          if ! changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null)"; then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "reason=diff_unavailable_fail_closed" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -Eq '^(crates/|fixtures/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)'; then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "reason=rust_paths_changed" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_rust=false" >> "$GITHUB_OUTPUT"
+            echo "reason=no_rust_paths_changed" >> "$GITHUB_OUTPUT"
+          fi
+
+  rust-check:
+    needs: plan
+    if: needs.plan.outputs.run_rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: 1.100.1
           components: rustfmt, clippy
       - name: Formatting check
         run: cargo fmt --all -- --check
       - name: Clippy check
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Workspace tests (six micro-worlds, core invariants and CLI smoke tests)
         run: cargo test --workspace --locked
       - name: Validate and run all six micro-worlds via CLI
@@ -41,3 +101,41 @@ jobs:
           ls -lh target/release/thinkbrain
           wc -c target/release/thinkbrain
           gzip -9 -c target/release/thinkbrain | wc -c
+
+  # Always-reporting terminal gate so required branch-protection checks never
+  # stall as permanently pending when draft or docs-only PRs skip rust-check.
+  ci-gate:
+    needs: [plan, rust-check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAN_RESULT: ${{ needs.plan.result }}
+      RUN_RUST: ${{ needs.plan.outputs.run_rust }}
+      REASON: ${{ needs.plan.outputs.reason }}
+      RUST_RESULT: ${{ needs.rust-check.result }}
+    steps:
+      - name: Evaluate CI gate (fail closed)
+        run: |
+          set -euo pipefail
+          {
+            echo "### ThinkBrain Rust CI Gate"
+            echo "- plan: \`$PLAN_RESULT\` (run_rust=\`$RUN_RUST\`, reason=\`$REASON\`)"
+            echo "- rust-check: \`$RUST_RESULT\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$PLAN_RESULT" != "success" ]]; then
+            echo "::error::plan job did not succeed ($PLAN_RESULT)"
+            exit 1
+          fi
+          if [[ "$RUN_RUST" == "true" ]]; then
+            if [[ "$RUST_RESULT" != "success" ]]; then
+              echo "::error::rust-check did not succeed ($RUST_RESULT)"
+              exit 1
+            fi
+          else
+            if [[ "$RUST_RESULT" != "skipped" ]]; then
+              echo "::error::unexpected rust-check result ($RUST_RESULT) when run_rust=false"
+              exit 1
+            fi
+            echo "rust-check intentionally skipped ($REASON); gate passed."
+          fi
