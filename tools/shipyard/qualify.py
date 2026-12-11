@@ -135,7 +135,7 @@ def git_provenance() -> dict[str, Any]:
     }
 
 
-def machine_specs() -> dict[str, Any]:
+def machine_specs(host_label: str = "local-host") -> dict[str, Any]:
     os_pretty = platform.platform()
     os_release = pathlib.Path("/etc/os-release")
     if os_release.exists():
@@ -164,7 +164,7 @@ def machine_specs() -> dict[str, Any]:
     if kvm.exists():
         kvm_status = "rw" if os.access(kvm, os.R_OK | os.W_OK) else "present_no_rw"
     return {
-        "hostname": platform.node(),
+        "hostname": host_label,
         "os": os_pretty,
         "kernel": platform.release(),
         "arch": platform.machine(),
@@ -805,6 +805,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--ndk", help="Path to pinned Android NDK r28c (or set ANDROID_NDK_HOME)")
     ap.add_argument("--android-home", help="Path to Android SDK (or set ANDROID_HOME)")
     ap.add_argument("--android-artifacts", help="Reuse verified android-apk output directory (must contain SHA256SUMS)")
+    ap.add_argument(
+        "--host-label",
+        default="local-host",
+        help="Public-safe host label recorded in manifest.json/SUMMARY.txt (default: local-host; avoids leaking private machine hostnames)",
+    )
     ap.add_argument("--memory-all", action="store_true", help="Pass --all to m11_heap (includes workshop_experimental synthetic families)")
     args = ap.parse_args(argv)
     if not args.profile and not args.suites:
@@ -838,7 +843,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: working tree is dirty ({git['dirty_count']} entries) and --require-clean was set", file=sys.stderr)
         return 1
 
-    machine = machine_specs()
+    machine = machine_specs(args.host_label)
     tc = collect_toolchains(args)
     suite_results: list[dict[str, Any]] = []
     any_failed = False

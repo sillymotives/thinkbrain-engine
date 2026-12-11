@@ -62,6 +62,13 @@ class TestArgDefaults(unittest.TestCase):
         args = qualify.parse_args(["--profile", "darkstar", "--browser-engine", "chromium", "--out", "/tmp/x"])
         self.assertEqual(args.browser_engine, "chromium")
 
+    def test_host_label_defaults_redacted_and_allows_override(self) -> None:
+        args_default = qualify.parse_args(["--suites", "native", "--out", "/tmp/x"])
+        self.assertEqual(args_default.host_label, "local-host")
+        self.assertEqual(qualify.machine_specs(args_default.host_label)["hostname"], "local-host")
+        args_named = qualify.parse_args(["--suites", "native", "--host-label", "darkstar", "--out", "/tmp/x"])
+        self.assertEqual(qualify.machine_specs(args_named.host_label)["hostname"], "darkstar")
+
 
 class TestFailClosedDependencies(unittest.TestCase):
     def test_rejects_unpinned_rustc(self) -> None:

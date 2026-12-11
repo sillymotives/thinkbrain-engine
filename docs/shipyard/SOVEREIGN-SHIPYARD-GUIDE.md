@@ -22,7 +22,7 @@ An audit of all three GitHub Actions workflows (`.github/workflows/ci.yml`, `.gi
 | `landfall-qualification.yml` (`M2b`) | `browser-persistent`: persistent Service Worker cache, browser restart, server shutdown, cold offline reload & 503 negative asset check (`tools/m2b/browser-persistent.cjs`) | `browser-m2b` | Yes | `rustc 1.100.1`, target `wasm32-unknown-unknown`, `node`, `playwright@1.51.1` (`NODE_PATH`) | Chromium (`CHROME_BIN`) or Firefox (`FIREFOX_BIN` / Playwright bundled Firefox) | None |
 | `platform-qualification.yml` (`M2a`) | `android-native`: 3-ABI JNI `cdylib` (`arm64-v8a`, `armeabi-v7a`, `x86_64`), ELF + 16 KiB `PT_LOAD` alignment (`tools/m2a/android-build.sh`) | `android-m2a` | Yes | `rustc 1.100.1`, targets `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, Android NDK r28c (`Pkg.Revision = 28.2.13676358`) | NDK r28c only (no emulator or JDK required) | None |
 | `landfall-qualification.yml` (`M2b`) | `android-apk`: 3-ABI JNI + signed release APKs + `check-apks.py` + `SHA256SUMS` (`tools/m2b/android-build.sh`) | `android-apk` | Yes | Same as `android-m2a` + Temurin/OpenJDK 21, Gradle 8.13, Android SDK `platforms;android-36`, `build-tools;36.0.0`, `python3`, `zip`/`unzip` | Android SDK + Gradle + NDK r28c (no emulator required) | None |
-| `landfall-qualification.yml` (`M2b`) | `android-emulator`: verifies `SHA256SUMS`, boots/uses 16 KiB x86_64 Android 36 emulator, toggles airplane/radio off, cold offline replay (`tools/m2b/android-emulator.sh`) | `android-emulator` | Yes (with KVM) | `adb`, verified `android-apk` artifacts (`SHA256SUMS`), Android SDK `emulator` + `system-images;android-36;google_apis_ps16k;x86_64` | `/dev/kvm` R/W + running 16 KiB AVD visible to `adb devices` | None |
+| `landfall-qualification.yml` (`M2b`) | `android-emulator`: verifies `SHA256SUMS`, boots/uses 16 KiB x86_64 Android 35 emulator, toggles airplane/radio off, cold offline replay (`tools/m2b/android-emulator.sh`) | `android-emulator` | Yes (with KVM) | `adb`, verified `android-apk` artifacts (`SHA256SUMS`), Android SDK `emulator` + `platforms;android-35` + `system-images;android-35;google_apis_ps16k;x86_64` | `/dev/kvm` R/W + running 16 KiB AVD visible to `adb devices` | None |
 | M2b Physical Gate | Physical `arm64-v8a` APK verification & offline replay without altering device radios (`tools/m2b/android-device.sh ... physical-arm64`) | `android-physical` | Yes (host + USB) | `adb`, `sha256sum`, verified `android-apk` artifacts (`SHA256SUMS`) | Physical `arm64-v8a` Android device connected via USB (`adb devices`) with Airplane Mode set by operator | None |
 
 ---
@@ -66,6 +66,7 @@ Exact check-run annotation recorded by GitHub on job `149387185289`:
 - **Fail-closed preflight (`--check-only`):** Inspects machine specifications, exact commit, dirty working-tree status, and pinned toolchain versions (`rustc 1.100.1`, NDK `28.2.13676358`, SDK `android-36`, `build-tools;36.0.0`, `wasmtime`, `node` + `playwright`, browser binary, `adb`). Missing dependencies produce exit code `2` and `overall_verdict: "INCOMPLETE_MISSING_DEPENDENCY"`.
 - **Clean-tree enforcement (`--require-clean`):** Exits `1` immediately if `git status --porcelain` is non-empty.
 - **Verified resumability (`--resume`):** Skips an already-passed suite **only if** `suites/<suite>.json` shows `status == "pass"`, matches the exact current `git_head`, `git_dirty`, and `suite_options`, retains its log file, and every recorded artifact matches its SHA-256 hash on disk. Any commit change, flag change, missing log, or 1-byte artifact modification forces re-execution.
+- **Public-safe host labeling (`--host-label`):** Defaults to `"local-host"` so public qualification manifests never inadvertently leak a personal OS hostname; pass `--host-label darkstar` or `--host-label sanctuary` when recording named hardware profiles.
 - **Engine-aware browser probes:** `tools/m2a/browser-probe.cjs` and `tools/m2b/browser-persistent.cjs` preserve Chromium as the default (`BROWSER_ENGINE=chromium`, auto-detecting `/usr/bin/google-chrome`, `/usr/bin/chromium`, `/usr/bin/chromium-browser` when `CHROME_BIN` is unset) while supporting `BROWSER_ENGINE=firefox` (default for `--profile darkstar`) without relaxing offline replay, server shutdown, `navigator.serviceWorker.controller`, or 503 missing-asset assertions.
 
 ### Exit Codes
@@ -122,7 +123,8 @@ python3 -I tools/shipyard/qualify.py \
 ```bash
 python3 -I tools/shipyard/qualify.py \
   --suites native,memory,errata \
-  --oracle /home/darkstar/StudioProjects/think-brain-engine-ref-2a358130 \
+  --host-label darkstar \
+  --oracle "$ORACLE" \
   --out evidence/shipyard/darkstar-$(date -u +%Y%m%d) \
   --require-clean
 ```
@@ -158,7 +160,7 @@ Add `--memory-all` when measuring the extended `workshop_experimental` synthetic
 
 ### Profile B — Sanctuary (Owner Build Host & Full Automated + Emulator Qualification)
 
-- **Role:** Complete M3 automated qualification: `native`, `memory`, `wasi`, Chromium `browser-m2a` & `browser-m2b`, `android-m2a` (3-ABI JNI + 16 KiB ELF check), `android-apk` (signed release APKs + `SHA256SUMS`), and `android-emulator` (16 KiB Android 36 KVM emulator).
+- **Role:** Complete M3 automated qualification: `native`, `memory`, `wasi`, Chromium `browser-m2a` & `browser-m2b`, `android-m2a` (3-ABI JNI + 16 KiB ELF check), `android-apk` (signed release APKs + `SHA256SUMS`), and `android-emulator` (16 KiB Android 35 KVM emulator).
 - **Output location:** `evidence/shipyard/sanctuary-<YYYYMMDD>/`
 
 #### Prerequisites (pinned to match hosted CI verbatim)
@@ -168,7 +170,7 @@ Add `--memory-all` when measuring the extended `workshop_experimental` synthetic
 - `node` + `playwright@1.51.1` (`NODE_PATH`) + Chromium/Chrome (`CHROME_BIN`)
 - Android NDK r28c (`Pkg.Revision = 28.2.13676358`) at `ANDROID_NDK_HOME`
 - Temurin/OpenJDK 21 (`java`), Gradle 8.13 (`gradle`)
-- Android SDK (`ANDROID_HOME`) containing: `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`, `emulator`, `system-images;android-36;google_apis_ps16k;x86_64`
+- Android SDK (`ANDROID_HOME`) containing: `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`, `platforms;android-35`, `emulator`, `system-images;android-35;google_apis_ps16k;x86_64`
 - `/dev/kvm` readable & writable (`usermod -aG kvm $USER`)
 
 #### Execution commands on Sanctuary
@@ -193,10 +195,10 @@ python3 -I tools/shipyard/qualify.py \
   --out evidence/shipyard/sanctuary-$(date -u +%Y%m%d) \
   --require-clean
 
-# 3. Boot a 16 KiB x86_64 Android 36 AVD locally (once created with avdmanager)
-#    avdmanager create avd -n tb_api36_16k -k "system-images;android-36;google_apis_ps16k;x86_64" -d pixel_6
-"$ANDROID_HOME/emulator/emulator" -avd tb_api36_16k \
-  -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -wipe-data &
+# 3. Boot a 16 KiB x86_64 Android 35 AVD locally (once created with avdmanager)
+#    avdmanager create avd -n tb_api35_16k -k "system-images;android-35;google_apis_ps16k;x86_64" -d pixel_6
+"$ANDROID_HOME/emulator/emulator" -avd tb_api35_16k \
+  -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 2048 -cores 4 &
 adb wait-for-device
 
 # 4. Resume to execute ONLY android-emulator (reuses verified android-apk SHA256SUMS)
