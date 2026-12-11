@@ -2182,3 +2182,20 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - Scanned isolated bare mirror (`526` commits, `1,270` unique blobs, `54.73 MB`, `101` branches, `0` tags, `84` PR heads, `40` PR merges) using official **`gitleaks v8.30.1`** (`463` commits / `13.85 MB` in `1.37s`) plus exhaustive blob/entropy/metadata/workflow/API audit.
   - **Zero active credentials, tokens, or release signing keys found** (1 confirmed Gitleaks false positive on a fixture SHA-256 hash; APK cert verified ephemeral `CN=Android Debug`; `0` Actions secrets; `0` self-hosted runners; private Python oracle isolated).
   - Detailed private security audit and prioritized P0/P1/P2 remediation register delivered privately to Duncan outside the public repository. No history rewritten, no branches/artifacts deleted, no repository settings changed without owner approval.
+
+---
+
+## 2026-12-11 — Anti: ANCIENT-DRAGON-002 Follow-Up — Darkstar Browser M2a/M2b PASS, Final PR #88 (`975497c`), CI Policy Draft PR #91 (`d87283d`)
+
+- **Darkstar User-Space Browser Qualification (Chromium 134 + Firefox 135 — 100% PASS):**
+  - Installed user-space `node v22.24.0` (official SHA-256 `d97f6cf3...` verified), `rustup target wasm32-unknown-unknown` on pinned `1.100.1`, isolated `playwright@1.51.1`, and Playwright Chromium `134.0.6998.35` + Firefox `135.0` (build v1475). Zero `sudo`, zero system package changes.
+  - **`probe.wasm`:** `682,567 B` (`186,065 B` gzip -9, `sha256=6174b818...`), `native.json` `sha256=be64db3d...` (byte-identical across native, Chromium, Firefox, and PR #87 Android emulator).
+  - **Chromium 134 (`browser-m2a` + `browser-m2b`):** PASS (`33.23s` + `1.93s`) — M2a `startup=3ms`, `replay=132.1ms`, `offline=true`, `identical_native_report=true` (`evidence.json` `sha256=72a98b23...`); M2b `cache_install=28.2ms`, `cold_offline=208ms`, `reload_replay=104.7ms`, `missing_cached_asset_rejected=true`, `identical_native_report=true` (`evidence.json` `sha256=3c2432a4...`).
+  - **Firefox 135 (`browser-m2a` + `browser-m2b`):** PASS (`3.38s` + `7.03s`) — M2a `startup=21ms`, `replay=279ms`, `offline=true`, `identical_native_report=true` (`evidence.json` `sha256=44e00322...`); M2b `cache_install=40ms`, `cold_offline=463ms`, `reload_replay=290ms`, `missing_cached_asset_rejected=true`, `identical_native_report=true` (`evidence.json` `sha256=be2fd572...`). `--resume` verified all 6 cached Firefox artifacts (`skipped_resumed`, `PASS`).
+- **PR #88 Finalized (`975497c54ef7acb7305045f047d5a3aa415bc662aa9db58b57d3e022578b0270`):**
+  - Updated `docs/ancient-dragon-002/ANCIENT-DRAGON-002-REVIEW-BUNDLE.md` and PR #88 description with Darkstar Chromium + Firefox evidence and corrected the emulator target reference in `docs/shipyard/HOSTED-CI-POLICY.md` to exact **Android 35** (`platforms;android-35`, `system-images;android-35;google_apis_ps16k;x86_64`).
+  - Posted exact-head Mission A1 16 KiB Android 35 emulator evidence directly to Umbral & Gem on **PR #87** (`#issuecomment-7617067140`).
+- **Separate Hosted CI Policy Draft PR #91 (`ci/sustainable-hosted-policy` → `main`, `d87283dab3559833c50667be171f0c212881d73a647e73dbc7b5ac9ad8bf545b`):**
+  - Implements concurrency cancellation, `ready_for_review` triggers, non-stalling required gates (`ci-gate`, `qualification-gate`), single-build M2a+M2b consolidation (eliminating duplicate NDK r28c downloads and 4× probe compiles with zero weakened assertions), exact Android 35 16 KiB emulator configuration, ephemeral `runs-on: ubuntu-latest` runner pinning (public contributions cannot run on personal hardware), 100% 40-char SHA-pinned third-party actions, `permissions: contents: read`, `persist-credentials: false`, explicit `timeout-minutes`, and `retention-days: 14`.
+  - Live draft-PR gate verified on GitHub: `plan` (`success`), heavy jobs (`skipped`), `ci-gate` (`success`), `qualification-gate` (`success`).
+- **Private Security Remediation Pack:** Delivered privately to Duncan outside Git for owner review (zero sensitive findings published; no history rewritten, no repo settings altered, no merges performed).
