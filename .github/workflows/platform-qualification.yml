@@ -1,47 +1,139 @@
-name: M2a Platform Qualification
+name: Platform & Landfall Qualification (M2a + M2b)
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  browser-wasm:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_platform: ${{ steps.decide.outputs.run_platform }}
+      reason: ${{ steps.decide.outputs.reason }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - name: Checkout repository for PR path inspection
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide platform qualification execution
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "run_platform=true" >> "$GITHUB_OUTPUT"
+            echo "reason=$EVENT_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$IS_DRAFT" == "true" ]]; then
+            echo "run_platform=false" >> "$GITHUB_OUTPUT"
+            echo "reason=draft_pr" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fail closed to run_platform=true if git diff cannot resolve base...head.
+          if ! changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null)"; then
+            echo "run_platform=true" >> "$GITHUB_OUTPUT"
+            echo "reason=diff_unavailable_fail_closed" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -Eq '^(crates/thinkbrain-core/|crates/thinkbrain-platform-probe/|tools/m2a/|tools/m2b/|Cargo\.toml$|Cargo\.lock$|rust-toolchain\.toml$|\.github/workflows/platform-qualification\.yml$)'; then
+            echo "run_platform=true" >> "$GITHUB_OUTPUT"
+            echo "reason=platform_paths_changed" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_platform=false" >> "$GITHUB_OUTPUT"
+            echo "reason=no_platform_paths_changed" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Single-build browser qualification executing BOTH M2a and M2b probes against
+  # the exact same native.json reference and wasm32-unknown-unknown module.
+  browser-m2a-m2b:
+    needs: plan
+    if: needs.plan.outputs.run_platform == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: 1.100.1
           targets: wasm32-unknown-unknown
-      - name: Build native reference and browser module
+      - name: Build native reference and browser WASM module once
         run: |
-          mkdir -p evidence/browser
-          cargo run --locked --release -p thinkbrain-platform-probe > evidence/browser/native.json
+          mkdir -p evidence/browser-m2a evidence/browser-m2b
+          cargo run --locked --release -p thinkbrain-platform-probe > evidence/browser-m2a/native.json
           cargo build --locked --release -p thinkbrain-platform-probe --lib --target wasm32-unknown-unknown
-          cp target/wasm32-unknown-unknown/release/thinkbrain_platform_probe.wasm evidence/browser/probe.wasm
-      - name: Install test-only browser driver
+          cp target/wasm32-unknown-unknown/release/thinkbrain_platform_probe.wasm evidence/browser-m2a/probe.wasm
+          cp evidence/browser-m2a/native.json evidence/browser-m2b/native.json
+          cp evidence/browser-m2a/probe.wasm evidence/browser-m2b/probe.wasm
+          (cd evidence/browser-m2a && sha256sum native.json probe.wasm > SHA256SUMS)
+      - name: Install pinned test-only browser driver once
         run: |
           node --version
           google-chrome --version
-          npm install --prefix "$RUNNER_TEMP/m2a-browser" --no-package-lock --no-save playwright@1.51.1
-      - name: Measure actual browser transfer and run corpus offline
+          npm install --prefix "$RUNNER_TEMP/pw-browser" --no-package-lock --no-save playwright@1.51.1
+      - name: M2a — Measure actual browser transfer and run corpus offline
         run: |
-          export NODE_PATH="$RUNNER_TEMP/m2a-browser/node_modules"
-          node tools/m2a/browser-probe.cjs evidence/browser/probe.wasm evidence/browser/native.json evidence/browser/evidence.json
-      - uses: actions/upload-artifact@v4
+          export NODE_PATH="$RUNNER_TEMP/pw-browser/node_modules"
+          node tools/m2a/browser-probe.cjs evidence/browser-m2a/probe.wasm evidence/browser-m2a/native.json evidence/browser-m2a/evidence.json
+      - name: M2b — Install cached assets, restart browser offline, compare replays
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pw-browser/node_modules"
+          node tools/m2b/browser-persistent.cjs evidence/browser-m2b/probe.wasm evidence/browser-m2b/native.json evidence/browser-m2b/evidence.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: m2a-browser-evidence
-          path: evidence/browser/
-  android-native:
+          name: m2a-m2b-browser-evidence
+          path: |
+            evidence/browser-m2a/
+            evidence/browser-m2b/
+          retention-days: 14
+          if-no-files-found: error
+
+  # Single NDK r28c fetch executing BOTH M2a 3-ABI ELF/16 KiB verification and
+  # M2b signed debug APK packaging + SHA256SUMS for the downstream emulator job.
+  android-m2a-m2b-build:
+    needs: plan
+    if: needs.plan.outputs.run_platform == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: 1.100.1
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - name: Fetch and verify pinned Android NDK r28c
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Fetch and verify pinned Android NDK r28c once
         run: |
           archive="$RUNNER_TEMP/android-ndk-r28c-linux.zip"
           curl --fail --location --retry 3 --output "$archive" https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
@@ -50,12 +142,130 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP"
           grep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*28\.2\.13676358$' "$RUNNER_TEMP/android-ndk-r28c/source.properties"
           rm "$archive"
-      - name: Cross-build and verify ELF segments
+      - name: M2a — Cross-build and verify ELF segments
         run: |
-          mkdir -p evidence/android
-          cargo run --locked --release -p thinkbrain-platform-probe > evidence/android/native.json
-          bash tools/m2a/android-build.sh "$RUNNER_TEMP/android-ndk-r28c" evidence/android
-      - uses: actions/upload-artifact@v4
+          mkdir -p evidence/m2a-android
+          cargo run --locked --release -p thinkbrain-platform-probe > evidence/m2a-android/native.json
+          bash tools/m2a/android-build.sh "$RUNNER_TEMP/android-ndk-r28c" evidence/m2a-android
+      - name: M2b — Build signed debug qualification APKs and inspect packaged libraries
+        run: bash tools/m2b/android-build.sh "$RUNNER_TEMP/android-ndk-r28c" evidence/landfall-android
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: m2a-android-evidence
-          path: evidence/android/
+          path: evidence/m2a-android/
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: m2b-android-apks
+          path: evidence/landfall-android/
+          retention-days: 14
+          if-no-files-found: error
+
+  android-emulator:
+    needs: [plan, android-m2a-m2b-build]
+    if: needs.plan.outputs.run_platform == 'true' && needs.android-m2a-m2b-build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: m2b-android-apks
+          path: evidence/landfall-android
+      - name: Verify exact APK and native reference from build job
+        working-directory: evidence/landfall-android
+        run: sha256sum -c SHA256SUMS
+      - name: Reserve disk for the 16 KiB emulator on its dedicated runner
+        run: |
+          df -h
+          # Only unused, preinstalled toolchains on this disposable hosted runner.
+          # This job never compiles Rust, Android or .NET code.
+          test "$ANDROID_HOME" = /usr/local/lib/android/sdk
+          sudo rm -rf "$ANDROID_HOME/ndk" /usr/share/dotnet
+          df -h
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platform-tools platforms;android-35'
+      - name: Install exact 16 KiB Android 35 system image and verify free disk
+        run: |
+          sdkmanager --install emulator 'system-images;android-35;google_apis_ps16k;x86_64'
+          df -h "$HOME"
+          available="$(df -B1 --output=avail "$HOME" | tail -1 | tr -d ' ')"
+          if (( available < 10 * 1024 * 1024 * 1024 )); then
+            echo "::error::Less than 10 GiB free after system image installation; refusing emulator boot."
+            exit 1
+          fi
+      - name: Enable KVM for the isolated CI emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run qualification app offline on 16 KiB Android 35 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis_ps16k
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          script: bash tools/m2b/android-emulator.sh evidence/landfall-android
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: m2b-android-device-evidence
+          path: evidence/landfall-android/device/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # Always-reporting terminal gate so required branch-protection checks never
+  # stall as permanently pending when draft or non-platform PRs skip heavy jobs.
+  qualification-gate:
+    needs: [plan, browser-m2a-m2b, android-m2a-m2b-build, android-emulator]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAN_RESULT: ${{ needs.plan.result }}
+      RUN_PLATFORM: ${{ needs.plan.outputs.run_platform }}
+      REASON: ${{ needs.plan.outputs.reason }}
+      BROWSER_RESULT: ${{ needs.browser-m2a-m2b.result }}
+      ANDROID_BUILD_RESULT: ${{ needs.android-m2a-m2b-build.result }}
+      ANDROID_EMU_RESULT: ${{ needs.android-emulator.result }}
+    steps:
+      - name: Evaluate platform qualification gate (fail closed)
+        run: |
+          set -euo pipefail
+          {
+            echo "### Platform & Landfall Qualification Gate (M2a + M2b)"
+            echo "- plan: \`$PLAN_RESULT\` (run_platform=\`$RUN_PLATFORM\`, reason=\`$REASON\`)"
+            echo "- browser-m2a-m2b: \`$BROWSER_RESULT\`"
+            echo "- android-m2a-m2b-build: \`$ANDROID_BUILD_RESULT\`"
+            echo "- android-emulator (Android 35 16 KiB): \`$ANDROID_EMU_RESULT\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$PLAN_RESULT" != "success" ]]; then
+            echo "::error::plan job did not succeed ($PLAN_RESULT)"
+            exit 1
+          fi
+          if [[ "$RUN_PLATFORM" == "true" ]]; then
+            for pair in "browser-m2a-m2b:$BROWSER_RESULT" "android-m2a-m2b-build:$ANDROID_BUILD_RESULT" "android-emulator:$ANDROID_EMU_RESULT"; do
+              name="${pair%%:*}"
+              res="${pair##*:}"
+              if [[ "$res" != "success" ]]; then
+                echo "::error::$name did not succeed ($res)"
+                exit 1
+              fi
+            done
+          else
+            for pair in "browser-m2a-m2b:$BROWSER_RESULT" "android-m2a-m2b-build:$ANDROID_BUILD_RESULT" "android-emulator:$ANDROID_EMU_RESULT"; do
+              name="${pair%%:*}"
+              res="${pair##*:}"
+              if [[ "$res" != "skipped" ]]; then
+                echo "::error::unexpected $name result ($res) when run_platform=false"
+                exit 1
+              fi
+            done
+            echo "Platform qualification intentionally skipped ($REASON); gate passed."
+          fi
