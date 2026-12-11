@@ -1,0 +1,7 @@
+[
+  { "kind": "player_action", "action_id": "take_item", "bindings": { "item": "brass_lantern" } },
+  { "kind": "player_action", "action_id": "watch_move", "bindings": { "exit": "watch_exit_up" } },
+  { "kind": "player_action", "action_id": "light_lantern", "bindings": { "item": "brass_lantern" } },
+  { "kind": "player_action", "action_id": "signal_log_draft_lit" },
+  { "kind": "player_action", "action_id": "signal_log_commit" }
+]

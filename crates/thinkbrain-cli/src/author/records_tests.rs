@@ -75,11 +75,11 @@ fn record_draft_guard_ripple_and_revision_limit_are_atomic() {
     let mut s = session();
     assert_eq!(
         refused(&mut s, "relay_commit", &[]),
-        "There is no pending draft."
+        "There is no pending draft for relay."
     );
     assert_eq!(
         refused(&mut s, "relay_draft_sealed", &[]),
-        "That value cannot be drafted."
+        "Cannot draft relay to sealed."
     );
     assert_eq!(
         committed(&mut s, "relay_draft_online", &[]),
@@ -287,4 +287,151 @@ fn composition_limits_and_deterministic_lowering() {
     assert_eq!(committed(&mut s, "relay_restore", &[]), ["Custom restore."]);
     source["replacements"][0]["owner"] = json!("channel");
     assert!(lower(&source, &normal).is_err());
+}
+
+/// A small Living Records world: one titled record with named values, a guard flag and
+/// Python-style grouped and conditional commit rules.
+fn gauge(rules: Value) -> Value {
+    json!({
+        "schema_version": "thinkbrain-author-exp-1",
+        "world_id": "gauge",
+        "core": {
+            "kinds": {"Desk": {"properties": {
+                "flooded": {"type": "bool", "default": false},
+                "commits": {"type": "int", "default": 0, "min": 0, "max": 100,
+                    "overflow_policy": "reject", "underflow_policy": "reject"}
+            }}},
+            "entities": [{"id": "desk", "kind": "Desk"}],
+            "actions": [{"id": "flood", "label": "flood", "params": {},
+                "allow_when": {"op": "true"}, "discover_when": {"op": "true"},
+                "rules": [{"effects": [{"op": "set_prop", "entity": "desk", "prop": "flooded", "value": true}]}]}]
+        },
+        "presets": [{
+            "kind": "record", "id": "gate", "name": "REC-9", "title": "Weir Gate",
+            "initial": "closed", "max_revisions": 10,
+            "values": [{"id": "closed", "name": "CLOSED"}, {"id": "open", "name": "OPEN"},
+                {"id": "struck", "name": "STRUCK", "draftable": false}],
+            "on_commit": [{"op": "adjust_int", "entity": "desk", "prop": "commits", "delta": 1}],
+            "commit_rules": rules
+        }]
+    })
+}
+
+fn gauge_session(rules: Value) -> Session {
+    let raw = lower(&gauge(rules), &Limits::default()).unwrap();
+    Session::new(compile_world_bytes(&raw).unwrap(), 1)
+}
+
+#[test]
+fn living_records_messages_use_names_titles_and_python_branches() {
+    let mut s = gauge_session(json!([]));
+    assert_eq!(
+        refused(&mut s, "gate_commit", &[]),
+        "There is no pending draft for REC-9 (Weir Gate)."
+    );
+    assert_eq!(
+        refused(&mut s, "gate_discard", &[]),
+        "There is no pending draft for REC-9 (Weir Gate)."
+    );
+    assert_eq!(
+        refused(&mut s, "gate_draft_struck", &[]),
+        "Cannot draft REC-9 to STRUCK."
+    );
+    assert_eq!(
+        refused(&mut s, "gate_restore", &[]),
+        "REC-9 (Weir Gate) already matches its original value (CLOSED)."
+    );
+    assert_eq!(
+        committed(&mut s, "gate_draft_closed", &[]),
+        ["REC-9 (Weir Gate) is already officially CLOSED."]
+    );
+    assert_eq!(
+        committed(&mut s, "gate_draft_open", &[]),
+        [
+            "Drafted REC-9 (Weir Gate): CLOSED -> OPEN.",
+            "Commit 'REC-9' to make this amendment official."
+        ]
+    );
+    assert_eq!(
+        committed(&mut s, "gate_restore", &[]),
+        [
+            "Cleared pending draft for REC-9 (Weir Gate); it already matches its original value (CLOSED)."
+        ]
+    );
+    committed(&mut s, "gate_draft_open", &[]);
+    assert_eq!(
+        committed(&mut s, "gate_discard", &[]),
+        ["Discarded pending draft for REC-9 (Weir Gate)."]
+    );
+    committed(&mut s, "gate_draft_open", &[]);
+    assert_eq!(
+        committed(&mut s, "gate_commit", &[]),
+        ["Committed REC-9 (Weir Gate): CLOSED -> OPEN."]
+    );
+    assert_eq!(
+        committed(&mut s, "gate_restore", &[]),
+        [
+            "Drafted restoration for REC-9 (Weir Gate): -> CLOSED.",
+            "Commit 'REC-9' to enact the restoration."
+        ]
+    );
+    assert_eq!(
+        committed(&mut s, "gate_commit", &[]),
+        ["Committed REC-9 (Weir Gate): OPEN -> CLOSED."]
+    );
+    assert_eq!(props(&s)["desk"]["commits"], "2");
+    assert_eq!(props(&s)["gate_record"]["revisions"], "2");
+}
+
+#[test]
+fn commit_rules_follow_group_order_when_and_provisional_state() {
+    let flooded = json!({"op": "prop_eq", "entity": "desk", "prop": "flooded", "value": true});
+    let rules = json!([
+        {"value": "open", "group": "g", "when": flooded,
+            "lines": ["Drains the flood."],
+            "effects": [{"op": "set_prop", "entity": "desk", "prop": "flooded", "value": false}]},
+        {"value": "open", "group": "g", "lines": ["Opens quietly."]},
+        // Ungrouped and conditional; sees the provisional state left by the group above.
+        {"value": "open", "when": flooded, "lines": ["Still flooded?"]},
+        {"lines": ["The ledger clicks."]}
+    ]);
+    let mut s = gauge_session(rules.clone());
+    committed(&mut s, "flood", &[]);
+    committed(&mut s, "gate_draft_open", &[]);
+    assert_eq!(
+        committed(&mut s, "gate_commit", &[]),
+        ["Drains the flood.", "The ledger clicks."]
+    );
+    assert_eq!(props(&s)["desk"]["flooded"], false);
+    committed(&mut s, "gate_restore", &[]);
+    // CLOSED has only the shared rule with lines, so no default line is added.
+    assert_eq!(
+        committed(&mut s, "gate_commit", &[]),
+        ["The ledger clicks."]
+    );
+    committed(&mut s, "gate_draft_open", &[]);
+    assert_eq!(
+        committed(&mut s, "gate_commit", &[]),
+        ["Opens quietly.", "The ledger clicks."]
+    );
+}
+
+#[test]
+fn commit_rules_are_validated_when_lowering() {
+    let err = |rules: Value| lower(&gauge(rules), &Limits::default()).unwrap_err();
+    let when = json!({"op": "prop_eq", "entity": "desk", "prop": "flooded", "value": true});
+    assert!(err(json!([{"value": "ajar", "lines": ["x"]}])).contains("undeclared value"));
+    assert!(err(json!([
+        {"group": "a", "lines": ["1"]}, {"group": "b", "lines": ["2"]}, {"group": "a", "lines": ["3"]}
+    ]))
+    .contains("contiguous"));
+    // Lines that might not print need an explicit unconditional fallback.
+    assert!(
+        err(json!([{"value": "open", "when": when, "lines": ["x"]}])).contains("may print nothing")
+    );
+    assert!(lower(
+        &gauge(json!([{"value": "open", "when": when, "lines": ["x"]}, {"value": "open", "lines": ["y"]}])),
+        &Limits::default()
+    )
+    .is_ok());
 }
