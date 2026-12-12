@@ -2199,3 +2199,18 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - Implements concurrency cancellation, `ready_for_review` triggers, non-stalling required gates (`ci-gate`, `qualification-gate`), single-build M2a+M2b consolidation (eliminating duplicate NDK r28c downloads and 4× probe compiles with zero weakened assertions), exact Android 35 16 KiB emulator configuration, ephemeral `runs-on: ubuntu-latest` runner pinning (public contributions cannot run on personal hardware), 100% 40-char SHA-pinned third-party actions, `permissions: contents: read`, `persist-credentials: false`, explicit `timeout-minutes`, and `retention-days: 14`.
   - Live draft-PR gate verified on GitHub: `plan` (`success`), heavy jobs (`skipped`), `ci-gate` (`success`), `qualification-gate` (`success`).
 - **Private Security Remediation Pack:** Delivered privately to Duncan outside Git for owner review (zero sensitive findings published; no history rewritten, no repo settings altered, no merges performed).
+
+---
+
+## 2026-12-11 — Anti: Owner-Approved CI Policy Landed (#91 → `main`) & Open Harbour Controls Active
+
+- **PR #91 (`ci/sustainable-hosted-policy`) Verified 8/8 Green & Merged to `main` (`61467e6125857e4bb5bba64ec6de0500aab1c3327b40f85653c72064000cdd88`):**
+  - Draft PR mode verified: heavy jobs skipped cleanly while `ci-gate` & `qualification-gate` passed (`runs/48761351919`, `runs/48761351938`).
+  - Ready-for-review transition verified **8/8 SUCCESS** (`runs/48844246210` `ThinkBrain Rust CI`: `plan`, `rust-check`, `ci-gate`; `runs/48844246211` `Platform & Landfall Qualification (M2a + M2b)`: `plan`, `browser-m2a-m2b`, `android-m2a-m2b-build`, `android-emulator` 16 KiB Android 35, `qualification-gate`).
+  - Merged with owner approval and remote branch deleted.
+- **Owner-Approved Repository Security Controls Live (`sillymotives/thinkbrain-engine`):**
+  - Active `Protect main` repository ruleset (`29304435`) blocking deletion/force-push, requiring PRs, and requiring `ci-gate` + `qualification-gate` (`github-actions`, Admin bypass preserved).
+  - Private vulnerability reporting enabled (unblocks PR #89 `SECURITY.md`); GitHub Secret Scanning, Push Protection, Dependabot vulnerability alerts, and Dependabot security updates enabled; fork PR workflow approval tightened to `all_external_contributors` (`0` self-hosted runners).
+  - Darkstar workstation configured with GitHub noreply email and Ed25519 SSH commit signing.
+- **Commercial Adventure Content Direction (Coordination for Kai & Umbral):**
+  - Owner confirmed direction to align with `LICENSING.md` by migrating commercial adventure content into a separate private content repository as M3 closes (no files deleted or history rewritten yet; coordinate cutover cleanly after M3 qualification sign-off).
