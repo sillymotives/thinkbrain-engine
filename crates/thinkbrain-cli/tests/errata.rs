@@ -2,7 +2,7 @@
 use serde_json::Value as J;
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use thinkbrain_core::{Event, Session, StepOutcome, compile_world_bytes};
 
@@ -95,7 +95,7 @@ fn assert_projection(s: &Session, expected: &J, label: &str) {
         "{label}: inventory membership"
     );
     for (rid, value) in expected["official"].as_object().unwrap() {
-        let id = format!("record_{}", &rid[4..]);
+        let id = format!("rec{}_record", &rid[4..]);
         let record = &actual["props"][&id];
         assert_eq!(
             record["official"].as_str().unwrap().to_uppercase(),
@@ -122,9 +122,10 @@ fn assert_projection(s: &Session, expected: &J, label: &str) {
         expected["commits"].as_u64().unwrap(),
         "{label}: total commits"
     );
+    // Deduction insights live on the deductions preset's insight entities.
     let mut discoveries = DISCOVERIES
         .iter()
-        .filter(|id| player[**id] == true)
+        .filter(|id| actual["props"][format!("errata_insight_{id}")]["seen"] == true)
         .map(|id| (*id).to_owned())
         .collect::<Vec<_>>();
     discoveries.sort();
@@ -231,10 +232,10 @@ fn record_guards_and_hidden_targets_are_atomic() {
         ("take", vec![("item", "charter_rubbing")]),
         ("speak", vec![("person", "tamsin")]),
         (
-            "xref",
+            "errata_compare",
             vec![("a", "ev_charter_rubbing"), ("b", "ev_rec_105")],
         ),
-        ("stamp_101", vec![]),
+        ("rec101_commit", vec![]),
         ("conclude", vec![]),
     ] {
         let before = s.export_snapshot_json().unwrap();
@@ -246,37 +247,37 @@ fn record_guards_and_hidden_targets_are_atomic() {
     }
 
     assert!(matches!(
-        s.step(event("draft_101_sound", &[])),
+        s.step(event("rec101_draft_sound", &[])),
         StepOutcome::Committed { .. }
     ));
     let state = effective_state(&s);
-    assert_eq!(state["props"]["record_101"]["official"], "condemned");
-    assert_eq!(state["props"]["record_101"]["pending"], "sound");
+    assert_eq!(state["props"]["rec101_record"]["official"], "condemned");
+    assert_eq!(state["props"]["rec101_record"]["pending"], "sound");
     let before = s.export_snapshot_json().unwrap();
     assert!(matches!(
-        s.step(event("stamp_101", &[])),
+        s.step(event("rec101_commit", &[])),
         StepOutcome::Refused(_)
     ));
     assert_eq!(s.export_snapshot_json().unwrap(), before);
 
     assert!(matches!(
-        s.step(event("draft_101_condemned", &[])),
+        s.step(event("rec101_draft_condemned", &[])),
         StepOutcome::Committed { .. }
     ));
     assert_eq!(
-        effective_state(&s)["props"]["record_101"]["pending"],
+        effective_state(&s)["props"]["rec101_record"]["pending"],
         "none"
     );
     assert!(matches!(
-        s.step(event("draft_101_sound", &[])),
+        s.step(event("rec101_draft_sound", &[])),
         StepOutcome::Committed { .. }
     ));
     assert!(matches!(
-        s.step(event("discard_101", &[])),
+        s.step(event("rec101_discard", &[])),
         StepOutcome::Committed { .. }
     ));
     assert_eq!(
-        effective_state(&s)["props"]["record_101"]["pending"],
+        effective_state(&s)["props"]["rec101_record"]["pending"],
         "none"
     );
 }
@@ -344,6 +345,19 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
         "THE PALIMPSEST TOWN",
         "THE QUIET RESCUE",
     ];
+    // Routing-only view of the T3 sidecar: the factored grammar must replay the flat
+    // aliases byte-for-byte. The full sidecar adds read-only presentation on top.
+    let mut routing: J =
+        serde_json::from_slice(&std::fs::read(root.join("grammar.json")).unwrap()).unwrap();
+    // Phrase groups stay: since T4 they carry record routing (verb and value spellings).
+    for key in ["reads", "selectors", "diagnostics", "presentation"] {
+        routing.as_object_mut().unwrap().remove(key);
+    }
+    let routing_path = std::env::temp_dir().join(format!(
+        "thinkbrain-errata-routing-{}.json",
+        std::process::id()
+    ));
+    std::fs::write(&routing_path, serde_json::to_vec(&routing).unwrap()).unwrap();
     for (walk, ending) in data["walkthroughs"].as_array().unwrap().iter().zip(endings) {
         let commands = walk["steps"]
             .as_array()
@@ -355,12 +369,17 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
             .join("\n");
         let seed = walk["seed"].as_u64().unwrap().to_string();
         let mut transcripts = Vec::new();
-        for sidecar in ["aliases.json", "grammar.json"] {
+        for sidecar in [
+            root.join("aliases.json"),
+            routing_path.clone(),
+            root.join("grammar.json"),
+        ] {
+            let full = sidecar.ends_with("grammar.json");
             let mut child = Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
                 .arg("play-text")
                 .arg(root.join("world.json"))
                 .arg("--aliases")
-                .arg(root.join(sidecar))
+                .arg(&sidecar)
                 .arg("--seed")
                 .arg(&seed)
                 .stdin(Stdio::piped())
@@ -378,14 +397,44 @@ fn errata_cli_all_four_endings_with_compositional_sidecar() {
                 String::from_utf8_lossy(&out.stderr)
             );
             let transcript = String::from_utf8(out.stdout).unwrap();
+            let sidecar = sidecar.display();
             assert!(
                 !transcript.contains("Command not understood."),
                 "{sidecar}: {transcript}"
             );
             assert!(!transcript.contains("Be more specific."), "{transcript}");
             assert!(transcript.contains(ending), "{sidecar}: {transcript}");
+            if full {
+                assert!(
+                    transcript.contains("=== THE ERRATA CLERK ==="),
+                    "{transcript}"
+                );
+                assert!(!transcript.contains("Not completed: "), "{transcript}");
+            }
             transcripts.push(transcript);
         }
         assert_eq!(transcripts[0], transcripts[1], "{ending}");
     }
+    std::fs::remove_file(&routing_path).unwrap();
+}
+
+/// `author.json` is Errata's hand-maintained source; `world.json` is its committed lowering.
+#[test]
+fn committed_world_is_the_current_lowering_of_the_author_source() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/errata");
+    let out = Command::new(env!("CARGO_BIN_EXE_thinkbrain"))
+        .arg("compile")
+        .arg(root.join("author.json"))
+        .arg("--emit-core")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        out.stdout, WORLD,
+        "fixtures/errata/world.json is stale: run `thinkbrain compile fixtures/errata/author.json --emit-core > fixtures/errata/world.json`"
+    );
 }

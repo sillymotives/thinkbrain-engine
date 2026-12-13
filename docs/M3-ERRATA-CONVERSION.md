@@ -1,5 +1,7 @@
 # M3 Errata conversion candidate: The Living Ledger
 
+> **Source of truth changed (PALIMPSEST-002 T1, 7 December 2026).** Errata is now authored in `fixtures/errata/author.json`, a Rust-native author document: records, deductions and the revision journal come from presets, and the rest is raw Core. `fixtures/errata/world.json` is its committed lowering (`thinkbrain compile fixtures/errata/author.json --emit-core`), guarded by a drift test. `tools/errata/build.mjs` and this section's generator workflow are now provenance only. The one-off migration is `tools/errata/author_migrate.py`. Action and entity names changed (for example `stamp_101` is now `rec101_commit`, `record_101` is now `rec101_record`, and `xref` is now `errata_compare`); the sidecars and the typed oracle were renamed to match. See [PALIMPSEST-002](PALIMPSEST-002.md).
+
 Owner-authorized return to M3 after Grand Consolidation. Independent branch from merged `166fc20e63e7571c2882d251fff2330cc72337afacc604778d721b57ddbdfd2a`. No changes to production Core, authoring schema, default limits, execution/persistence profile, existing adventures, or release gates.
 
 ## Provenance and reproduction

@@ -1,1 +1,8069 @@
-{"schema_version":"thinkbrain-text-exp-1","world_id":"errata_clerk","routes":[{"phrase":"north","action_id":"move","bindings":{"exit":"rotunda_north"}},{"phrase":"go north","action_id":"move","bindings":{"exit":"rotunda_north"}},{"phrase":"west","action_id":"move","bindings":{"exit":"rotunda_west"}},{"phrase":"go west","action_id":"move","bindings":{"exit":"rotunda_west"}},{"phrase":"east","action_id":"move","bindings":{"exit":"rotunda_east"}},{"phrase":"go east","action_id":"move","bindings":{"exit":"rotunda_east"}},{"phrase":"south","action_id":"move","bindings":{"exit":"rotunda_south"}},{"phrase":"go south","action_id":"move","bindings":{"exit":"rotunda_south"}},{"phrase":"east","action_id":"move","bindings":{"exit":"reading_room_east"}},{"phrase":"go east","action_id":"move","bindings":{"exit":"reading_room_east"}},{"phrase":"north","action_id":"move","bindings":{"exit":"reading_room_north"}},{"phrase":"go north","action_id":"move","bindings":{"exit":"reading_room_north"}},{"phrase":"west","action_id":"move","bindings":{"exit":"bindery_west"}},{"phrase":"go west","action_id":"move","bindings":{"exit":"bindery_west"}},{"phrase":"north","action_id":"move","bindings":{"exit":"ledger_vault_north"}},{"phrase":"go north","action_id":"move","bindings":{"exit":"ledger_vault_north"}},{"phrase":"down","action_id":"move","bindings":{"exit":"ledger_vault_down"}},{"phrase":"go down","action_id":"move","bindings":{"exit":"ledger_vault_down"}},{"phrase":"south","action_id":"move","bindings":{"exit":"portrait_gallery_south"}},{"phrase":"go south","action_id":"move","bindings":{"exit":"portrait_gallery_south"}},{"phrase":"up","action_id":"move","bindings":{"exit":"sub_archive_up"}},{"phrase":"go up","action_id":"move","bindings":{"exit":"sub_archive_up"}},{"phrase":"east","action_id":"move","bindings":{"exit":"sub_archive_east"}},{"phrase":"go east","action_id":"move","bindings":{"exit":"sub_archive_east"}},{"phrase":"west","action_id":"move","bindings":{"exit":"unlisted_corridor_west"}},{"phrase":"go west","action_id":"move","bindings":{"exit":"unlisted_corridor_west"}},{"phrase":"south","action_id":"move","bindings":{"exit":"town_square_south"}},{"phrase":"go south","action_id":"move","bindings":{"exit":"town_square_south"}},{"phrase":"west","action_id":"move","bindings":{"exit":"town_square_west"}},{"phrase":"go west","action_id":"move","bindings":{"exit":"town_square_west"}},{"phrase":"east","action_id":"move","bindings":{"exit":"town_square_east"}},{"phrase":"go east","action_id":"move","bindings":{"exit":"town_square_east"}},{"phrase":"north","action_id":"move","bindings":{"exit":"town_square_north"}},{"phrase":"go north","action_id":"move","bindings":{"exit":"town_square_north"}},{"phrase":"west","action_id":"move","bindings":{"exit":"sluice_cellar_west"}},{"phrase":"go west","action_id":"move","bindings":{"exit":"sluice_cellar_west"}},{"phrase":"east","action_id":"move","bindings":{"exit":"lantern_alley_east"}},{"phrase":"go east","action_id":"move","bindings":{"exit":"lantern_alley_east"}},{"phrase":"south","action_id":"move","bindings":{"exit":"millrace_bridge_south"}},{"phrase":"go south","action_id":"move","bindings":{"exit":"millrace_bridge_south"}},{"phrase":"north","action_id":"move","bindings":{"exit":"millrace_bridge_north"}},{"phrase":"go north","action_id":"move","bindings":{"exit":"millrace_bridge_north"}},{"phrase":"south","action_id":"move","bindings":{"exit":"belltower_south"}},{"phrase":"go south","action_id":"move","bindings":{"exit":"belltower_south"}},{"phrase":"amend bridge to condemned","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend bridge to unsafe","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend bridge to 0","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend rec-101 to condemned","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend rec-101 to unsafe","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend rec-101 to 0","action_id":"draft_101_condemned","bindings":{}},{"phrase":"amend bridge to sound","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to safe","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to repaired","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to sturdy","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to 40","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to 40 stone","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to sound","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to safe","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to repaired","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to sturdy","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to 40","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend rec-101 to 40 stone","action_id":"draft_101_sound","bindings":{}},{"phrase":"amend bridge to redacted","action_id":"draft_101_redacted","bindings":{}},{"phrase":"amend rec-101 to redacted","action_id":"draft_101_redacted","bindings":{}},{"phrase":"redact bridge","action_id":"draft_101_redacted","bindings":{}},{"phrase":"redact rec-101","action_id":"draft_101_redacted","bindings":{}},{"phrase":"restore bridge","action_id":"restore_101","bindings":{}},{"phrase":"discard bridge","action_id":"discard_101","bindings":{}},{"phrase":"stamp bridge","action_id":"stamp_101","bindings":{}},{"phrase":"restore rec-101","action_id":"restore_101","bindings":{}},{"phrase":"discard rec-101","action_id":"discard_101","bindings":{}},{"phrase":"stamp rec-101","action_id":"stamp_101","bindings":{}},{"phrase":"amend sluice to closed","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend sluice to shut","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend sluice to sealed","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend rec-102 to closed","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend rec-102 to shut","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend rec-102 to sealed","action_id":"draft_102_closed","bindings":{}},{"phrase":"amend sluice to open","action_id":"draft_102_open","bindings":{}},{"phrase":"amend sluice to opened","action_id":"draft_102_open","bindings":{}},{"phrase":"amend sluice to clear","action_id":"draft_102_open","bindings":{}},{"phrase":"amend sluice to drained","action_id":"draft_102_open","bindings":{}},{"phrase":"amend rec-102 to open","action_id":"draft_102_open","bindings":{}},{"phrase":"amend rec-102 to opened","action_id":"draft_102_open","bindings":{}},{"phrase":"amend rec-102 to clear","action_id":"draft_102_open","bindings":{}},{"phrase":"amend rec-102 to drained","action_id":"draft_102_open","bindings":{}},{"phrase":"amend sluice to redacted","action_id":"draft_102_redacted","bindings":{}},{"phrase":"amend rec-102 to redacted","action_id":"draft_102_redacted","bindings":{}},{"phrase":"redact sluice","action_id":"draft_102_redacted","bindings":{}},{"phrase":"redact rec-102","action_id":"draft_102_redacted","bindings":{}},{"phrase":"restore sluice","action_id":"restore_102","bindings":{}},{"phrase":"discard sluice","action_id":"discard_102","bindings":{}},{"phrase":"stamp sluice","action_id":"stamp_102","bindings":{}},{"phrase":"restore rec-102","action_id":"restore_102","bindings":{}},{"phrase":"discard rec-102","action_id":"discard_102","bindings":{}},{"phrase":"stamp rec-102","action_id":"stamp_102","bindings":{}},{"phrase":"amend lamps to dim","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend lamps to low","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend lamps to normal","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend rec-103 to dim","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend rec-103 to low","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend rec-103 to normal","action_id":"draft_103_dim","bindings":{}},{"phrase":"amend lamps to bright","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend lamps to lit","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend lamps to full","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend lamps to high","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend rec-103 to bright","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend rec-103 to lit","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend rec-103 to full","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend rec-103 to high","action_id":"draft_103_bright","bindings":{}},{"phrase":"amend lamps to redacted","action_id":"draft_103_redacted","bindings":{}},{"phrase":"amend lamps to dark","action_id":"draft_103_redacted","bindings":{}},{"phrase":"amend lamps to off","action_id":"draft_103_redacted","bindings":{}},{"phrase":"amend rec-103 to redacted","action_id":"draft_103_redacted","bindings":{}},{"phrase":"amend rec-103 to dark","action_id":"draft_103_redacted","bindings":{}},{"phrase":"amend rec-103 to off","action_id":"draft_103_redacted","bindings":{}},{"phrase":"redact lamps","action_id":"draft_103_redacted","bindings":{}},{"phrase":"redact rec-103","action_id":"draft_103_redacted","bindings":{}},{"phrase":"restore lamps","action_id":"restore_103","bindings":{}},{"phrase":"discard lamps","action_id":"discard_103","bindings":{}},{"phrase":"stamp lamps","action_id":"stamp_103","bindings":{}},{"phrase":"restore rec-103","action_id":"restore_103","bindings":{}},{"phrase":"discard rec-103","action_id":"discard_103","bindings":{}},{"phrase":"stamp rec-103","action_id":"stamp_103","bindings":{}},{"phrase":"amend corridor to walled_off","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend corridor to walled off","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend corridor to walled","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend corridor to closed","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend corridor to sealed","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend rec-104 to walled_off","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend rec-104 to walled off","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend rec-104 to walled","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend rec-104 to closed","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend rec-104 to sealed","action_id":"draft_104_walled_off","bindings":{}},{"phrase":"amend corridor to open","action_id":"draft_104_open","bindings":{}},{"phrase":"amend corridor to opened","action_id":"draft_104_open","bindings":{}},{"phrase":"amend corridor to unsealed","action_id":"draft_104_open","bindings":{}},{"phrase":"amend corridor to listed","action_id":"draft_104_open","bindings":{}},{"phrase":"amend rec-104 to open","action_id":"draft_104_open","bindings":{}},{"phrase":"amend rec-104 to opened","action_id":"draft_104_open","bindings":{}},{"phrase":"amend rec-104 to unsealed","action_id":"draft_104_open","bindings":{}},{"phrase":"amend rec-104 to listed","action_id":"draft_104_open","bindings":{}},{"phrase":"amend corridor to redacted","action_id":"draft_104_redacted","bindings":{}},{"phrase":"amend rec-104 to redacted","action_id":"draft_104_redacted","bindings":{}},{"phrase":"redact corridor","action_id":"draft_104_redacted","bindings":{}},{"phrase":"redact rec-104","action_id":"draft_104_redacted","bindings":{}},{"phrase":"restore corridor","action_id":"restore_104","bindings":{}},{"phrase":"discard corridor","action_id":"discard_104","bindings":{}},{"phrase":"stamp corridor","action_id":"stamp_104","bindings":{}},{"phrase":"restore rec-104","action_id":"restore_104","bindings":{}},{"phrase":"discard rec-104","action_id":"discard_104","bindings":{}},{"phrase":"stamp rec-104","action_id":"stamp_104","bindings":{}},{"phrase":"amend charter to alderman_trust","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend charter to alderman trust","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend charter to alderman","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend charter to vane","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend rec-105 to alderman_trust","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend rec-105 to alderman trust","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend rec-105 to alderman","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend rec-105 to vane","action_id":"draft_105_alderman_trust","bindings":{}},{"phrase":"amend charter to public_commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to public commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to public","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to citizens","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to 1842","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to public_commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to public commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to public","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to commons","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to citizens","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend rec-105 to 1842","action_id":"draft_105_public_commons","bindings":{}},{"phrase":"amend charter to clerk_sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to clerk sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to clerk","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to mine","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to myself","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to clerk_sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to clerk sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to clerk","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to sovereign","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to mine","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend rec-105 to myself","action_id":"draft_105_clerk_sovereign","bindings":{}},{"phrase":"amend charter to redacted","action_id":"draft_105_redacted","bindings":{}},{"phrase":"amend rec-105 to redacted","action_id":"draft_105_redacted","bindings":{}},{"phrase":"redact charter","action_id":"draft_105_redacted","bindings":{}},{"phrase":"redact rec-105","action_id":"draft_105_redacted","bindings":{}},{"phrase":"restore charter","action_id":"restore_105","bindings":{}},{"phrase":"discard charter","action_id":"discard_105","bindings":{}},{"phrase":"stamp charter","action_id":"stamp_105","bindings":{}},{"phrase":"restore rec-105","action_id":"restore_105","bindings":{}},{"phrase":"discard rec-105","action_id":"discard_105","bindings":{}},{"phrase":"stamp rec-105","action_id":"stamp_105","bindings":{}},{"phrase":"unlock cabinet","action_id":"unlock_cabinet","bindings":{}},{"phrase":"open cabinet","action_id":"unlock_cabinet","bindings":{}},{"phrase":"use key on cabinet","action_id":"unlock_cabinet","bindings":{}},{"phrase":"use bindery key on cabinet","action_id":"unlock_cabinet","bindings":{}},{"phrase":"conclude","action_id":"conclude","bindings":{}},{"phrase":"ring bell","action_id":"conclude","bindings":{}},{"phrase":"ring","action_id":"conclude","bindings":{}},{"phrase":"ring the bell","action_id":"conclude","bindings":{}},{"phrase":"welcome midnight","action_id":"conclude","bindings":{}},{"phrase":"finish","action_id":"conclude","bindings":{}},{"phrase":"midnight","action_id":"conclude","bindings":{}},{"phrase":"eat ink","action_id":"mischief_ink","bindings":{}},{"phrase":"drink ink","action_id":"mischief_ink","bindings":{}},{"phrase":"drink verdigris","action_id":"mischief_ink","bindings":{}},{"phrase":"drink vermilion","action_id":"mischief_ink","bindings":{}},{"phrase":"taste ink","action_id":"mischief_ink","bindings":{}},{"phrase":"eat paper","action_id":"mischief_paper","bindings":{}},{"phrase":"eat folio","action_id":"mischief_paper","bindings":{}},{"phrase":"eat ledger","action_id":"mischief_paper","bindings":{}},{"phrase":"burn ledger","action_id":"mischief_paper","bindings":{}},{"phrase":"burn folio","action_id":"mischief_paper","bindings":{}},{"phrase":"sleep","action_id":"mischief_sleep","bindings":{}},{"phrase":"nap","action_id":"mischief_sleep","bindings":{}},{"phrase":"rest","action_id":"mischief_sleep","bindings":{}},{"phrase":"dance","action_id":"mischief_dance","bindings":{}},{"phrase":"sing","action_id":"mischief_dance","bindings":{}},{"phrase":"whistle","action_id":"mischief_dance","bindings":{}},{"phrase":"xyzzy","action_id":"mischief_xyzzy","bindings":{}},{"phrase":"plugh","action_id":"mischief_xyzzy","bindings":{}}],"lexicon":[{"phrase":"brass desk","entity":"sc_rotunda_0"},{"phrase":"desk","entity":"sc_rotunda_0"},{"phrase":"pneumatic tube","entity":"sc_rotunda_1"},{"phrase":"tube","entity":"sc_rotunda_1"},{"phrase":"tubes","entity":"sc_rotunda_1"},{"phrase":"cadastral index","entity":"sc_rotunda_2"},{"phrase":"index","entity":"sc_rotunda_2"},{"phrase":"clock","entity":"sc_rotunda_3"},{"phrase":"pendulum","entity":"sc_rotunda_3"},{"phrase":"intake tray","entity":"sc_rotunda_4"},{"phrase":"tray","entity":"sc_rotunda_4"},{"phrase":"reading tables","entity":"sc_reading_room_0"},{"phrase":"tables","entity":"sc_reading_room_0"},{"phrase":"table","entity":"sc_reading_room_0"},{"phrase":"map chest","entity":"sc_reading_room_1"},{"phrase":"chest","entity":"sc_reading_room_1"},{"phrase":"drawers","entity":"sc_reading_room_1"},{"phrase":"green lamps","entity":"sc_reading_room_2"},{"phrase":"lamps","entity":"sc_reading_room_2"},{"phrase":"globe","entity":"sc_reading_room_3"},{"phrase":"press","entity":"sc_bindery_0"},{"phrase":"ink shelves","entity":"sc_bindery_1"},{"phrase":"shelves","entity":"sc_bindery_1"},{"phrase":"locked cabinet","entity":"sc_bindery_2"},{"phrase":"cabinet","entity":"sc_bindery_2"},{"phrase":"glass cabinet","entity":"sc_bindery_2"},{"phrase":"drying rack","entity":"sc_bindery_3"},{"phrase":"rack","entity":"sc_bindery_3"},{"phrase":"bridge ledger","entity":"sc_ledger_vault_0"},{"phrase":"sluice register","entity":"sc_ledger_vault_1"},{"phrase":"lamplight roll","entity":"sc_ledger_vault_2"},{"phrase":"corridor annex","entity":"sc_ledger_vault_3"},{"phrase":"charter stone","entity":"sc_ledger_vault_4"},{"phrase":"charter","entity":"sc_ledger_vault_4"},{"phrase":"iron lectern","entity":"sc_ledger_vault_5"},{"phrase":"lectern","entity":"sc_ledger_vault_5"},{"phrase":"lecterns","entity":"sc_ledger_vault_5"},{"phrase":"portraits","entity":"sc_portrait_gallery_0"},{"phrase":"painting","entity":"sc_portrait_gallery_0"},{"phrase":"alderman frame","entity":"sc_portrait_gallery_1"},{"phrase":"frame","entity":"sc_portrait_gallery_1"},{"phrase":"vane","entity":"sc_portrait_gallery_1"},{"phrase":"alderman","entity":"sc_portrait_gallery_1"},{"phrase":"velvet rope","entity":"sc_portrait_gallery_2"},{"phrase":"rope","entity":"sc_portrait_gallery_2"},{"phrase":"plaque","entity":"sc_portrait_gallery_3"},{"phrase":"boiler","entity":"sc_sub_archive_0"},{"phrase":"pipes","entity":"sc_sub_archive_0"},{"phrase":"pneumatic compressor","entity":"sc_sub_archive_1"},{"phrase":"compressor","entity":"sc_sub_archive_1"},{"phrase":"brick wall","entity":"sc_sub_archive_2"},{"phrase":"wall","entity":"sc_sub_archive_2"},{"phrase":"east wall","entity":"sc_sub_archive_2"},{"phrase":"pressure gauge","entity":"sc_sub_archive_3"},{"phrase":"gauge","entity":"sc_sub_archive_3"},{"phrase":"dusty shelves","entity":"sc_unlisted_corridor_0"},{"phrase":"shelves","entity":"sc_unlisted_corridor_0"},{"phrase":"charcoal smudges","entity":"sc_unlisted_corridor_1"},{"phrase":"smudges","entity":"sc_unlisted_corridor_1"},{"phrase":"bootprints","entity":"sc_unlisted_corridor_1"},{"phrase":"hidden niche","entity":"sc_unlisted_corridor_2"},{"phrase":"niche","entity":"sc_unlisted_corridor_2"},{"phrase":"chalk arrows","entity":"sc_unlisted_corridor_3"},{"phrase":"arrows","entity":"sc_unlisted_corridor_3"},{"phrase":"fountain","entity":"sc_town_square_0"},{"phrase":"inscription","entity":"sc_town_square_0"},{"phrase":"gas lamps","entity":"sc_town_square_1"},{"phrase":"lamps","entity":"sc_town_square_1"},{"phrase":"streetlights","entity":"sc_town_square_1"},{"phrase":"cobblestones","entity":"sc_town_square_2"},{"phrase":"cobbles","entity":"sc_town_square_2"},{"phrase":"notice board","entity":"sc_town_square_3"},{"phrase":"board","entity":"sc_town_square_3"},{"phrase":"chalk marks","entity":"sc_town_square_4"},{"phrase":"chalk","entity":"sc_town_square_4"},{"phrase":"iron wheel","entity":"sc_sluice_cellar_0"},{"phrase":"wheel","entity":"sc_sluice_cellar_0"},{"phrase":"sluice","entity":"sc_sluice_cellar_0"},{"phrase":"waterline","entity":"sc_sluice_cellar_1"},{"phrase":"masonry piers","entity":"sc_sluice_cellar_2"},{"phrase":"piers","entity":"sc_sluice_cellar_2"},{"phrase":"drainage grate","entity":"sc_sluice_cellar_3"},{"phrase":"grate","entity":"sc_sluice_cellar_3"},{"phrase":"iron railing","entity":"sc_lantern_alley_0"},{"phrase":"railing","entity":"sc_lantern_alley_0"},{"phrase":"shuttered shop","entity":"sc_lantern_alley_1"},{"phrase":"shop","entity":"sc_lantern_alley_1"},{"phrase":"puddle","entity":"sc_lantern_alley_2"},{"phrase":"rain gutter","entity":"sc_lantern_alley_3"},{"phrase":"gutter","entity":"sc_lantern_alley_3"},{"phrase":"northern arch","entity":"sc_millrace_bridge_0"},{"phrase":"arch","entity":"sc_millrace_bridge_0"},{"phrase":"bridge","entity":"sc_millrace_bridge_0"},{"phrase":"millrace river","entity":"sc_millrace_bridge_1"},{"phrase":"river","entity":"sc_millrace_bridge_1"},{"phrase":"water","entity":"sc_millrace_bridge_1"},{"phrase":"toll post","entity":"sc_millrace_bridge_2"},{"phrase":"post","entity":"sc_millrace_bridge_2"},{"phrase":"stone parapet","entity":"sc_millrace_bridge_3"},{"phrase":"parapet","entity":"sc_millrace_bridge_3"},{"phrase":"clockwork escapement","entity":"sc_belltower_0"},{"phrase":"escapement","entity":"sc_belltower_0"},{"phrase":"gears","entity":"sc_belltower_0"},{"phrase":"clock","entity":"sc_belltower_0"},{"phrase":"bell rope","entity":"sc_belltower_1"},{"phrase":"rope","entity":"sc_belltower_1"},{"phrase":"town vista","entity":"sc_belltower_2"},{"phrase":"vista","entity":"sc_belltower_2"},{"phrase":"window","entity":"sc_belltower_2"},{"phrase":"final seal desk","entity":"sc_belltower_3"},{"phrase":"desk","entity":"sc_belltower_3"},{"phrase":"folio 409","entity":"folio_409"},{"phrase":"folio #409","entity":"folio_409"},{"phrase":"folio","entity":"folio_409"},{"phrase":"409","entity":"folio_409"},{"phrase":"dossier","entity":"folio_409"},{"phrase":"notice","entity":"folio_409"},{"phrase":"sealed folio","entity":"folio_409"},{"phrase":"clerk ledger","entity":"clerk_ledger"},{"phrase":"pocket errata notebook","entity":"clerk_ledger"},{"phrase":"pocket notebook","entity":"clerk_ledger"},{"phrase":"errata notebook","entity":"clerk_ledger"},{"phrase":"journal","entity":"clerk_ledger"},{"phrase":"old survey map","entity":"old_survey_map"},{"phrase":"1894 oakhaven survey map","entity":"old_survey_map"},{"phrase":"map","entity":"old_survey_map"},{"phrase":"survey map","entity":"old_survey_map"},{"phrase":"1894 map","entity":"old_survey_map"},{"phrase":"old map","entity":"old_survey_map"},{"phrase":"survey","entity":"old_survey_map"},{"phrase":"surveyors loupe","entity":"surveyors_loupe"},{"phrase":"surveyor's brass loupe","entity":"surveyors_loupe"},{"phrase":"loupe","entity":"surveyors_loupe"},{"phrase":"brass loupe","entity":"surveyors_loupe"},{"phrase":"magnifier","entity":"surveyors_loupe"},{"phrase":"lens","entity":"surveyors_loupe"},{"phrase":"brass seal","entity":"brass_seal"},{"phrase":"notary's brass seal","entity":"brass_seal"},{"phrase":"seal","entity":"brass_seal"},{"phrase":"stamp","entity":"brass_seal"},{"phrase":"brass stamp","entity":"brass_seal"},{"phrase":"notary seal","entity":"brass_seal"},{"phrase":"notary's seal","entity":"brass_seal"},{"phrase":"verdigris ink","entity":"verdigris_ink"},{"phrase":"bottle of verdigris ink","entity":"verdigris_ink"},{"phrase":"verdigris","entity":"verdigris_ink"},{"phrase":"green ink","entity":"verdigris_ink"},{"phrase":"ink","entity":"verdigris_ink"},{"phrase":"bottle","entity":"verdigris_ink"},{"phrase":"vermilion ink","entity":"vermilion_ink"},{"phrase":"vial of vermilion charter ink","entity":"vermilion_ink"},{"phrase":"vermilion","entity":"vermilion_ink"},{"phrase":"red ink","entity":"vermilion_ink"},{"phrase":"charter ink","entity":"vermilion_ink"},{"phrase":"vial","entity":"vermilion_ink"},{"phrase":"bindery key","entity":"bindery_key"},{"phrase":"tarnished cabinet key","entity":"bindery_key"},{"phrase":"key","entity":"bindery_key"},{"phrase":"cabinet key","entity":"bindery_key"},{"phrase":"brass key","entity":"bindery_key"},{"phrase":"alderman memo","entity":"alderman_memo"},{"phrase":"alderman's torn memo","entity":"alderman_memo"},{"phrase":"memo","entity":"alderman_memo"},{"phrase":"torn memo","entity":"alderman_memo"},{"phrase":"alderman's memo","entity":"alderman_memo"},{"phrase":"note","entity":"alderman_memo"},{"phrase":"order","entity":"alderman_memo"},{"phrase":"survey deed","entity":"survey_deed"},{"phrase":"1889 bridge & sluice certificate","entity":"survey_deed"},{"phrase":"deed","entity":"survey_deed"},{"phrase":"certificate","entity":"survey_deed"},{"phrase":"engineering certificate","entity":"survey_deed"},{"phrase":"vellum","entity":"survey_deed"},{"phrase":"tamsin scarf","entity":"tamsin_scarf"},{"phrase":"tamsin's woollen scarf","entity":"tamsin_scarf"},{"phrase":"scarf","entity":"tamsin_scarf"},{"phrase":"woollen scarf","entity":"tamsin_scarf"},{"phrase":"tamsin's scarf","entity":"tamsin_scarf"},{"phrase":"slip","entity":"tamsin_scarf"},{"phrase":"oil lantern","entity":"oil_lantern"},{"phrase":"stormproof brass lantern","entity":"oil_lantern"},{"phrase":"lantern","entity":"oil_lantern"},{"phrase":"brass lantern","entity":"oil_lantern"},{"phrase":"lamp","entity":"oil_lantern"},{"phrase":"charter rubbing","entity":"charter_rubbing"},{"phrase":"1842 charter charcoal rubbing","entity":"charter_rubbing"},{"phrase":"rubbing","entity":"charter_rubbing"},{"phrase":"charcoal rubbing","entity":"charter_rubbing"},{"phrase":"satchel","entity":"charter_rubbing"},{"phrase":"proof","entity":"charter_rubbing"},{"phrase":"bramwell","entity":"bramwell"},{"phrase":"watchman","entity":"bramwell"},{"phrase":"night watchman","entity":"bramwell"},{"phrase":"guard","entity":"bramwell"},{"phrase":"mr bramwell","entity":"bramwell"},{"phrase":"maren","entity":"maren"},{"phrase":"cartographer","entity":"maren"},{"phrase":"retired cartographer","entity":"maren"},{"phrase":"ms maren","entity":"maren"},{"phrase":"mapmaker","entity":"maren"},{"phrase":"tamsin","entity":"tamsin"},{"phrase":"tamsin vale","entity":"tamsin"},{"phrase":"vale","entity":"tamsin"},{"phrase":"deputy","entity":"tamsin"},{"phrase":"deputy archivist","entity":"tamsin"},{"phrase":"archivist","entity":"tamsin"},{"phrase":"folio","entity":"ev_folio_409"},{"phrase":"map","entity":"ev_old_survey_map"},{"phrase":"deed","entity":"ev_survey_deed"},{"phrase":"memo","entity":"ev_alderman_memo"},{"phrase":"scarf","entity":"ev_tamsin_scarf"},{"phrase":"rubbing","entity":"ev_charter_rubbing"},{"phrase":"loupe","entity":"ev_surveyors_loupe"},{"phrase":"bridge","entity":"ev_rec_101"},{"phrase":"sluice","entity":"ev_rec_102"},{"phrase":"lamps","entity":"ev_rec_103"},{"phrase":"corridor","entity":"ev_rec_104"},{"phrase":"charter","entity":"ev_rec_105"}],"patterns":[{"template":"take {item}","action_id":"take"},{"template":"drop {item}","action_id":"drop"},{"template":"inspect {item}","action_id":"inspect_item"},{"template":"inspect {target}","action_id":"inspect_scenery"},{"template":"look at {target}","action_id":"inspect_scenery"},{"template":"speak {person}","action_id":"speak"},{"template":"talk to {person}","action_id":"speak"},{"template":"xref {a} {b}","action_id":"xref"},{"template":"cross-reference {a} with {b}","action_id":"xref"}]}
+{
+ "schema_version": "thinkbrain-text-exp-1",
+ "world_id": "errata_clerk",
+ "routes": [
+  {
+   "phrase": "north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_north"
+   }
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_north"
+   }
+  },
+  {
+   "phrase": "west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_west"
+   }
+  },
+  {
+   "phrase": "go west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_west"
+   }
+  },
+  {
+   "phrase": "east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_east"
+   }
+  },
+  {
+   "phrase": "go east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_east"
+   }
+  },
+  {
+   "phrase": "south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_south"
+   }
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "rotunda_south"
+   }
+  },
+  {
+   "phrase": "east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "reading_room_east"
+   }
+  },
+  {
+   "phrase": "go east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "reading_room_east"
+   }
+  },
+  {
+   "phrase": "north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "reading_room_north"
+   }
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "reading_room_north"
+   }
+  },
+  {
+   "phrase": "west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "bindery_west"
+   }
+  },
+  {
+   "phrase": "go west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "bindery_west"
+   }
+  },
+  {
+   "phrase": "north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "ledger_vault_north"
+   }
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "ledger_vault_north"
+   }
+  },
+  {
+   "phrase": "down",
+   "action_id": "move",
+   "bindings": {
+    "exit": "ledger_vault_down"
+   }
+  },
+  {
+   "phrase": "go down",
+   "action_id": "move",
+   "bindings": {
+    "exit": "ledger_vault_down"
+   }
+  },
+  {
+   "phrase": "south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "portrait_gallery_south"
+   }
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "portrait_gallery_south"
+   }
+  },
+  {
+   "phrase": "up",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sub_archive_up"
+   }
+  },
+  {
+   "phrase": "go up",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sub_archive_up"
+   }
+  },
+  {
+   "phrase": "east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sub_archive_east"
+   }
+  },
+  {
+   "phrase": "go east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sub_archive_east"
+   }
+  },
+  {
+   "phrase": "west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "unlisted_corridor_west"
+   }
+  },
+  {
+   "phrase": "go west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "unlisted_corridor_west"
+   }
+  },
+  {
+   "phrase": "south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_south"
+   }
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_south"
+   }
+  },
+  {
+   "phrase": "west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_west"
+   }
+  },
+  {
+   "phrase": "go west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_west"
+   }
+  },
+  {
+   "phrase": "east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_east"
+   }
+  },
+  {
+   "phrase": "go east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_east"
+   }
+  },
+  {
+   "phrase": "north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_north"
+   }
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "town_square_north"
+   }
+  },
+  {
+   "phrase": "west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sluice_cellar_west"
+   }
+  },
+  {
+   "phrase": "go west",
+   "action_id": "move",
+   "bindings": {
+    "exit": "sluice_cellar_west"
+   }
+  },
+  {
+   "phrase": "east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "lantern_alley_east"
+   }
+  },
+  {
+   "phrase": "go east",
+   "action_id": "move",
+   "bindings": {
+    "exit": "lantern_alley_east"
+   }
+  },
+  {
+   "phrase": "south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "millrace_bridge_south"
+   }
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "millrace_bridge_south"
+   }
+  },
+  {
+   "phrase": "north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "millrace_bridge_north"
+   }
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "millrace_bridge_north"
+   }
+  },
+  {
+   "phrase": "south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "belltower_south"
+   }
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "belltower_south"
+   }
+  },
+  {
+   "phrase": "unlock cabinet",
+   "action_id": "unlock_cabinet",
+   "bindings": {}
+  },
+  {
+   "phrase": "open cabinet",
+   "action_id": "unlock_cabinet",
+   "bindings": {}
+  },
+  {
+   "phrase": "conclude",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "ring bell",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "ring",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "ring the bell",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "welcome midnight",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "finish",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "midnight",
+   "action_id": "conclude",
+   "bindings": {}
+  },
+  {
+   "phrase": "eat ink",
+   "action_id": "mischief_ink",
+   "bindings": {}
+  },
+  {
+   "phrase": "drink ink",
+   "action_id": "mischief_ink",
+   "bindings": {}
+  },
+  {
+   "phrase": "drink verdigris",
+   "action_id": "mischief_ink",
+   "bindings": {}
+  },
+  {
+   "phrase": "drink vermilion",
+   "action_id": "mischief_ink",
+   "bindings": {}
+  },
+  {
+   "phrase": "taste ink",
+   "action_id": "mischief_ink",
+   "bindings": {}
+  },
+  {
+   "phrase": "eat paper",
+   "action_id": "mischief_paper",
+   "bindings": {}
+  },
+  {
+   "phrase": "eat folio",
+   "action_id": "mischief_paper",
+   "bindings": {}
+  },
+  {
+   "phrase": "eat ledger",
+   "action_id": "mischief_paper",
+   "bindings": {}
+  },
+  {
+   "phrase": "burn ledger",
+   "action_id": "mischief_paper",
+   "bindings": {}
+  },
+  {
+   "phrase": "burn folio",
+   "action_id": "mischief_paper",
+   "bindings": {}
+  },
+  {
+   "phrase": "sleep",
+   "action_id": "mischief_sleep",
+   "bindings": {}
+  },
+  {
+   "phrase": "nap",
+   "action_id": "mischief_sleep",
+   "bindings": {}
+  },
+  {
+   "phrase": "rest",
+   "action_id": "mischief_sleep",
+   "bindings": {}
+  },
+  {
+   "phrase": "dance",
+   "action_id": "mischief_dance",
+   "bindings": {}
+  },
+  {
+   "phrase": "sing",
+   "action_id": "mischief_dance",
+   "bindings": {}
+  },
+  {
+   "phrase": "whistle",
+   "action_id": "mischief_dance",
+   "bindings": {}
+  },
+  {
+   "phrase": "xyzzy",
+   "action_id": "mischief_xyzzy",
+   "bindings": {}
+  },
+  {
+   "phrase": "plugh",
+   "action_id": "mischief_xyzzy",
+   "bindings": {}
+  },
+  {
+   "phrase": "discard all",
+   "action_id": "desk_discard_all",
+   "bindings": {}
+  },
+  {
+   "phrase": "look",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "l",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "look around",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "l around",
+   "action_id": "look",
+   "bindings": {}
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "talk to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "speak to",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "talk",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "bramwell"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "maren"
+   }
+  },
+  {
+   "phrase": "speak",
+   "action_id": "speak",
+   "bindings": {
+    "person": "tamsin"
+   }
+  }
+ ],
+ "lexicon": [
+  {
+   "phrase": "brass desk",
+   "entity": "sc_rotunda_0"
+  },
+  {
+   "phrase": "desk",
+   "entity": "sc_rotunda_0"
+  },
+  {
+   "phrase": "pneumatic tube",
+   "entity": "sc_rotunda_1"
+  },
+  {
+   "phrase": "tube",
+   "entity": "sc_rotunda_1"
+  },
+  {
+   "phrase": "tubes",
+   "entity": "sc_rotunda_1"
+  },
+  {
+   "phrase": "cadastral index",
+   "entity": "sc_rotunda_2"
+  },
+  {
+   "phrase": "index",
+   "entity": "sc_rotunda_2"
+  },
+  {
+   "phrase": "clock",
+   "entity": "sc_rotunda_3"
+  },
+  {
+   "phrase": "pendulum",
+   "entity": "sc_rotunda_3"
+  },
+  {
+   "phrase": "intake tray",
+   "entity": "sc_rotunda_4"
+  },
+  {
+   "phrase": "tray",
+   "entity": "sc_rotunda_4"
+  },
+  {
+   "phrase": "reading tables",
+   "entity": "sc_reading_room_0"
+  },
+  {
+   "phrase": "tables",
+   "entity": "sc_reading_room_0"
+  },
+  {
+   "phrase": "table",
+   "entity": "sc_reading_room_0"
+  },
+  {
+   "phrase": "map chest",
+   "entity": "sc_reading_room_1"
+  },
+  {
+   "phrase": "chest",
+   "entity": "sc_reading_room_1"
+  },
+  {
+   "phrase": "drawers",
+   "entity": "sc_reading_room_1"
+  },
+  {
+   "phrase": "green lamps",
+   "entity": "sc_reading_room_2"
+  },
+  {
+   "phrase": "lamps",
+   "entity": "sc_reading_room_2"
+  },
+  {
+   "phrase": "globe",
+   "entity": "sc_reading_room_3"
+  },
+  {
+   "phrase": "press",
+   "entity": "sc_bindery_0"
+  },
+  {
+   "phrase": "ink shelves",
+   "entity": "sc_bindery_1"
+  },
+  {
+   "phrase": "shelves",
+   "entity": "sc_bindery_1"
+  },
+  {
+   "phrase": "locked cabinet",
+   "entity": "sc_bindery_2"
+  },
+  {
+   "phrase": "cabinet",
+   "entity": "sc_bindery_2"
+  },
+  {
+   "phrase": "glass cabinet",
+   "entity": "sc_bindery_2"
+  },
+  {
+   "phrase": "drying rack",
+   "entity": "sc_bindery_3"
+  },
+  {
+   "phrase": "rack",
+   "entity": "sc_bindery_3"
+  },
+  {
+   "phrase": "bridge ledger",
+   "entity": "sc_ledger_vault_0"
+  },
+  {
+   "phrase": "sluice register",
+   "entity": "sc_ledger_vault_1"
+  },
+  {
+   "phrase": "lamplight roll",
+   "entity": "sc_ledger_vault_2"
+  },
+  {
+   "phrase": "corridor annex",
+   "entity": "sc_ledger_vault_3"
+  },
+  {
+   "phrase": "charter stone",
+   "entity": "sc_ledger_vault_4"
+  },
+  {
+   "phrase": "charter",
+   "entity": "sc_ledger_vault_4"
+  },
+  {
+   "phrase": "iron lectern",
+   "entity": "sc_ledger_vault_5"
+  },
+  {
+   "phrase": "lectern",
+   "entity": "sc_ledger_vault_5"
+  },
+  {
+   "phrase": "lecterns",
+   "entity": "sc_ledger_vault_5"
+  },
+  {
+   "phrase": "portraits",
+   "entity": "sc_portrait_gallery_0"
+  },
+  {
+   "phrase": "painting",
+   "entity": "sc_portrait_gallery_0"
+  },
+  {
+   "phrase": "alderman frame",
+   "entity": "sc_portrait_gallery_1"
+  },
+  {
+   "phrase": "frame",
+   "entity": "sc_portrait_gallery_1"
+  },
+  {
+   "phrase": "vane",
+   "entity": "sc_portrait_gallery_1"
+  },
+  {
+   "phrase": "alderman",
+   "entity": "sc_portrait_gallery_1"
+  },
+  {
+   "phrase": "velvet rope",
+   "entity": "sc_portrait_gallery_2"
+  },
+  {
+   "phrase": "rope",
+   "entity": "sc_portrait_gallery_2"
+  },
+  {
+   "phrase": "plaque",
+   "entity": "sc_portrait_gallery_3"
+  },
+  {
+   "phrase": "boiler",
+   "entity": "sc_sub_archive_0"
+  },
+  {
+   "phrase": "pipes",
+   "entity": "sc_sub_archive_0"
+  },
+  {
+   "phrase": "pneumatic compressor",
+   "entity": "sc_sub_archive_1"
+  },
+  {
+   "phrase": "compressor",
+   "entity": "sc_sub_archive_1"
+  },
+  {
+   "phrase": "brick wall",
+   "entity": "sc_sub_archive_2"
+  },
+  {
+   "phrase": "wall",
+   "entity": "sc_sub_archive_2"
+  },
+  {
+   "phrase": "east wall",
+   "entity": "sc_sub_archive_2"
+  },
+  {
+   "phrase": "pressure gauge",
+   "entity": "sc_sub_archive_3"
+  },
+  {
+   "phrase": "gauge",
+   "entity": "sc_sub_archive_3"
+  },
+  {
+   "phrase": "dusty shelves",
+   "entity": "sc_unlisted_corridor_0"
+  },
+  {
+   "phrase": "shelves",
+   "entity": "sc_unlisted_corridor_0"
+  },
+  {
+   "phrase": "charcoal smudges",
+   "entity": "sc_unlisted_corridor_1"
+  },
+  {
+   "phrase": "smudges",
+   "entity": "sc_unlisted_corridor_1"
+  },
+  {
+   "phrase": "bootprints",
+   "entity": "sc_unlisted_corridor_1"
+  },
+  {
+   "phrase": "hidden niche",
+   "entity": "sc_unlisted_corridor_2"
+  },
+  {
+   "phrase": "niche",
+   "entity": "sc_unlisted_corridor_2"
+  },
+  {
+   "phrase": "chalk arrows",
+   "entity": "sc_unlisted_corridor_3"
+  },
+  {
+   "phrase": "arrows",
+   "entity": "sc_unlisted_corridor_3"
+  },
+  {
+   "phrase": "fountain",
+   "entity": "sc_town_square_0"
+  },
+  {
+   "phrase": "inscription",
+   "entity": "sc_town_square_0"
+  },
+  {
+   "phrase": "gas lamps",
+   "entity": "sc_town_square_1"
+  },
+  {
+   "phrase": "lamps",
+   "entity": "sc_town_square_1"
+  },
+  {
+   "phrase": "streetlights",
+   "entity": "sc_town_square_1"
+  },
+  {
+   "phrase": "cobblestones",
+   "entity": "sc_town_square_2"
+  },
+  {
+   "phrase": "cobbles",
+   "entity": "sc_town_square_2"
+  },
+  {
+   "phrase": "notice board",
+   "entity": "sc_town_square_3"
+  },
+  {
+   "phrase": "board",
+   "entity": "sc_town_square_3"
+  },
+  {
+   "phrase": "chalk marks",
+   "entity": "sc_town_square_4"
+  },
+  {
+   "phrase": "chalk",
+   "entity": "sc_town_square_4"
+  },
+  {
+   "phrase": "iron wheel",
+   "entity": "sc_sluice_cellar_0"
+  },
+  {
+   "phrase": "wheel",
+   "entity": "sc_sluice_cellar_0"
+  },
+  {
+   "phrase": "sluice",
+   "entity": "sc_sluice_cellar_0"
+  },
+  {
+   "phrase": "waterline",
+   "entity": "sc_sluice_cellar_1"
+  },
+  {
+   "phrase": "masonry piers",
+   "entity": "sc_sluice_cellar_2"
+  },
+  {
+   "phrase": "piers",
+   "entity": "sc_sluice_cellar_2"
+  },
+  {
+   "phrase": "drainage grate",
+   "entity": "sc_sluice_cellar_3"
+  },
+  {
+   "phrase": "grate",
+   "entity": "sc_sluice_cellar_3"
+  },
+  {
+   "phrase": "iron railing",
+   "entity": "sc_lantern_alley_0"
+  },
+  {
+   "phrase": "railing",
+   "entity": "sc_lantern_alley_0"
+  },
+  {
+   "phrase": "shuttered shop",
+   "entity": "sc_lantern_alley_1"
+  },
+  {
+   "phrase": "shop",
+   "entity": "sc_lantern_alley_1"
+  },
+  {
+   "phrase": "puddle",
+   "entity": "sc_lantern_alley_2"
+  },
+  {
+   "phrase": "rain gutter",
+   "entity": "sc_lantern_alley_3"
+  },
+  {
+   "phrase": "gutter",
+   "entity": "sc_lantern_alley_3"
+  },
+  {
+   "phrase": "northern arch",
+   "entity": "sc_millrace_bridge_0"
+  },
+  {
+   "phrase": "arch",
+   "entity": "sc_millrace_bridge_0"
+  },
+  {
+   "phrase": "bridge",
+   "entity": "sc_millrace_bridge_0"
+  },
+  {
+   "phrase": "millrace river",
+   "entity": "sc_millrace_bridge_1"
+  },
+  {
+   "phrase": "river",
+   "entity": "sc_millrace_bridge_1"
+  },
+  {
+   "phrase": "water",
+   "entity": "sc_millrace_bridge_1"
+  },
+  {
+   "phrase": "toll post",
+   "entity": "sc_millrace_bridge_2"
+  },
+  {
+   "phrase": "post",
+   "entity": "sc_millrace_bridge_2"
+  },
+  {
+   "phrase": "stone parapet",
+   "entity": "sc_millrace_bridge_3"
+  },
+  {
+   "phrase": "parapet",
+   "entity": "sc_millrace_bridge_3"
+  },
+  {
+   "phrase": "clockwork escapement",
+   "entity": "sc_belltower_0"
+  },
+  {
+   "phrase": "escapement",
+   "entity": "sc_belltower_0"
+  },
+  {
+   "phrase": "gears",
+   "entity": "sc_belltower_0"
+  },
+  {
+   "phrase": "clock",
+   "entity": "sc_belltower_0"
+  },
+  {
+   "phrase": "bell rope",
+   "entity": "sc_belltower_1"
+  },
+  {
+   "phrase": "rope",
+   "entity": "sc_belltower_1"
+  },
+  {
+   "phrase": "town vista",
+   "entity": "sc_belltower_2"
+  },
+  {
+   "phrase": "vista",
+   "entity": "sc_belltower_2"
+  },
+  {
+   "phrase": "window",
+   "entity": "sc_belltower_2"
+  },
+  {
+   "phrase": "final seal desk",
+   "entity": "sc_belltower_3"
+  },
+  {
+   "phrase": "desk",
+   "entity": "sc_belltower_3"
+  },
+  {
+   "phrase": "folio 409",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "folio #409",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "folio",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "409",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "dossier",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "notice",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "sealed folio",
+   "entity": "folio_409"
+  },
+  {
+   "phrase": "clerk ledger",
+   "entity": "clerk_ledger"
+  },
+  {
+   "phrase": "pocket errata notebook",
+   "entity": "clerk_ledger"
+  },
+  {
+   "phrase": "pocket notebook",
+   "entity": "clerk_ledger"
+  },
+  {
+   "phrase": "errata notebook",
+   "entity": "clerk_ledger"
+  },
+  {
+   "phrase": "journal",
+   "entity": "clerk_ledger"
+  },
+  {
+   "phrase": "old survey map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "1894 oakhaven survey map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "survey map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "1894 map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "old map",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "survey",
+   "entity": "old_survey_map"
+  },
+  {
+   "phrase": "surveyors loupe",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "surveyor's brass loupe",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "loupe",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "brass loupe",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "magnifier",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "lens",
+   "entity": "surveyors_loupe"
+  },
+  {
+   "phrase": "brass seal",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "notary's brass seal",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "seal",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "stamp",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "brass stamp",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "notary seal",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "notary's seal",
+   "entity": "brass_seal"
+  },
+  {
+   "phrase": "verdigris ink",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "bottle of verdigris ink",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "verdigris",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "green ink",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "ink",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "bottle",
+   "entity": "verdigris_ink"
+  },
+  {
+   "phrase": "vermilion ink",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "vial of vermilion charter ink",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "vermilion",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "red ink",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "charter ink",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "vial",
+   "entity": "vermilion_ink"
+  },
+  {
+   "phrase": "bindery key",
+   "entity": "bindery_key"
+  },
+  {
+   "phrase": "tarnished cabinet key",
+   "entity": "bindery_key"
+  },
+  {
+   "phrase": "key",
+   "entity": "bindery_key"
+  },
+  {
+   "phrase": "cabinet key",
+   "entity": "bindery_key"
+  },
+  {
+   "phrase": "brass key",
+   "entity": "bindery_key"
+  },
+  {
+   "phrase": "alderman memo",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "alderman's torn memo",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "memo",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "torn memo",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "alderman's memo",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "note",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "order",
+   "entity": "alderman_memo"
+  },
+  {
+   "phrase": "survey deed",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "1889 bridge & sluice certificate",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "deed",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "certificate",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "engineering certificate",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "vellum",
+   "entity": "survey_deed"
+  },
+  {
+   "phrase": "tamsin scarf",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "tamsin's woollen scarf",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "scarf",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "woollen scarf",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "tamsin's scarf",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "slip",
+   "entity": "tamsin_scarf"
+  },
+  {
+   "phrase": "oil lantern",
+   "entity": "oil_lantern"
+  },
+  {
+   "phrase": "stormproof brass lantern",
+   "entity": "oil_lantern"
+  },
+  {
+   "phrase": "lantern",
+   "entity": "oil_lantern"
+  },
+  {
+   "phrase": "brass lantern",
+   "entity": "oil_lantern"
+  },
+  {
+   "phrase": "lamp",
+   "entity": "oil_lantern"
+  },
+  {
+   "phrase": "charter rubbing",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "1842 charter charcoal rubbing",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "rubbing",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "charcoal rubbing",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "satchel",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "proof",
+   "entity": "charter_rubbing"
+  },
+  {
+   "phrase": "bramwell",
+   "entity": "bramwell"
+  },
+  {
+   "phrase": "watchman",
+   "entity": "bramwell"
+  },
+  {
+   "phrase": "night watchman",
+   "entity": "bramwell"
+  },
+  {
+   "phrase": "guard",
+   "entity": "bramwell"
+  },
+  {
+   "phrase": "mr bramwell",
+   "entity": "bramwell"
+  },
+  {
+   "phrase": "maren",
+   "entity": "maren"
+  },
+  {
+   "phrase": "cartographer",
+   "entity": "maren"
+  },
+  {
+   "phrase": "retired cartographer",
+   "entity": "maren"
+  },
+  {
+   "phrase": "ms maren",
+   "entity": "maren"
+  },
+  {
+   "phrase": "mapmaker",
+   "entity": "maren"
+  },
+  {
+   "phrase": "tamsin",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "tamsin vale",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "vale",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "deputy",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "deputy archivist",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "archivist",
+   "entity": "tamsin"
+  },
+  {
+   "phrase": "folio",
+   "entity": "ev_folio_409"
+  },
+  {
+   "phrase": "map",
+   "entity": "ev_old_survey_map"
+  },
+  {
+   "phrase": "deed",
+   "entity": "ev_survey_deed"
+  },
+  {
+   "phrase": "memo",
+   "entity": "ev_alderman_memo"
+  },
+  {
+   "phrase": "scarf",
+   "entity": "ev_tamsin_scarf"
+  },
+  {
+   "phrase": "rubbing",
+   "entity": "ev_charter_rubbing"
+  },
+  {
+   "phrase": "loupe",
+   "entity": "ev_surveyors_loupe"
+  },
+  {
+   "phrase": "bridge",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "sluice",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "lamps",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "corridor",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "charter",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "rec-101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "rec101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "101",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "millrace",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "millrace bridge",
+   "entity": "ev_rec_101"
+  },
+  {
+   "phrase": "rec-102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "rec102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "102",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "gate",
+   "entity": "ev_rec_102"
+  },
+  {
+   "phrase": "rec-103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "rec103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "103",
+   "entity": "ev_rec_103"
+  },
+  {
+   "phrase": "rec-104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "rec104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "104",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "annex",
+   "entity": "ev_rec_104"
+  },
+  {
+   "phrase": "rec-105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "rec105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "105",
+   "entity": "ev_rec_105"
+  },
+  {
+   "phrase": "101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an arch",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace bridge",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an millrace bridge load rating",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec 101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec-101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "the rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "a rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "an rec101",
+   "entity": "rec101_record"
+  },
+  {
+   "phrase": "102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an millrace sluice overflow gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an overflow",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec 102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec-102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an rec102",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an sluice",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "the sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "a sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "an sluice gate",
+   "entity": "rec102_record"
+  },
+  {
+   "phrase": "103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lamplight",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lamps",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lanterns",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an lights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec 103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec-103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an rec103",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an streetlights",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "the town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "a town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "an town square lamplight roll",
+   "entity": "rec103_record"
+  },
+  {
+   "phrase": "104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an corridor",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an hallway",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an passage",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec 104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec-104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an rec104",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an sub archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "the sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "a sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "an sub-archive east annex",
+   "entity": "rec104_record"
+  },
+  {
+   "phrase": "105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an clause 7",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an municipal charter of oakhaven (clause 7)",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an oakhaven charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec 105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec-105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an rec105",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "the town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "a town charter",
+   "entity": "rec105_record"
+  },
+  {
+   "phrase": "an town charter",
+   "entity": "rec105_record"
+  }
+ ],
+ "patterns": [
+  {
+   "template": "take {item}",
+   "action_id": "take"
+  },
+  {
+   "template": "drop {item}",
+   "action_id": "drop",
+   "requires_advertised": true
+  },
+  {
+   "template": "inspect {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "inspect {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "look at {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "speak {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "talk to {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "xref {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_condemned",
+   "action_id": "rec101_draft_condemned",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_sound",
+   "action_id": "rec101_draft_sound",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec101_redacted",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec101_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec101_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec101_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec101_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_closed",
+   "action_id": "rec102_draft_closed",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_open",
+   "action_id": "rec102_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec102_redacted",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec102_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec102_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec102_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec102_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_dim",
+   "action_id": "rec103_draft_dim",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_bright",
+   "action_id": "rec103_draft_bright",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec103_redacted",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec103_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec103_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec103_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec103_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_walled_off",
+   "action_id": "rec104_draft_walled_off",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_open",
+   "action_id": "rec104_draft_open",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec104_redacted",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec104_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec104_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec104_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec104_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_alderman_trust",
+   "action_id": "rec105_draft_alderman_trust",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_public_commons",
+   "action_id": "rec105_draft_public_commons",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_clerk_sovereign",
+   "action_id": "rec105_draft_clerk_sovereign",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} to @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} as @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} into @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} = @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@draftverb {rec} @rec105_redacted",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@redactverb {rec}",
+   "action_id": "rec105_draft_redacted",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@restoreverb {rec}",
+   "action_id": "rec105_restore",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@discardverb {rec}",
+   "action_id": "rec105_discard",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "@commitverb {rec}",
+   "action_id": "rec105_commit",
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "template": "speak to {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "talk {person}",
+   "action_id": "speak"
+  },
+  {
+   "template": "inspect {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "examine {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "examine {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "examine {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "x {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "x {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "x {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "look at {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "look at {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "look {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "look {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "look {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "l at {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "l at {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "l at {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "l {person}",
+   "action_id": "inspect_person"
+  },
+  {
+   "template": "l {item}",
+   "action_id": "inspect_item"
+  },
+  {
+   "template": "l {target}",
+   "action_id": "inspect_scenery"
+  },
+  {
+   "template": "cross-reference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross-reference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "crossreference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "cross reference {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "xref {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} with {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} and {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} to {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} against {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} vs {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} vs. {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "compare {a} & {b}",
+   "action_id": "errata_compare"
+  },
+  {
+   "template": "use {tool} @useprep {target}",
+   "action_id": "unlock_cabinet",
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "sc_bindery_2"
+     ]
+    }
+   }
+  }
+ ],
+ "phrases": {
+  "rec101": [
+   "rec-101",
+   "rec101",
+   "millrace bridge load rating",
+   "101",
+   "bridge",
+   "millrace bridge",
+   "millrace",
+   "arch"
+  ],
+  "rec102": [
+   "rec-102",
+   "rec102",
+   "millrace sluice overflow gate",
+   "102",
+   "sluice",
+   "gate",
+   "sluice gate",
+   "overflow"
+  ],
+  "rec103": [
+   "rec-103",
+   "rec103",
+   "town square lamplight roll",
+   "103",
+   "lamps",
+   "lamplight",
+   "lights",
+   "streetlights",
+   "lanterns"
+  ],
+  "rec104": [
+   "rec-104",
+   "rec104",
+   "sub-archive east annex",
+   "104",
+   "corridor",
+   "annex",
+   "east annex",
+   "hallway",
+   "passage"
+  ],
+  "rec105": [
+   "rec-105",
+   "rec105",
+   "municipal charter of oakhaven (clause 7)",
+   "105",
+   "charter",
+   "clause 7",
+   "oakhaven charter",
+   "town charter"
+  ],
+  "draftverb": [
+   "amend",
+   "edit",
+   "rewrite",
+   "change",
+   "revise"
+  ],
+  "redactverb": [
+   "redact",
+   "strike",
+   "censor",
+   "erase"
+  ],
+  "restoreverb": [
+   "restore",
+   "revert",
+   "undo"
+  ],
+  "discardverb": [
+   "discard",
+   "clear draft"
+  ],
+  "commitverb": [
+   "stamp",
+   "seal",
+   "notarise",
+   "notarize",
+   "enact"
+  ],
+  "rec101_condemned": [
+   "0",
+   "condemned",
+   "unsafe"
+  ],
+  "rec101_sound": [
+   "40",
+   "40 stone",
+   "repaired",
+   "safe",
+   "sound",
+   "sturdy"
+  ],
+  "rec101_redacted": [
+   "redacted"
+  ],
+  "rec102_closed": [
+   "closed",
+   "sealed",
+   "shut"
+  ],
+  "rec102_open": [
+   "clear",
+   "drained",
+   "open",
+   "opened"
+  ],
+  "rec102_redacted": [
+   "redacted"
+  ],
+  "rec103_dim": [
+   "dim",
+   "low",
+   "normal"
+  ],
+  "rec103_bright": [
+   "bright",
+   "full",
+   "high",
+   "lit"
+  ],
+  "rec103_redacted": [
+   "dark",
+   "off",
+   "redacted"
+  ],
+  "rec104_walled_off": [
+   "closed",
+   "sealed",
+   "walled",
+   "walled off",
+   "walled_off"
+  ],
+  "rec104_open": [
+   "listed",
+   "open",
+   "opened",
+   "unsealed"
+  ],
+  "rec104_redacted": [
+   "redacted"
+  ],
+  "rec105_alderman_trust": [
+   "alderman",
+   "alderman trust",
+   "alderman_trust",
+   "vane"
+  ],
+  "rec105_public_commons": [
+   "1842",
+   "citizens",
+   "commons",
+   "public",
+   "public commons",
+   "public_commons"
+  ],
+  "rec105_clerk_sovereign": [
+   "clerk",
+   "clerk sovereign",
+   "clerk_sovereign",
+   "mine",
+   "myself",
+   "sovereign"
+  ],
+  "rec105_redacted": [
+   "redacted"
+  ],
+  "bramwell": [
+   "bramwell",
+   "watchman",
+   "night watchman",
+   "guard",
+   "mr bramwell"
+  ],
+  "maren": [
+   "maren",
+   "cartographer",
+   "retired cartographer",
+   "ms maren",
+   "mapmaker"
+  ],
+  "tamsin": [
+   "tamsin vale",
+   "tamsin",
+   "vale",
+   "deputy",
+   "deputy archivist",
+   "archivist"
+  ],
+  "useprep": [
+   "on",
+   "with"
+  ],
+  "xrefverb": [
+   "cross-reference",
+   "crossreference",
+   "cross reference",
+   "xref",
+   "compare"
+  ],
+  "xrefconn": [
+   "with",
+   "and",
+   "to",
+   "against",
+   "vs",
+   "vs.",
+   "&"
+  ],
+  "xrefitem": [
+   "deed",
+   "folio",
+   "loupe",
+   "map",
+   "memo",
+   "rubbing",
+   "scarf"
+  ]
+ },
+ "reads": [
+  {
+   "templates": [
+    "ledger",
+    "records",
+    "read ledger",
+    "check ledger"
+   ],
+   "view": "ledger",
+   "header": [
+    "=== OAKHAVEN CIVIC LEDGER (NIGHT SHIFT — 23:14) ==="
+   ],
+   "show_view_title": false,
+   "footer": [
+    "Tip: Use 'amend <record> to <value>', 'redact <record>', 'restore <record>', and 'stamp <record>' (with Brass Seal + Ink)."
+   ]
+  },
+  {
+   "templates": [
+    "diff",
+    "changes",
+    "audit",
+    "show diff"
+   ],
+   "view": "diff",
+   "header": [
+    "=== ARCHIVAL DIFF (23:14 BASELINE vs. CURRENT OAKHAVEN) ==="
+   ],
+   "show_view_title": false,
+   "show_section_titles": true
+  },
+  {
+   "templates": [
+    "notebook",
+    "insights",
+    "deductions"
+   ],
+   "view": "notebook",
+   "header": [
+    "=== ERRATA NOTEBOOK — CROSS-REFERENCE INSIGHTS ==="
+   ],
+   "show_view_title": false,
+   "empty": [
+    "No cross-reference insights logged yet. Try 'cross-reference folio with bridge'."
+   ]
+  },
+  {
+   "templates": [
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
+   ],
+   "view": "records",
+   "section_titles": [
+    "REC-101"
+   ],
+   "show_view_title": false,
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
+   ],
+   "view": "records",
+   "section_titles": [
+    "REC-102"
+   ],
+   "show_view_title": false,
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
+   ],
+   "view": "records",
+   "section_titles": [
+    "REC-103"
+   ],
+   "show_view_title": false,
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
+   ],
+   "view": "records",
+   "section_titles": [
+    "REC-104"
+   ],
+   "show_view_title": false,
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "inspect {rec}",
+    "examine {rec}",
+    "x {rec}",
+    "look at {rec}"
+   ],
+   "view": "records",
+   "section_titles": [
+    "REC-105"
+   ],
+   "show_view_title": false,
+   "fallback": true,
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "help",
+    "?"
+   ],
+   "view": "help",
+   "show_view_title": false,
+   "inline_lists": true,
+   "declared_order": true,
+   "section_separators": {
+    "Exits": "; "
+   }
+  },
+  {
+   "templates": [
+    "inventory",
+    "i",
+    "inv"
+   ],
+   "view": "inventory",
+   "show_view_title": false,
+   "show_section_titles": false,
+   "inline_lists": true,
+   "list_separator": "\n",
+   "declared_order": true
+  }
+ ],
+ "selectors": [
+  {
+   "templates": [
+    "stamp",
+    "seal",
+    "notarise",
+    "notarize",
+    "enact"
+   ],
+   "view": "pending",
+   "section_titles": [
+    "Pending drafts"
+   ],
+   "cases": [
+    {
+     "label": "REC-101",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-101",
+     "action_id": "rec101_commit"
+    },
+    {
+     "label": "REC-102",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-102",
+     "action_id": "rec102_commit"
+    },
+    {
+     "label": "REC-103",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-103",
+     "action_id": "rec103_commit"
+    },
+    {
+     "label": "REC-104",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-104",
+     "action_id": "rec104_commit"
+    },
+    {
+     "label": "REC-105",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-105",
+     "action_id": "rec105_commit"
+    }
+   ],
+   "none_lines": [
+    "There are no pending pencil drafts to stamp. Draft an edit with 'amend' or 'redact' first."
+   ],
+   "many_lines": [
+    "Multiple drafts are waiting. Specify which record to stamp, e.g. 'stamp bridge'.",
+    "Pending drafts: {matches}."
+   ]
+  },
+  {
+   "templates": [
+    "discard",
+    "clear draft"
+   ],
+   "view": "pending",
+   "section_titles": [
+    "Pending drafts"
+   ],
+   "cases": [
+    {
+     "label": "REC-101",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-101",
+     "action_id": "rec101_discard"
+    },
+    {
+     "label": "REC-102",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-102",
+     "action_id": "rec102_discard"
+    },
+    {
+     "label": "REC-103",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-103",
+     "action_id": "rec103_discard"
+    },
+    {
+     "label": "REC-104",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-104",
+     "action_id": "rec104_discard"
+    },
+    {
+     "label": "REC-105",
+     "inactive_values": [
+      "none"
+     ],
+     "display": "REC-105",
+     "action_id": "rec105_discard"
+    }
+   ],
+   "none_lines": [
+    "There are no pending drafts to discard."
+   ],
+   "many_lines": [
+    "Multiple drafts are pending ({matches}). Specify which one to discard, or 'discard all'."
+   ]
+  }
+ ],
+ "diagnostics": [
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "charter_rubbing",
+      "sc_ledger_vault_4"
+     ]
+    }
+   },
+   "lines": [
+    "Through Maren's brass loupe, Alderman Vane's fresh varnish on Clause 7 shimmers faintly above older 1842 iron-gall strokes: 'PUBLIC_COMMONS'."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "folio_409"
+     ]
+    }
+   },
+   "lines": [
+    "Under the loupe, the tomorrow-morning stamp on Folio #409 isn't dry yet—its edges tremble slightly, waiting to see what you stamp before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "You peer through Maren's brass loupe. Tiny fibres of rag paper and half-erased pencil ticks jump into crisp focus."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "brass_seal",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "To enact an archival change, draft it first with 'amend <record> to <value>' (or 'redact <record>'), then type 'stamp <record>' while carrying your Brass Seal and the required ink."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Folio #409 on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Folio #409 with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Pocket Errata Notebook on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Pocket Errata Notebook with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1894 Oakhaven Survey Map on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1894 Oakhaven Survey Map with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tarnished Cabinet Key on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tarnished Cabinet Key with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Alderman's Torn Memo on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Alderman's Torn Memo with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1889 Bridge & Sluice Certificate on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1889 Bridge & Sluice Certificate with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tamsin's Woollen Scarf on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Tamsin's Woollen Scarf with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Stormproof Brass Lantern on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the Stormproof Brass Lantern with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} on {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1842 Charter Charcoal Rubbing on {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} with {target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    },
+    "target": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink",
+      "sc_rotunda_0",
+      "sc_rotunda_1",
+      "sc_rotunda_2",
+      "sc_rotunda_3",
+      "sc_rotunda_4",
+      "sc_reading_room_0",
+      "sc_reading_room_1",
+      "sc_reading_room_2",
+      "sc_reading_room_3",
+      "sc_bindery_0",
+      "sc_bindery_1",
+      "sc_bindery_2",
+      "sc_bindery_3",
+      "sc_ledger_vault_0",
+      "sc_ledger_vault_1",
+      "sc_ledger_vault_2",
+      "sc_ledger_vault_3",
+      "sc_ledger_vault_4",
+      "sc_ledger_vault_5",
+      "sc_portrait_gallery_0",
+      "sc_portrait_gallery_1",
+      "sc_portrait_gallery_2",
+      "sc_portrait_gallery_3",
+      "sc_sub_archive_0",
+      "sc_sub_archive_1",
+      "sc_sub_archive_2",
+      "sc_sub_archive_3",
+      "sc_unlisted_corridor_0",
+      "sc_unlisted_corridor_1",
+      "sc_unlisted_corridor_2",
+      "sc_unlisted_corridor_3",
+      "sc_town_square_0",
+      "sc_town_square_1",
+      "sc_town_square_2",
+      "sc_town_square_3",
+      "sc_town_square_4",
+      "sc_sluice_cellar_0",
+      "sc_sluice_cellar_1",
+      "sc_sluice_cellar_2",
+      "sc_sluice_cellar_3",
+      "sc_lantern_alley_0",
+      "sc_lantern_alley_1",
+      "sc_lantern_alley_2",
+      "sc_lantern_alley_3",
+      "sc_millrace_bridge_0",
+      "sc_millrace_bridge_1",
+      "sc_millrace_bridge_2",
+      "sc_millrace_bridge_3",
+      "sc_belltower_0",
+      "sc_belltower_1",
+      "sc_belltower_2",
+      "sc_belltower_3",
+      "bramwell",
+      "maren",
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing happens when you use the 1842 Charter Charcoal Rubbing with {target}."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @bramwell"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @maren"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep @tamsin"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no Tamsin Vale here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo",
+      "bindery_key",
+      "brass_seal",
+      "charter_rubbing",
+      "clerk_ledger",
+      "folio_409",
+      "oil_lantern",
+      "old_survey_map",
+      "survey_deed",
+      "surveyors_loupe",
+      "tamsin_scarf",
+      "verdigris_ink",
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "inventory",
+      "section": "Carrying"
+     }
+    }
+   },
+   "lines": [
+    "There is no {target} here."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "folio_409"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Folio #409 first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "clerk_ledger"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Pocket Errata Notebook first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "old_survey_map"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1894 Oakhaven Survey Map first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "surveyors_loupe"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Surveyor's Brass Loupe first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "brass_seal"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Notary's Brass Seal first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "verdigris_ink"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Bottle of Verdigris Ink first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "vermilion_ink"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Vial of Vermilion Charter Ink first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "bindery_key"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Tarnished Cabinet Key first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "alderman_memo"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Alderman's Torn Memo first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "survey_deed"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1889 Bridge & Sluice Certificate first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "tamsin_scarf"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Tamsin's Woollen Scarf first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "oil_lantern"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the Stormproof Brass Lantern first."
+   ]
+  },
+  {
+   "templates": [
+    "use {tool} @useprep {*target}"
+   ],
+   "slots": {
+    "tool": {
+     "allow": [
+      "charter_rubbing"
+     ],
+     "scope": {
+      "view": "help",
+      "section": "Visible here"
+     }
+    }
+   },
+   "lines": [
+    "You need to take the 1842 Charter Charcoal Rubbing first."
+   ]
+  },
+  {
+   "templates": [
+    "use {*tool} @useprep {*target}"
+   ],
+   "lines": [
+    "There is no {tool} here."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {*only:word}"
+   ],
+   "lines": [
+    "Cross-reference which two documents or records? Example: 'cross-reference folio with bridge' or 'xref map sluice'."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn folio",
+    "@xrefverb {a} folio"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn map",
+    "@xrefverb {a} map"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn deed",
+    "@xrefverb {a} deed"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn memo",
+    "@xrefverb {a} memo"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn scarf",
+    "@xrefverb {a} scarf"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn rubbing",
+    "@xrefverb {a} rubbing"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn loupe",
+    "@xrefverb {a} loupe"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare folio @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb folio @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb folio @xrefconn {b}",
+    "@xrefverb folio {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Folio #409 to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare map @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb map @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb map @xrefconn {b}",
+    "@xrefverb map {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1894 Oakhaven Survey Map to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare deed @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb deed @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb deed @xrefconn {b}",
+    "@xrefverb deed {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1889 Bridge & Sluice Certificate to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare memo @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb memo @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb memo @xrefconn {b}",
+    "@xrefverb memo {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Alderman's Torn Memo to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare scarf @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb scarf @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb scarf @xrefconn {b}",
+    "@xrefverb scarf {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Tamsin's Woollen Scarf to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare rubbing @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb rubbing @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb rubbing @xrefconn {b}",
+    "@xrefverb rubbing {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying 1842 Charter Charcoal Rubbing to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross-reference loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "crossreference loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "cross reference loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "xref loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "compare loupe @xrefconn @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb loupe @xrefitem"
+   ],
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb loupe @xrefconn {b}",
+    "@xrefverb loupe {b}"
+   ],
+   "slots": {
+    "b": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You aren't carrying Surveyor's Brass Loupe to cross-reference right now."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb folio @xrefconn {*rest}",
+    "@xrefverb folio {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb map @xrefconn {*rest}",
+    "@xrefverb map {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb deed @xrefconn {*rest}",
+    "@xrefverb deed {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb memo @xrefconn {*rest}",
+    "@xrefverb memo {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb scarf @xrefconn {*rest}",
+    "@xrefverb scarf {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb rubbing @xrefconn {*rest}",
+    "@xrefverb rubbing {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb loupe @xrefconn {*rest}",
+    "@xrefverb loupe {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {a} @xrefconn {*rest}",
+    "@xrefverb {a} {*rest}"
+   ],
+   "slots": {
+    "a": {
+     "allow": [
+      "ev_folio_409",
+      "ev_old_survey_map",
+      "ev_survey_deed",
+      "ev_alderman_memo",
+      "ev_tamsin_scarf",
+      "ev_charter_rubbing",
+      "ev_surveyors_loupe",
+      "ev_rec_101",
+      "ev_rec_102",
+      "ev_rec_103",
+      "ev_rec_104",
+      "ev_rec_105"
+     ]
+    }
+   },
+   "lines": [
+    "You don't recognize '{rest}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {*lhs} @xrefconn {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{lhs}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "@xrefverb {*lhs:word} {*rest}"
+   ],
+   "lines": [
+    "You don't recognize '{lhs}' as a piece of evidence to cross-reference."
+   ]
+  },
+  {
+   "templates": [
+    "amend time",
+    "edit time",
+    "rewrite time",
+    "change time",
+    "revise time",
+    "redact time",
+    "strike time",
+    "censor time",
+    "erase time"
+   ],
+   "lines": [
+    "The Cadastral Clock ticks louder in quiet disapproval.",
+    "Clerks are strictly forbidden from amending Tuesday or postponing midnight—the last apprentice who tried caused the mayor's hat to arrive a fortnight early."
+   ]
+  },
+  {
+   "templates": [
+    "amend time to {*value}",
+    "edit time to {*value}",
+    "rewrite time to {*value}",
+    "change time to {*value}",
+    "revise time to {*value}"
+   ],
+   "lines": [
+    "The Cadastral Clock ticks louder in quiet disapproval.",
+    "Clerks are strictly forbidden from amending Tuesday or postponing midnight—the last apprentice who tried caused the mayor's hat to arrive a fortnight early."
+   ]
+  },
+  {
+   "templates": [
+    "amend clock",
+    "edit clock",
+    "rewrite clock",
+    "change clock",
+    "revise clock",
+    "redact clock",
+    "strike clock",
+    "censor clock",
+    "erase clock"
+   ],
+   "lines": [
+    "The Rotunda pendulum gives a stern metallic tock. Time itself declines to be notarised."
+   ]
+  },
+  {
+   "templates": [
+    "amend clock to {*value}",
+    "edit clock to {*value}",
+    "rewrite clock to {*value}",
+    "change clock to {*value}",
+    "revise clock to {*value}"
+   ],
+   "lines": [
+    "The Rotunda pendulum gives a stern metallic tock. Time itself declines to be notarised."
+   ]
+  },
+  {
+   "templates": [
+    "amend midnight",
+    "edit midnight",
+    "rewrite midnight",
+    "change midnight",
+    "revise midnight",
+    "redact midnight",
+    "strike midnight",
+    "censor midnight",
+    "erase midnight"
+   ],
+   "lines": [
+    "You pencil 'MIDNIGHT: POSTPONED UNTIL FURTHER NOTICE' in the margin. The graphite fades politely back to blank paper."
+   ]
+  },
+  {
+   "templates": [
+    "amend midnight to {*value}",
+    "edit midnight to {*value}",
+    "rewrite midnight to {*value}",
+    "change midnight to {*value}",
+    "revise midnight to {*value}"
+   ],
+   "lines": [
+    "You pencil 'MIDNIGHT: POSTPONED UNTIL FURTHER NOTICE' in the margin. The graphite fades politely back to blank paper."
+   ]
+  },
+  {
+   "templates": [
+    "amend weather",
+    "edit weather",
+    "rewrite weather",
+    "change weather",
+    "revise weather",
+    "redact weather",
+    "strike weather",
+    "censor weather",
+    "erase weather"
+   ],
+   "lines": [
+    "You jot 'WEATHER: DRY AND MILD' in neat copperplate.",
+    "Outside, a single October raindrop pauses in mid-air, inspects your penmanship, and drops squarely down the chimney."
+   ]
+  },
+  {
+   "templates": [
+    "amend weather to {*value}",
+    "edit weather to {*value}",
+    "rewrite weather to {*value}",
+    "change weather to {*value}",
+    "revise weather to {*value}"
+   ],
+   "lines": [
+    "You jot 'WEATHER: DRY AND MILD' in neat copperplate.",
+    "Outside, a single October raindrop pauses in mid-air, inspects your penmanship, and drops squarely down the chimney."
+   ]
+  },
+  {
+   "templates": [
+    "amend rain",
+    "edit rain",
+    "rewrite rain",
+    "change rain",
+    "revise rain",
+    "redact rain",
+    "strike rain",
+    "censor rain",
+    "erase rain"
+   ],
+   "lines": [
+    "You draft an erratum reclassifying October rain as 'optional mist'. The gutters outside chuckle louder."
+   ]
+  },
+  {
+   "templates": [
+    "amend rain to {*value}",
+    "edit rain to {*value}",
+    "rewrite rain to {*value}",
+    "change rain to {*value}",
+    "revise rain to {*value}"
+   ],
+   "lines": [
+    "You draft an erratum reclassifying October rain as 'optional mist'. The gutters outside chuckle louder."
+   ]
+  },
+  {
+   "templates": [
+    "amend bramwell",
+    "edit bramwell",
+    "rewrite bramwell",
+    "change bramwell",
+    "revise bramwell",
+    "redact bramwell",
+    "strike bramwell",
+    "censor bramwell",
+    "erase bramwell"
+   ],
+   "lines": [
+    "You sketch a mischievous draft: 'BRAMWELL: EXCEPTIONALLY OBSERVANT.'",
+    "Across the hall, Bramwell sneezes, polishes his spectacles, and remarks that the wallpaper looks wonderfully like wallpaper tonight."
+   ]
+  },
+  {
+   "templates": [
+    "amend bramwell to {*value}",
+    "edit bramwell to {*value}",
+    "rewrite bramwell to {*value}",
+    "change bramwell to {*value}",
+    "revise bramwell to {*value}"
+   ],
+   "lines": [
+    "You sketch a mischievous draft: 'BRAMWELL: EXCEPTIONALLY OBSERVANT.'",
+    "Across the hall, Bramwell sneezes, polishes his spectacles, and remarks that the wallpaper looks wonderfully like wallpaper tonight."
+   ]
+  },
+  {
+   "templates": [
+    "amend maren",
+    "edit maren",
+    "rewrite maren",
+    "change maren",
+    "revise maren",
+    "redact maren",
+    "strike maren",
+    "censor maren",
+    "erase maren"
+   ],
+   "lines": [
+    "Even from another room, you can practically hear Maren's compass tap the table. 'Don't you dare spell my name with two r's, clerk.'"
+   ]
+  },
+  {
+   "templates": [
+    "amend maren to {*value}",
+    "edit maren to {*value}",
+    "rewrite maren to {*value}",
+    "change maren to {*value}",
+    "revise maren to {*value}"
+   ],
+   "lines": [
+    "Even from another room, you can practically hear Maren's compass tap the table. 'Don't you dare spell my name with two r's, clerk.'"
+   ]
+  },
+  {
+   "templates": [
+    "amend tamsin",
+    "edit tamsin",
+    "rewrite tamsin",
+    "change tamsin",
+    "revise tamsin",
+    "redact tamsin",
+    "strike tamsin",
+    "censor tamsin",
+    "erase tamsin"
+   ],
+   "lines": [
+    "You cannot amend a friend's fate by writing her name in a margin—only by fixing the bridge and the truth before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "amend tamsin to {*value}",
+    "edit tamsin to {*value}",
+    "rewrite tamsin to {*value}",
+    "change tamsin to {*value}",
+    "revise tamsin to {*value}"
+   ],
+   "lines": [
+    "You cannot amend a friend's fate by writing her name in a margin—only by fixing the bridge and the truth before midnight."
+   ]
+  },
+  {
+   "templates": [
+    "amend myself",
+    "edit myself",
+    "rewrite myself",
+    "change myself",
+    "revise myself",
+    "redact myself",
+    "strike myself",
+    "censor myself",
+    "erase myself",
+    "amend clerk",
+    "edit clerk",
+    "rewrite clerk",
+    "change clerk",
+    "revise clerk",
+    "redact clerk",
+    "strike clerk",
+    "censor clerk",
+    "erase clerk"
+   ],
+   "lines": [
+    "You pen 'NIGHT ERRATA CLERK: THOROUGHLY WELL-RESTED.' Your eyelids immediately feel heavier. Bureaucracy has its limits."
+   ]
+  },
+  {
+   "templates": [
+    "amend myself to {*value}",
+    "edit myself to {*value}",
+    "rewrite myself to {*value}",
+    "change myself to {*value}",
+    "revise myself to {*value}",
+    "amend clerk to {*value}",
+    "edit clerk to {*value}",
+    "rewrite clerk to {*value}",
+    "change clerk to {*value}",
+    "revise clerk to {*value}"
+   ],
+   "lines": [
+    "You pen 'NIGHT ERRATA CLERK: THOROUGHLY WELL-RESTED.' Your eyelids immediately feel heavier. Bureaucracy has its limits."
+   ]
+  },
+  {
+   "templates": [
+    "amend folio",
+    "edit folio",
+    "rewrite folio",
+    "change folio",
+    "revise folio",
+    "redact folio",
+    "strike folio",
+    "censor folio",
+    "erase folio",
+    "amend folio 409",
+    "edit folio 409",
+    "rewrite folio 409",
+    "change folio 409",
+    "revise folio 409",
+    "redact folio 409",
+    "strike folio 409",
+    "censor folio 409",
+    "erase folio 409"
+   ],
+   "lines": [
+    "You hover your nib over Folio #409. That paper is tomorrow morning's receipt—you can't erase an event by crossing out its notice; you have to change Oakhaven before the bell strikes twelve."
+   ]
+  },
+  {
+   "templates": [
+    "amend folio to {*value}",
+    "edit folio to {*value}",
+    "rewrite folio to {*value}",
+    "change folio to {*value}",
+    "revise folio to {*value}",
+    "amend folio 409 to {*value}",
+    "edit folio 409 to {*value}",
+    "rewrite folio 409 to {*value}",
+    "change folio 409 to {*value}",
+    "revise folio 409 to {*value}"
+   ],
+   "lines": [
+    "You hover your nib over Folio #409. That paper is tomorrow morning's receipt—you can't erase an event by crossing out its notice; you have to change Oakhaven before the bell strikes twelve."
+   ]
+  },
+  {
+   "templates": [
+    "amend alderman",
+    "edit alderman",
+    "rewrite alderman",
+    "change alderman",
+    "revise alderman",
+    "redact alderman",
+    "strike alderman",
+    "censor alderman",
+    "erase alderman",
+    "amend vane",
+    "edit vane",
+    "rewrite vane",
+    "change vane",
+    "revise vane",
+    "redact vane",
+    "strike vane",
+    "censor vane",
+    "erase vane"
+   ],
+   "lines": [
+    "You temptingly sketch 'ALDERMAN VANE: RETIRED TO A VERY DISTANT BOG.' Unfortunately, magistrates are governed by the Municipal Charter (REC-105), not margin doodles."
+   ]
+  },
+  {
+   "templates": [
+    "amend alderman to {*value}",
+    "edit alderman to {*value}",
+    "rewrite alderman to {*value}",
+    "change alderman to {*value}",
+    "revise alderman to {*value}",
+    "amend vane to {*value}",
+    "edit vane to {*value}",
+    "rewrite vane to {*value}",
+    "change vane to {*value}",
+    "revise vane to {*value}"
+   ],
+   "lines": [
+    "You temptingly sketch 'ALDERMAN VANE: RETIRED TO A VERY DISTANT BOG.' Unfortunately, magistrates are governed by the Municipal Charter (REC-105), not margin doodles."
+   ]
+  },
+  {
+   "templates": [
+    "talk to",
+    "speak to",
+    "talk",
+    "speak"
+   ],
+   "lines": [
+    "There is nobody here to speak to."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @bramwell",
+    "speak to @bramwell",
+    "talk @bramwell",
+    "speak @bramwell",
+    "inspect @bramwell",
+    "examine @bramwell",
+    "x @bramwell",
+    "look at @bramwell",
+    "look @bramwell"
+   ],
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @maren",
+    "speak to @maren",
+    "talk @maren",
+    "speak @maren",
+    "inspect @maren",
+    "examine @maren",
+    "x @maren",
+    "look at @maren",
+    "look @maren"
+   ],
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "talk to @tamsin",
+    "speak to @tamsin",
+    "talk @tamsin",
+    "speak @tamsin",
+    "inspect @tamsin",
+    "examine @tamsin",
+    "x @tamsin",
+    "look at @tamsin",
+    "look @tamsin"
+   ],
+   "lines": [
+    "There is no Tamsin Vale here."
+   ]
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
+   ],
+   "lines": [
+    "'{value}' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
+   ],
+   "lines": [
+    "Amend REC-101 (Millrace Bridge Load Rating) to what? Valid values: CONDEMNED, SOUND, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec101_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
+   ],
+   "lines": [
+    "'{value}' is not a valid setting for REC-102 (Millrace Sluice Overflow Gate). Valid values: CLOSED, OPEN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
+   ],
+   "lines": [
+    "Amend REC-102 (Millrace Sluice Overflow Gate) to what? Valid values: CLOSED, OPEN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec102_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
+   ],
+   "lines": [
+    "'{value}' is not a valid setting for REC-103 (Town Square Lamplight Roll). Valid values: DIM, BRIGHT, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
+   ],
+   "lines": [
+    "Amend REC-103 (Town Square Lamplight Roll) to what? Valid values: DIM, BRIGHT, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec103_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
+   ],
+   "lines": [
+    "'{value}' is not a valid setting for REC-104 (Sub-Archive East Annex). Valid values: WALLED_OFF, OPEN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
+   ],
+   "lines": [
+    "Amend REC-104 (Sub-Archive East Annex) to what? Valid values: WALLED_OFF, OPEN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec104_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec} to {*value}",
+    "edit {rec} to {*value}",
+    "rewrite {rec} to {*value}",
+    "change {rec} to {*value}",
+    "revise {rec} to {*value}"
+   ],
+   "lines": [
+    "'{value}' is not a valid setting for REC-105 (Municipal Charter of Oakhaven (Clause 7)). Valid values: ALDERMAN_TRUST, PUBLIC_COMMONS, CLERK_SOVEREIGN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend {rec}",
+    "edit {rec}",
+    "rewrite {rec}",
+    "change {rec}",
+    "revise {rec}"
+   ],
+   "lines": [
+    "Amend REC-105 (Municipal Charter of Oakhaven (Clause 7)) to what? Valid values: ALDERMAN_TRUST, PUBLIC_COMMONS, CLERK_SOVEREIGN, REDACTED."
+   ],
+   "slots": {
+    "rec": {
+     "allow": [
+      "rec105_record"
+     ]
+    }
+   }
+  },
+  {
+   "templates": [
+    "amend",
+    "edit",
+    "rewrite",
+    "change",
+    "revise"
+   ],
+   "lines": [
+    "Specify a record and target value (e.g. 'amend <record> to <value>')."
+   ]
+  },
+  {
+   "templates": [
+    "amend {*body}",
+    "edit {*body}",
+    "rewrite {*body}",
+    "change {*body}",
+    "revise {*body}"
+   ],
+   "lines": [
+    "No record matches '{body}'. Available records: REC-101, REC-102, REC-103, REC-104, REC-105."
+   ]
+  },
+  {
+   "templates": [
+    "redact",
+    "strike",
+    "censor",
+    "erase"
+   ],
+   "lines": [
+    "Redact which record?"
+   ]
+  },
+  {
+   "templates": [
+    "restore",
+    "revert",
+    "undo"
+   ],
+   "lines": [
+    "Restore which record to its original value?"
+   ]
+  },
+  {
+   "templates": [
+    "redact {*body}",
+    "strike {*body}",
+    "censor {*body}",
+    "erase {*body}",
+    "restore {*body}",
+    "revert {*body}",
+    "undo {*body}",
+    "stamp {*body}",
+    "seal {*body}",
+    "notarise {*body}",
+    "notarize {*body}",
+    "enact {*body}",
+    "discard {*body}",
+    "clear draft {*body}"
+   ],
+   "lines": [
+    "No record matches '{body}'."
+   ]
+  },
+  {
+   "templates": [
+    "take {*target}",
+    "inspect {*target}",
+    "examine {*target}",
+    "x {*target}",
+    "look at {*target}"
+   ],
+   "lines": [
+    "There is no {target} here."
+   ]
+  },
+  {
+   "templates": [
+    "drop {*target}"
+   ],
+   "lines": [
+    "You are not carrying {target}."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "bramwell"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Bramwell."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @bramwell"
+   ],
+   "lines": [
+    "There is no Bramwell here."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "maren"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Maren."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @maren"
+   ],
+   "lines": [
+    "There is no Maren here."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} {who}"
+   ],
+   "slots": {
+    "who": {
+     "allow": [
+      "tamsin"
+     ]
+    }
+   },
+   "lines": [
+    "Nothing interesting happens when you {verb} the Tamsin Vale."
+   ]
+  },
+  {
+   "templates": [
+    "{*verb} @tamsin"
+   ],
+   "lines": [
+    "There is no Tamsin Vale here."
+   ]
+  }
+ ],
+ "presentation": {
+  "opening_lines": [
+   "=== THE ERRATA CLERK ===",
+   "Municipal Hall of Records, Town of Oakhaven · October 31st · 23:14",
+   "A brass canister clatters out of the Morning Delivery Tube seven hours early.",
+   "Inside lies Folio #409—dated tomorrow morning, 06:00—reporting Deputy Archivist Tamsin Vale missing after Millrace Bridge's northern arch collapses at 00:12.",
+   "You have forty-six minutes before midnight. What you amend and stamp in Oakhaven's Civic Ledger becomes stone.",
+   "(Type 'help' for commands, 'ledger' to inspect civic records, or 'look' around.)"
+  ],
+  "ended_lines": [
+   "Midnight has already struck in Oakhaven. Start a new shift ('restart') or load a saved slot to try another branch."
+  ],
+  "ended_by_id": {
+   "ending_open_ledger": [
+    "ENDING I — THE OPEN LEDGER (TRUE ENDING).",
+    "Midnight has already struck in Oakhaven. Start a new shift ('restart') or load a saved slot to try another branch."
+   ],
+   "ending_ink_sovereign": [
+    "ENDING II — THE INK-SOVEREIGN.",
+    "Midnight has already struck in Oakhaven. Start a new shift ('restart') or load a saved slot to try another branch."
+   ],
+   "ending_palimpsest": [
+    "ENDING III — THE PALIMPSEST TOWN.",
+    "Midnight has already struck in Oakhaven. Start a new shift ('restart') or load a saved slot to try another branch."
+   ],
+   "ending_quiet_rescue": [
+    "ENDING IV — THE QUIET RESCUE.",
+    "Midnight has already struck in Oakhaven. Start a new shift ('restart') or load a saved slot to try another branch."
+   ]
+  },
+  "refusal_prefix": "",
+  "unknown_message": "Nothing interesting happens."
+ }
+}

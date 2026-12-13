@@ -1,11 +1,17 @@
 //! Experimental creator-only lowering. The core never sees presets.
-use serde::Deserialize;
+use crate::text::LimitUsage;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 use thinkbrain_core::model::EXPERIMENTAL_SCHEMA_VERSION_1;
-use thinkbrain_core::{Limits, compile_world_bytes_with_limits, parse_strict_json};
+use thinkbrain_core::{JsonVal, Limits, compile_world_bytes_with_limits, parse_strict_json};
 
+mod desk;
+#[cfg(test)]
+mod desk_tests;
+#[cfg(test)]
+mod errata_history_tests;
 mod journal;
 #[cfg(test)]
 mod journal_tests;
@@ -58,6 +64,7 @@ enum Preset {
     Record(records::Record),
     Deductions(records::Deductions),
     Journal(journal::Journal),
+    RecordDesk(desk::RecordDesk),
 }
 
 impl Preset {
@@ -68,7 +75,115 @@ impl Preset {
             Self::Record(spec) => &spec.id,
             Self::Deductions(spec) => &spec.id,
             Self::Journal(spec) => &spec.id,
+            Self::RecordDesk(spec) => &spec.id,
         }
+    }
+
+    fn kind_name(&self) -> &'static str {
+        match self {
+            Self::Spatial(_) => "spatial",
+            Self::Discoveries(_) => "discoveries",
+            Self::Record(_) => "record",
+            Self::Deductions(_) => "deductions",
+            Self::Journal(_) => "journal",
+            Self::RecordDesk(_) => "record_desk",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ActionParamInfo {
+    pub(crate) name: String,
+    pub(crate) kind: String,
+    pub(crate) scoped: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ActionInfo {
+    pub(crate) id: String,
+    pub(crate) category: String,
+    pub(crate) label: String,
+    pub(crate) params: Vec<ActionParamInfo>,
+    pub(crate) owner: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) preset_kind: Option<String>,
+    pub(crate) replaced: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ActionListOutput {
+    pub(crate) world_id: String,
+    pub(crate) input_schema: String,
+    pub(crate) admission_tier: String,
+    pub(crate) action_count: usize,
+    pub(crate) actions: Vec<ActionInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct SectionUsage {
+    pub(crate) count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) limit: Option<usize>,
+    pub(crate) bytes: usize,
+    pub(crate) nodes: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct OwnerUsage {
+    pub(crate) owner: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) preset_kind: Option<String>,
+    pub(crate) declarations: usize,
+    pub(crate) bytes: usize,
+    pub(crate) nodes: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ViewUsage {
+    pub(crate) id: String,
+    pub(crate) title: String,
+    pub(crate) sections: usize,
+    pub(crate) owner: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) preset_kind: Option<String>,
+    pub(crate) bytes: usize,
+    pub(crate) nodes: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct CompileReportOutput {
+    pub(crate) world_id: String,
+    pub(crate) input_schema: String,
+    pub(crate) admission_tier: String,
+    pub(crate) authored_bytes: usize,
+    pub(crate) authored_nodes: usize,
+    pub(crate) lowered_bytes: LimitUsage,
+    pub(crate) lowered_nodes: LimitUsage,
+    pub(crate) sections: BTreeMap<String, SectionUsage>,
+    pub(crate) by_owner: Vec<OwnerUsage>,
+    pub(crate) views: Vec<ViewUsage>,
+}
+
+fn count_json_val_nodes(val: &JsonVal) -> usize {
+    match val {
+        JsonVal::Arr(items) => 1 + items.iter().map(count_json_val_nodes).sum::<usize>(),
+        JsonVal::Obj(obj) => 1 + obj.values().map(count_json_val_nodes).sum::<usize>(),
+        _ => 1,
+    }
+}
+
+fn measure_unchecked(value: &Value) -> Usage {
+    fn count_nodes(v: &Value) -> usize {
+        match v {
+            Value::Array(items) => 1 + items.iter().map(count_nodes).sum::<usize>(),
+            Value::Object(map) => 1 + map.values().map(count_nodes).sum::<usize>(),
+            _ => 1,
+        }
+    }
+    let bytes = serde_json::to_vec(value).map_or(0, |b| b.len());
+    Usage {
+        bytes,
+        nodes: count_nodes(value),
     }
 }
 
@@ -314,8 +429,15 @@ fn find_decl<'a>(section: &'a Value, id: &str) -> Option<&'a Value> {
 struct Composer {
     core: Value,
     owners: BTreeMap<(String, String), String>,
+    replaced_owners: BTreeMap<(String, String), String>,
+    preset_order: Vec<(String, String)>,
+    preset_kinds: BTreeMap<String, String>,
+    current_preset: Option<String>,
+    edge_owners: Vec<String>,
     usage: Usage,
     limits: Limits,
+    /// Records lowered so far, for presets declared after them (such as a record desk).
+    records: BTreeMap<String, records::RecordInfo>,
 }
 
 impl Composer {
@@ -369,6 +491,10 @@ impl Composer {
                 }
             }
         }
+        let initial_edge_count = raw
+            .get("initial_relations")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
         raw.insert(
             "schema_version".to_owned(),
             json!(EXPERIMENTAL_SCHEMA_VERSION_1),
@@ -379,8 +505,14 @@ impl Composer {
         Ok(Self {
             core,
             owners: BTreeMap::new(),
+            replaced_owners: BTreeMap::new(),
+            preset_order: Vec::new(),
+            preset_kinds: BTreeMap::new(),
+            current_preset: None,
+            edge_owners: vec!["core".to_owned(); initial_edge_count],
             usage,
             limits,
+            records: BTreeMap::new(),
         })
     }
 
@@ -453,6 +585,11 @@ impl Composer {
             .usage
             .grow(measure(&edge, &self.limits)?, 1, &self.limits)?;
         items.push(edge);
+        self.edge_owners.push(
+            self.current_preset
+                .clone()
+                .unwrap_or_else(|| "core".to_owned()),
+        );
         Ok(())
     }
 
@@ -494,47 +631,118 @@ impl Composer {
         *target = declaration;
         // Removing the ownership entry also rejects repeat replacements.
         self.owners.remove(&key);
+        self.replaced_owners.insert(key, owner);
         Ok(())
     }
 
-    fn finish(self) -> LowerResult<Vec<u8>> {
+    fn finish_with_metadata(self) -> Result<(Vec<u8>, CompiledWorldMeta), EmitError> {
         // Account for root depth and check actual emitted bytes independently.
         measure(&self.core, &self.limits)?;
-        let bytes = serde_json::to_vec(&self.core).map_err(|e| e.to_string())?;
-        validate_core(&bytes, &self.limits)?;
-        Ok(bytes)
+        let bytes = serde_json::to_vec(&self.core).map_err(|e| EmitError::from(e.to_string()))?;
+        validate_core_detailed(&bytes, &self.limits)?;
+        let meta = CompiledWorldMeta {
+            core: self.core,
+            owners: self.owners,
+            replaced_owners: self.replaced_owners,
+            preset_order: self.preset_order,
+            preset_kinds: self.preset_kinds,
+            edge_owners: self.edge_owners,
+        };
+        Ok((bytes, meta))
     }
 }
 
-fn validate_core(bytes: &[u8], limits: &Limits) -> LowerResult<()> {
+pub(crate) struct EmitError {
+    pub(crate) message: String,
+    pub(crate) core_diagnostics: Vec<thinkbrain_core::CompileDiagnostic>,
+}
+
+impl From<String> for EmitError {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            core_diagnostics: Vec::new(),
+        }
+    }
+}
+
+fn validate_core_detailed(bytes: &[u8], limits: &Limits) -> Result<(), EmitError> {
     compile_world_bytes_with_limits(bytes, limits.clone())
         .map(|_| ())
         .map_err(|error| {
-            error
+            let message = error
                 .diagnostics
                 .iter()
                 .map(|d| format!("{:?} {}: {}", d.code, d.path, d.message))
                 .collect::<Vec<_>>()
-                .join("\n")
+                .join("\n");
+            EmitError {
+                message,
+                core_diagnostics: error.diagnostics,
+            }
         })
 }
 
-/// Raw core worlds are a supported bypass; author documents lower once, offline.
-pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
+struct CompiledWorldMeta {
+    core: Value,
+    owners: BTreeMap<(String, String), String>,
+    replaced_owners: BTreeMap<(String, String), String>,
+    preset_order: Vec<(String, String)>,
+    preset_kinds: BTreeMap<String, String>,
+    edge_owners: Vec<String>,
+}
+
+struct LoweredBundle {
+    bytes: Vec<u8>,
+    world_id: String,
+    input_schema: String,
+    authored_bytes: usize,
+    authored_nodes: usize,
+    meta: CompiledWorldMeta,
+}
+
+fn lower_bundle(raw: &[u8], limits: &Limits) -> Result<LoweredBundle, EmitError> {
     let parsed = parse_strict_json(
         raw,
         limits.max_source_bytes,
         limits.max_json_depth,
         limits.max_json_nodes,
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| EmitError::from(e.to_string()))?;
+    let authored_nodes = count_json_val_nodes(&parsed);
     let schema = parsed
         .as_obj()
         .and_then(|root| root.get("schema_version"))
-        .and_then(thinkbrain_core::JsonVal::as_str);
-    if schema == Some(EXPERIMENTAL_SCHEMA_VERSION_1) {
-        validate_core(raw, limits)?;
-        return Ok(raw.to_vec());
+        .and_then(thinkbrain_core::JsonVal::as_str)
+        .map(str::to_owned);
+    if schema.as_deref() == Some(EXPERIMENTAL_SCHEMA_VERSION_1) {
+        validate_core_detailed(raw, limits)?;
+        let core: Value =
+            serde_json::from_slice(raw).map_err(|e| EmitError::from(e.to_string()))?;
+        let world_id = core
+            .get("world_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let edge_count = core
+            .get("initial_relations")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        return Ok(LoweredBundle {
+            bytes: raw.to_vec(),
+            world_id,
+            input_schema: EXPERIMENTAL_SCHEMA_VERSION_1.to_owned(),
+            authored_bytes: raw.len(),
+            authored_nodes,
+            meta: CompiledWorldMeta {
+                core,
+                owners: BTreeMap::new(),
+                replaced_owners: BTreeMap::new(),
+                preset_order: Vec::new(),
+                preset_kinds: BTreeMap::new(),
+                edge_owners: vec!["core".to_owned(); edge_count],
+            },
+        });
     }
     let Document {
         schema_version,
@@ -542,29 +750,325 @@ pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
         core,
         presets,
         replacements,
-    } = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+    } = serde_json::from_slice(raw).map_err(|e| EmitError::from(e.to_string()))?;
     if schema_version != AUTHOR_VERSION_1 {
-        return Err(format!("unsupported authoring schema {schema_version:?}"));
+        return Err(EmitError::from(format!(
+            "unsupported authoring schema {schema_version:?}"
+        )));
     }
-    let mut composer = Composer::new(world_id, core, limits.clone())?;
+    let mut composer = Composer::new(world_id.clone(), core, limits.clone())?;
     let mut instances = BTreeSet::new();
     for preset in presets {
-        check_id(preset.id())?;
-        if !instances.insert(preset.id().to_owned()) {
-            return Err(format!("duplicate preset instance {:?}", preset.id()));
+        let preset_id = preset.id().to_owned();
+        let preset_kind = preset.kind_name().to_owned();
+        check_id(&preset_id)?;
+        if !instances.insert(preset_id.clone()) {
+            return Err(EmitError::from(format!(
+                "duplicate preset instance {:?}",
+                preset_id
+            )));
         }
+        composer
+            .preset_order
+            .push((preset_id.clone(), preset_kind.clone()));
+        composer.preset_kinds.insert(preset_id.clone(), preset_kind);
+        composer.current_preset = Some(preset_id);
         match preset {
             Preset::Spatial(spec) => lower_spatial(&mut composer, spec)?,
             Preset::Discoveries(spec) => lower_discoveries(&mut composer, spec)?,
             Preset::Record(spec) => records::lower_record(&mut composer, spec)?,
             Preset::Deductions(spec) => records::lower_deductions(&mut composer, spec)?,
             Preset::Journal(spec) => journal::lower_journal(&mut composer, spec)?,
+            Preset::RecordDesk(spec) => desk::lower_desk(&mut composer, spec)?,
         }
+        composer.current_preset = None;
     }
     for replacement in replacements {
         composer.replace(replacement)?;
     }
-    composer.finish()
+    let (bytes, meta) = composer.finish_with_metadata()?;
+    Ok(LoweredBundle {
+        bytes,
+        world_id,
+        input_schema: schema_version,
+        authored_bytes: raw.len(),
+        authored_nodes,
+        meta,
+    })
+}
+
+/// Raw core worlds are a supported bypass; author documents lower once, offline.
+pub fn emit_core(raw: &[u8], limits: &Limits) -> LowerResult<Vec<u8>> {
+    emit_core_detailed(raw, limits).map_err(|e| e.message)
+}
+
+pub(crate) fn emit_core_detailed(raw: &[u8], limits: &Limits) -> Result<Vec<u8>, EmitError> {
+    lower_bundle(raw, limits).map(|bundle| bundle.bytes)
+}
+
+pub(crate) fn list_actions(
+    raw: &[u8],
+    limits: &Limits,
+    admission_tier: &str,
+) -> Result<ActionListOutput, EmitError> {
+    let bundle = lower_bundle(raw, limits)?;
+    let mut actions = Vec::new();
+    if let Some(items) = bundle.meta.core.get("actions").and_then(Value::as_array) {
+        for item in items {
+            let id = item
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let category = item
+                .get("category")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let label = item
+                .get("label")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let mut params = Vec::new();
+            if let Some(pmap) = item.get("params").and_then(Value::as_object) {
+                for (name, pval) in pmap {
+                    let (kind, scoped) = match pval {
+                        Value::String(k) => (k.clone(), false),
+                        Value::Object(obj) => (
+                            obj.get("kind")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_owned(),
+                            obj.contains_key("scope"),
+                        ),
+                        _ => (String::new(), false),
+                    };
+                    params.push(ActionParamInfo {
+                        name: name.clone(),
+                        kind,
+                        scoped,
+                    });
+                }
+            }
+            let key = ("actions".to_owned(), id.clone());
+            let (owner, replaced) = if let Some(owner) = bundle.meta.owners.get(&key) {
+                (owner.clone(), false)
+            } else if let Some(owner) = bundle.meta.replaced_owners.get(&key) {
+                (owner.clone(), true)
+            } else {
+                ("core".to_owned(), false)
+            };
+            let preset_kind = bundle.meta.preset_kinds.get(&owner).cloned();
+            actions.push(ActionInfo {
+                id,
+                category,
+                label,
+                params,
+                owner,
+                preset_kind,
+                replaced,
+            });
+        }
+    }
+    Ok(ActionListOutput {
+        world_id: bundle.world_id,
+        input_schema: bundle.input_schema,
+        admission_tier: admission_tier.to_owned(),
+        action_count: actions.len(),
+        actions,
+    })
+}
+
+pub(crate) fn compile_report(
+    raw: &[u8],
+    limits: &Limits,
+    admission_tier: &str,
+) -> Result<CompileReportOutput, EmitError> {
+    let bundle = lower_bundle(raw, limits)?;
+    let lowered_usage = measure_unchecked(&bundle.meta.core);
+
+    let mut sections = BTreeMap::new();
+    let mut owner_totals: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
+    let mut record_owner = |owner: &str, u: Usage| {
+        let entry = owner_totals.entry(owner.to_owned()).or_insert((0, 0, 0));
+        entry.0 += 1;
+        entry.1 += u.bytes;
+        entry.2 += u.nodes;
+    };
+
+    let all_sections: [(&str, Option<usize>); 10] = [
+        ("kinds", Some(limits.max_kinds)),
+        ("relations", Some(limits.max_relations)),
+        ("predicates", None),
+        ("blocks", Some(limits.max_blocks)),
+        ("entities", Some(limits.max_entities)),
+        ("initial_relations", None),
+        ("actions", Some(limits.max_actions)),
+        ("triggers", Some(limits.max_triggers)),
+        ("views", Some(limits.max_views)),
+        ("endings", Some(limits.max_endings)),
+    ];
+
+    for (section, limit) in all_sections {
+        let Some(val) = bundle.meta.core.get(section) else {
+            sections.insert(
+                section.to_owned(),
+                SectionUsage {
+                    count: 0,
+                    limit,
+                    bytes: 0,
+                    nodes: 0,
+                },
+            );
+            continue;
+        };
+        let sec_usage = measure_unchecked(val);
+        let count = if let Some(map) = val.as_object() {
+            for (id, decl) in map {
+                let key = (section.to_owned(), id.clone());
+                let owner = if let Some(o) = bundle.meta.owners.get(&key) {
+                    o.as_str()
+                } else if bundle.meta.replaced_owners.contains_key(&key) {
+                    "replacements"
+                } else {
+                    "core"
+                };
+                record_owner(owner, measure_unchecked(decl));
+            }
+            map.len()
+        } else if let Some(items) = val.as_array() {
+            if section == "initial_relations" {
+                for (idx, item) in items.iter().enumerate() {
+                    let owner = bundle
+                        .meta
+                        .edge_owners
+                        .get(idx)
+                        .map(String::as_str)
+                        .unwrap_or("core");
+                    record_owner(owner, measure_unchecked(item));
+                }
+            } else {
+                for item in items {
+                    let id = item
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    let key = (section.to_owned(), id);
+                    let owner = if let Some(o) = bundle.meta.owners.get(&key) {
+                        o.as_str()
+                    } else if bundle.meta.replaced_owners.contains_key(&key) {
+                        "replacements"
+                    } else {
+                        "core"
+                    };
+                    record_owner(owner, measure_unchecked(item));
+                }
+            }
+            items.len()
+        } else {
+            0
+        };
+        sections.insert(
+            section.to_owned(),
+            SectionUsage {
+                count,
+                limit,
+                bytes: sec_usage.bytes,
+                nodes: sec_usage.nodes,
+            },
+        );
+    }
+
+    let mut by_owner = Vec::new();
+    let (core_decls, core_bytes, core_nodes) = owner_totals.remove("core").unwrap_or((0, 0, 0));
+    by_owner.push(OwnerUsage {
+        owner: "core".to_owned(),
+        preset_kind: None,
+        declarations: core_decls,
+        bytes: core_bytes,
+        nodes: core_nodes,
+    });
+    for (preset_id, preset_kind) in &bundle.meta.preset_order {
+        let (decls, bytes, nodes) = owner_totals.remove(preset_id).unwrap_or((0, 0, 0));
+        by_owner.push(OwnerUsage {
+            owner: preset_id.clone(),
+            preset_kind: Some(preset_kind.clone()),
+            declarations: decls,
+            bytes,
+            nodes,
+        });
+    }
+    if let Some((decls, bytes, nodes)) = owner_totals.remove("replacements") {
+        by_owner.push(OwnerUsage {
+            owner: "replacements".to_owned(),
+            preset_kind: None,
+            declarations: decls,
+            bytes,
+            nodes,
+        });
+    }
+
+    let mut views = Vec::new();
+    if let Some(items) = bundle.meta.core.get("views").and_then(Value::as_array) {
+        for item in items {
+            let id = item
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let title = item
+                .get("title")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let section_count = item
+                .get("sections")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            let key = ("views".to_owned(), id.clone());
+            let (owner, preset_kind) = if let Some(o) = bundle.meta.owners.get(&key) {
+                (o.clone(), bundle.meta.preset_kinds.get(o).cloned())
+            } else if let Some(o) = bundle.meta.replaced_owners.get(&key) {
+                (
+                    format!("{o} (replaced)"),
+                    bundle.meta.preset_kinds.get(o).cloned(),
+                )
+            } else {
+                ("core".to_owned(), None)
+            };
+            let u = measure_unchecked(item);
+            views.push(ViewUsage {
+                id,
+                title,
+                sections: section_count,
+                owner,
+                preset_kind,
+                bytes: u.bytes,
+                nodes: u.nodes,
+            });
+        }
+    }
+
+    Ok(CompileReportOutput {
+        world_id: bundle.world_id,
+        input_schema: bundle.input_schema,
+        admission_tier: admission_tier.to_owned(),
+        authored_bytes: bundle.authored_bytes,
+        authored_nodes: bundle.authored_nodes,
+        lowered_bytes: LimitUsage {
+            used: bundle.bytes.len(),
+            limit: limits.max_source_bytes,
+        },
+        lowered_nodes: LimitUsage {
+            used: lowered_usage.nodes,
+            limit: limits.max_json_nodes,
+        },
+        sections,
+        by_owner,
+        views,
+    })
 }
 
 fn equal(a: &str, b: &str) -> Value {

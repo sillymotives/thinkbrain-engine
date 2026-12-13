@@ -56,6 +56,16 @@ fn options(args: &[String]) -> Result<Options<'_>, String> {
     })
 }
 
+#[cfg(not(target_os = "wasi"))]
+fn temp_scope_id() -> u32 {
+    std::process::id()
+}
+
+#[cfg(target_os = "wasi")]
+fn temp_scope_id() -> u32 {
+    0
+}
+
 // Publish a fully written same-directory temporary file through a no-clobber
 // hard link. On filesystems without hard links, fail rather than fall back to
 // truncating or replacing an existing save. This is not a power-loss durability
@@ -68,7 +78,7 @@ fn publish_new(path: &Path, data: &[u8]) -> io::Result<()> {
     for n in 0..32 {
         let temp = parent.join(format!(
             ".thinkbrain-checkpoint-{}-{n}.tmp",
-            std::process::id()
+            temp_scope_id()
         ));
         let mut file = match OpenOptions::new().write(true).create_new(true).open(&temp) {
             Ok(file) => file,

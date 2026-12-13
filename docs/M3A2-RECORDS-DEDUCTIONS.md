@@ -3,12 +3,14 @@
 This creator-only slice introduces two optional presets through the existing author document envelope. It does not introduce a record subsystem, a deduction runtime, a new Core schema, or new limits. The independent Relay Registry fixture is a small engineering registry with typed settings, interlocks and evidence. It is not the Errata game.
 
 ```sh
+cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --list-actions
+cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --report
 cargo run --locked -p thinkbrain-cli -- compile fixtures/authoring/relay_registry.json --emit-core > /tmp/relay-registry-new.json
 cargo run --locked -p thinkbrain-cli -- play /tmp/relay-registry-new.json
 cargo test --locked -p thinkbrain-cli records_tests
 ```
 
-Use a fresh output path. The compiler emits nothing on failure; shell redirection itself can truncate an existing file. Raw Core, explicit whole-declaration replacements and existing presets remain available.
+Use `compile --list-actions [--json]` anytime to discover every generated action ID, parameter kind, and preset owner without guessing naming conventions, and `compile --report [--json]` to inspect per-preset lowered byte/node sizes. Use a fresh output path for `--emit-core`. The compiler emits nothing on failure; shell redirection itself can truncate an existing file. Raw Core, explicit whole-declaration replacements and existing presets remain available.
 
 ## One record instance
 
@@ -28,9 +30,70 @@ Use a fresh output path. The compiler emits nothing on failure; shell redirectio
 
 The author chooses the positive bounded revision maximum. Value IDs must be distinct lower-case identifiers; `none` is reserved as the pending sentinel. The initial value must be declared. Each value may specify `draftable` (default true), `draft_lines`, `commit_lines` (optional arrays of authored Core narrative templates; an explicitly empty array suppresses the default), and `on_commit` (ordered Core effects). Optional `journal` names an earlier [journal preset](M3A2B-JOURNAL-PRESET.md) that receives one entry per successful commit. At instance level optional `allow_when` (default true) applies to all generated actions; optional `discover_when` (default false) controls advertising, not permission. Set an appropriate guard when record access is restricted. No automatic record view is generated; the author controls visibility using ordinary views.
 
-Generated IDs: `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state. Drafting the official value clears any pending draft; restore stages the initial value (even if normal drafting of that value is forbidden); discard clears pending only. Draft and restore never enact official change. A no-pending discard/commit refuses. A draft of a non-draftable value refuses. A no-op draft of the current official value may commit a narrative-only logical step, as distinguished from a refusal.
+Generated IDs (inspectable directly via `thinkbrain compile <author.json> --list-actions`): `relay_record_kind`, `relay_record` with typed `official`, `pending`, `revisions`; `relay_draft_<value>` for each declared value, `relay_restore`, `relay_discard`, `relay_commit`. All actions are zero-parameter typed events. The original value is a compile-time constant rather than duplicated mutable state.
 
-Commit evaluates ordered `commit_guards` (each `{deny_when: <Core predicate>, text: <refusal template>}`) against committed state, after checking that a draft exists. First matching refusal wins. Successful commit writes official, clears pending, increments the record's revision counter, emits the selected value's commit lines, applies optional instance `on_commit` effects, then selected value `on_commit` effects. Ordinary triggers/endings follow the existing transaction. Any failure, including overflow or a rejecting causal ripple, rolls back all state and provisional output. Author-supplied effects must respect the preset-owned state; raw Core and replacement escape hatches are intentional and do not sandbox authors from their own game rules.
+### Living Records semantics and messages (PALIMPSEST-002 T1)
+
+Branches and default wording follow the frozen Python Living Records engine (`living_records.py` at `2a358130`), so a converted game needs no hand-wired messages. Optional `name` (record and value) sets the display form in player text, such as `"REC-101"` or `"SOUND"`; it defaults to the ID. Optional record `title` makes messages read `NAME (title)`; below, *R* stands for that form.
+
+| Action | Situation | Result |
+| --- | --- | --- |
+| draft *v* | *v* not draftable | refuses: "Cannot draft NAME to V." |
+| draft *v* | *v* is already official | commits; clears any pending draft: "*R* is already officially V." |
+| draft *v* | otherwise | commits; `draft_lines`, or "Drafted *R*: OLD -> V." + "Commit 'NAME' to make this amendment official." |
+| restore | official is the initial value, draft pending | commits; clears it: "Cleared pending draft for *R*; it already matches its original value (INITIAL)." |
+| restore | official is the initial value, nothing pending | refuses: "*R* already matches its original value (INITIAL)." |
+| restore | otherwise | commits; drafts the initial value: "Drafted restoration for *R*: -> INITIAL." + "Commit 'NAME' to enact the restoration." |
+| discard | nothing pending | refuses: "There is no pending draft for *R*." |
+| discard | draft pending | commits: "Discarded pending draft for *R*." |
+| commit | nothing pending | refuses: "There is no pending draft for *R*." |
+
+No-ops refuse (no state change, so no step); anything that changes state commits. The one deliberate exception, matching Python, is drafting a record to its current official value: it commits and prints "*R* is already officially V." even when no draft is pending.
+
+Record names, titles and value names are literal text: braces in them are escaped before they reach a Core template. Author-written `lines` remain Core templates.
+
+Commit evaluates ordered `commit_guards` (each `{deny_when: <Core predicate>, text: <refusal template>}`) against committed state, after checking that a draft exists. First matching refusal wins. A successful commit then, in order: appends to the journal if one is named; writes official, clears pending and increments the revision counter; emits the value's `commit_lines`; applies record `on_commit`, then value `on_commit` effects; then applies `commit_rules`.
+
+`commit_rules` mirror Python's commit rules. Each is `{value?, when?, group?, lines?, effects?}`:
+- `value` limits the rule to commits of that value.
+- `when` is a Core predicate evaluated against the commit's provisional state, so it sees the new official value and the effects of earlier rules.
+- Within a `group`, only the first matching rule runs. A group's rules must be contiguous in the list, and lowering refuses one that is split.
+- `lines` are emitted before the rule's `effects`.
+
+If a value has no `commit_lines` and no rule with `lines`, a default line "Committed *R*: OLD -> NEW." is emitted. If a value has line-bearing rules that might all be skipped, lowering refuses and asks for an unconditional fallback, so output never silently disappears.
+
+Every branch and every rule lowers to ordinary Core rules and `first_match` effects; nothing runs outside the Core transaction. Any failure, including overflow or a rejecting causal ripple, rolls back all state and provisional output. Author-supplied effects must respect the preset-owned state; raw Core and replacement escape hatches are intentional and do not sandbox authors from their own game rules.
+
+### The record desk (`record_desk`, PALIMPSEST-002 T3)
+
+A `record_desk` preset presents records that earlier `record` presets declared, without repeating their names, labels or guards. It must come after those records; lowering refuses a desk that names an unknown record or lists one twice.
+
+Three optional record fields feed it: record `description`, and value `label` and `summary`. `label` defaults to the value's `name`.
+
+```json
+{"kind": "record_desk", "id": "desk", "records": ["rec101", "rec102"],
+ "ledger": {"id": "ledger", "title": "Civic Ledger"},
+ "inspect": {"id": "records", "title": "Civic Records"},
+ "diff": {"id": "diff", "title": "Archival Diff", "sections": []},
+ "pending": {"id": "pending", "title": "Pending Drafts"}}
+```
+
+Each view is optional, and the desk generates only the views it is given:
+
+| View | Contents |
+| --- | --- |
+| `ledger` | One untitled text section per record: "NAME — title: LABEL". "[DRAFT -> PENDING]" is appended while a different value is pending. |
+| `inspect` | Four sections per record, all titled with the record's name: the heading and description, "Official status: LABEL", "Pending draft: LABEL" (only while a draft is pending) and "Allowed values: …". A text adapter selects them by title. |
+| `diff` | For each record with a pending draft: "R: OLD -> NEW (summary)", followed by the first commit guard that would currently refuse, as "  Commit requirement: …". The author's raw Core `sections` follow. |
+| `pending` | One property list titled "Pending drafts", one entry per record labelled with its name. Text-layer selectors such as a bare `stamp` read this list. |
+
+`discard_all` (default `true`) adds a hidden action `<id>_discard_all`. In one Core transaction it clears every pending draft and emits `discard_done_text`, default "Discarded {count} pending draft(s).", where `{count}` is the number cleared. With nothing pending it refuses with `discard_none_text`, default "There are no pending drafts to discard." That refusal changes no state, step or RNG. Both texts are literal apart from `{count}`. The action adds one entity, `<id>_desk`, whose counter is bounded by the number of records. Official values, revision counters and journals are untouched.
+
+**Size.** Some views grow with the square of a record's value count *V*, because Core variants enumerate (official, pending) pairs:
+- the `ledger` has *V*² variants per record;
+- the `diff` summary has *V*(*V* − 1) variants per record.
+
+The inspection view grows linearly. Errata's five records, with three to five values each, give a 16,819-byte ledger and a 16,729-byte diff, the latter including the authored ripples. Watch records with many values against the S byte cap.
 
 ## Unordered deductions
 
