@@ -10,3 +10,15 @@ __pycache__/
 /tools/m2b/android/.kotlin/
 /tools/m2b/android/app/build/
 /tools/m2b/android/local.properties
+
+# Local secrets and signing material (never commit)
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
