@@ -1,71 +1,85 @@
 # ThinkBrain development status
 
-Snapshot: 7 December 2026, Clean Slate combined candidate and split-gate update. Operation Dry Dock.
+Snapshot: 7 December 2026, after Clean Slate (#58) and the M3a.2 records/journal, JSON maintenance and Sounding Line brackets (#62, #64, #65, #66) merged. Core is in maintenance mode; the active milestone is M3, the Creator Workshop.
 This is a navigation register, not a format contract, merge approval, release declaration or replacement for the roadmap. Always check the actual current branch and CI before acting.
 
 ## Merged baseline
 
-- `main`: [0cb4ad73f68e](https://github.com/sillymotives/thinkbrain-rust/commit/0cb4ad73f68ec48f772fdef6b2f460b922e601599eeace8bb02278660723a8ac).
-- M0, M1, M2, M3a.0 and M3a.1 are merged. M2 qualification applies to the originally qualified baseline, not every subsequent experimental profile.
-- [Grand Consolidation #33](https://github.com/sillymotives/thinkbrain-rust/pull/33) merged at `166fc20e63e7`; [Lean Shipwright #42](https://github.com/sillymotives/thinkbrain-rust/pull/42) followed at the baseline above.
-- Core/author exp-0/exp-1 and snapshot exp-1 remain development formats. The proposed sole sparse exp-2 cutover is not yet merged. No public format freeze, Reader release or production-game replacement.
-- [Roadmap](docs/ROADMAP.md) defines milestone gates and the proposed finite Clean Slate exit and first-release workload envelope. README/AGENTS and checkpoint correction are authored at `3594deb`; #58's final head adds this roadmap/status reconciliation. No final-head qualification is implied. Do not treat historical candidate statements as live branch status.
+- `main`: [06e76e508dc4](https://github.com/sillymotives/thinkbrain-rust/commit/06e76e508dc4f9f658767fce8aca18c2d7d0ed409b62cbbea0dbb398131e6aa2), Clean Slate [#58](https://github.com/sillymotives/thinkbrain-rust/pull/58), merged 7 December 2026. Hosted checks on that commit: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533304), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533188), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47811533180) green.
+- `main`: [d2845bd7ad2e](https://github.com/sillymotives/thinkbrain-rust/commit/d2845bd7ad2e5cb3ccc5100bae2e55e9f934673008ab7edb45c622c4c6fa8180) after owner-approved merges of #62, #64, #65 and #66 (Gem GO, GEM-030), 7 December 2026. Post-merge hosted checks on that commit: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47878109172), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47878109397), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47878109402) green (all six jobs).
+- M0, M1 and M2 are complete. In M3: M3a.0 design, M3a.1 spatial authoring, the compositional text adapter (#44), creator checkpoints (#45) and the source-derived Errata fixture (#40) are merged (the last three via #58), as are reusable records/deductions (#62) and the history journal preset with host-side Python turn mapping (#64).
+- Core and author exp-1 are the only admitted development formats; `thinkbrain-snapshot-exp-2` (sparse) is the sole save format. Exp-0 and snapshot exp-1 are retired. No public format freeze, Reader release or production-game replacement.
+- **Core maintenance mode.** Only demonstrated correctness/security defects or genuinely blocked representative workloads justify new Core slices. Creator and game work use existing engine capabilities. #65 is the one owner-approved maintenance exception so far (a performance tidy, not a behaviour change).
+
+## World tiers
+
+Admission tiers describe how large a world the engine will accept. They are admission-only: every tier uses the same execution budgets, persistence parameters and execution profile id (`4d27100c1973…`). See [ROADMAP](docs/ROADMAP.md#world-tiers-s-n-l-xl-xxl).
+
+| Tier | Meaning | Status |
+| --- | --- | --- |
+| S | Conservative admission, `Limits::default()` | Default and regression reference. Not yet a qualified public device tier. |
+| N | Provisional expanded development envelope (owner decision, 7 Dec) | Opt-in via #61 (not yet merged); used to finish Secret. Not a qualified public device tier. |
+| L, XL, XXL | Larger envelopes | Deferred until real workloads justify them. Not defined. |
 
 ## Active lanes and next gates
 
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
-| Platform qualification | Kai; Gem review | #58 includes #43; #34 distinct earlier probe | Earlier #58 head green; exact final-head hosted Rust/M2a/M2b and WASI required. Physical Pixel, constrained 3 GB emulator and browser memory retention are Reader gates. |
-| Core / Clean Slate | Umbral; Gem review | #57 preserved; Core delta `897342d`; combined code/test commit `3594deb` plus final docs | GEM-024: zero Core objections; corrected M-11 heap evidence PASS (static). Final exact-head checks and CLI `play-text` peak remain. Conservative default unchanged; #61 excluded. Maintenance mode after approved integration. |
-| Creator Workshop (M3) | Kai; Gem review | #58 integrated Errata/text/checkpoints; #54 records/deductions; #56 journal probe | All three observed heads green independently; reconcile onto qualified Core, address GEM-022 journal findings, complete dialogue, full Errata parity and audited docs/help before Quill #2. |
-| Secret / Last Orders | Adventure contributors; independent source review | #60 and prerequisite stack | Continue isolated source-grounded port; preserve remaining parity register and reconcile against qualified Core separately. |
-| Independent verification | Gem | Drive Crew Review, GEM-024 | Process HOLD: final exact combined-head CI/WASI, CLI peak and independent GO. Kai and Umbral each state GO; Duncan retains promotion/release authority. |
+| Records, history, complete Errata (M3a.2) | Umbral; Gem review | Errata re-authoring (next) | #62 and #64 merged. Next: Errata re-authoring onto records + journal with Errata's own Python history trace (folding in GEM-030's #64 follow-ups), then supplemental Errata parity. |
+| Dialogue (M3a.3) and Secret (M5a, parallel) | Kai; Gem review | #59–#61 stack | Finish Secret's interaction catalogue and dialogue under tier N (opt-in). |
+| Independent verification and authoring qualification | Gem | #63 re-check, Secret drafts | Re-check #63's fixes; review the Secret stack; prepare authoring qualification for Stranger's Quill II. |
+| Core | Umbral (maintenance) | none | Review #61's Core-side limits only; rerun Stage 0 harnesses on request. No speculative Core work. |
+| Platform | Kai; Gem review | none active | M2a/M2b are regression gates. Pixel, constrained 3 GB emulator and browser memory are Reader (M4) gates. |
 
-M3 remains the active product milestone. Core capacity experiments may run in parallel but are not a prerequisite for completing creator features. M4, commercial Reader launch and M7 Open Door remain separately gated.
+## What remains in M3
+
+| Component | Status |
+| --- | --- |
+| Spatial authoring | Merged |
+| Compositional text adapter | Merged |
+| Creator checkpoints | Merged |
+| Records and deductions | Merged (#62) |
+| History journal | Preset with Python turn mapping merged (#64); Errata's own history trace outstanding |
+| Dialogue presets | Outstanding |
+| Complete Errata parity | Partial |
+| Stranger's Quill II | Outstanding |
 
 ## Open PR register
 
-Draft register; historical heads are retained for evidence. Short SHAs identify observed heads; the PR links are the live record.
+Draft register; historical heads are retained for evidence. Short SHAs identify observed heads; the PR links are the live record. Superseded PRs are **not** closed by this register: disposition is coordinated with Kai.
 
 | PR | Head | Role / disposition |
 | --- | --- | --- |
-| [#34](https://github.com/sillymotives/thinkbrain-rust/pull/34) | `fc245ebbd746` | Exp-1 platform-proof overlay; physical-device evidence outstanding at documented baseline. |
-| [#35](https://github.com/sillymotives/thinkbrain-rust/pull/35) | `f1209f179b9e` | Impossible Drink route; incorporated in #48 candidate, retain until successor disposition. |
+| [#34](https://github.com/sillymotives/thinkbrain-rust/pull/34) | `fc245ebbd746` | Exp-1 platform-proof overlay on the historical consolidation base. Exp-1 is retired on `main`; disposition with Kai. |
+| [#35](https://github.com/sillymotives/thinkbrain-rust/pull/35) | `f1209f179b9e` | Impossible Drink route; incorporated in #48 stack, retain until successor disposition. |
 | [#36](https://github.com/sillymotives/thinkbrain-rust/pull/36) | `18297b443b31` | Last Orders catalogue / stack base. |
-| [#37](https://github.com/sillymotives/thinkbrain-rust/pull/37) | `3264d7acb6d8` | Roadmap gates, carried in #53; not yet merged. |
+| [#37](https://github.com/sillymotives/thinkbrain-rust/pull/37) | `3264d7acb6d8` | Roadmap gates; content carried by #53 and #58 onto `main`. Disposition with Kai. |
 | [#38](https://github.com/sillymotives/thinkbrain-rust/pull/38) | `31f03c7705c7` | Last Orders scenery cohort, stack dependency. |
-| [#39](https://github.com/sillymotives/thinkbrain-rust/pull/39) | `915983034000` | Structural admission experiment; retain boundary evidence until reconciled. |
-| [#40](https://github.com/sillymotives/thinkbrain-rust/pull/40) | `8f54f1e7354d` | Source-derived Errata, input to #53. |
-| [#41](https://github.com/sillymotives/thinkbrain-rust/pull/41) | `267c33f75eff` | Open Horizon admission experiment, input to #52. |
-| [#43](https://github.com/sillymotives/thinkbrain-rust/pull/43) | `fef4de7e89f3` | Emulator radio-settle qualification, also in #52/#53. |
-| [#44](https://github.com/sillymotives/thinkbrain-rust/pull/44) | `17b633af49b3` | Compositional text sidecar, input to #53. |
-| [#45](https://github.com/sillymotives/thinkbrain-rust/pull/45) | `d8ce1a0e9b77` | Creator checkpoints, input to #53; adapt to sole sparse format. |
-| [#46](https://github.com/sillymotives/thinkbrain-rust/pull/46) | `225a356ceb69` | Palimpsest v2 prototype; v3 evaluation and sole-format implementation remain distinct. |
-| [#48](https://github.com/sillymotives/thinkbrain-rust/pull/48) | `053b8a72dadc` | Integrates scenery and thirst routes; stack dependency. |
+| [#39](https://github.com/sillymotives/thinkbrain-rust/pull/39) | `915983034000` | Structural admission experiment; boundary evidence, superseded in direction by #61. |
+| [#40](https://github.com/sillymotives/thinkbrain-rust/pull/40) | `8f54f1e7354d` | Source-derived Errata, carried by #53 and merged via #58. Disposition with Kai. |
+| [#41](https://github.com/sillymotives/thinkbrain-rust/pull/41) | `267c33f75eff` | Open Horizon admission experiment, input to #52/#61. |
+| [#43](https://github.com/sillymotives/thinkbrain-rust/pull/43) | `fef4de7e89f3` | Emulator radio-settle qualification, merged via #58. Disposition with Kai. |
+| [#44](https://github.com/sillymotives/thinkbrain-rust/pull/44) | `17b633af49b3` | Compositional text sidecar, merged via #58. Disposition with Kai. |
+| [#45](https://github.com/sillymotives/thinkbrain-rust/pull/45) | `d8ce1a0e9b77` | Creator checkpoints, merged via #58 (adapted to sparse format). Disposition with Kai. |
+| [#48](https://github.com/sillymotives/thinkbrain-rust/pull/48) | `053b8a72dadc` | Integrates scenery and thirst routes; Last Orders stack dependency. |
 | [#49](https://github.com/sillymotives/thinkbrain-rust/pull/49) | `f6d695c41430` | Strict JSON cleanup, also in #52. |
 | [#50](https://github.com/sillymotives/thinkbrain-rust/pull/50) | `fa79d150571b` | Permanent beast defeat and sword acquisition, stack dependency. |
 | [#51](https://github.com/sillymotives/thinkbrain-rust/pull/51) | `50b0887a420a` | Peaceful beast resolution; Last Orders stack dependency. |
 | [#52](https://github.com/sillymotives/thinkbrain-rust/pull/52) | `6acb81e5f080` | Integrated large-world experiment, not a qualified Reader tier. |
-| [#53](https://github.com/sillymotives/thinkbrain-rust/pull/53) | `027b30d814b0` | Active integrated creator candidate. |
-| [#54](https://github.com/sillymotives/thinkbrain-rust/pull/54) | `aecb4be38724` | Records/deductions candidate, stacked on #53; all three workflows green. |
-| [#55](https://github.com/sillymotives/thinkbrain-rust/pull/55) | This documentation draft | Dry Dock status and roadmap proposal, no runtime changes. |
-| [#56](https://github.com/sillymotives/thinkbrain-rust/pull/56) | `d154bf7ad4b1` | Journal feasibility probe, stacked on #54; all three workflows green, not a public preset. |
-| [#57](https://github.com/sillymotives/thinkbrain-rust/pull/57) | `53ab5e99874c` | Preserved Core-only handoff; author failures resolved in #58. Not for independent merge. |
-| [#58](https://github.com/sillymotives/thinkbrain-rust/pull/58) | `3594deb` plus this docs sync; see live head | Combined Core/creator/checkpoint candidate; final qualification pending. |
-| [#59](https://github.com/sillymotives/thinkbrain-rust/pull/59) | `0f0aecb97011` | Earned beast names; separate Last Orders draft. |
-| [#60](https://github.com/sillymotives/thinkbrain-rust/pull/60) | `ed8171c3ba64` | Boot tenancy dispute; separate Last Orders draft. |
-| [#61](https://github.com/sillymotives/thinkbrain-rust/pull/61) | `dc6f8b0eb69f` | Separate expanded admission experiment; proposed default conflicts with owner decision and must not be integrated as drafted. New profiles are absent from #58. |
+| [#53](https://github.com/sillymotives/thinkbrain-rust/pull/53) | `027b30d814b0` | Integration candidate; its creator content reached `main` via #58. Appears superseded; disposition with Kai. |
+| [#54](https://github.com/sillymotives/thinkbrain-rust/pull/54) | `aecb4be38724` | Records/deductions, stacked on #53. Preserved; reconciled onto `main` in #62. |
+| [#55](https://github.com/sillymotives/thinkbrain-rust/pull/55) | `fae39913d0b6` | Dry Dock docs; its STATUS/ROADMAP content reached `main` via #58 (only an older AGENTS.md diff remains). Disposition with Kai; this refresh supersedes it in content. |
+| [#56](https://github.com/sillymotives/thinkbrain-rust/pull/56) | `d154bf7ad4b1` | Journal feasibility probe, stacked on #54. Preserved; reconciled onto `main` in #62. |
+| [#59](https://github.com/sillymotives/thinkbrain-rust/pull/59) | `0f0aecb97011` | Earned beast names; Last Orders draft. |
+| [#60](https://github.com/sillymotives/thinkbrain-rust/pull/60) | `b14df05d236e` | Boot tenancy dispute; Last Orders draft on the #61 branch (tier N). |
+| [#61](https://github.com/sillymotives/thinkbrain-rust/pull/61) | `648de320aff8` | Opt-in expanded admission (tier N) reconciled onto `main` @ `06e76e5`; default stays conservative. Not yet merged. |
+| [#62](https://github.com/sillymotives/thinkbrain-rust/pull/62) | merged `0e8d7b3643c9` | M3a.2 records/deductions + journal probe reconciled onto `main`. Merged 7 Dec (owner-approved, Gem GO). |
+| [#63](https://github.com/sillymotives/thinkbrain-rust/pull/63) | this documentation draft | Post-Clean Slate status refresh and S/N/L/XL/XXL tiers; docs only. |
+| [#64](https://github.com/sillymotives/thinkbrain-rust/pull/64) | merged `83845eee732d` | M3a.2b history journal preset with Python turn-mapping parity. Merged 7 Dec (owner-approved, Gem GO); GEM-030 follow-ups go in the Errata PR. |
+| [#65](https://github.com/sillymotives/thinkbrain-rust/pull/65) | merged `d3de2cc45925` | Core maintenance exception (owner-approved): strict JSON skips the redundant duplicate sort for objects of ≤16 keys. Recovers #49 (preserved). Merged 7 Dec. |
+| [#66](https://github.com/sillymotives/thinkbrain-rust/pull/66) | merged `d2845bd7ad2e` | Sounding Line: #39's nine structural-cap brackets; dense 549/550 test dropped. Recovers #39 (preserved). Merged 7 Dec. |
 
-Observed exact-head CI evidence, not a guarantee about future heads or rebases:
-
-- #43: Rust, M2a and M2b green ([Landfall](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47670291886)).
-- #52: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47697887112), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47697887000), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47697887050) green; no large-world device qualification claim.
-- #53: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699860548), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699860560), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699860686) green.
-- #54: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705538925), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705539010) and [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705538942) green after corrections.
-- #56: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705987956), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705988045) and [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47705987957) green.
-- #58: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47706694341), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47706694402) and [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47706694343) green. Historical `6429be902153` results only. GEM-024 independently closes M-03/M-08 and accepts corrected Core heap evidence; do not borrow these runs for the final combined head.
-- #51: [Rust](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699682544), [M2a](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699682525), [M2b](https://github.com/sillymotives/thinkbrain-rust/actions/runs/47699682750) green, on its own stack.
-- #45 and #46 earlier Landfall runs failed the emulator Wi-Fi assertion. Their original green Rust/M2a/browser/APK results are not substitutes for a new combined exact-head gate.
+Closed since the previous snapshot: #46 and #57, which GitHub marked merged when #58 landed because their commits are contained in it. Observed exact-head CI for earlier drafts is in their PR pages; a green earlier head does not carry over to a rebase.
 
 ## Historical disposition (Dry Dock)
 
@@ -73,8 +87,8 @@ Sixteen PRs closed as incorporated or superseded, not independently merged: #15,
 
 ## Next owner decisions and working practice
 
-1. Finish the finite GEM-024 process gate on #58: exact combined-head hosted CI (including instrumented Core), WASI, release guard and CLI `play-text` peak; mirror exact evidence and obtain Gem, Umbral and Kai GO before Duncan's approval. #58 already carries #53 including #43/#45/#40/#44 and #37; avoid double-applying. Physical Pixel and constrained 3 GB emulator, actual browser memory and default-limit qualification move to the Reader gate. No expanded default or public format freeze.
-2. After integration, stop speculative Core expansion; only demonstrated defects or workload blockers justify new reviewed slices. Classify failures before re-pinning goldens; no automatic capacity increase, compatibility promise or format freeze.
-3. Finish M3 reusable presets, bounded history, full Errata parity and independent Stranger's Quill #2. Author-facing docs/help must be reviewed before Quill.
-4. Only after an integration candidate is reviewed and promoted, reconcile its now-redundant inputs; keep stacked prerequisites and distinct evidence open until then. Do not delete branches or rewrite history.
+1. Gem re-checks #63; agree with Kai the disposition of #39, #49, #53, #54, #55, #56 and the #58 inputs (their content is now on `main`). Preserve branches and history.
+2. Review and decide #61 (tier N, opt-in). The default stays S.
+3. Finish M3: records and history (Umbral), dialogue (Kai), complete Errata parity, audited author docs/help, then Stranger's Quill II.
+4. Keep Core in maintenance mode; capacity or profile changes need a measured bottleneck, a workload and an owner decision.
 5. Maintain this register when dispositions or milestone gates change. A PR being green or closed does not itself authorize a merge, deployment or release.
