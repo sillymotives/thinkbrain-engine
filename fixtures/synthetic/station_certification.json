@@ -1,50 +1,54 @@
 {
  "schema_version": "thinkbrain-core-exp-1",
- "world_id": "dance_fixture",
+ "world_id": "station_certification",
  "kinds": {
   "Actor": {
    "properties": {
-    "has_key": {
+    "badge": {
      "type": "bool",
      "default": false
     },
-    "key_given": {
+    "badge_given": {
      "type": "bool",
      "default": false
     },
-    "duel_open": {
+    "review_open": {
      "type": "bool",
      "default": false
     },
-    "duel_won": {
+    "review_passed": {
      "type": "bool",
      "default": false
     },
-    "defeated": {
+    "withdrawn": {
      "type": "bool",
      "default": false
     },
-    "hostile": {
-     "type": "bool",
-     "default": true
-    },
-    "seen_dance": {
+    "logbook": {
      "type": "bool",
      "default": false
     },
-    "seen_jig": {
+    "harness": {
      "type": "bool",
      "default": false
     },
-    "seen_boogie": {
+    "struck": {
      "type": "bool",
      "default": false
     },
-    "sword": {
+    "seen_barometer": {
      "type": "bool",
      "default": false
     },
-    "dead": {
+    "seen_anemometer": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_gauge": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_thermometer": {
      "type": "bool",
      "default": false
     },
@@ -52,7 +56,7 @@
      "type": "int",
      "default": 0,
      "min": 0,
-     "max": 3,
+     "max": 4,
      "overflow_policy": "clamp",
      "underflow_policy": "clamp"
     },
@@ -64,7 +68,7 @@
      "overflow_policy": "clamp",
      "underflow_policy": "clamp"
     },
-    "drinks": {
+    "forecasts": {
      "type": "int",
      "default": 0,
      "min": 0,
@@ -97,17 +101,17 @@
    "props": {}
   },
   {
-   "id": "bartender",
+   "id": "inspector",
    "kind": "Actor",
    "props": {}
   },
   {
-   "id": "tavern",
+   "id": "instrument_hut",
    "kind": "Room",
    "props": {}
   },
   {
-   "id": "root_cellar",
+   "id": "ridge",
    "kind": "Room",
    "props": {}
   }
@@ -116,38 +120,18 @@
   {
    "rel": "located_in",
    "from": "player",
-   "to": "tavern"
+   "to": "instrument_hut"
   },
   {
    "rel": "located_in",
-   "from": "bartender",
-   "to": "tavern"
+   "from": "inspector",
+   "to": "instrument_hut"
   }
  ],
  "blocks": {
-  "dance_victory": {
+  "award_badge": {
    "params": {},
    "effects": [
-    {
-     "op": "emit",
-     "text": "Your final flourish strikes the tavern floor like an official verdict."
-    },
-    {
-     "op": "emit",
-     "text": "The bartender counters with a surprisingly graceful shuffle."
-    },
-    {
-     "op": "emit",
-     "text": "His knees make a noise no knee should make."
-    },
-    {
-     "op": "emit",
-     "text": "He drops onto the nearest stool and raises both hands."
-    },
-    {
-     "op": "emit",
-     "text": "Bartender: \"Fine. FINE. You win. On points and public humiliation.\""
-    },
     {
      "op": "first_match",
      "arms": [
@@ -158,13 +142,13 @@
          {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "has_key",
+          "prop": "badge",
           "value": true
          },
          {
           "op": "prop_eq",
-          "entity": "bartender",
-          "prop": "key_given",
+          "entity": "inspector",
+          "prop": "badge_given",
           "value": true
          }
         ]
@@ -172,7 +156,7 @@
        "effects": [
         {
          "op": "emit",
-         "text": "Bartender: \"You already have my key. I have nothing left to surrender but dignity.\""
+         "text": "Inspector: \"Your badge is already on file. I will not print a second.\""
         }
        ]
       }
@@ -181,51 +165,69 @@
       {
        "op": "set_prop",
        "entity": "player",
-       "prop": "has_key",
+       "prop": "badge",
+       "value": true
+      },
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "badge_given",
        "value": true
       },
       {
        "op": "emit",
-       "text": "The defeated bartender slides the old cellar key across the bar."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Take it. Never tell anyone how you got it.\""
+       "text": "The inspector pins a brass observer's badge to your coat."
       }
      ]
-    },
+    }
+   ]
+  },
+  "close_review": {
+   "params": {},
+   "effects": [
     {
      "op": "set_prop",
-     "entity": "bartender",
-     "prop": "defeated",
-     "value": true
-    },
-    {
-     "op": "set_prop",
-     "entity": "bartender",
-     "prop": "hostile",
+     "entity": "inspector",
+     "prop": "review_open",
      "value": false
     },
     {
      "op": "set_prop",
-     "entity": "bartender",
-     "prop": "key_given",
+     "entity": "inspector",
+     "prop": "review_passed",
      "value": true
+    }
+   ]
+  },
+  "certify": {
+   "params": {},
+   "effects": [
+    {
+     "op": "emit",
+     "text": "You read the last dial aloud and the inspector underlines the sheet twice."
     },
     {
-     "op": "set_prop",
-     "entity": "bartender",
-     "prop": "duel_won",
-     "value": true
+     "op": "emit",
+     "text": "Inspector: \"Four instruments, four honest numbers. That is a working station.\""
+    },
+    {
+     "op": "call",
+     "block": "award_badge",
+     "args": {}
+    },
+    {
+     "op": "call",
+     "block": "close_review",
+     "args": {}
     }
    ]
   }
  },
  "actions": [
   {
-   "id": "challenge",
-   "category": "dance",
-   "label": "Challenge the bartender to a dance-off",
+   "id": "request_review",
+   "category": "station",
+   "label": "Ask the inspector for a review",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -241,67 +243,55 @@
        "op": "rel_has",
        "rel": "located_in",
        "from": "player",
-       "to": "tavern"
+       "to": "instrument_hut"
       }
      },
      "effects": [
       {
        "op": "emit",
-       "text": "You challenge the bartender to a dance-off."
-      },
-      {
-       "op": "emit",
-       "text": "He is not here. Your footwork fails to reach him."
+       "text": "You call for a review, but the inspector is down in the hut."
       }
      ]
     },
     {
      "when": {
       "op": "prop_eq",
-      "entity": "bartender",
-      "prop": "duel_won",
+      "entity": "inspector",
+      "prop": "review_passed",
       "value": true
      },
      "effects": [
       {
        "op": "emit",
-       "text": "You challenge the bartender to another dance-off."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"No. One public humiliation is quite enough.\""
+       "text": "Inspector: \"You passed already. Go and watch clouds.\""
       }
      ]
     },
     {
      "when": {
       "op": "prop_eq",
-      "entity": "bartender",
-      "prop": "defeated",
+      "entity": "inspector",
+      "prop": "withdrawn",
       "value": true
      },
      "effects": [
       {
        "op": "emit",
-       "text": "Bartender: \"I already surrendered. My remaining dignity is not a wager.\""
+       "text": "Inspector: \"I have closed my folder for today.\""
       }
      ]
     },
     {
      "when": {
       "op": "prop_eq",
-      "entity": "bartender",
-      "prop": "duel_open",
+      "entity": "inspector",
+      "prop": "review_open",
       "value": true
      },
      "effects": [
       {
        "op": "emit",
-       "text": "Bartender: \"We are already duelling. A dance, a jig, and a boogie.\""
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Three different moves. Repetition is not a strategy.\""
+       "text": "Inspector: \"The review is open. Four instruments, any order.\""
       }
      ]
     },
@@ -309,21 +299,17 @@
      "effects": [
       {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "duel_open",
+       "entity": "inspector",
+       "prop": "review_open",
        "value": true
       },
       {
        "op": "emit",
-       "text": "You challenge the bartender to a dance-off. He accepts with alarming solemnity."
+       "text": "The inspector opens a folder and uncaps a green pen."
       },
       {
        "op": "emit",
-       "text": "He draws a white glove and throws it onto the floor."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Three different moves: dance, jig, and boogie. Any order.\""
+       "text": "Inspector: \"Read me the barometer, anemometer, gauge and thermometer. Any order.\""
       },
       {
        "op": "first_match",
@@ -335,13 +321,13 @@
            {
             "op": "prop_eq",
             "entity": "player",
-            "prop": "has_key",
+            "prop": "badge",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "key_given",
+            "entity": "inspector",
+            "prop": "badge_given",
             "value": true
            }
           ]
@@ -349,7 +335,7 @@
          "effects": [
           {
            "op": "emit",
-           "text": "Bartender: \"You already have my key. Win, and you take what is left of my dignity. Lose, and I tell everybody.\""
+           "text": "Inspector: \"You hold a badge already, so this is for the record only.\""
           }
          ]
         }
@@ -357,7 +343,7 @@
        "else": [
         {
          "op": "emit",
-         "text": "Bartender: \"Win, and you get the cellar key. Lose, and I tell everybody.\""
+         "text": "Inspector: \"Pass, and you earn an observer's badge.\""
         }
        ]
       }
@@ -366,9 +352,9 @@
    ]
   },
   {
-   "id": "dance",
-   "category": "dance",
-   "label": "Dance",
+   "id": "read_barometer",
+   "category": "station",
+   "label": "Read the barometer",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -385,12 +371,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_won",
+        "entity": "inspector",
+        "prop": "review_passed",
         "value": true
        }
       ]
@@ -398,11 +384,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You consider an encore. The bartender flinches."
+       "text": "You read the barometer again for your own satisfaction."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
       }
      ]
     },
@@ -414,12 +400,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "defeated",
+        "entity": "inspector",
+        "prop": "withdrawn",
         "value": true
        }
       ]
@@ -427,11 +413,7 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a victory dance by the ruined chair."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+       "text": "You read the barometer. Nobody is marking the sheet any more."
       }
      ]
     },
@@ -443,20 +425,20 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        },
        {
         "op": "not",
         "item": {
          "op": "prop_eq",
-         "entity": "bartender",
-         "prop": "seen_dance",
+         "entity": "inspector",
+         "prop": "seen_barometer",
          "value": true
         }
        }
@@ -465,13 +447,13 @@
      "effects": [
       {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "seen_dance",
+       "entity": "inspector",
+       "prop": "seen_barometer",
        "value": true
       },
       {
        "op": "adjust_int",
-       "entity": "bartender",
+       "entity": "inspector",
        "prop": "score",
        "delta": 1
       },
@@ -484,20 +466,26 @@
           "items": [
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_dance",
+            "entity": "inspector",
+            "prop": "seen_barometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_jig",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_boogie",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
             "value": true
            }
           ]
@@ -505,7 +493,7 @@
          "effects": [
           {
            "op": "call",
-           "block": "dance_victory",
+           "block": "certify",
            "args": {}
           }
          ]
@@ -514,15 +502,11 @@
        "else": [
         {
          "op": "emit",
-         "text": "You sweep across the tavern floor with misplaced confidence."
+         "text": "The barometer needle settles on steady pressure."
         },
         {
          "op": "emit",
-         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
-        },
-        {
-         "op": "emit",
-         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
         }
        ]
       }
@@ -536,12 +520,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        }
       ]
@@ -549,11 +533,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You repeat your dance."
+       "text": "You read the barometer a second time."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
       }
      ]
     },
@@ -562,20 +546,16 @@
       "op": "rel_has",
       "rel": "located_in",
       "from": "player",
-      "to": "tavern"
+      "to": "instrument_hut"
      },
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a dance between the bar stools."
+       "text": "The barometer needle settles on steady pressure."
       },
       {
        "op": "emit",
-       "text": "The bartender watches until he is certain it will not become contagious."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+       "text": "Nobody writes it down."
       }
      ]
     },
@@ -583,20 +563,16 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You dance on the cold cellar floor. Your footsteps echo between the casks."
-      },
-      {
-       "op": "emit",
-       "text": "Even the damp stone has better timing."
+       "text": "The barometer is down in the hut. Up here there is only wind."
       }
      ]
     }
    ]
   },
   {
-   "id": "jig",
-   "category": "dance",
-   "label": "Jig",
+   "id": "read_anemometer",
+   "category": "station",
+   "label": "Read the anemometer",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -613,12 +589,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_won",
+        "entity": "inspector",
+        "prop": "review_passed",
         "value": true
        }
       ]
@@ -626,11 +602,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You consider an encore. The bartender flinches."
+       "text": "You read the anemometer again for your own satisfaction."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
       }
      ]
     },
@@ -642,12 +618,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "defeated",
+        "entity": "inspector",
+        "prop": "withdrawn",
         "value": true
        }
       ]
@@ -655,11 +631,7 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a victory dance by the ruined chair."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+       "text": "You read the anemometer. Nobody is marking the sheet any more."
       }
      ]
     },
@@ -671,20 +643,20 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        },
        {
         "op": "not",
         "item": {
          "op": "prop_eq",
-         "entity": "bartender",
-         "prop": "seen_jig",
+         "entity": "inspector",
+         "prop": "seen_anemometer",
          "value": true
         }
        }
@@ -693,13 +665,13 @@
      "effects": [
       {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "seen_jig",
+       "entity": "inspector",
+       "prop": "seen_anemometer",
        "value": true
       },
       {
        "op": "adjust_int",
-       "entity": "bartender",
+       "entity": "inspector",
        "prop": "score",
        "delta": 1
       },
@@ -712,20 +684,26 @@
           "items": [
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_dance",
+            "entity": "inspector",
+            "prop": "seen_barometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_jig",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_boogie",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
             "value": true
            }
           ]
@@ -733,7 +711,7 @@
          "effects": [
           {
            "op": "call",
-           "block": "dance_victory",
+           "block": "certify",
            "args": {}
           }
          ]
@@ -742,15 +720,11 @@
        "else": [
         {
          "op": "emit",
-         "text": "Your jig rattles every glass on the bar."
+         "text": "The anemometer cups spin up and you count the gusts."
         },
         {
          "op": "emit",
-         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
-        },
-        {
-         "op": "emit",
-         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
         }
        ]
       }
@@ -764,12 +738,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        }
       ]
@@ -777,11 +751,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You repeat your jig."
+       "text": "You read the anemometer a second time."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
       }
      ]
     },
@@ -790,20 +764,16 @@
       "op": "rel_has",
       "rel": "located_in",
       "from": "player",
-      "to": "tavern"
+      "to": "instrument_hut"
      },
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a jig between the bar stools."
+       "text": "The anemometer cups spin up and you count the gusts."
       },
       {
        "op": "emit",
-       "text": "The bartender watches until he is certain it will not become contagious."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+       "text": "Nobody writes it down."
       }
      ]
     },
@@ -811,20 +781,16 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You jig on the cold cellar floor. Your footsteps echo between the casks."
-      },
-      {
-       "op": "emit",
-       "text": "Even the damp stone has better timing."
+       "text": "The anemometer is down in the hut. Up here there is only wind."
       }
      ]
     }
    ]
   },
   {
-   "id": "boogie",
-   "category": "dance",
-   "label": "Boogie",
+   "id": "read_gauge",
+   "category": "station",
+   "label": "Read the gauge",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -841,12 +807,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_won",
+        "entity": "inspector",
+        "prop": "review_passed",
         "value": true
        }
       ]
@@ -854,11 +820,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You consider an encore. The bartender flinches."
+       "text": "You read the gauge again for your own satisfaction."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Dancing is now forbidden by local ordinance.\""
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
       }
      ]
     },
@@ -870,12 +836,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "defeated",
+        "entity": "inspector",
+        "prop": "withdrawn",
         "value": true
        }
       ]
@@ -883,11 +849,7 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a victory dance by the ruined chair."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"I surrendered the fight, not my right to judge your rhythm.\""
+       "text": "You read the gauge. Nobody is marking the sheet any more."
       }
      ]
     },
@@ -899,20 +861,20 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        },
        {
         "op": "not",
         "item": {
          "op": "prop_eq",
-         "entity": "bartender",
-         "prop": "seen_boogie",
+         "entity": "inspector",
+         "prop": "seen_gauge",
          "value": true
         }
        }
@@ -921,13 +883,13 @@
      "effects": [
       {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "seen_boogie",
+       "entity": "inspector",
+       "prop": "seen_gauge",
        "value": true
       },
       {
        "op": "adjust_int",
-       "entity": "bartender",
+       "entity": "inspector",
        "prop": "score",
        "delta": 1
       },
@@ -940,20 +902,26 @@
           "items": [
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_dance",
+            "entity": "inspector",
+            "prop": "seen_barometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_jig",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "seen_boogie",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
             "value": true
            }
           ]
@@ -961,7 +929,7 @@
          "effects": [
           {
            "op": "call",
-           "block": "dance_victory",
+           "block": "certify",
            "args": {}
           }
          ]
@@ -970,15 +938,11 @@
        "else": [
         {
          "op": "emit",
-         "text": "You boogie with such conviction that the chairs lose confidence."
+         "text": "You tip the rain gauge and measure a thumb of water."
         },
         {
          "op": "emit",
-         "text": "The bartender marks your score: {bartender.score} of 3 distinct moves."
-        },
-        {
-         "op": "emit",
-         "text": "Bartender: \"Keep going. I have not conceded to your knees yet.\""
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
         }
        ]
       }
@@ -992,12 +956,12 @@
         "op": "rel_has",
         "rel": "located_in",
         "from": "player",
-        "to": "tavern"
+        "to": "instrument_hut"
        },
        {
         "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_open",
+        "entity": "inspector",
+        "prop": "review_open",
         "value": true
        }
       ]
@@ -1005,11 +969,11 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You repeat your boogie."
+       "text": "You read the gauge a second time."
       },
       {
        "op": "emit",
-       "text": "Bartender: \"Repetition? I asked for three DIFFERENT moves.\""
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
       }
      ]
     },
@@ -1018,20 +982,16 @@
       "op": "rel_has",
       "rel": "located_in",
       "from": "player",
-      "to": "tavern"
+      "to": "instrument_hut"
      },
      "effects": [
       {
        "op": "emit",
-       "text": "You perform a boogie between the bar stools."
+       "text": "You tip the rain gauge and measure a thumb of water."
       },
       {
        "op": "emit",
-       "text": "The bartender watches until he is certain it will not become contagious."
-      },
-      {
-       "op": "emit",
-       "text": "Bartender: \"Next time, buy a drink before you put on a show.\""
+       "text": "Nobody writes it down."
       }
      ]
     },
@@ -1039,20 +999,234 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You boogie on the cold cellar floor. Your footsteps echo between the casks."
-      },
-      {
-       "op": "emit",
-       "text": "Even the damp stone has better timing."
+       "text": "The gauge is down in the hut. Up here there is only wind."
       }
      ]
     }
    ]
   },
   {
-   "id": "take_sword",
-   "category": "misc",
-   "label": "Take the sword",
+   "id": "read_thermometer",
+   "category": "station",
+   "label": "Read the thermometer",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_passed",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer again for your own satisfaction."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "withdrawn",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer. Nobody is marking the sheet any more."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "inspector",
+         "prop": "seen_thermometer",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "seen_thermometer",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "inspector",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_barometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "certify",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The thermometer reads a cool, honest number."
+        },
+        {
+         "op": "emit",
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer a second time."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The thermometer reads a cool, honest number."
+      },
+      {
+       "op": "emit",
+       "text": "Nobody writes it down."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The thermometer is down in the hut. Up here there is only wind."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "take_logbook",
+   "category": "station",
+   "label": "Take the logbook",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -1066,24 +1240,27 @@
       {
        "op": "set_prop",
        "entity": "player",
-       "prop": "sword",
+       "prop": "logbook",
        "value": true
       },
       {
        "op": "emit",
-       "text": "You take the sword."
+       "text": "You tuck the logbook under your arm."
       }
      ]
     }
    ]
   },
   {
-   "id": "fight",
-   "category": "misc",
-   "label": "Fight the bartender",
+   "id": "submit_logbook",
+   "category": "station",
+   "label": "Submit the logbook",
    "params": {},
    "allow_when": {
-    "op": "true"
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "instrument_hut"
    },
    "discover_when": {
     "op": "true"
@@ -1093,85 +1270,92 @@
      "when": {
       "op": "prop_eq",
       "entity": "player",
-      "prop": "sword",
+      "prop": "logbook",
       "value": true
      },
      "effects": [
       {
+       "op": "emit",
+       "text": "The inspector leafs through a season of careful entries."
+      },
+      {
+       "op": "call",
+       "block": "award_badge",
+       "args": {}
+      },
+      {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "defeated",
+       "entity": "inspector",
+       "prop": "withdrawn",
        "value": true
       },
       {
        "op": "set_prop",
-       "entity": "bartender",
-       "prop": "hostile",
+       "entity": "inspector",
+       "prop": "review_open",
        "value": false
-      },
-      {
-       "op": "set_prop",
-       "entity": "bartender",
-       "prop": "key_given",
-       "value": true
-      },
-      {
-       "op": "set_prop",
-       "entity": "player",
-       "prop": "has_key",
-       "value": true
-      },
-      {
-       "op": "emit",
-       "text": "The bartender surrenders to the sword and hands over the key."
-      }
-     ]
-    },
-    {
-     "when": {
-      "op": "and",
-      "items": [
-       {
-        "op": "rel_has",
-        "rel": "located_in",
-        "from": "player",
-        "to": "tavern"
-       },
-       {
-        "op": "prop_eq",
-        "entity": "bartender",
-        "prop": "duel_won",
-        "value": true
-       }
-      ]
-     },
-     "effects": [
-      {
-       "op": "emit",
-       "text": "Bartender: \"We settled this with dancing.\""
       }
      ]
     },
     {
      "effects": [
       {
-       "op": "set_prop",
-       "entity": "player",
-       "prop": "dead",
-       "value": true
-      },
-      {
        "op": "emit",
-       "text": "The bartender swings a towel. You lose the fight."
+       "text": "You have no logbook to submit."
       }
      ]
     }
    ]
   },
   {
-   "id": "buy_drink",
-   "category": "misc",
-   "label": "Buy a drink",
+   "id": "climb_mast",
+   "category": "station",
+   "label": "Climb the mast",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "ridge"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "harness",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You clip in, climb, and come down windswept."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "struck",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You climb without a harness and the storm finds you first."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buy_forecast",
+   "category": "station",
+   "label": "Buy a printed forecast",
    "params": {},
    "allow_when": {
     "op": "and",
@@ -1180,7 +1364,7 @@
       "op": "rel_has",
       "rel": "located_in",
       "from": "player",
-      "to": "tavern"
+      "to": "instrument_hut"
      },
      {
       "op": "prop_cmp",
@@ -1206,7 +1390,7 @@
       {
        "op": "adjust_int",
        "entity": "player",
-       "prop": "drinks",
+       "prop": "forecasts",
        "delta": 1
       },
       {
@@ -1219,13 +1403,13 @@
            {
             "op": "prop_eq",
             "entity": "player",
-            "prop": "has_key",
+            "prop": "badge",
             "value": true
            },
            {
             "op": "prop_eq",
-            "entity": "bartender",
-            "prop": "key_given",
+            "entity": "inspector",
+            "prop": "badge_given",
             "value": true
            }
           ]
@@ -1233,7 +1417,7 @@
          "effects": [
           {
            "op": "emit",
-           "text": "Bartender: \"You already have my cellar key. Drink up.\""
+           "text": "Inspector: \"Here is your forecast. You already have a badge.\""
           }
          ]
         }
@@ -1242,18 +1426,18 @@
         {
          "op": "set_prop",
          "entity": "player",
-         "prop": "has_key",
+         "prop": "badge",
          "value": true
         },
         {
          "op": "set_prop",
-         "entity": "bartender",
-         "prop": "key_given",
+         "entity": "inspector",
+         "prop": "badge_given",
          "value": true
         },
         {
          "op": "emit",
-         "text": "The bartender slides the old cellar key across the bar with your drink."
+         "text": "The inspector sells you a forecast and, with a sigh, a badge to go with it."
         }
        ]
       }
@@ -1262,15 +1446,15 @@
    ]
   },
   {
-   "id": "go_north",
-   "category": "misc",
-   "label": "Go north",
+   "id": "go_up",
+   "category": "station",
+   "label": "Climb to the ridge",
    "params": {},
    "allow_when": {
     "op": "rel_has",
     "rel": "located_in",
     "from": "player",
-    "to": "tavern"
+    "to": "instrument_hut"
    },
    "discover_when": {
     "op": "true"
@@ -1282,26 +1466,26 @@
        "op": "set_rel",
        "rel": "located_in",
        "from": "player",
-       "to": "root_cellar"
+       "to": "ridge"
       },
       {
        "op": "emit",
-       "text": "You climb the stairs north."
+       "text": "You climb the path to the ridge."
       }
      ]
     }
    ]
   },
   {
-   "id": "go_south",
-   "category": "misc",
-   "label": "Go south",
+   "id": "go_down",
+   "category": "station",
+   "label": "Return to the hut",
    "params": {},
    "allow_when": {
     "op": "rel_has",
     "rel": "located_in",
     "from": "player",
-    "to": "root_cellar"
+    "to": "ridge"
    },
    "discover_when": {
     "op": "true"
@@ -1313,11 +1497,11 @@
        "op": "set_rel",
        "rel": "located_in",
        "from": "player",
-       "to": "tavern"
+       "to": "instrument_hut"
       },
       {
        "op": "emit",
-       "text": "You climb the stairs south."
+       "text": "You walk back down to the instrument hut."
       }
      ]
     }
@@ -1328,25 +1512,25 @@
  "views": [],
  "endings": [
   {
-   "id": "dead",
+   "id": "struck",
    "when": {
     "op": "prop_eq",
     "entity": "player",
-    "prop": "dead",
+    "prop": "struck",
     "value": true
    },
-   "text": "You lose."
+   "text": "The storm wins. The station log ends here."
   },
   {
-   "id": "two_drinks",
+   "id": "two_forecasts",
    "when": {
     "op": "prop_cmp",
     "entity": "player",
-    "prop": "drinks",
+    "prop": "forecasts",
     "cmp": "gte",
     "value": 2
    },
-   "text": "You lose."
+   "text": "Two forecasts and no weather left to predict."
   }
  ]
 }

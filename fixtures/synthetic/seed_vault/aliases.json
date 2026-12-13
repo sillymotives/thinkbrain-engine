@@ -1,0 +1,192 @@
+{
+ "schema_version": "thinkbrain-text-exp-0",
+ "world_id": "seed_vault",
+ "routes": [
+  {
+   "phrase": "look",
+   "action_id": "look",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "amend rye to viable",
+   "action_id": "lot1_draft_viable",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "amend rye to spoiled",
+   "action_id": "lot1_draft_spoiled",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "amend door to vented",
+   "action_id": "lot2_draft_vented",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "stamp rye",
+   "action_id": "lot1_commit",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "stamp door",
+   "action_id": "lot2_commit",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "discard rye",
+   "action_id": "lot1_discard",
+   "bindings": {},
+   "requires_visible": []
+  },
+  {
+   "phrase": "compare card with log",
+   "action_id": "study_compare",
+   "bindings": {
+    "a": "lot_card",
+    "b": "germ_log"
+   },
+   "requires_visible": [
+    "germ_log",
+    "lot_card"
+   ]
+  },
+  {
+   "phrase": "compare chart with log",
+   "action_id": "study_compare",
+   "bindings": {
+    "a": "hygrometer",
+    "b": "germ_log"
+   },
+   "requires_visible": [
+    "germ_log",
+    "hygrometer"
+   ]
+  },
+  {
+   "phrase": "take seal",
+   "action_id": "take",
+   "bindings": {
+    "item": "keeper_seal"
+   },
+   "requires_visible": [
+    "keeper_seal"
+   ]
+  },
+  {
+   "phrase": "take keeper's seal",
+   "action_id": "take",
+   "bindings": {
+    "item": "keeper_seal"
+   },
+   "requires_visible": [
+    "keeper_seal"
+   ]
+  },
+  {
+   "phrase": "take tray",
+   "action_id": "take",
+   "bindings": {
+    "item": "tray_seven"
+   },
+   "requires_visible": [
+    "tray_seven"
+   ]
+  },
+  {
+   "phrase": "take tray 7",
+   "action_id": "take",
+   "bindings": {
+    "item": "tray_seven"
+   },
+   "requires_visible": [
+    "tray_seven"
+   ]
+  },
+  {
+   "phrase": "take seed tray",
+   "action_id": "take",
+   "bindings": {
+    "item": "tray_seven"
+   },
+   "requires_visible": [
+    "tray_seven"
+   ]
+  },
+  {
+   "phrase": "take thermos",
+   "action_id": "take",
+   "bindings": {
+    "item": "thermos"
+   },
+   "requires_visible": [
+    "thermos"
+   ]
+  },
+  {
+   "phrase": "talk to ines",
+   "action_id": "talk",
+   "bindings": {
+    "person": "ines"
+   },
+   "requires_visible": [
+    "ines"
+   ]
+  },
+  {
+   "phrase": "talk to botanist",
+   "action_id": "talk",
+   "bindings": {
+    "person": "ines"
+   },
+   "requires_visible": [
+    "ines"
+   ]
+  },
+  {
+   "phrase": "go north",
+   "action_id": "move",
+   "bindings": {
+    "exit": "hall_north"
+   },
+   "requires_visible": [
+    "hall_north"
+   ]
+  },
+  {
+   "phrase": "go n",
+   "action_id": "move",
+   "bindings": {
+    "exit": "hall_north"
+   },
+   "requires_visible": [
+    "hall_north"
+   ]
+  },
+  {
+   "phrase": "go south",
+   "action_id": "move",
+   "bindings": {
+    "exit": "cold_south"
+   },
+   "requires_visible": [
+    "cold_south"
+   ]
+  },
+  {
+   "phrase": "go s",
+   "action_id": "move",
+   "bindings": {
+    "exit": "cold_south"
+   },
+   "requires_visible": [
+    "cold_south"
+   ]
+  }
+ ]
+}

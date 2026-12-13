@@ -13,15 +13,6 @@ mod grammar;
 mod interpreter;
 mod scribe;
 
-#[cfg(test)]
-mod errata_homecoming_tests;
-#[cfg(test)]
-mod errata_t3_tests;
-#[cfg(test)]
-mod errata_t4_tests;
-#[cfg(test)]
-mod errata_t5_tests;
-
 // Experimental creator-side admission bounds; not a qualified Reader policy.
 pub(crate) const MAX_ALIAS_BYTES: usize = 512 * 1024;
 const MAX_ALIAS_NODES: usize = 65_536;
@@ -805,9 +796,9 @@ mod capacity_tests {
         (0..count)
             .map(|i| {
                 route(
-                    &format!("sample bartender {i}"),
-                    "drink_bartender",
-                    "bartender",
+                    &format!("sample beekeeper {i}"),
+                    "greet_beekeeper",
+                    "beekeeper",
                 )
             })
             .collect()
@@ -824,17 +815,17 @@ mod capacity_tests {
         let observation = session.observe().unwrap();
         for index in [0, 127, 128, MAX_ROUTES - 1] {
             assert_eq!(
-                adapter.resolve(&format!("sample bartender {index}"), &observation),
+                adapter.resolve(&format!("sample beekeeper {index}"), &observation),
                 Resolution::Event(Event::PlayerAction {
-                    action_id: "drink_bartender".to_owned(),
-                    bindings: [("target".to_owned(), "bartender".to_owned())]
+                    action_id: "greet_beekeeper".to_owned(),
+                    bindings: [("target".to_owned(), "beekeeper".to_owned())]
                         .into_iter()
                         .collect(),
                 })
             );
         }
         assert_eq!(
-            adapter.resolve(&format!("sample bartender {MAX_ROUTES}"), &observation),
+            adapter.resolve(&format!("sample beekeeper {MAX_ROUTES}"), &observation),
             Resolution::Unknown
         );
         let over = sidecar(ordinary_routes(MAX_ROUTES + 1));
@@ -852,14 +843,14 @@ mod capacity_tests {
         let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
         let session = Session::new(world, 42);
         let observation = session.observe().unwrap();
-        let mut routes = vec![route("dense", "drink_bartender", "bartender"); MAX_ROUTES - 1];
+        let mut routes = vec![route("dense", "greet_beekeeper", "beekeeper"); MAX_ROUTES - 1];
         routes.push(route("dense", "look_hidden", "hidden_item"));
         let adapter = Adapter::compile(&core, &sidecar(routes.clone())).unwrap();
         assert!(matches!(
             adapter.resolve("dense", &observation),
-            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "greet_beekeeper"
         ));
-        routes[MAX_ROUTES - 1] = route("dense", "lick_wall", "wall");
+        routes[MAX_ROUTES - 1] = route("dense", "tend_hive", "hive");
         let adapter = Adapter::compile(&core, &sidecar(routes)).unwrap();
         assert_eq!(
             adapter.resolve("dense", &observation),
@@ -933,7 +924,7 @@ mod lantern_tests {
             json!({
                 "schema_version": "thinkbrain-text-exp-99",
                 "world_id": "curiosity_workshop",
-                "lexicon": [{ "phrase": "bartender", "entity": "bartender" }],
+                "lexicon": [{ "phrase": "beekeeper", "entity": "beekeeper" }],
                 "patterns": []
             }),
         );
@@ -967,9 +958,9 @@ mod lantern_tests {
                 "schema_version": "thinkbrain-text-exp-1",
                 "world_id": "curiosity_workshop",
                 "routes": [{
-                    "phrase": "drink",
-                    "action_id": "drink_bartender",
-                    "bindings": { "wrong": "bartender" }
+                    "phrase": "greet",
+                    "action_id": "greet_beekeeper",
+                    "bindings": { "wrong": "beekeeper" }
                 }]
             }),
         );
@@ -982,10 +973,10 @@ mod lantern_tests {
                 "schema_version": "thinkbrain-text-exp-1",
                 "world_id": "curiosity_workshop",
                 "routes": [{
-                    "phrase": "drink",
-                    "action_id": "drink_bartender",
-                    "bindings": { "target": "bartender" },
-                    "requires_visible": ["bartender", "ghost_entity"]
+                    "phrase": "greet",
+                    "action_id": "greet_beekeeper",
+                    "bindings": { "target": "beekeeper" },
+                    "requires_visible": ["beekeeper", "ghost_entity"]
                 }]
             }),
         );
@@ -1031,8 +1022,8 @@ mod lantern_tests {
                 "schema_version": "thinkbrain-text-exp-1",
                 "world_id": "curiosity_workshop",
                 "patterns": [{
-                    "templates": ["drink {target}", "@missing {target}"],
-                    "action_id": "drink_bartender"
+                    "templates": ["greet {target}", "@missing {target}"],
+                    "action_id": "greet_beekeeper"
                 }]
             }),
         );
@@ -1044,8 +1035,8 @@ mod lantern_tests {
                 "schema_version": "thinkbrain-text-exp-1",
                 "world_id": "curiosity_workshop",
                 "patterns": [{
-                    "template": "drink {target}",
-                    "action_id": "drink_bartender",
+                    "template": "greet {target}",
+                    "action_id": "greet_beekeeper",
                     "slots": {
                         "target": { "scope": { "view": "no_such_view", "section": "People" } }
                     }
@@ -1082,15 +1073,15 @@ mod lantern_tests {
                             "label": "Room",
                             "active_values": ["A"],
                             "display": "A",
-                            "action_id": "drink_bartender",
-                            "bindings": { "target": "bartender" }
+                            "action_id": "greet_beekeeper",
+                            "bindings": { "target": "beekeeper" }
                         },
                         {
                             "label": "Room",
                             "active_values": ["B"],
                             "display": "B",
-                            "action_id": "drink_bartender",
-                            "bindings": { "target": "bartender" }
+                            "action_id": "greet_beekeeper",
+                            "bindings": { "target": "beekeeper" }
                         }
                     ],
                     "none_lines": ["None."],
@@ -1123,7 +1114,7 @@ mod lantern_tests {
                     "template": "poke {item}",
                     "slots": {
                         "item": {
-                            "allow": ["bartender"],
+                            "allow": ["beekeeper"],
                             "scope": { "view": "no_such_view", "section": "Visible objects" }
                         }
                     },
@@ -1174,21 +1165,21 @@ mod lantern_tests {
             "world_id": "curiosity_workshop",
             "routes": [{
                 "phrase": "sip",
-                "action_id": "drink_bartender",
-                "bindings": { "target": "bartender" }
+                "action_id": "greet_beekeeper",
+                "bindings": { "target": "beekeeper" }
             }],
             "phrases": {
-                "verbs": ["drink", "taste"],
+                "verbs": ["greet", "taste"],
                 "poke": ["poke", "prod", "tap"]
             },
-            "lexicon": [{ "phrases": ["bartender", "keeper"], "entity": "bartender" }],
+            "lexicon": [{ "phrases": ["beekeeper", "keeper"], "entity": "beekeeper" }],
             "patterns": [{
                 "template": "@verbs {target}",
-                "action_id": "drink_bartender"
+                "action_id": "greet_beekeeper"
             }],
             "reads": [{
                 "template": "help",
-                "lines": ["Type drink bartender."]
+                "lines": ["Type greet beekeeper."]
             }],
             "diagnostics": [{
                 "template": "@poke {*item}",

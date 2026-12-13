@@ -61,7 +61,7 @@ Per journalled commit: one block call, eight effects, and two first-match select
 
 ## Still open
 
-- Errata now uses this preset (PALIMPSEST-002 T1). Its own history matches the oracle after every corpus command and over a 72-commit wrapping session; see `docs/PALIMPSEST-002.md`.
+- A commercial adventure uses this preset; its history-parity evidence is kept with that adventure's private qualification. The public suite covers the preset with `journal_tests` and the synthetic seed vault.
 - Restore validates typed state, not author-level ring consistency. A tampered save can misplace the cursor or reorder sequences; behaviour stays bounded, but entries may read out of order. Not a safety issue; noted for the Reader's save trust model.
 - Python's `record_commit` effect with `explicit_value`/`bypass_guards` has no Rust equivalent yet.
 - Dialogue (M3a.3), Stranger's Quill II. Do not claim M3a.2 or M3 complete.

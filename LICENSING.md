@@ -8,6 +8,10 @@ Original ThinkBrain Rust software source in `crates/thinkbrain-core/`, `crates/t
 
 This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+## Public test fixtures
+
+Fixtures listed in [fixtures/PROVENANCE.md](fixtures/PROVENANCE.md) as original synthetic or engine test material, including everything under `fixtures/synthetic/`, were written for this engine's test suite and are covered by MPL-2.0 together with the software. Their narrative is intentionally reusable. Commercial adventure material is not part of the public tree.
+
 ## Separate rights
 
 - Adventure manuscripts, dialogue, narrative data, characters, world content, artwork, audio and other commercial assets (including adventure content in `fixtures/` or test material) are not granted an MPL licence merely because they appear in this repository. Use separately stated permissions where available.

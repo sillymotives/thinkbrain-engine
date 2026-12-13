@@ -1374,9 +1374,9 @@ mod tests {
             .map(|n| json!({"phrase": format!("document {n}"), "entity": format!("doc_{n:02}")}))
             .collect();
         nouns.extend([
-            json!({"phrase": "bartender", "entity": "bartender"}),
-            json!({"phrase": "wall", "entity": "wall"}),
-            json!({"phrase": "bartender", "entity": "hidden_item"}),
+            json!({"phrase": "beekeeper", "entity": "beekeeper"}),
+            json!({"phrase": "hive", "entity": "hive"}),
+            json!({"phrase": "beekeeper", "entity": "hidden_item"}),
             json!({"phrase": "secret", "entity": "hidden_item"}),
         ]);
         json!({
@@ -1386,10 +1386,10 @@ mod tests {
             "patterns": [
                 {"template": "compare {a} with {b}", "action_id": "compare"},
                 {"template": "xref {a} {b}", "action_id": "compare"},
-                {"template": "drink {target}", "action_id": "drink_bartender"}
+                {"template": "greet {target}", "action_id": "greet_beekeeper"}
             ],
-            "routes": [{"phrase": "drink bartender", "action_id": "drink_bartender",
-                        "bindings": {"target": "bartender"}}]
+            "routes": [{"phrase": "greet beekeeper", "action_id": "greet_beekeeper",
+                        "bindings": {"target": "beekeeper"}}]
         })
     }
 
@@ -1439,19 +1439,19 @@ mod tests {
         let obs = session.observe().unwrap();
         let mut source = sidecar();
         let adapter = compile(&raw, &source);
-        assert_eq!(adapter.resolve("drink secret", &obs), Resolution::Unknown);
+        assert_eq!(adapter.resolve("greet secret", &obs), Resolution::Unknown);
         assert!(matches!(
-            adapter.resolve("drink bartender", &obs),
+            adapter.resolve("greet beekeeper", &obs),
             Resolution::Event(Event::PlayerAction { action_id, bindings })
-                if action_id == "drink_bartender" && bindings["target"] == "bartender"
+                if action_id == "greet_beekeeper" && bindings["target"] == "beekeeper"
         ));
         source["lexicon"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"phrase": "bartender", "entity": "wall"}));
+            .push(json!({"phrase": "beekeeper", "entity": "hive"}));
         let adapter = compile(&raw, &source);
         assert_eq!(
-            adapter.resolve("drink bartender", &obs),
+            adapter.resolve("greet beekeeper", &obs),
             Resolution::Ambiguous
         );
         // Unknown or ambiguous parsing never enters Session::step.
@@ -1491,12 +1491,12 @@ mod tests {
         }
         let mut source = sidecar();
         source["patterns"] = json!(vec![
-            json!({"template": "drink {target}", "action_id": "drink_bartender"});
+            json!({"template": "greet {target}", "action_id": "greet_beekeeper"});
             1_000
         ]);
         let adapter = compile(&raw, &source);
         assert_eq!(
-            adapter.resolve("drink bartender", &obs),
+            adapter.resolve("greet beekeeper", &obs),
             Resolution::Unknown
         );
     }
@@ -1508,16 +1508,16 @@ mod tests {
         let obs = session.observe().unwrap();
         let mut source = sidecar();
         source["patterns"] = json!([{
-            "template": "sip {target}", "action_id": "drink_bartender",
-            "requires_visible": ["wall"]
+            "template": "sip {target}", "action_id": "greet_beekeeper",
+            "requires_visible": ["hive"]
         }]);
         assert!(matches!(
-            compile(&raw, &source).resolve("sip bartender", &obs),
+            compile(&raw, &source).resolve("sip beekeeper", &obs),
             Resolution::Event(_)
         ));
         source["patterns"][0]["requires_visible"] = json!(["hidden_item"]);
         assert_eq!(
-            compile(&raw, &source).resolve("sip bartender", &obs),
+            compile(&raw, &source).resolve("sip beekeeper", &obs),
             Resolution::Unknown
         );
         source["patterns"][0]["requires_visible"] = json!(["absent_entity"]);
@@ -1533,9 +1533,9 @@ mod tests {
         let session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
         let obs = session.observe().unwrap();
         let mut source = sidecar();
-        source["routes"][0]["action_id"] = json!("torch_bartender");
+        source["routes"][0]["action_id"] = json!("flare_beekeeper");
         assert_eq!(
-            compile(&raw, &source).resolve("drink bartender", &obs),
+            compile(&raw, &source).resolve("greet beekeeper", &obs),
             Resolution::Ambiguous
         );
     }
@@ -1567,24 +1567,24 @@ mod tests {
         );
         let mut source = sidecar();
         source["patterns"] = json!([{
-            "template": "drink {target} slowly", "action_id": "drink_bartender"
+            "template": "greet {target} slowly", "action_id": "greet_beekeeper"
         }]);
         source["lexicon"].as_array_mut().unwrap().extend([
-            json!({"phrase": "bartender", "entity": "marker"}),
+            json!({"phrase": "beekeeper", "entity": "marker"}),
             json!({"phrase": "marker", "entity": "marker"}),
         ]);
         let adapter = compile(&raw, &source);
         assert!(matches!(
-            adapter.resolve("drink bartender slowly", &obs),
+            adapter.resolve("greet beekeeper slowly", &obs),
             Resolution::Event(Event::PlayerAction { bindings, .. })
-                if bindings["target"] == "bartender"
+                if bindings["target"] == "beekeeper"
         ));
         assert_eq!(
-            adapter.resolve("drink marker slowly", &obs),
+            adapter.resolve("greet marker slowly", &obs),
             Resolution::Unknown
         );
         assert_eq!(
-            adapter.resolve("drink bartender quickly", &obs),
+            adapter.resolve("greet beekeeper quickly", &obs),
             Resolution::Unknown
         );
     }
@@ -1600,7 +1600,7 @@ mod tests {
             "routes": sidecar()["routes"]
         });
         assert!(matches!(
-            compile(&raw, &source).resolve("drink bartender", &obs),
+            compile(&raw, &source).resolve("greet beekeeper", &obs),
             Resolution::Event(_)
         ));
         for field in ["lexicon", "patterns", "phrases"] {
@@ -1626,45 +1626,45 @@ mod tests {
                 "salute": ["salute", "hail"]
             },
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender", "barkeep"]},
-                {"entity": "wall", "phrases": ["wall", "stone wall"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper", "barkeep"]},
+                {"entity": "hive", "phrases": ["hive", "stone hive"]},
                 {"entity": "hidden_item", "phrases": ["relic", "hidden relic"]}
             ],
             "patterns": [
                 {
                     "template": "@inspect [the] {target}",
-                    "action_id": "drink_bartender",
-                    "slots": {"target": {"allow": ["bartender"]}}
+                    "action_id": "greet_beekeeper",
+                    "slots": {"target": {"allow": ["beekeeper"]}}
                 },
                 {
                     "templates": ["@salute [the] {who}", "wave at [the] {who}"],
                     "action_id": "special_pair",
-                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}}
+                    "slots": {"who": {"allow": ["beekeeper", "hidden_item"]}}
                 },
                 {
                     "template": "@salute [the] room",
                     "action_id": "special_pair",
-                    "requires_any_visible": ["hidden_item", "wall"]
+                    "requires_any_visible": ["hidden_item", "hive"]
                 }
             ]
         });
         let adapter = compile(&raw, &source);
-        let expected_drink = Resolution::Event(Event::PlayerAction {
-            action_id: "drink_bartender".to_owned(),
-            bindings: [("target".to_owned(), "bartender".to_owned())]
+        let expected_greet = Resolution::Event(Event::PlayerAction {
+            action_id: "greet_beekeeper".to_owned(),
+            bindings: [("target".to_owned(), "beekeeper".to_owned())]
                 .into_iter()
                 .collect(),
         });
         for cmd in [
-            "inspect bartender",
+            "inspect beekeeper",
             "examine the barkeep",
-            "look at the bartender",
+            "look at the beekeeper",
             "look at barkeep",
         ] {
-            assert_eq!(adapter.resolve(cmd, &obs), expected_drink, "{cmd}");
+            assert_eq!(adapter.resolve(cmd, &obs), expected_greet, "{cmd}");
         }
-        // Wall is visible and in lexicon, but excluded by `target` allowlist.
-        assert_eq!(adapter.resolve("inspect wall", &obs), Resolution::Unknown);
+        // Hive is visible and in lexicon, but excluded by `target` allowlist.
+        assert_eq!(adapter.resolve("inspect hive", &obs), Resolution::Unknown);
 
         // Zero-parameter action via match-only slot and 0-slot phrase group.
         let expected_special = Resolution::Event(Event::PlayerAction {
@@ -1672,9 +1672,9 @@ mod tests {
             bindings: BTreeMap::new(),
         });
         for cmd in [
-            "salute bartender",
+            "salute beekeeper",
             "hail the barkeep",
-            "wave at bartender",
+            "wave at beekeeper",
             "salute room",
             "hail the room",
         ] {
@@ -1697,8 +1697,8 @@ mod tests {
                 {"entity": "doc_01", "phrases": ["beta"]},
                 {"entity": "doc_02", "phrases": ["gamma"]},
                 {"entity": "hidden_item", "phrases": ["ghost"]},
-                {"entity": "bartender", "phrases": ["bartender"]},
-                {"entity": "wall", "phrases": ["wall"]}
+                {"entity": "beekeeper", "phrases": ["beekeeper"]},
+                {"entity": "hive", "phrases": ["hive"]}
             ],
             "patterns": [
                 {
@@ -1722,14 +1722,14 @@ mod tests {
                 },
                 {
                     "template": "poke {who}",
-                    "action_id": "torch_bartender",
-                    "bindings": {"target": "bartender"},
-                    "slots": {"who": {"allow": ["bartender"]}},
+                    "action_id": "flare_beekeeper",
+                    "bindings": {"target": "beekeeper"},
+                    "slots": {"who": {"allow": ["beekeeper"]}},
                     "requires_visible": ["hidden_item"]
                 },
                 {
                     "template": "poke {target}",
-                    "action_id": "drink_bartender",
+                    "action_id": "greet_beekeeper",
                     "fallback": true
                 }
             ]
@@ -1773,10 +1773,10 @@ mod tests {
         );
         // Hidden primary (requires hidden_item) never shadows visible fallback or leaks existence.
         assert_eq!(
-            adapter.resolve("poke bartender", &obs),
+            adapter.resolve("poke beekeeper", &obs),
             Resolution::Event(Event::PlayerAction {
-                action_id: "drink_bartender".to_owned(),
-                bindings: [("target".to_owned(), "bartender".to_owned())]
+                action_id: "greet_beekeeper".to_owned(),
+                bindings: [("target".to_owned(), "beekeeper".to_owned())]
                     .into_iter()
                     .collect(),
             })
@@ -1786,14 +1786,14 @@ mod tests {
         let ambig_fallback = json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
+            "lexicon": [{"entity": "beekeeper", "phrases": ["beekeeper"]}],
             "patterns": [
-                {"template": "tap {target}", "action_id": "drink_bartender", "fallback": true},
-                {"template": "tap {target}", "action_id": "torch_bartender", "fallback": true}
+                {"template": "tap {target}", "action_id": "greet_beekeeper", "fallback": true},
+                {"template": "tap {target}", "action_id": "flare_beekeeper", "fallback": true}
             ]
         });
         assert_eq!(
-            compile(&raw, &ambig_fallback).resolve("tap bartender", &obs),
+            compile(&raw, &ambig_fallback).resolve("tap beekeeper", &obs),
             Resolution::Ambiguous
         );
     }
@@ -1811,7 +1811,7 @@ mod tests {
         check_err(json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "lexicon": [{"phrase": "a", "phrases": ["b"], "entity": "bartender"}],
+            "lexicon": [{"phrase": "a", "phrases": ["b"], "entity": "beekeeper"}],
             "patterns": []
         }));
         // Unknown phrase group.
@@ -1819,15 +1819,15 @@ mod tests {
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "lexicon": [],
-            "patterns": [{"template": "@missing {target}", "action_id": "drink_bartender"}]
+            "patterns": [{"template": "@missing {target}", "action_id": "greet_beekeeper"}]
         }));
         // Recursive phrase group (@ inside phrases).
         check_err(json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "phrases": {"a": ["@b"], "b": ["drink"]},
+            "phrases": {"a": ["@b"], "b": ["greet"]},
             "lexicon": [],
-            "patterns": [{"template": "@a {target}", "action_id": "drink_bartender"}]
+            "patterns": [{"template": "@a {target}", "action_id": "greet_beekeeper"}]
         }));
         // Expansion limit overflow (64 * 64 = 4096 > 128 per pattern).
         let big: Vec<String> = (0..64).map(|i| format!("w{i}")).collect();
@@ -1836,7 +1836,7 @@ mod tests {
             "world_id": "curiosity_workshop",
             "phrases": {"a": big, "b": (0..64).map(|i| format!("x{i}")).collect::<Vec<_>>()},
             "lexicon": [],
-            "patterns": [{"template": "@a @b {target}", "action_id": "drink_bartender"}]
+            "patterns": [{"template": "@a @b {target}", "action_id": "greet_beekeeper"}]
         }));
         // Both allow and exclude on same slot.
         check_err(json!({
@@ -1844,9 +1844,9 @@ mod tests {
             "world_id": "curiosity_workshop",
             "lexicon": [],
             "patterns": [{
-                "template": "drink {target}",
-                "action_id": "drink_bartender",
-                "slots": {"target": {"allow": ["bartender"], "exclude": ["wall"]}}
+                "template": "greet {target}",
+                "action_id": "greet_beekeeper",
+                "slots": {"target": {"allow": ["beekeeper"], "exclude": ["hive"]}}
             }]
         }));
         // Both allow_pairs and exclude_pairs.
@@ -1867,9 +1867,9 @@ mod tests {
             "world_id": "curiosity_workshop",
             "lexicon": [],
             "patterns": [{
-                "template": "drink {target}",
-                "action_id": "drink_bartender",
-                "allow_pairs": [["bartender", "bartender"]]
+                "template": "greet {target}",
+                "action_id": "greet_beekeeper",
+                "allow_pairs": [["beekeeper", "beekeeper"]]
             }]
         }));
         // Unused slot spec key.
@@ -1878,9 +1878,9 @@ mod tests {
             "world_id": "curiosity_workshop",
             "lexicon": [],
             "patterns": [{
-                "template": "drink {target}",
-                "action_id": "drink_bartender",
-                "slots": {"typo": {"allow": ["bartender"]}}
+                "template": "greet {target}",
+                "action_id": "greet_beekeeper",
+                "slots": {"typo": {"allow": ["beekeeper"]}}
             }]
         }));
         // Slot duplicating a fixed binding.
@@ -1889,101 +1889,11 @@ mod tests {
             "world_id": "curiosity_workshop",
             "lexicon": [],
             "patterns": [{
-                "template": "drink {target}",
-                "action_id": "drink_bartender",
-                "bindings": {"target": "bartender"}
+                "template": "greet {target}",
+                "action_id": "greet_beekeeper",
+                "bindings": {"target": "beekeeper"}
             }]
         }));
-    }
-
-    #[test]
-    fn errata_factored_grammar_preserves_observed_resolution() {
-        let raw = include_bytes!("../../../../fixtures/errata/world.json");
-        let aliases = include_bytes!("../../../../fixtures/errata/aliases.json");
-        let grammar = include_bytes!("../../../../fixtures/errata/grammar.json");
-        let exact = Adapter::compile(raw, aliases).unwrap();
-        // The factoring guarantee covers routing only: strip the T3 read-only presentation
-        // layer (reads, selectors, diagnostics, presentation; phrase groups stay, as they
-        // carry record routing since T4) and compare
-        // every flat phrase exactly. The full sidecar is then checked never to change an
-        // event the flat oracle resolves.
-        let mut routing: Value = serde_json::from_slice(grammar).unwrap();
-        for key in ["reads", "selectors", "diagnostics", "presentation"] {
-            routing.as_object_mut().unwrap().remove(key);
-        }
-        let factored = Adapter::compile(raw, &serde_json::to_vec(&routing).unwrap()).unwrap();
-        let full = Adapter::compile(raw, grammar).unwrap();
-        let source: Value = serde_json::from_slice(aliases).unwrap();
-        let phrases: BTreeSet<&str> = source["routes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|r| r["phrase"].as_str().unwrap())
-            .collect();
-        let oracle: Value =
-            serde_json::from_slice(include_bytes!("../../../../fixtures/errata/oracle.json"))
-                .unwrap();
-        let world = compile_world_bytes(raw).unwrap();
-        let mut checkpoints = 0;
-        let mut unbound_refusals = 0;
-        for walk in oracle["walkthroughs"].as_array().unwrap() {
-            let mut session = Session::new(world.clone(), walk["seed"].as_u64().unwrap());
-            for row in walk["steps"].as_array().unwrap() {
-                let before = session.export_snapshot_json().unwrap();
-                let obs = session.observe().unwrap();
-                for phrase in &phrases {
-                    let expected = exact.resolve(phrase, &obs);
-                    let got = factored.resolve(phrase, &obs);
-                    if expected != got {
-                        // HOMECOMING-001: `drop {item}` requires an advertised affordance and
-                        // `use {tool} @useprep {target}` scopes the key to the inventory, so
-                        // the factored grammar no longer binds an event the flat table did.
-                        // Allowed only when Core refuses that event (no state change); the
-                        // full sidecar then prints Python's text instead.
-                        let Resolution::Event(event) = &expected else {
-                            panic!("{} checkpoint {checkpoints}: {phrase}", walk["name"]);
-                        };
-                        assert_eq!(got, Resolution::Unknown, "{phrase}");
-                        assert!(
-                            matches!(session.clone().step(event.clone()), StepOutcome::Refused(_)),
-                            "{} checkpoint {checkpoints}: unbound {phrase} was not refused",
-                            walk["name"]
-                        );
-                        assert!(
-                            matches!(full.resolve(phrase, &obs), Resolution::Display(_)),
-                            "{phrase}"
-                        );
-                        unbound_refusals += 1;
-                        continue;
-                    }
-                    if matches!(expected, Resolution::Event(_)) {
-                        assert_eq!(
-                            expected,
-                            full.resolve(phrase, &obs),
-                            "{} checkpoint {checkpoints}: presentation layer changed {phrase}",
-                            walk["name"]
-                        );
-                    }
-                }
-                assert_eq!(session.export_snapshot_json().unwrap(), before);
-                if let Some(id) = row["event"]["action_id"].as_str() {
-                    let event = Event::PlayerAction {
-                        action_id: id.to_owned(),
-                        bindings: serde_json::from_value(row["event"]["bindings"].clone()).unwrap(),
-                    };
-                    assert!(matches!(
-                        session.step(event),
-                        StepOutcome::Committed { .. } | StepOutcome::Refused(_)
-                    ));
-                }
-                checkpoints += 1;
-            }
-        }
-        assert_eq!(checkpoints, 124);
-        assert!(
-            unbound_refusals > 0,
-            "expected drop/use refusals to be unbound"
-        );
     }
 
     #[test]
@@ -1999,14 +1909,14 @@ mod tests {
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper"]},
                 {"entity": "hidden_item", "phrases": ["relic"]}
             ],
             "patterns": [
-                {"template": "drink {target}", "action_id": "drink_bartender"},
+                {"template": "greet {target}", "action_id": "greet_beekeeper"},
                 {
                     "template": "touch {who}",
-                    "action_id": "inspect_sign",
+                    "action_id": "inspect_comb",
                     "slots": {"who": {"allow": ["hidden_item"]}}
                 }
             ],
@@ -2026,7 +1936,7 @@ mod tests {
                     "lines": ["Primary status wins."]
                 },
                 {
-                    "template": "drink bartender",
+                    "template": "greet beekeeper",
                     "view": "things",
                     "section_titles": ["HugeList"],
                     "inline_lists": true,
@@ -2074,7 +1984,7 @@ mod tests {
                         "label": "flag",
                         "active_values": ["yes"],
                         "display": "Flag",
-                        "action_id": "count_stones"
+                        "action_id": "count_petals"
                     }],
                     "none_lines": ["Fallback none."],
                     "many_lines": ["Fallback many: {matches}"],
@@ -2088,20 +1998,20 @@ mod tests {
                         "label": "flag",
                         "active_values": ["yes"],
                         "display": "Flag",
-                        "action_id": "inspect_sign"
+                        "action_id": "inspect_comb"
                     }],
                     "none_lines": ["Primary none."],
                     "many_lines": ["Primary many: {matches}"]
                 },
                 {
-                    "template": "drink bartender",
+                    "template": "greet beekeeper",
                     "view": "things",
                     "section_titles": ["HugeProps"],
                     "cases": [{
                         "label": "flag",
                         "active_values": ["yes"],
                         "display": "Flag",
-                        "action_id": "count_stones"
+                        "action_id": "count_petals"
                     }],
                     "none_lines": ["Fallback selector."],
                     "many_lines": ["Fallback many: {matches}"],
@@ -2115,7 +2025,7 @@ mod tests {
                         "label": "flag",
                         "active_values": ["yes"],
                         "display": "Flag",
-                        "action_id": "inspect_sign"
+                        "action_id": "inspect_comb"
                     }],
                     "none_lines": ["Fallback selector none."],
                     "many_lines": ["Fallback selector many: {matches}"],
@@ -2123,7 +2033,7 @@ mod tests {
                 }
             ],
             "diagnostics": [
-                {"template": "drink {*x}", "lines": ["Diagnostic: no {x}"]}
+                {"template": "greet {*x}", "lines": ["Diagnostic: no {x}"]}
             ]
         });
         let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
@@ -2133,7 +2043,7 @@ mod tests {
             title: "HugeList".to_owned(),
             items: (0..16_385)
                 .map(|i| ObservedEntityItem {
-                    entity_id: "bartender".to_owned(),
+                    entity_id: "beekeeper".to_owned(),
                     label: format!("Item {i}"),
                 })
                 .collect(),
@@ -2164,17 +2074,17 @@ mod tests {
         assert_eq!(
             adapter.resolve("pick", &obs),
             Resolution::Event(Event::PlayerAction {
-                action_id: "inspect_sign".to_owned(),
+                action_id: "inspect_comb".to_owned(),
                 bindings: BTreeMap::new(),
             })
         );
         // 3. Primary slotted action wins without rendering exact fallback read OR evaluating
         //    exact fallback selector, and diagnostic never shadows it.
         assert_eq!(
-            adapter.resolve("drink bartender", &obs),
+            adapter.resolve("greet beekeeper", &obs),
             Resolution::Event(Event::PlayerAction {
-                action_id: "drink_bartender".to_owned(),
-                bindings: [("target".to_owned(), "bartender".to_owned())]
+                action_id: "greet_beekeeper".to_owned(),
+                bindings: [("target".to_owned(), "beekeeper".to_owned())]
                     .into_iter()
                     .collect(),
             })
@@ -2186,7 +2096,7 @@ mod tests {
         );
         // 5. Diagnostic handles genuinely unknown target without shadowing valid actions.
         assert_eq!(
-            adapter.resolve("drink phantom", &obs),
+            adapter.resolve("greet phantom", &obs),
             Resolution::Display(vec!["Diagnostic: no phantom".to_owned()])
         );
         // 6. Intentional ambiguity preserved across primaries (despite exhausting fallback ahead)
@@ -2288,7 +2198,7 @@ mod tests {
         );
 
         // 2. Core-eligible (allow_when: true) vs advertised (discover_when: false):
-        //    drink_bartender is eligible in Core, NOT in observation.affordances!
+        //    greet_beekeeper is eligible in Core, NOT in observation.affordances!
         let workshop_raw = crate::author::emit_core(
             include_bytes!("../../../../fixtures/authoring/curiosity_workshop.json"),
             &Limits::default(),
@@ -2297,21 +2207,21 @@ mod tests {
         let workshop_sidecar = json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
+            "lexicon": [{"entity": "beekeeper", "phrases": ["beekeeper"]}],
             "patterns": [
                 {
-                    "template": "drink {target}",
-                    "action_id": "drink_bartender"
+                    "template": "greet {target}",
+                    "action_id": "greet_beekeeper"
                 },
                 {
-                    "template": "advertised drink {target}",
-                    "action_id": "drink_bartender",
+                    "template": "advertised greet {target}",
+                    "action_id": "greet_beekeeper",
                     "requires_advertised": true
                 }
             ],
             "diagnostics": [
                 {
-                    "template": "advertised drink {*who}",
+                    "template": "advertised greet {*who}",
                     "lines": ["Not advertised for {who}."]
                 }
             ]
@@ -2325,8 +2235,8 @@ mod tests {
         let wobs = workshop_session.observe().unwrap();
 
         // Unadvertised eligible action still works with default requires_advertised: false.
-        let Resolution::Event(ev) = workshop_adapter.resolve("drink bartender", &wobs) else {
-            panic!("expected unadvertised eligible drink_bartender");
+        let Resolution::Event(ev) = workshop_adapter.resolve("greet beekeeper", &wobs) else {
+            panic!("expected unadvertised eligible greet_beekeeper");
         };
         assert!(matches!(
             workshop_session.step(ev),
@@ -2335,8 +2245,86 @@ mod tests {
         // With requires_advertised: true, adapter checks ONLY observation.affordances (never
         // re-evaluates Core allow_when), so it cleanly falls through to the diagnostic!
         assert_eq!(
-            workshop_adapter.resolve("advertised drink bartender", &wobs),
-            Resolution::Display(vec!["Not advertised for bartender.".to_owned()])
+            workshop_adapter.resolve("advertised greet beekeeper", &wobs),
+            Resolution::Display(vec!["Not advertised for beekeeper.".to_owned()])
+        );
+    }
+
+    #[test]
+    fn factored_grammar_preserves_flat_resolution_on_synthetic_records() {
+        // Public counterpart of the private Errata factoring check: every flat exp-0 phrase of the
+        // synthetic seed vault resolves identically through the factored exp-1 routing layer at every
+        // checkpoint of a walkthrough, and the full sidecar's presentation layer never changes an
+        // event the flat oracle resolves.
+        let raw = include_bytes!("../../../../fixtures/synthetic/seed_vault/world.json");
+        let aliases = include_bytes!("../../../../fixtures/synthetic/seed_vault/aliases.json");
+        let grammar = include_bytes!("../../../../fixtures/synthetic/seed_vault/grammar.json");
+        let exact = Adapter::compile(raw, aliases).unwrap();
+        let mut routing: Value = serde_json::from_slice(grammar).unwrap();
+        for key in ["reads", "selectors", "diagnostics", "presentation"] {
+            routing.as_object_mut().unwrap().remove(key);
+        }
+        let factored = Adapter::compile(raw, &serde_json::to_vec(&routing).unwrap()).unwrap();
+        let full = Adapter::compile(raw, grammar).unwrap();
+        let source: Value = serde_json::from_slice(aliases).unwrap();
+        let phrases: BTreeSet<&str> = source["routes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["phrase"].as_str().unwrap())
+            .collect();
+        let walk = [
+            "talk to ines",
+            "compare card with log",
+            "take seal",
+            "amend rye to viable",
+            "stamp rye",
+            "go north",
+            "take tray",
+            "amend door to vented",
+            "stamp door",
+        ];
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 7);
+        let mut events = 0;
+        for (checkpoint, command) in walk.iter().enumerate() {
+            let before = session.export_snapshot_json().unwrap();
+            let obs = session.observe().unwrap();
+            for phrase in &phrases {
+                let expected = exact.resolve(phrase, &obs);
+                assert_eq!(
+                    expected,
+                    factored.resolve(phrase, &obs),
+                    "{checkpoint}: {phrase}"
+                );
+                if matches!(expected, Resolution::Event(_)) {
+                    events += 1;
+                    assert_eq!(
+                        expected,
+                        full.resolve(phrase, &obs),
+                        "{checkpoint}: {phrase}"
+                    );
+                }
+            }
+            assert_eq!(
+                session.export_snapshot_json().unwrap(),
+                before,
+                "resolution is read-only"
+            );
+            let Resolution::Event(event) = exact.resolve(command, &obs) else {
+                panic!("walkthrough step {checkpoint} '{command}' must resolve");
+            };
+            assert!(
+                matches!(session.step(event), StepOutcome::Committed { .. }),
+                "{command}"
+            );
+        }
+        assert!(
+            events > walk.len(),
+            "the walk exercises more than its own commands"
+        );
+        assert!(
+            session.ended().is_some(),
+            "the walkthrough reaches the morning-truck ending"
         );
     }
 }

@@ -1503,175 +1503,27 @@ mod tests {
     }
 
     #[test]
-    fn interpreter_selectors_and_diagnostics_cover_errata_g5_g6_g7() {
-        let raw = include_bytes!("../../../../fixtures/errata/world.json");
-        let sidecar = json!({
-            "schema_version": "thinkbrain-text-exp-1",
-            "world_id": "errata_clerk",
-            "phrases": {
-                "bridge": ["bridge", "rec-101"]
-            },
-            "lexicon": [
-                {"entity": "folio_409", "phrases": ["folio", "folio 409"]}
-            ],
-            "patterns": [
-                {"template": "take {item}", "action_id": "take"}
-            ],
-            "routes": [
-                {"phrase": "amend bridge to sound", "action_id": "rec101_draft_sound"},
-                {"phrase": "amend sluice to open", "action_id": "rec102_draft_open"},
-                {"phrase": "stamp bridge", "action_id": "rec101_commit"},
-                {"phrase": "stamp sluice", "action_id": "rec102_commit"}
-            ],
-            "selectors": [
-                {
-                    "template": "stamp",
-                    "view": "pending",
-                    "section_titles": ["Pending drafts"],
-                    "cases": [
-                        {
-                            "label": "REC-101",
-                            "inactive_values": ["none", ""],
-                            "display": "REC-101",
-                            "action_id": "rec101_commit"
-                        },
-                        {
-                            "label": "REC-102",
-                            "inactive_values": ["none", ""],
-                            "display": "REC-102",
-                            "action_id": "rec102_commit"
-                        }
-                    ],
-                    "none_lines": ["There are no pending drafts to stamp."],
-                    "many_lines": [
-                        "Multiple drafts are waiting. Specify which record to stamp, e.g. 'stamp bridge'.",
-                        "Pending drafts: {matches}."
-                    ]
-                }
-            ],
-            "diagnostics": [
-                {
-                    "template": "amend @bridge to {*value}",
-                    "lines": ["'{value}' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED."]
-                },
-                {
-                    "template": "amend",
-                    "lines": ["Amend which record? Try 'amend <record> to <value>'."]
-                },
-                {
-                    "template": "take {*target}",
-                    "lines": ["There is no {target} here."]
-                }
-            ],
-            "presentation": {
-                "opening_lines": ["=== THE ERRATA CLERK ===", "Welcome to Oakhaven."],
-                "ended_by_id": {
-                    "ending_quiet_rescue": [
-                        "ENDING IV — THE QUIET RESCUE.",
-                        "Midnight has already struck in Oakhaven."
-                    ]
-                },
-                "ended_lines": ["{ending_id}: {ending_text}"],
-                "refusal_prefix": ""
-            }
-        });
-
-        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
-        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
-        let obs0 = session.observe().unwrap();
-
-        // 0 drafts -> none_lines (zero state mutation).
-        assert_eq!(
-            adapter.resolve("stamp", &obs0),
-            Resolution::Display(vec!["There are no pending drafts to stamp.".to_owned()])
-        );
-        // Invalid authored value diagnostic.
-        assert_eq!(
-            adapter.resolve("amend bridge to purple", &obs0),
-            Resolution::Display(vec![
-                "'purple' is not a valid setting for REC-101 (Millrace Bridge Load Rating). Valid values: CONDEMNED, SOUND, REDACTED.".to_owned()
-            ])
-        );
-        // Incomplete command diagnostic.
-        assert_eq!(
-            adapter.resolve("amend", &obs0),
-            Resolution::Display(vec![
-                "Amend which record? Try 'amend <record> to <value>'.".to_owned()
-            ])
-        );
-        // Unknown target diagnostic (while visible `take folio` still resolves to real action!).
-        assert!(matches!(
-            adapter.resolve("take folio", &obs0),
-            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "take"
-        ));
-        assert_eq!(
-            adapter.resolve("take notebook", &obs0),
-            Resolution::Display(vec!["There is no notebook here.".to_owned()])
-        );
-
-        // 1 pending draft -> bare `stamp` dispatches `rec101_commit`!
-        let Resolution::Event(ev1) = adapter.resolve("amend bridge to sound", &obs0) else {
-            panic!("expected rec101_draft_sound");
-        };
-        assert!(matches!(session.step(ev1), StepOutcome::Committed { .. }));
-        let obs1 = session.observe().unwrap();
-        assert_eq!(
-            adapter.resolve("stamp", &obs1),
-            Resolution::Event(Event::PlayerAction {
-                action_id: "rec101_commit".to_owned(),
-                bindings: BTreeMap::new(),
-            })
-        );
-
-        // 2 pending drafts -> bare `stamp` returns clarification listing both observed drafts!
-        let Resolution::Event(ev2) = adapter.resolve("amend sluice to open", &obs1) else {
-            panic!("expected rec102_draft_open");
-        };
-        assert!(matches!(session.step(ev2), StepOutcome::Committed { .. }));
-        let obs2 = session.observe().unwrap();
-        assert_eq!(
-            adapter.resolve("stamp", &obs2),
-            Resolution::Display(vec![
-                "Multiple drafts are waiting. Specify which record to stamp, e.g. 'stamp bridge'."
-                    .to_owned(),
-                "Pending drafts: REC-101, REC-102.".to_owned(),
-            ])
-        );
-
-        // G6 opening lines + G7 bare refusal prefix in play() loop!
-        let mut s_play = Session::new(compile_world_bytes(raw).unwrap(), 101);
-        let mut input = Cursor::new(b"stamp bridge\nq\n".as_slice());
-        let mut out = Vec::new();
-        let code = play(&mut input, &mut out, &mut s_play, &adapter).unwrap();
-        assert_eq!(code, std::process::ExitCode::SUCCESS);
-        let rendered = String::from_utf8(out).unwrap();
-        assert!(rendered.contains("=== THE ERRATA CLERK ==="));
-        assert!(rendered.contains("Welcome to Oakhaven."));
-        assert!(!rendered.contains("Not completed: "));
-    }
-
-    #[test]
     fn interpreter_post_ending_reminder_and_non_disclosure_invariants() {
         let raw = curiosity_core();
         let sidecar = json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper"]},
                 {"entity": "hidden_item", "phrases": ["relic"]}
             ],
             "patterns": [
-                {"template": "drink {target}", "action_id": "drink_bartender"}
+                {"template": "greet {target}", "action_id": "greet_beekeeper"}
             ],
             "diagnostics": [
                 {
-                    "template": "drink {who} with {*extra}",
+                    "template": "greet {who} with {*extra}",
                     "slots": {"who": {"allow": ["hidden_item"]}},
                     "lines": ["Hidden entity must never match {extra}."]
                 },
                 {
-                    "template": "drink {*target}",
-                    "lines": ["Nothing named '{target}' is drinkable here."]
+                    "template": "greet {*target}",
+                    "lines": ["Nothing named '{target}' is greetable here."]
                 }
             ],
             "presentation": {
@@ -1684,15 +1536,15 @@ mod tests {
 
         // Hidden entity slot in diagnostic does NOT match; falls through identically to nonexistent!
         assert_eq!(
-            adapter.resolve("drink relic with ice", &obs),
+            adapter.resolve("greet relic with ice", &obs),
             Resolution::Display(vec![
-                "Nothing named 'relic with ice' is drinkable here.".to_owned()
+                "Nothing named 'relic with ice' is greetable here.".to_owned()
             ])
         );
         assert_eq!(
-            adapter.resolve("drink unicorn with ice", &obs),
+            adapter.resolve("greet unicorn with ice", &obs),
             Resolution::Display(vec![
-                "Nothing named 'unicorn with ice' is drinkable here.".to_owned()
+                "Nothing named 'unicorn with ice' is greetable here.".to_owned()
             ])
         );
 
@@ -1728,7 +1580,7 @@ mod tests {
             "selectors": [{
                 "template": "go",
                 "view": "missing",
-                "cases": [{"label": "a", "inactive_values": ["none"], "display": "A", "action_id": "inspect_sign"}],
+                "cases": [{"label": "a", "inactive_values": ["none"], "display": "A", "action_id": "inspect_comb"}],
                 "none_lines": ["none"],
                 "many_lines": ["many"]
             }]
@@ -1745,7 +1597,7 @@ mod tests {
                     "active_values": ["x"],
                     "inactive_values": ["y"],
                     "display": "A",
-                    "action_id": "inspect_sign"
+                    "action_id": "inspect_comb"
                 }],
                 "none_lines": ["none"],
                 "many_lines": ["many"]
@@ -2034,9 +1886,9 @@ mod tests {
 
         // Exact section_titles boundary: 32 accepted, 33 rejected.
         let at_limit: Vec<String> = (0..MAX_SECTION_FILTERS).map(|i| format!("s{i}")).collect();
-        assert!(make_selector(at_limit, vec![case("flag", "inspect_sign")]).is_ok());
+        assert!(make_selector(at_limit, vec![case("flag", "inspect_comb")]).is_ok());
         let over_limit: Vec<String> = (0..=MAX_SECTION_FILTERS).map(|i| format!("s{i}")).collect();
-        let err = make_selector(over_limit, vec![case("flag", "inspect_sign")])
+        let err = make_selector(over_limit, vec![case("flag", "inspect_comb")])
             .err()
             .unwrap();
         assert!(
@@ -2047,7 +1899,7 @@ mod tests {
         // Duplicate selector case labels rejected at compile time.
         let dup_err = make_selector(
             vec!["Flags".to_owned()],
-            vec![case("flag", "inspect_sign"), case("flag", "count_stones")],
+            vec![case("flag", "inspect_comb"), case("flag", "count_petals")],
         )
         .err()
         .unwrap();
@@ -2060,8 +1912,8 @@ mod tests {
         let adapter = make_selector(
             vec!["Flags".to_owned()],
             vec![
-                case("flag_a", "inspect_sign"),
-                case("flag_b", "count_stones"),
+                case("flag_a", "inspect_comb"),
+                case("flag_b", "count_petals"),
             ],
         )
         .unwrap();
@@ -2082,7 +1934,7 @@ mod tests {
         assert_eq!(
             adapter.resolve("act", &ok_obs),
             Resolution::Event(Event::PlayerAction {
-                action_id: "inspect_sign".to_owned(),
+                action_id: "inspect_comb".to_owned(),
                 bindings: BTreeMap::new(),
             })
         );
@@ -2092,7 +1944,7 @@ mod tests {
         // entries + none_lines (1) = entries + 7 -> 16_377 succeeds, 16_378 aborts.
         let single = make_selector(
             vec!["Flags".to_owned()],
-            vec![case("flag_a", "inspect_sign")],
+            vec![case("flag_a", "inspect_comb")],
         )
         .unwrap();
         let make_prop_obs = |count: usize| {
@@ -2284,34 +2136,34 @@ mod tests {
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "phrases": {
-                "maren": ["maren", "cartographer", "maren voss"],
+                "odile": ["odile", "cartographer", "odile voss"],
                 "verbs": (0..64).map(|i| format!("verb{i}")).collect::<Vec<_>>()
             },
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender", "publican"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper", "publican"]},
                 {"entity": "hidden_item", "phrases": ["relic"]}
             ],
             "patterns": [
-                {"template": "drink {target}", "action_id": "drink_bartender"}
+                {"template": "greet {target}", "action_id": "greet_beekeeper"}
             ],
             "diagnostics": [
                 // Capture-first declared BEFORE literal-first to verify literal-first still wins!
                 {
                     "template": "{*verb} {who}",
-                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                    "slots": {"who": {"allow": ["beekeeper", "hidden_item"]}},
                     "lines": ["Nothing happens when you {verb} {who}."]
                 },
                 {
-                    "template": "{*verb} @maren",
-                    "lines": ["There is no Maren here (tried '{verb}')."]
+                    "template": "{*verb} @odile",
+                    "lines": ["There is no Odile here (tried '{verb}')."]
                 },
                 {
-                    "template": "greet @maren",
+                    "template": "greet @odile",
                     "lines": ["Literal-first greeting beat capture-first."]
                 },
                 {
                     "template": "@verbs {who}",
-                    "slots": {"who": {"allow": ["bartender"]}},
+                    "slots": {"who": {"allow": ["beekeeper"]}},
                     "lines": ["Compact group matched {who}."]
                 },
                 {
@@ -2332,12 +2184,12 @@ mod tests {
 
         // 1. Valid action still beats capture-first diagnostic!
         assert!(matches!(
-            adapter.resolve("drink bartender", &obs),
-            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "drink_bartender"
+            adapter.resolve("greet beekeeper", &obs),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "greet_beekeeper"
         ));
         // 2. Literal-first diagnostic beats capture-first diagnostic even when declared later!
         assert_eq!(
-            adapter.resolve("greet maren voss", &obs),
+            adapter.resolve("greet odile voss", &obs),
             Resolution::Display(vec![
                 "Literal-first greeting beat capture-first.".to_owned()
             ])
@@ -2346,7 +2198,7 @@ mod tests {
         assert_eq!(
             adapter.resolve("kick the cartographer", &obs),
             Resolution::Display(vec![
-                "There is no Maren here (tried 'kick the').".to_owned()
+                "There is no Odile here (tried 'kick the').".to_owned()
             ])
         );
         // 4. Capture-first with visible entity slot echoes both verb and entity spelling.
@@ -2358,8 +2210,8 @@ mod tests {
         assert_eq!(adapter.resolve("poke relic", &obs), Resolution::Unknown);
         // 6. Compact @group diagnostic matches any of the 64 variants without expanding to 64 rules!
         assert_eq!(
-            adapter.resolve("verb63 bartender", &obs),
-            Resolution::Display(vec!["Compact group matched bartender.".to_owned()])
+            adapter.resolve("verb63 beekeeper", &obs),
+            Resolution::Display(vec!["Compact group matched beekeeper.".to_owned()])
         );
 
         // 7. Compact representation fits 20 * 64 = 1,280 effective variants into 20 rules
@@ -2399,7 +2251,7 @@ mod tests {
                 "diagnostics": [{
                     "template": bad_tpl,
                     "slots": if bad_tpl.contains("{who}") {
-                        json!({"who": {"allow": ["bartender"]}})
+                        json!({"who": {"allow": ["beekeeper"]}})
                     } else {
                         json!({})
                     },
@@ -2473,11 +2325,11 @@ mod tests {
                 "conn": ["with", "and"]
             },
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper"]},
                 {"entity": "hidden_item", "phrases": ["secret"]}
             ],
             "patterns": [
-                {"template": "drink {target}", "action_id": "drink_bartender"}
+                {"template": "greet {target}", "action_id": "greet_beekeeper"}
             ],
             "diagnostics": [
                 {"template": "@xref {*only:word}", "lines": ["Usage: xref A B (got '{only}')."]},
@@ -2485,7 +2337,7 @@ mod tests {
                 {"template": "@xref {*lhs:word} {*rest}", "lines": ["Unknown left '{lhs}' before '{rest}'."]},
                 {"template": "pair {*a:word} {*b:word}", "lines": ["Two words: {a} | {b}"]},
                 {"template": "tail {*lead} {*last:word}", "lines": ["Lead '{lead}' + last '{last}'"]},
-                {"template": "{*verb:word} {who}", "slots": {"who": {"allow": ["bartender", "hidden_item"]}}, "lines": ["One-word verb '{verb}' on {who}."]}
+                {"template": "{*verb:word} {who}", "slots": {"who": {"allow": ["beekeeper", "hidden_item"]}}, "lines": ["One-word verb '{verb}' on {who}."]}
             ]
         });
         let adapter = Adapter::compile(&raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
@@ -2532,15 +2384,15 @@ mod tests {
         // 4. Anchored capture-first {*verb:word} {who}: matches 1-word verb on visible entity,
         //    never matches 2-word verb, never shadows valid action, never discloses hidden entity.
         assert_eq!(
-            adapter.resolve("poke bartender", &obs),
-            Resolution::Display(vec!["One-word verb 'poke' on bartender.".to_owned()])
+            adapter.resolve("poke beekeeper", &obs),
+            Resolution::Display(vec!["One-word verb 'poke' on beekeeper.".to_owned()])
         );
         assert_eq!(
-            adapter.resolve("gently poke bartender", &obs),
+            adapter.resolve("gently poke beekeeper", &obs),
             Resolution::Unknown
         );
         assert!(matches!(
-            adapter.resolve("drink bartender", &obs),
+            adapter.resolve("greet beekeeper", &obs),
             Resolution::Event(_)
         ));
         assert_eq!(adapter.resolve("poke secret", &obs), Resolution::Unknown);
@@ -2571,7 +2423,7 @@ mod tests {
                 "diagnostics": [{
                     "template": bad_tpl,
                     "slots": if bad_tpl.contains("{who") {
-                        json!({"who": {"allow": ["bartender"]}})
+                        json!({"who": {"allow": ["beekeeper"]}})
                     } else {
                         json!({})
                     },
@@ -2594,5 +2446,152 @@ mod tests {
             }]
         });
         assert!(Adapter::compile(&raw, &serde_json::to_vec(&mixed).unwrap()).is_err());
+    }
+
+    #[test]
+    fn interpreter_selectors_and_diagnostics_cover_g5_g6_g7_on_synthetic_records() {
+        let raw = include_bytes!("../../../../fixtures/synthetic/seed_vault/world.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "seed_vault",
+            "phrases": {
+                "rye": ["rye", "lot-1"]
+            },
+            "lexicon": [
+                {"entity": "keeper_seal", "phrases": ["seal", "keeper's seal"]}
+            ],
+            "patterns": [
+                {"template": "take {item}", "action_id": "take"}
+            ],
+            "routes": [
+                {"phrase": "amend rye to viable", "action_id": "lot1_draft_viable"},
+                {"phrase": "amend door to vented", "action_id": "lot2_draft_vented"},
+                {"phrase": "stamp rye", "action_id": "lot1_commit"},
+                {"phrase": "stamp door", "action_id": "lot2_commit"}
+            ],
+            "selectors": [
+                {
+                    "template": "stamp",
+                    "view": "pending",
+                    "section_titles": ["Pending drafts"],
+                    "cases": [
+                        {
+                            "label": "LOT-1",
+                            "inactive_values": ["none", ""],
+                            "display": "LOT-1",
+                            "action_id": "lot1_commit"
+                        },
+                        {
+                            "label": "LOT-2",
+                            "inactive_values": ["none", ""],
+                            "display": "LOT-2",
+                            "action_id": "lot2_commit"
+                        }
+                    ],
+                    "none_lines": ["There are no pending drafts to stamp."],
+                    "many_lines": [
+                        "Several cards are waiting. Say which, e.g. 'stamp rye'.",
+                        "Pending drafts: {matches}."
+                    ]
+                }
+            ],
+            "diagnostics": [
+                {
+                    "template": "amend @rye to {*value}",
+                    "lines": ["'{value}' cannot be filed on LOT-1 (Rye Germination). Choose DORMANT, VIABLE or SPOILED."]
+                },
+                {
+                    "template": "amend",
+                    "lines": ["Amend which record? Try 'amend <record> to <value>'."]
+                },
+                {
+                    "template": "take {*target}",
+                    "lines": ["There is no {target} here."]
+                }
+            ],
+            "presentation": {
+                "opening_lines": ["=== THE SEED VAULT ===", "Welcome to the vault."],
+                "ended_by_id": {
+                    "spoiled": [
+                        "ENDING — SPOILED.",
+                        "The shift is already over."
+                    ]
+                },
+                "ended_lines": ["{ending_id}: {ending_text}"],
+                "refusal_prefix": ""
+            }
+        });
+
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let obs0 = session.observe().unwrap();
+
+        // 0 drafts -> none_lines (zero state mutation).
+        assert_eq!(
+            adapter.resolve("stamp", &obs0),
+            Resolution::Display(vec!["There are no pending drafts to stamp.".to_owned()])
+        );
+        // Invalid authored value diagnostic.
+        assert_eq!(
+            adapter.resolve("amend rye to purple", &obs0),
+            Resolution::Display(vec![
+                "'purple' cannot be filed on LOT-1 (Rye Germination). Choose DORMANT, VIABLE or SPOILED.".to_owned()
+            ])
+        );
+        // Incomplete command diagnostic.
+        assert_eq!(
+            adapter.resolve("amend", &obs0),
+            Resolution::Display(vec![
+                "Amend which record? Try 'amend <record> to <value>'.".to_owned()
+            ])
+        );
+        // Unknown target diagnostic (while visible `take seal` still resolves to real action!).
+        assert!(matches!(
+            adapter.resolve("take seal", &obs0),
+            Resolution::Event(Event::PlayerAction { action_id, .. }) if action_id == "take"
+        ));
+        assert_eq!(
+            adapter.resolve("take notebook", &obs0),
+            Resolution::Display(vec!["There is no notebook here.".to_owned()])
+        );
+
+        // 1 pending draft -> bare `stamp` dispatches `lot1_commit`!
+        let Resolution::Event(ev1) = adapter.resolve("amend rye to viable", &obs0) else {
+            panic!("expected lot1_draft_viable");
+        };
+        assert!(matches!(session.step(ev1), StepOutcome::Committed { .. }));
+        let obs1 = session.observe().unwrap();
+        assert_eq!(
+            adapter.resolve("stamp", &obs1),
+            Resolution::Event(Event::PlayerAction {
+                action_id: "lot1_commit".to_owned(),
+                bindings: BTreeMap::new(),
+            })
+        );
+
+        // 2 pending drafts -> bare `stamp` returns clarification listing both observed drafts!
+        let Resolution::Event(ev2) = adapter.resolve("amend door to vented", &obs1) else {
+            panic!("expected lot2_draft_vented");
+        };
+        assert!(matches!(session.step(ev2), StepOutcome::Committed { .. }));
+        let obs2 = session.observe().unwrap();
+        assert_eq!(
+            adapter.resolve("stamp", &obs2),
+            Resolution::Display(vec![
+                "Several cards are waiting. Say which, e.g. 'stamp rye'.".to_owned(),
+                "Pending drafts: LOT-1, LOT-2.".to_owned(),
+            ])
+        );
+
+        // G6 opening lines + G7 bare refusal prefix in play() loop!
+        let mut s_play = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let mut input = Cursor::new(b"stamp rye\nq\n".as_slice());
+        let mut out = Vec::new();
+        let code = play(&mut input, &mut out, &mut s_play, &adapter).unwrap();
+        assert_eq!(code, std::process::ExitCode::SUCCESS);
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(rendered.contains("=== THE SEED VAULT ==="));
+        assert!(rendered.contains("Welcome to the vault."));
+        assert!(!rendered.contains("Not completed: "));
     }
 }

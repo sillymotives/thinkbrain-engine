@@ -10,8 +10,6 @@ use thinkbrain_core::{JsonVal, Limits, compile_world_bytes_with_limits, parse_st
 mod desk;
 #[cfg(test)]
 mod desk_tests;
-#[cfg(test)]
-mod errata_history_tests;
 mod journal;
 #[cfg(test)]
 mod journal_tests;
@@ -1514,7 +1512,8 @@ mod tests {
 
     #[test]
     fn explicit_exp1_authoring_keeps_shared_blocks_and_validates_admission() {
-        let source = include_bytes!("../../../fixtures/second_pint/secret.json");
+        let source =
+            include_bytes!("../../../fixtures/synthetic/station_certification_author.json");
         let core = emit_core(source, &Limits::default()).unwrap();
         let lowered: Value = serde_json::from_slice(&core).unwrap();
         assert_eq!(lowered["schema_version"], EXPERIMENTAL_SCHEMA_VERSION_1);

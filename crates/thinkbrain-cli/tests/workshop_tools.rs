@@ -94,17 +94,17 @@ fn surveyor_check_text_reports_budgets_and_runtime_ceilings_in_human_and_json() 
 }
 
 #[test]
-fn surveyor_check_text_supports_errata_compositional_sidecar() {
+fn surveyor_check_text_supports_a_compositional_sidecar() {
     let json_out = run_ok(&[
         "check-text",
-        "fixtures/errata/world.json",
+        "fixtures/synthetic/seed_vault/world.json",
         "--aliases",
-        "fixtures/errata/grammar.json",
+        "fixtures/synthetic/seed_vault/grammar.json",
         "--json",
     ]);
     let report: Value = serde_json::from_str(&json_out).expect("valid JSON");
     assert_eq!(report["valid"], true);
-    assert_eq!(report["world_id"], "errata_clerk");
+    assert_eq!(report["world_id"], "seed_vault");
     assert_eq!(report["schema_version"], "thinkbrain-text-exp-1");
     assert!(report["exact_routes"]["used"].as_u64().unwrap() > 0);
     assert!(report["lexicon_entries"]["used"].as_u64().unwrap() > 0);
@@ -117,10 +117,10 @@ fn surveyor_check_text_supports_errata_compositional_sidecar() {
         &serde_json::to_string_pretty(&json!({
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
-            "phrases": { "sip": ["drink", "taste"], "poke": ["poke", "prod"] },
-            "lexicon": [{ "phrases": ["bartender", "keeper"], "entity": "bartender" }],
-            "patterns": [{ "template": "@sip {target}", "action_id": "drink_bartender" }],
-            "reads": [{ "template": "help", "lines": ["Try drinking the bartender."] }],
+            "phrases": { "sip": ["greet", "taste"], "poke": ["poke", "prod"] },
+            "lexicon": [{ "phrases": ["beekeeper", "keeper"], "entity": "beekeeper" }],
+            "patterns": [{ "template": "@sip {target}", "action_id": "greet_beekeeper" }],
+            "reads": [{ "template": "help", "lines": ["Try greeting the beekeeper."] }],
             "diagnostics": [
                 { "template": "@poke {*item}", "lines": ["Nothing happens to {item}."] },
                 { "template": "{*item} now", "lines": ["Not now for {item}."] }
@@ -154,7 +154,7 @@ fn lantern_check_text_reports_json_paths_while_play_text_stays_player_safe() {
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "patterns": [{
-                "template": "drink {target}",
+                "template": "greet {target}",
                 "action_id": "secret\u{1b}[31m_missing_action"
             }]
         }))
@@ -212,7 +212,7 @@ fn lantern_check_text_reports_json_paths_while_play_text_stays_player_safe() {
         &serde_json::to_string_pretty(&json!({
             "schema_version": "thinkbrain-text-exp-99",
             "world_id": "curiosity_workshop",
-            "lexicon": [{ "phrase": "bartender", "entity": "bartender" }],
+            "lexicon": [{ "phrase": "beekeeper", "entity": "beekeeper" }],
             "patterns": []
         }))
         .unwrap(),

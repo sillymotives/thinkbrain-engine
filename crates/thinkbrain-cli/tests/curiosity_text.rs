@@ -30,15 +30,15 @@ fn core() -> Vec<u8> {
 }
 
 const ACTS: [(&str, Option<&str>, usize); 10] = [
-    ("drink_bartender", Some("bartender"), 0),
-    ("lick_wall", Some("wall"), 0),
-    ("torch_bartender", Some("bartender"), 0),
-    ("inspect_sign", None, 1),
-    ("count_stones", None, 1),
-    ("greet_moon", None, 1),
-    ("listen_door", None, 2),
-    ("polish_coin", None, 2),
-    ("salute_barrel", None, 2),
+    ("greet_beekeeper", Some("beekeeper"), 0),
+    ("tend_hive", Some("hive"), 0),
+    ("flare_beekeeper", Some("beekeeper"), 0),
+    ("inspect_comb", None, 1),
+    ("count_petals", None, 1),
+    ("greet_dawn", None, 1),
+    ("listen_bees", None, 2),
+    ("polish_jars", None, 2),
+    ("salute_ladder", None, 2),
     ("measure_shadow", None, 2),
 ];
 
@@ -67,7 +67,7 @@ fn progress(session: &Session, acts: usize, domains: usize) {
         obs.affordances.iter().any(|a| a.action_id == "goal"),
         acts >= 8 && domains >= 3
     );
-    assert!(!text.contains("drink_bartender"));
+    assert!(!text.contains("greet_beekeeper"));
     assert!(!text.contains("hidden_item"));
 }
 
@@ -161,7 +161,7 @@ fn play(input: &str) -> Output {
 #[test]
 fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
     let output = play(
-        "touch hidden\nunknown\nexperiment\n  DRINK\tBARTENDER \ndrink bartender\nlick wall\nuse torch on bartender\nput out torch\nuse torch on bartender\nrefuse\nq\n",
+        "touch hidden\nunknown\nexperiment\n  GREET\tBEEKEEPER \ngreet beekeeper\ntend hive\nuse flare on beekeeper\nput out flare\nuse flare on beekeeper\nrefuse\nq\n",
     );
     assert!(
         output.status.success(),
@@ -172,10 +172,10 @@ fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
     assert_eq!(text.matches("Command not understood.").count(), 3);
     assert_eq!(text.matches("Be more specific.").count(), 1);
     assert_eq!(text.matches("Committed step ").count(), 5);
-    assert!(text.contains("You try drinking the bartender."));
-    assert!(text.contains("The bartender has already been sampled."));
-    assert!(text.contains("The wall tastes of questionable decisions."));
-    assert!(text.contains("The bartender objects to the lighting."));
+    assert!(text.contains("You greet the beekeeper politely."));
+    assert!(text.contains("The beekeeper has already been greeted."));
+    assert!(text.contains("The hive hums a low, contented chord."));
+    assert!(text.contains("The beekeeper squints at the bright flare."));
     assert!(text.contains("Discoveries: 3 / 10"));
     assert!(text.contains("Domains: 1 / 3"));
     assert!(text.contains("Not completed:"));
@@ -184,7 +184,7 @@ fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
         "Hidden object",
         "Hidden disclosure",
         "Discard this narrative.",
-        "drink_bartender",
+        "greet_beekeeper",
         "relation_kind_mismatch",
     ] {
         assert!(!text.contains(hidden), "{hidden}");
@@ -193,12 +193,12 @@ fn text_aliases_are_explicit_visible_and_do_not_advertise_hidden_actions() {
 
 #[test]
 fn oversized_text_input_never_executes_its_suffix() {
-    let output = play(&format!("{}drink bartender\n", "x".repeat(300)));
+    let output = play(&format!("{}greet beekeeper\n", "x".repeat(300)));
     assert!(!output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("Command too long."));
     assert!(!text.contains("Committed step "));
-    assert!(!text.contains("You try drinking the bartender."));
+    assert!(!text.contains("You greet the beekeeper politely."));
 }
 
 #[test]
@@ -215,34 +215,34 @@ fn babel_compositional_grammar_cli_end_to_end_and_atomic_refusal() {
             "shine": ["shine", "use"]
         },
         "lexicon": [
-            {"entity": "bartender", "phrases": ["bartender", "barkeep"]},
-            {"entity": "wall", "phrases": ["wall", "stone wall"]},
-            {"entity": "torch", "phrases": ["torch", "flame"]},
+            {"entity": "beekeeper", "phrases": ["beekeeper", "barkeep"]},
+            {"entity": "hive", "phrases": ["hive", "stone hive"]},
+            {"entity": "flare", "phrases": ["flare", "flame"]},
             {"entity": "hidden_item", "phrases": ["relic", "hidden"]}
         ],
         "patterns": [
             {
                 "template": "@sample [the] {target}",
-                "action_id": "drink_bartender",
-                "slots": {"target": {"allow": ["bartender"]}}
+                "action_id": "greet_beekeeper",
+                "slots": {"target": {"allow": ["beekeeper"]}}
             },
             {
                 "template": "@sample [the] {target}",
-                "action_id": "lick_wall",
-                "slots": {"target": {"allow": ["wall"]}},
+                "action_id": "tend_hive",
+                "slots": {"target": {"allow": ["hive"]}},
                 "fallback": true
             },
             {
                 "template": "@shine [the] {tool} on [the] {target}",
-                "action_id": "torch_bartender",
+                "action_id": "flare_beekeeper",
                 "slots": {
-                    "tool": {"allow": ["torch"]},
-                    "target": {"allow": ["bartender"]}
+                    "tool": {"allow": ["flare"]},
+                    "target": {"allow": ["beekeeper"]}
                 }
             },
             {
                 "template": "inspect [the] {hidden}",
-                "action_id": "inspect_sign",
+                "action_id": "inspect_comb",
                 "slots": {"hidden": {"allow": ["hidden_item"]}}
             }
         ],
@@ -264,7 +264,7 @@ fn babel_compositional_grammar_cli_end_to_end_and_atomic_refusal() {
         .take()
         .unwrap()
         .write_all(
-            b"inspect relic\nsample the barkeep\ntaste stone wall\nshine the flame on the barkeep\nq\n",
+            b"inspect relic\nsample the barkeep\ntaste stone hive\nshine the flame on the barkeep\nq\n",
         )
         .unwrap();
     let output = child.wait_with_output().unwrap();
@@ -277,8 +277,8 @@ fn babel_compositional_grammar_cli_end_to_end_and_atomic_refusal() {
     let text = String::from_utf8(output.stdout).unwrap();
     assert_eq!(text.matches("Command not understood.").count(), 1);
     assert_eq!(text.matches("Committed step ").count(), 3);
-    assert!(text.contains("You try drinking the bartender."));
-    assert!(text.contains("The wall tastes of questionable decisions."));
-    assert!(text.contains("The bartender objects to the lighting."));
+    assert!(text.contains("You greet the beekeeper politely."));
+    assert!(text.contains("The hive hums a low, contented chord."));
+    assert!(text.contains("The beekeeper squints at the bright flare."));
     assert!(text.contains("Discoveries: 3 / 10"));
 }

@@ -52,21 +52,21 @@ fn sentinel_hidden_entity_never_disclosed_across_actions_reads_and_diagnostics()
         "schema_version": "thinkbrain-text-exp-1",
         "world_id": "curiosity_workshop",
         "lexicon": [
-            {"entity": "bartender", "phrases": ["bartender"]},
+            {"entity": "beekeeper", "phrases": ["beekeeper"]},
             {"entity": "hidden_item", "phrases": ["relic"]}
         ],
         "patterns": [
-            {"template": "drink {target}", "action_id": "drink_bartender"},
+            {"template": "greet {target}", "action_id": "greet_beekeeper"},
             {
                 "template": "touch {who}",
-                "action_id": "inspect_sign",
+                "action_id": "inspect_comb",
                 "slots": {"who": {"allow": ["hidden_item"]}}
             }
         ],
         "reads": [
             {
                 "template": "peek {who}",
-                "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                "slots": {"who": {"allow": ["beekeeper", "hidden_item"]}},
                 "lines": ["Visible peek."]
             },
             {
@@ -120,33 +120,33 @@ fn sentinel_precedence_ambiguity_and_diagnostic_non_shadowing() {
         "schema_version": "thinkbrain-text-exp-1",
         "world_id": "curiosity_workshop",
         "lexicon": [
-            {"entity": "bartender", "phrases": ["bartender"]},
-            {"entity": "wall", "phrases": ["wall"]},
+            {"entity": "beekeeper", "phrases": ["beekeeper"]},
+            {"entity": "hive", "phrases": ["hive"]},
             {"entity": "hidden_item", "phrases": ["relic"]}
         ],
         "routes": [
-            {"phrase": "clash", "action_id": "inspect_sign"}
+            {"phrase": "clash", "action_id": "inspect_comb"}
         ],
         "patterns": [
-            {"template": "drink {target}", "action_id": "drink_bartender"},
+            {"template": "greet {target}", "action_id": "greet_beekeeper"},
             {
                 "template": "shadow",
-                "action_id": "count_stones",
+                "action_id": "count_petals",
                 "requires_visible": ["hidden_item"]
             },
             {
                 "template": "shadow",
-                "action_id": "greet_moon",
+                "action_id": "greet_dawn",
                 "fallback": true
             },
             {
                 "template": "doublefall",
-                "action_id": "count_stones",
+                "action_id": "count_petals",
                 "fallback": true
             },
             {
                 "template": "doublefall",
-                "action_id": "greet_moon",
+                "action_id": "greet_dawn",
                 "fallback": true
             }
         ],
@@ -156,26 +156,26 @@ fn sentinel_precedence_ambiguity_and_diagnostic_non_shadowing() {
             {"template": "readfall", "lines": ["Fallback B."], "fallback": true}
         ],
         "diagnostics": [
-            {"template": "drink {*anything}", "lines": ["DIAGNOSTIC SHOULD NOT SHADOW VALID ACTION"]}
+            {"template": "greet {*anything}", "lines": ["DIAGNOSTIC SHOULD NOT SHADOW VALID ACTION"]}
         ]
     });
 
     let out = run_play_text(
         "authoring/curiosity_workshop.json",
         &sidecar,
-        b"clash\ndoublefall\nreadfall\nshadow\ndrink bartender\ndrink phantom\nq\n",
+        b"clash\ndoublefall\nreadfall\nshadow\ngreet beekeeper\ngreet phantom\nq\n",
     );
     assert!(out.status.success());
     let text = String::from_utf8(out.stdout).unwrap();
     // clash, doublefall, and readfall are all explicitly ambiguous.
     assert_eq!(text.matches("Be more specific.").count(), 3);
-    // Hidden primary `shadow` (`count_stones`) does not block visible fallback `greet_moon`.
-    // Valid `drink bartender` is NOT shadowed by the `drink {*anything}` diagnostic.
+    // Hidden primary `shadow` (`count_petals`) does not block visible fallback `greet_dawn`.
+    // Valid `greet beekeeper` is NOT shadowed by the `greet {*anything}` diagnostic.
     assert_eq!(text.matches("Committed step ").count(), 2);
-    assert!(text.contains("The moon offers no comment."));
-    assert!(!text.contains("You count the stones."));
-    assert!(text.contains("You try drinking the bartender."));
-    // Invalid `drink phantom` DOES hit the fallback diagnostic.
+    assert!(text.contains("The dawn offers no comment."));
+    assert!(!text.contains("You count the petals."));
+    assert!(text.contains("You greet the beekeeper politely."));
+    // Invalid `greet phantom` DOES hit the fallback diagnostic.
     assert!(text.contains("DIAGNOSTIC SHOULD NOT SHADOW VALID ACTION"));
 }
 
@@ -185,8 +185,8 @@ fn sentinel_adversarial_inputs_exhaustion_and_control_sanitization() {
     let recursive = json!({
         "schema_version": "thinkbrain-text-exp-1",
         "world_id": "curiosity_workshop",
-        "phrases": {"a": ["@b"], "b": ["drink"]},
-        "patterns": [{"template": "@a {target}", "action_id": "drink_bartender"}]
+        "phrases": {"a": ["@b"], "b": ["greet"]},
+        "patterns": [{"template": "@a {target}", "action_id": "greet_beekeeper"}]
     });
     let out = run_play_text("authoring/curiosity_workshop.json", &recursive, b"q\n");
     assert!(!out.status.success());
@@ -198,7 +198,7 @@ fn sentinel_adversarial_inputs_exhaustion_and_control_sanitization() {
             "a": (0..32).map(|i| format!("a{i}")).collect::<Vec<_>>(),
             "b": (0..32).map(|i| format!("b{i}")).collect::<Vec<_>>()
         },
-        "patterns": [{"template": "@a @b {target}", "action_id": "drink_bartender"}]
+        "patterns": [{"template": "@a @b {target}", "action_id": "greet_beekeeper"}]
     });
     let out = run_play_text("authoring/curiosity_workshop.json", &bomb, b"q\n");
     assert!(!out.status.success());
@@ -207,13 +207,13 @@ fn sentinel_adversarial_inputs_exhaustion_and_control_sanitization() {
     let exhaust = json!({
         "schema_version": "thinkbrain-text-exp-1",
         "world_id": "curiosity_workshop",
-        "lexicon": [{"entity": "bartender", "phrases": ["bartender"]}],
-        "patterns": vec![json!({"template": "drink {target}", "action_id": "drink_bartender"}); 2_500]
+        "lexicon": [{"entity": "beekeeper", "phrases": ["beekeeper"]}],
+        "patterns": vec![json!({"template": "greet {target}", "action_id": "greet_beekeeper"}); 2_500]
     });
     let out = run_play_text(
         "authoring/curiosity_workshop.json",
         &exhaust,
-        b"drink bartender\nq\n",
+        b"greet beekeeper\nq\n",
     );
     assert!(out.status.success());
     let text = String::from_utf8(out.stdout).unwrap();
@@ -249,11 +249,11 @@ fn sentinel_adversarial_inputs_exhaustion_and_control_sanitization() {
 fn sentinel_readonly_integrity_determinism_and_save_restore_equivalence() {
     let sidecar = json!({
         "schema_version": "thinkbrain-text-exp-1",
-        "world_id": "errata_clerk",
-        "phrases": {"bridge": ["bridge", "rec-101"]},
+        "world_id": "seed_vault",
+        "phrases": {"rye": ["rye", "lot-1"]},
         "routes": [
-            {"phrase": "amend bridge to sound", "action_id": "rec101_draft_sound"},
-            {"phrase": "stamp bridge", "action_id": "rec101_commit"}
+            {"phrase": "amend rye to viable", "action_id": "lot1_draft_viable"},
+            {"phrase": "stamp rye", "action_id": "lot1_commit"}
         ],
         "reads": [
             {"template": "ledger", "view": "ledger", "header": ["LEDGER"]},
@@ -266,10 +266,10 @@ fn sentinel_readonly_integrity_determinism_and_save_restore_equivalence() {
                 "section_titles": ["Official and pending values"],
                 "cases": [
                     {
-                        "label": "REC-101 pending",
+                        "label": "LOT-1 pending",
                         "inactive_values": ["none", ""],
-                        "display": "REC-101",
-                        "action_id": "rec101_commit"
+                        "display": "LOT-1",
+                        "action_id": "lot1_commit"
                     }
                 ],
                 "none_lines": ["NO DRAFTS"],
@@ -277,7 +277,7 @@ fn sentinel_readonly_integrity_determinism_and_save_restore_equivalence() {
             }
         ],
         "diagnostics": [
-            {"template": "amend @bridge to {*v}", "lines": ["BAD VALUE: {v}"]}
+            {"template": "amend @rye to {*v}", "lines": ["BAD VALUE: {v}"]}
         ],
         "presentation": {
             "opening_lines": ["OPENING LINE"],
@@ -286,9 +286,10 @@ fn sentinel_readonly_integrity_determinism_and_save_restore_equivalence() {
     });
 
     // Two independent runs with identical inputs must produce byte-identical stdout.
-    let script = b"ledger\ndiff\nstamp\namend bridge to purple\namend bridge to sound\nledger\nstamp\ndiff\nq\n";
-    let run1 = run_play_text("errata/world.json", &sidecar, script);
-    let run2 = run_play_text("errata/world.json", &sidecar, script);
+    let script =
+        b"ledger\ndiff\nstamp\namend rye to purple\namend rye to viable\nledger\nstamp\ndiff\nq\n";
+    let run1 = run_play_text("synthetic/seed_vault/world.json", &sidecar, script);
+    let run2 = run_play_text("synthetic/seed_vault/world.json", &sidecar, script);
     assert!(run1.status.success());
     assert_eq!(run1.stdout, run2.stdout);
 
@@ -296,7 +297,7 @@ fn sentinel_readonly_integrity_determinism_and_save_restore_equivalence() {
     assert!(text.contains("OPENING LINE"));
     assert!(text.contains("NO DRAFTS"));
     assert!(text.contains("BAD VALUE: purple"));
-    // Only `amend bridge to sound` commits (step 1); `stamp` dispatches `rec101_commit` which refuses (missing seal/ink) with bare refusal (no "Not completed: ")!
+    // Only `amend rye to viable` commits (step 1); `stamp` dispatches `lot1_commit` which refuses (missing the keeper's seal) with bare refusal (no "Not completed: ")!
     assert_eq!(text.matches("Committed step ").count(), 1);
     assert!(!text.contains("Not completed: "));
 }

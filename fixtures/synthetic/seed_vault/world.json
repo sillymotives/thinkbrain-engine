@@ -1,0 +1,3525 @@
+{
+ "actions": [
+  {
+   "allow_when": {
+    "from": "$exit",
+    "op": "rel_has",
+    "rel": "exit_from",
+    "to": {
+     "of": "keeper",
+     "rel_target": "located_in"
+    }
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "move",
+   "label": "Go {$exit.name}",
+   "params": {
+    "exit": "Exit"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "from": "keeper",
+       "op": "set_rel",
+       "rel": "located_in",
+       "to": {
+        "of": "$exit",
+        "rel_target": "exit_to"
+       }
+      },
+      {
+       "op": "emit",
+       "text": "You walk {$exit.name} into {rel_target(located_in, keeper).name}."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "from": "$item",
+    "op": "rel_has",
+    "rel": "contained_in",
+    "to": {
+     "of": "keeper",
+     "rel_target": "located_in"
+    }
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "take",
+   "label": "Take {$item.name}",
+   "params": {
+    "item": "Item"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "from": "$item",
+       "op": "set_rel",
+       "rel": "contained_in",
+       "to": "keeper"
+      },
+      {
+       "op": "emit",
+       "text": "Taken: {$item.name}."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "from": "$person",
+    "op": "rel_has",
+    "rel": "character_at",
+    "to": {
+     "of": "keeper",
+     "rel_target": "located_in"
+    }
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "talk",
+   "label": "Talk to {$person.name}",
+   "params": {
+    "person": "Character"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Ines grins. \"Viable. I told the morning truck it would be.\""
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Ines looks up from her clipboard. \"Rye on LOT-1 is filed dormant. I am not sure it is.\""
+          },
+          {
+           "entity": "keeper",
+           "op": "set_prop",
+           "prop": "met_ines",
+           "value": true
+          }
+         ],
+         "when": {
+          "entity": "keeper",
+          "op": "prop_eq",
+          "prop": "met_ines",
+          "value": false
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "\"Compare the lot card with the germination log,\" Ines says. \"Then stamp what is true.\""
+          },
+          {
+           "entity": "keeper",
+           "op": "set_prop",
+           "prop": "asked_twice",
+           "value": true
+          }
+         ],
+         "when": {
+          "entity": "keeper",
+          "op": "prop_eq",
+          "prop": "asked_twice",
+          "value": false
+         }
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "Ines taps her pencil. \"You know what to do.\""
+        }
+       ],
+       "op": "first_match"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "id": "look",
+   "label": "Look around",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "{rel_target(located_in, keeper).name}: {rel_target(located_in, keeper).description}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_draft_dormant",
+   "label": "Draft lot1 to dormant",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-1 (Rye Germination) is already officially DORMANT."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "dormant"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "dormant"
+      },
+      {
+       "op": "emit",
+       "text": "Draft: LOT-1 -> DORMANT."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_draft_viable",
+   "label": "Draft lot1 to viable",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-1 (Rye Germination) is already officially VIABLE."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "viable"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "viable"
+      },
+      {
+       "op": "emit",
+       "text": "Draft: LOT-1 -> VIABLE."
+      },
+      {
+       "op": "emit",
+       "text": "Stamp it to make it official."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_draft_spoiled",
+   "label": "Draft lot1 to spoiled",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-1 (Rye Germination) is already officially SPOILED."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "spoiled"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "spoiled"
+      },
+      {
+       "op": "emit",
+       "text": "Draft: LOT-1 -> SPOILED."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_restore",
+   "label": "Restore lot1",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "Cleared pending draft for LOT-1 (Rye Germination); it already matches its original value (DORMANT)."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "dormant"
+       },
+       {
+        "item": {
+         "entity": "lot1_record",
+         "op": "prop_eq",
+         "prop": "pending",
+         "value": "none"
+        },
+        "op": "not"
+       }
+      ],
+      "op": "and"
+     }
+    },
+    {
+     "effects": [
+      {
+       "code": "already_original",
+       "op": "reject",
+       "text": "LOT-1 (Rye Germination) already matches its original value (DORMANT)."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "dormant"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "dormant"
+      },
+      {
+       "op": "emit",
+       "text": "Drafted restoration for LOT-1 (Rye Germination): -> DORMANT."
+      },
+      {
+       "op": "emit",
+       "text": "Commit 'LOT-1' to enact the restoration."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_discard",
+   "label": "Discard lot1",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "code": "no_draft",
+       "op": "reject",
+       "text": "There is no pending draft for LOT-1 (Rye Germination)."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "none"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "Discarded pending draft for LOT-1 (Rye Germination)."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot1_commit",
+   "label": "Commit lot1",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "code": "no_draft",
+       "op": "reject",
+       "text": "There is no pending draft for LOT-1 (Rye Germination)."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "none"
+     }
+    },
+    {
+     "effects": [
+      {
+       "code": "commit_guard",
+       "op": "reject",
+       "text": "You need the Keeper's Seal to stamp a lot card."
+      }
+     ],
+     "when": {
+      "item": {
+       "from": "keeper_seal",
+       "op": "rel_has",
+       "rel": "contained_in",
+       "to": "keeper"
+      },
+      "op": "not"
+     }
+    },
+    {
+     "effects": [
+      {
+       "args": {
+        "slot": {
+         "of": "shiftlog_journal",
+         "rel_target": "shiftlog_journal_cursor"
+        }
+       },
+       "block": "lot1_journal_append",
+       "op": "call"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): DORMANT -> DORMANT."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): VIABLE -> DORMANT."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): SPOILED -> DORMANT."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         }
+        }
+       ],
+       "op": "first_match"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "official",
+       "value": "dormant"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "delta": 1,
+       "entity": "lot1_record",
+       "op": "adjust_int",
+       "prop": "revisions"
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "dormant"
+     }
+    },
+    {
+     "effects": [
+      {
+       "args": {
+        "slot": {
+         "of": "shiftlog_journal",
+         "rel_target": "shiftlog_journal_cursor"
+        }
+       },
+       "block": "lot1_journal_append",
+       "op": "call"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "official",
+       "value": "viable"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "delta": 1,
+       "entity": "lot1_record",
+       "op": "adjust_int",
+       "prop": "revisions"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-1 is now VIABLE. Tray 7 goes on the truck."
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "viable"
+     }
+    },
+    {
+     "effects": [
+      {
+       "args": {
+        "slot": {
+         "of": "shiftlog_journal",
+         "rel_target": "shiftlog_journal_cursor"
+        }
+       },
+       "block": "lot1_journal_append",
+       "op": "call"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): DORMANT -> SPOILED."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): VIABLE -> SPOILED."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-1 (Rye Germination): SPOILED -> SPOILED."
+          }
+         ],
+         "when": {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         }
+        }
+       ],
+       "op": "first_match"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "official",
+       "value": "spoiled"
+      },
+      {
+       "entity": "lot1_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "delta": 1,
+       "entity": "lot1_record",
+       "op": "adjust_int",
+       "prop": "revisions"
+      }
+     ],
+     "when": {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "spoiled"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot2_draft_shut",
+   "label": "Draft lot2 to shut",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-2 (Cold Room Door) is already officially SHUT."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "shut"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "shut"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Drafted LOT-2 (Cold Room Door): SHUT -> SHUT."
+          },
+          {
+           "op": "emit",
+           "text": "Commit 'LOT-2' to make this amendment official."
+          }
+         ],
+         "when": {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "shut"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Drafted LOT-2 (Cold Room Door): VENTED -> SHUT."
+          },
+          {
+           "op": "emit",
+           "text": "Commit 'LOT-2' to make this amendment official."
+          }
+         ],
+         "when": {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "vented"
+         }
+        }
+       ],
+       "op": "first_match"
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot2_draft_vented",
+   "label": "Draft lot2 to vented",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-2 (Cold Room Door) is already officially VENTED."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "vented"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "vented"
+      },
+      {
+       "op": "emit",
+       "text": "Draft: LOT-2 -> VENTED."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot2_restore",
+   "label": "Restore lot2",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "Cleared pending draft for LOT-2 (Cold Room Door); it already matches its original value (SHUT)."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "shut"
+       },
+       {
+        "item": {
+         "entity": "lot2_record",
+         "op": "prop_eq",
+         "prop": "pending",
+         "value": "none"
+        },
+        "op": "not"
+       }
+      ],
+      "op": "and"
+     }
+    },
+    {
+     "effects": [
+      {
+       "code": "already_original",
+       "op": "reject",
+       "text": "LOT-2 (Cold Room Door) already matches its original value (SHUT)."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "shut"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "shut"
+      },
+      {
+       "op": "emit",
+       "text": "Drafted restoration for LOT-2 (Cold Room Door): -> SHUT."
+      },
+      {
+       "op": "emit",
+       "text": "Commit 'LOT-2' to enact the restoration."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot2_discard",
+   "label": "Discard lot2",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "code": "no_draft",
+       "op": "reject",
+       "text": "There is no pending draft for LOT-2 (Cold Room Door)."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "none"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "op": "emit",
+       "text": "Discarded pending draft for LOT-2 (Cold Room Door)."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "lot2_commit",
+   "label": "Commit lot2",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "code": "no_draft",
+       "op": "reject",
+       "text": "There is no pending draft for LOT-2 (Cold Room Door)."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "none"
+     }
+    },
+    {
+     "effects": [
+      {
+       "code": "commit_guard",
+       "op": "reject",
+       "text": "You need the Keeper's Seal to stamp a lot card."
+      }
+     ],
+     "when": {
+      "item": {
+       "from": "keeper_seal",
+       "op": "rel_has",
+       "rel": "contained_in",
+       "to": "keeper"
+      },
+      "op": "not"
+     }
+    },
+    {
+     "effects": [
+      {
+       "args": {
+        "slot": {
+         "of": "shiftlog_journal",
+         "rel_target": "shiftlog_journal_cursor"
+        }
+       },
+       "block": "lot2_journal_append",
+       "op": "call"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-2 (Cold Room Door): SHUT -> SHUT."
+          }
+         ],
+         "when": {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "shut"
+         }
+        },
+        {
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Committed LOT-2 (Cold Room Door): VENTED -> SHUT."
+          }
+         ],
+         "when": {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "vented"
+         }
+        }
+       ],
+       "op": "first_match"
+      },
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "official",
+       "value": "shut"
+      },
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "delta": 1,
+       "entity": "lot2_record",
+       "op": "adjust_int",
+       "prop": "revisions"
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "shut"
+     }
+    },
+    {
+     "effects": [
+      {
+       "args": {
+        "slot": {
+         "of": "shiftlog_journal",
+         "rel_target": "shiftlog_journal_cursor"
+        }
+       },
+       "block": "lot2_journal_append",
+       "op": "call"
+      },
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "official",
+       "value": "vented"
+      },
+      {
+       "entity": "lot2_record",
+       "op": "set_prop",
+       "prop": "pending",
+       "value": "none"
+      },
+      {
+       "delta": 1,
+       "entity": "lot2_record",
+       "op": "adjust_int",
+       "prop": "revisions"
+      },
+      {
+       "op": "emit",
+       "text": "LOT-2 is now VENTED. The frost begins to soften."
+      }
+     ],
+     "when": {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "pending",
+      "value": "vented"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "items": [
+     {
+      "entity": "$a",
+      "op": "prop_eq",
+      "prop": "visible",
+      "value": true
+     },
+     {
+      "entity": "$b",
+      "op": "prop_eq",
+      "prop": "visible",
+      "value": true
+     }
+    ],
+    "op": "and"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "study_compare",
+   "label": "Compare evidence",
+   "params": {
+    "a": "Evidence",
+    "b": "Evidence"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "One sheet cannot confirm itself."
+      }
+     ],
+     "when": {
+      "item": {
+       "a": "$a",
+       "b": "$b",
+       "op": "entity_neq"
+      },
+      "op": "not"
+     }
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You already proved the rye is alive."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "items": [
+         {
+          "items": [
+           {
+            "item": {
+             "a": "$a",
+             "b": "lot_card",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           },
+           {
+            "item": {
+             "a": "$b",
+             "b": "germ_log",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           }
+          ],
+          "op": "and"
+         },
+         {
+          "items": [
+           {
+            "item": {
+             "a": "$a",
+             "b": "germ_log",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           },
+           {
+            "item": {
+             "a": "$b",
+             "b": "lot_card",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           }
+          ],
+          "op": "and"
+         }
+        ],
+        "op": "or"
+       },
+       {
+        "entity": "study_insight_sprouts",
+        "op": "prop_eq",
+        "prop": "seen",
+        "value": true
+       }
+      ],
+      "op": "and"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "study_insight_sprouts",
+       "op": "set_prop",
+       "prop": "seen",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The log contradicts the card: LOT-1 is alive."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "items": [
+         {
+          "item": {
+           "a": "$a",
+           "b": "lot_card",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "a": "$b",
+           "b": "germ_log",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       },
+       {
+        "items": [
+         {
+          "item": {
+           "a": "$a",
+           "b": "germ_log",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "a": "$b",
+           "b": "lot_card",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       }
+      ],
+      "op": "or"
+     }
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The damp is already explained."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "items": [
+         {
+          "items": [
+           {
+            "item": {
+             "a": "$a",
+             "b": "hygrometer",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           },
+           {
+            "item": {
+             "a": "$b",
+             "b": "germ_log",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           }
+          ],
+          "op": "and"
+         },
+         {
+          "items": [
+           {
+            "item": {
+             "a": "$a",
+             "b": "germ_log",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           },
+           {
+            "item": {
+             "a": "$b",
+             "b": "hygrometer",
+             "op": "entity_neq"
+            },
+            "op": "not"
+           }
+          ],
+          "op": "and"
+         }
+        ],
+        "op": "or"
+       },
+       {
+        "entity": "study_insight_damp",
+        "op": "prop_eq",
+        "prop": "seen",
+        "value": true
+       }
+      ],
+      "op": "and"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "study_insight_damp",
+       "op": "set_prop",
+       "prop": "seen",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "Humidity and sprouting rise together: vent the door."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "items": [
+         {
+          "item": {
+           "a": "$a",
+           "b": "hygrometer",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "a": "$b",
+           "b": "germ_log",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       },
+       {
+        "items": [
+         {
+          "item": {
+           "a": "$a",
+           "b": "germ_log",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "a": "$b",
+           "b": "hygrometer",
+           "op": "entity_neq"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       }
+      ],
+      "op": "or"
+     }
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Those two do not speak to each other."
+      }
+     ],
+     "when": {
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "false"
+   },
+   "id": "desk_discard_all",
+   "label": "Discard all pending drafts",
+   "params": {},
+   "rules": [
+    {
+     "effects": [
+      {
+       "code": "no_drafts",
+       "op": "reject",
+       "text": "There are no pending drafts to discard."
+      }
+     ],
+     "when": {
+      "items": [
+       {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "none"
+       },
+       {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "none"
+       }
+      ],
+      "op": "and"
+     }
+    },
+    {
+     "effects": [
+      {
+       "entity": "desk_desk",
+       "op": "set_prop",
+       "prop": "discarded",
+       "value": 0
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "entity": "lot1_record",
+           "op": "set_prop",
+           "prop": "pending",
+           "value": "none"
+          },
+          {
+           "delta": 1,
+           "entity": "desk_desk",
+           "op": "adjust_int",
+           "prop": "discarded"
+          }
+         ],
+         "when": {
+          "item": {
+           "entity": "lot1_record",
+           "op": "prop_eq",
+           "prop": "pending",
+           "value": "none"
+          },
+          "op": "not"
+         }
+        }
+       ],
+       "op": "first_match"
+      },
+      {
+       "arms": [
+        {
+         "effects": [
+          {
+           "entity": "lot2_record",
+           "op": "set_prop",
+           "prop": "pending",
+           "value": "none"
+          },
+          {
+           "delta": 1,
+           "entity": "desk_desk",
+           "op": "adjust_int",
+           "prop": "discarded"
+          }
+         ],
+         "when": {
+          "item": {
+           "entity": "lot2_record",
+           "op": "prop_eq",
+           "prop": "pending",
+           "value": "none"
+          },
+          "op": "not"
+         }
+        }
+       ],
+       "op": "first_match"
+      },
+      {
+       "op": "emit",
+       "text": "Discarded {desk_desk.discarded} pending draft(s)."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "blocks": {
+  "lot1_journal_append": {
+   "effects": [
+    {
+     "entity": "$slot",
+     "op": "set_prop",
+     "prop": "record",
+     "value": "lot1"
+    },
+    {
+     "arms": [
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "from_value",
+         "value": "dormant"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "dormant"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "from_value",
+         "value": "viable"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "viable"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "from_value",
+         "value": "spoiled"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "spoiled"
+       }
+      }
+     ],
+     "else": [
+      {
+       "code": "journal_value",
+       "op": "reject",
+       "text": "The journal entry could not be written."
+      }
+     ],
+     "op": "first_match"
+    },
+    {
+     "arms": [
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "to_value",
+         "value": "dormant"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "dormant"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "to_value",
+         "value": "viable"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "viable"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "to_value",
+         "value": "spoiled"
+        }
+       ],
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "spoiled"
+       }
+      }
+     ],
+     "else": [
+      {
+       "code": "journal_value",
+       "op": "reject",
+       "text": "The journal entry could not be written."
+      }
+     ],
+     "op": "first_match"
+    },
+    {
+     "from_entity": "lot1_record",
+     "from_prop": "revisions",
+     "op": "copy_prop",
+     "to_entity": "$slot",
+     "to_prop": "revision"
+    },
+    {
+     "delta": 1,
+     "entity": "$slot",
+     "op": "adjust_int",
+     "prop": "revision"
+    },
+    {
+     "delta": 1,
+     "entity": "shiftlog_journal",
+     "op": "adjust_int",
+     "prop": "sequence"
+    },
+    {
+     "from_entity": "shiftlog_journal",
+     "from_prop": "sequence",
+     "op": "copy_prop",
+     "to_entity": "$slot",
+     "to_prop": "sequence"
+    },
+    {
+     "from": "shiftlog_journal",
+     "op": "set_rel",
+     "rel": "shiftlog_journal_cursor",
+     "to": {
+      "of": "$slot",
+      "rel_target": "shiftlog_journal_next"
+     }
+    }
+   ],
+   "params": {
+    "slot": "shiftlog_journal_slot_kind"
+   }
+  },
+  "lot2_journal_append": {
+   "effects": [
+    {
+     "entity": "$slot",
+     "op": "set_prop",
+     "prop": "record",
+     "value": "lot2"
+    },
+    {
+     "arms": [
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "from_value",
+         "value": "shut"
+        }
+       ],
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "shut"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "from_value",
+         "value": "vented"
+        }
+       ],
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "vented"
+       }
+      }
+     ],
+     "else": [
+      {
+       "code": "journal_value",
+       "op": "reject",
+       "text": "The journal entry could not be written."
+      }
+     ],
+     "op": "first_match"
+    },
+    {
+     "arms": [
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "to_value",
+         "value": "shut"
+        }
+       ],
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "shut"
+       }
+      },
+      {
+       "effects": [
+        {
+         "entity": "$slot",
+         "op": "set_prop",
+         "prop": "to_value",
+         "value": "vented"
+        }
+       ],
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "vented"
+       }
+      }
+     ],
+     "else": [
+      {
+       "code": "journal_value",
+       "op": "reject",
+       "text": "The journal entry could not be written."
+      }
+     ],
+     "op": "first_match"
+    },
+    {
+     "from_entity": "lot2_record",
+     "from_prop": "revisions",
+     "op": "copy_prop",
+     "to_entity": "$slot",
+     "to_prop": "revision"
+    },
+    {
+     "delta": 1,
+     "entity": "$slot",
+     "op": "adjust_int",
+     "prop": "revision"
+    },
+    {
+     "delta": 1,
+     "entity": "shiftlog_journal",
+     "op": "adjust_int",
+     "prop": "sequence"
+    },
+    {
+     "from_entity": "shiftlog_journal",
+     "from_prop": "sequence",
+     "op": "copy_prop",
+     "to_entity": "$slot",
+     "to_prop": "sequence"
+    },
+    {
+     "from": "shiftlog_journal",
+     "op": "set_rel",
+     "rel": "shiftlog_journal_cursor",
+     "to": {
+      "of": "$slot",
+      "rel_target": "shiftlog_journal_next"
+     }
+    }
+   ],
+   "params": {
+    "slot": "shiftlog_journal_slot_kind"
+   }
+  }
+ },
+ "endings": [
+  {
+   "id": "morning_truck",
+   "text": "The morning truck leaves with live rye and a dry cold room.",
+   "when": {
+    "items": [
+     {
+      "entity": "lot1_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "viable"
+     },
+     {
+      "entity": "lot2_record",
+      "op": "prop_eq",
+      "prop": "official",
+      "value": "vented"
+     }
+    ],
+    "op": "and"
+   }
+  },
+  {
+   "id": "spoiled",
+   "text": "LOT-1 is written off. The rye is composted by noon.",
+   "when": {
+    "entity": "lot1_record",
+    "op": "prop_eq",
+    "prop": "official",
+    "value": "spoiled"
+   }
+  }
+ ],
+ "entities": [
+  {
+   "id": "keeper",
+   "kind": "Keeper",
+   "props": {}
+  },
+  {
+   "id": "vault_hall",
+   "kind": "Room",
+   "props": {
+    "description": "Steel shelves of labelled trays hum under night lights.",
+    "name": "Vault Hall"
+   }
+  },
+  {
+   "id": "cold_room",
+   "kind": "Room",
+   "props": {
+    "description": "Frost feathers the walls. A door gasket ticks as it settles.",
+    "name": "Cold Room"
+   }
+  },
+  {
+   "id": "office",
+   "kind": "Room",
+   "props": {
+    "description": "A kettle, a clipboard rack and a calendar three months behind.",
+    "name": "Shift Office"
+   }
+  },
+  {
+   "id": "loading_dock",
+   "kind": "Room",
+   "props": {
+    "description": "The morning truck's bay, swept and waiting.",
+    "name": "Loading Dock"
+   }
+  },
+  {
+   "id": "stairwell",
+   "kind": "Room",
+   "props": {
+    "description": "Concrete steps spiral down to the boiler room.",
+    "name": "Stairwell"
+   }
+  },
+  {
+   "id": "hall_north",
+   "kind": "Exit",
+   "props": {
+    "name": "north"
+   }
+  },
+  {
+   "id": "hall_west",
+   "kind": "Exit",
+   "props": {
+    "name": "west"
+   }
+  },
+  {
+   "id": "hall_east",
+   "kind": "Exit",
+   "props": {
+    "name": "east"
+   }
+  },
+  {
+   "id": "hall_south",
+   "kind": "Exit",
+   "props": {
+    "name": "south"
+   }
+  },
+  {
+   "id": "cold_south",
+   "kind": "Exit",
+   "props": {
+    "name": "south"
+   }
+  },
+  {
+   "id": "office_east",
+   "kind": "Exit",
+   "props": {
+    "name": "east"
+   }
+  },
+  {
+   "id": "dock_west",
+   "kind": "Exit",
+   "props": {
+    "name": "west"
+   }
+  },
+  {
+   "id": "stair_north",
+   "kind": "Exit",
+   "props": {
+    "name": "north"
+   }
+  },
+  {
+   "id": "keeper_seal",
+   "kind": "Item",
+   "props": {
+    "description": "A rubber seal inked in vault green.",
+    "name": "Keeper's Seal"
+   }
+  },
+  {
+   "id": "tray_seven",
+   "kind": "Item",
+   "props": {
+    "description": "Rye seedlings, pale but upright.",
+    "name": "Seed Tray 7"
+   }
+  },
+  {
+   "id": "thermos",
+   "kind": "Item",
+   "props": {
+    "description": "Still warm. Someone thoughtful left it.",
+    "name": "Thermos"
+   }
+  },
+  {
+   "id": "ines",
+   "kind": "Character",
+   "props": {
+    "description": "She wears two scarves and a pencil.",
+    "name": "Ines the botanist"
+   }
+  },
+  {
+   "id": "lot_card",
+   "kind": "Evidence",
+   "props": {
+    "description": "LOT-1 is stamped DORMANT in faded ink.",
+    "name": "Lot Card"
+   }
+  },
+  {
+   "id": "germ_log",
+   "kind": "Evidence",
+   "props": {
+    "description": "Last week's count: eighty-one sprouts in a hundred.",
+    "name": "Germination Log"
+   }
+  },
+  {
+   "id": "hygrometer",
+   "kind": "Evidence",
+   "props": {
+    "description": "The cold-room humidity line climbs every night.",
+    "name": "Hygrometer Strip"
+   }
+  },
+  {
+   "id": "shiftlog_journal",
+   "kind": "shiftlog_journal_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_000",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_001",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_002",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_003",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_004",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_005",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_006",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_007",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_008",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_009",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_010",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_011",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_012",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_013",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_014",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "shiftlog_journal_slot_015",
+   "kind": "shiftlog_journal_slot_kind"
+  },
+  {
+   "id": "lot1_record",
+   "kind": "lot1_record_kind"
+  },
+  {
+   "id": "lot2_record",
+   "kind": "lot2_record_kind"
+  },
+  {
+   "id": "study_insight_sprouts",
+   "kind": "study_insight_kind"
+  },
+  {
+   "id": "study_insight_damp",
+   "kind": "study_insight_kind"
+  },
+  {
+   "id": "desk_desk",
+   "kind": "desk_desk_kind"
+  }
+ ],
+ "initial_relations": [
+  {
+   "from": "keeper",
+   "rel": "located_in",
+   "to": "vault_hall"
+  },
+  {
+   "from": "ines",
+   "rel": "character_at",
+   "to": "vault_hall"
+  },
+  {
+   "from": "hall_north",
+   "rel": "exit_from",
+   "to": "vault_hall"
+  },
+  {
+   "from": "hall_west",
+   "rel": "exit_from",
+   "to": "vault_hall"
+  },
+  {
+   "from": "hall_east",
+   "rel": "exit_from",
+   "to": "vault_hall"
+  },
+  {
+   "from": "hall_south",
+   "rel": "exit_from",
+   "to": "vault_hall"
+  },
+  {
+   "from": "cold_south",
+   "rel": "exit_from",
+   "to": "cold_room"
+  },
+  {
+   "from": "office_east",
+   "rel": "exit_from",
+   "to": "office"
+  },
+  {
+   "from": "dock_west",
+   "rel": "exit_from",
+   "to": "loading_dock"
+  },
+  {
+   "from": "stair_north",
+   "rel": "exit_from",
+   "to": "stairwell"
+  },
+  {
+   "from": "hall_north",
+   "rel": "exit_to",
+   "to": "cold_room"
+  },
+  {
+   "from": "hall_west",
+   "rel": "exit_to",
+   "to": "office"
+  },
+  {
+   "from": "hall_east",
+   "rel": "exit_to",
+   "to": "loading_dock"
+  },
+  {
+   "from": "hall_south",
+   "rel": "exit_to",
+   "to": "stairwell"
+  },
+  {
+   "from": "cold_south",
+   "rel": "exit_to",
+   "to": "vault_hall"
+  },
+  {
+   "from": "office_east",
+   "rel": "exit_to",
+   "to": "vault_hall"
+  },
+  {
+   "from": "dock_west",
+   "rel": "exit_to",
+   "to": "vault_hall"
+  },
+  {
+   "from": "stair_north",
+   "rel": "exit_to",
+   "to": "vault_hall"
+  },
+  {
+   "from": "keeper_seal",
+   "rel": "contained_in",
+   "to": "vault_hall"
+  },
+  {
+   "from": "tray_seven",
+   "rel": "contained_in",
+   "to": "cold_room"
+  },
+  {
+   "from": "thermos",
+   "rel": "contained_in",
+   "to": "vault_hall"
+  },
+  {
+   "from": "shiftlog_journal",
+   "rel": "shiftlog_journal_cursor",
+   "to": "shiftlog_journal_slot_000"
+  },
+  {
+   "from": "shiftlog_journal_slot_000",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_001"
+  },
+  {
+   "from": "shiftlog_journal_slot_001",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_002"
+  },
+  {
+   "from": "shiftlog_journal_slot_002",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_003"
+  },
+  {
+   "from": "shiftlog_journal_slot_003",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_004"
+  },
+  {
+   "from": "shiftlog_journal_slot_004",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_005"
+  },
+  {
+   "from": "shiftlog_journal_slot_005",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_006"
+  },
+  {
+   "from": "shiftlog_journal_slot_006",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_007"
+  },
+  {
+   "from": "shiftlog_journal_slot_007",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_008"
+  },
+  {
+   "from": "shiftlog_journal_slot_008",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_009"
+  },
+  {
+   "from": "shiftlog_journal_slot_009",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_010"
+  },
+  {
+   "from": "shiftlog_journal_slot_010",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_011"
+  },
+  {
+   "from": "shiftlog_journal_slot_011",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_012"
+  },
+  {
+   "from": "shiftlog_journal_slot_012",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_013"
+  },
+  {
+   "from": "shiftlog_journal_slot_013",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_014"
+  },
+  {
+   "from": "shiftlog_journal_slot_014",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_015"
+  },
+  {
+   "from": "shiftlog_journal_slot_015",
+   "rel": "shiftlog_journal_next",
+   "to": "shiftlog_journal_slot_000"
+  }
+ ],
+ "kinds": {
+  "Character": {
+   "properties": {
+    "description": {
+     "default": "",
+     "max_bytes": 512,
+     "type": "text"
+    },
+    "name": {
+     "default": "",
+     "max_bytes": 128,
+     "type": "text"
+    }
+   }
+  },
+  "Evidence": {
+   "properties": {
+    "description": {
+     "default": "",
+     "max_bytes": 512,
+     "type": "text"
+    },
+    "name": {
+     "default": "",
+     "max_bytes": 128,
+     "type": "text"
+    },
+    "visible": {
+     "default": true,
+     "type": "bool"
+    }
+   }
+  },
+  "Exit": {
+   "properties": {
+    "name": {
+     "default": "",
+     "max_bytes": 32,
+     "type": "text"
+    }
+   }
+  },
+  "Item": {
+   "properties": {
+    "description": {
+     "default": "",
+     "max_bytes": 512,
+     "type": "text"
+    },
+    "name": {
+     "default": "",
+     "max_bytes": 128,
+     "type": "text"
+    }
+   }
+  },
+  "Keeper": {
+   "properties": {
+    "asked_twice": {
+     "default": false,
+     "type": "bool"
+    },
+    "met_ines": {
+     "default": false,
+     "type": "bool"
+    }
+   }
+  },
+  "Room": {
+   "properties": {
+    "description": {
+     "default": "",
+     "max_bytes": 512,
+     "type": "text"
+    },
+    "name": {
+     "default": "",
+     "max_bytes": 128,
+     "type": "text"
+    }
+   }
+  },
+  "desk_desk_kind": {
+   "properties": {
+    "discarded": {
+     "default": 0,
+     "max": 2,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    }
+   }
+  },
+  "lot1_record_kind": {
+   "properties": {
+    "official": {
+     "default": "dormant",
+     "type": "enum",
+     "values": [
+      "dormant",
+      "viable",
+      "spoiled"
+     ]
+    },
+    "pending": {
+     "default": "none",
+     "type": "enum",
+     "values": [
+      "none",
+      "dormant",
+      "viable",
+      "spoiled"
+     ]
+    },
+    "revisions": {
+     "default": 0,
+     "max": 8,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    }
+   }
+  },
+  "lot2_record_kind": {
+   "properties": {
+    "official": {
+     "default": "shut",
+     "type": "enum",
+     "values": [
+      "shut",
+      "vented"
+     ]
+    },
+    "pending": {
+     "default": "none",
+     "type": "enum",
+     "values": [
+      "none",
+      "shut",
+      "vented"
+     ]
+    },
+    "revisions": {
+     "default": 0,
+     "max": 8,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    }
+   }
+  },
+  "shiftlog_journal_kind": {
+   "properties": {
+    "sequence": {
+     "default": 0,
+     "max": 1000000,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    }
+   }
+  },
+  "shiftlog_journal_slot_kind": {
+   "properties": {
+    "from_value": {
+     "default": "",
+     "max_bytes": 64,
+     "type": "text"
+    },
+    "record": {
+     "default": "",
+     "max_bytes": 64,
+     "type": "text"
+    },
+    "revision": {
+     "default": 0,
+     "max": 1000000,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    },
+    "sequence": {
+     "default": 0,
+     "max": 1000000,
+     "min": 0,
+     "overflow_policy": "reject",
+     "type": "int",
+     "underflow_policy": "reject"
+    },
+    "to_value": {
+     "default": "",
+     "max_bytes": 64,
+     "type": "text"
+    }
+   }
+  },
+  "study_insight_kind": {
+   "properties": {
+    "seen": {
+     "default": false,
+     "type": "bool"
+    }
+   }
+  }
+ },
+ "predicates": {},
+ "relations": {
+  "character_at": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "Character"
+   ],
+   "mutable": false,
+   "to_kinds": [
+    "Room"
+   ]
+  },
+  "contained_in": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "Item"
+   ],
+   "mutable": true,
+   "to_kinds": [
+    "Keeper",
+    "Room"
+   ]
+  },
+  "exit_from": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "Exit"
+   ],
+   "mutable": false,
+   "to_kinds": [
+    "Room"
+   ]
+  },
+  "exit_to": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "Exit"
+   ],
+   "mutable": false,
+   "to_kinds": [
+    "Room"
+   ]
+  },
+  "located_in": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "Keeper"
+   ],
+   "mutable": true,
+   "to_kinds": [
+    "Room"
+   ]
+  },
+  "shiftlog_journal_cursor": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "shiftlog_journal_kind"
+   ],
+   "mutable": true,
+   "to_kinds": [
+    "shiftlog_journal_slot_kind"
+   ]
+  },
+  "shiftlog_journal_next": {
+   "cardinality": "many_to_one",
+   "from_kinds": [
+    "shiftlog_journal_slot_kind"
+   ],
+   "mutable": false,
+   "to_kinds": [
+    "shiftlog_journal_slot_kind"
+   ]
+  }
+ },
+ "schema_version": "thinkbrain-core-exp-1",
+ "triggers": [],
+ "views": [
+  {
+   "id": "scene",
+   "sections": [
+    {
+     "kind": "text",
+     "text": "{rel_target(located_in, keeper).name}\n{rel_target(located_in, keeper).description}"
+    },
+    {
+     "entity_kind": "Exit",
+     "filter": {
+      "from": "$self",
+      "op": "rel_has",
+      "rel": "exit_from",
+      "to": {
+       "of": "keeper",
+       "rel_target": "located_in"
+      }
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "Exits"
+    },
+    {
+     "entity_kind": "Item",
+     "filter": {
+      "from": "$self",
+      "op": "rel_has",
+      "rel": "contained_in",
+      "to": {
+       "of": "keeper",
+       "rel_target": "located_in"
+      }
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "Objects"
+    },
+    {
+     "entity_kind": "Character",
+     "filter": {
+      "from": "$self",
+      "op": "rel_has",
+      "rel": "character_at",
+      "to": {
+       "of": "keeper",
+       "rel_target": "located_in"
+      }
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "Nearby"
+    }
+   ],
+   "title": "Seed Vault"
+  },
+  {
+   "id": "help",
+   "sections": [
+    {
+     "entity_kind": "Exit",
+     "filter": {
+      "from": "$self",
+      "op": "rel_has",
+      "rel": "exit_from",
+      "to": {
+       "of": "keeper",
+       "rel_target": "located_in"
+      }
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "Exits"
+    }
+   ],
+   "title": "Help"
+  },
+  {
+   "id": "papers",
+   "sections": [
+    {
+     "entity_kind": "Evidence",
+     "filter": {
+      "entity": "$self",
+      "op": "prop_eq",
+      "prop": "visible",
+      "value": true
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "On the desk"
+    }
+   ],
+   "title": "Papers"
+  },
+  {
+   "id": "inventory",
+   "sections": [
+    {
+     "entity_kind": "Item",
+     "filter": {
+      "from": "$self",
+      "op": "rel_has",
+      "rel": "contained_in",
+      "to": "keeper"
+     },
+     "kind": "entity_list",
+     "label": "{$self.name}",
+     "title": "Carried"
+    }
+   ],
+   "title": "Inventory"
+  },
+  {
+   "id": "notebook",
+   "sections": [
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "Sprouts: the germination log proves LOT-1 is viable.",
+       "when": {
+        "entity": "study_insight_sprouts",
+        "op": "prop_eq",
+        "prop": "seen",
+        "value": true
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "Damp: the hygrometer shows the cold-room door must vent.",
+       "when": {
+        "entity": "study_insight_damp",
+        "op": "prop_eq",
+        "prop": "seen",
+        "value": true
+       }
+      }
+     ]
+    }
+   ],
+   "title": "Shift Notebook"
+  },
+  {
+   "id": "ledger",
+   "sections": [
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "LOT-1 — Rye Germination: DORMANT (filed last winter)",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "none"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: DORMANT (filed last winter) [DRAFT -> VIABLE]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "viable"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: DORMANT (filed last winter) [DRAFT -> SPOILED]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "spoiled"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: VIABLE (eighty-one in a hundred)",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "none"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: VIABLE (eighty-one in a hundred) [DRAFT -> DORMANT]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "dormant"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: VIABLE (eighty-one in a hundred) [DRAFT -> SPOILED]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "spoiled"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: SPOILED",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "none"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: SPOILED [DRAFT -> DORMANT]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "dormant"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 — Rye Germination: SPOILED [DRAFT -> VIABLE]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "viable"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "LOT-2 — Cold Room Door: SHUT",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "shut"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "none"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-2 — Cold Room Door: SHUT [DRAFT -> VENTED]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "shut"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "vented"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-2 — Cold Room Door: VENTED (gasket eased)",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "vented"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "none"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-2 — Cold Room Door: VENTED (gasket eased) [DRAFT -> SHUT]",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "vented"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "shut"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    }
+   ],
+   "title": "Vault Ledger"
+  },
+  {
+   "id": "records",
+   "sections": [
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-1",
+     "variants": [
+      {
+       "text": "LOT-1 — Rye Germination",
+       "when": {
+        "op": "true"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-1",
+     "variants": [
+      {
+       "text": "Official status: DORMANT (filed last winter)",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "dormant"
+       }
+      },
+      {
+       "text": "Official status: VIABLE (eighty-one in a hundred)",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "viable"
+       }
+      },
+      {
+       "text": "Official status: SPOILED",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "spoiled"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-1",
+     "variants": [
+      {
+       "text": "Pending draft: DORMANT (filed last winter)",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "dormant"
+       }
+      },
+      {
+       "text": "Pending draft: VIABLE (eighty-one in a hundred)",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "viable"
+       }
+      },
+      {
+       "text": "Pending draft: SPOILED",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "spoiled"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-1",
+     "variants": [
+      {
+       "text": "Allowed values: DORMANT, VIABLE, SPOILED",
+       "when": {
+        "op": "true"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-2",
+     "variants": [
+      {
+       "text": "LOT-2 — Cold Room Door",
+       "when": {
+        "op": "true"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-2",
+     "variants": [
+      {
+       "text": "Official status: SHUT",
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "shut"
+       }
+      },
+      {
+       "text": "Official status: VENTED (gasket eased)",
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "vented"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-2",
+     "variants": [
+      {
+       "text": "Pending draft: SHUT",
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "shut"
+       }
+      },
+      {
+       "text": "Pending draft: VENTED (gasket eased)",
+       "when": {
+        "entity": "lot2_record",
+        "op": "prop_eq",
+        "prop": "pending",
+        "value": "vented"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "LOT-2",
+     "variants": [
+      {
+       "text": "Allowed values: SHUT, VENTED",
+       "when": {
+        "op": "true"
+       }
+      }
+     ]
+    }
+   ],
+   "title": "Lot Cards"
+  },
+  {
+   "id": "diff",
+   "sections": [
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "LOT-1 (Rye Germination): DORMANT -> VIABLE",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "viable"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 (Rye Germination): DORMANT -> SPOILED",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "dormant"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "spoiled"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 (Rye Germination): VIABLE -> DORMANT",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "dormant"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 (Rye Germination): VIABLE -> SPOILED",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "viable"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "spoiled"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 (Rye Germination): SPOILED -> DORMANT",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "dormant"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-1 (Rye Germination): SPOILED -> VIABLE",
+       "when": {
+        "items": [
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "spoiled"
+         },
+         {
+          "entity": "lot1_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "viable"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "  Commit requirement: You need the Keeper's Seal to stamp a lot card.",
+       "when": {
+        "items": [
+         {
+          "item": {
+           "entity": "lot1_record",
+           "op": "prop_eq",
+           "prop": "pending",
+           "value": "none"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "from": "keeper_seal",
+           "op": "rel_has",
+           "rel": "contained_in",
+           "to": "keeper"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "LOT-2 (Cold Room Door): SHUT -> VENTED",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "shut"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "vented"
+         }
+        ],
+        "op": "and"
+       }
+      },
+      {
+       "text": "LOT-2 (Cold Room Door): VENTED -> SHUT",
+       "when": {
+        "items": [
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "official",
+          "value": "vented"
+         },
+         {
+          "entity": "lot2_record",
+          "op": "prop_eq",
+          "prop": "pending",
+          "value": "shut"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "variants": [
+      {
+       "text": "  Commit requirement: You need the Keeper's Seal to stamp a lot card.",
+       "when": {
+        "items": [
+         {
+          "item": {
+           "entity": "lot2_record",
+           "op": "prop_eq",
+           "prop": "pending",
+           "value": "none"
+          },
+          "op": "not"
+         },
+         {
+          "item": {
+           "from": "keeper_seal",
+           "op": "rel_has",
+           "rel": "contained_in",
+           "to": "keeper"
+          },
+          "op": "not"
+         }
+        ],
+        "op": "and"
+       }
+      }
+     ]
+    },
+    {
+     "fallback": "",
+     "kind": "text",
+     "title": "Consequences",
+     "variants": [
+      {
+       "text": "* Tray 7 is booked on the morning truck.",
+       "when": {
+        "entity": "lot1_record",
+        "op": "prop_eq",
+        "prop": "official",
+        "value": "viable"
+       }
+      }
+     ]
+    }
+   ],
+   "title": "Shift Diff"
+  },
+  {
+   "id": "pending",
+   "sections": [
+    {
+     "entries": [
+      {
+       "entity": "lot1_record",
+       "label": "LOT-1",
+       "prop": "pending"
+      },
+      {
+       "entity": "lot2_record",
+       "label": "LOT-2",
+       "prop": "pending"
+      }
+     ],
+     "kind": "property_list",
+     "title": "Pending drafts"
+    }
+   ],
+   "title": "Pending Cards"
+  }
+ ],
+ "world_id": "seed_vault"
+}

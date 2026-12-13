@@ -1,6 +1,7 @@
 // M-11 heap & WASM linear-memory measurement harness (evidence only; NOT part of Core behaviour).
 // Reuses the exact counting-allocator methodology from `m11-measure:crates/thinkbrain-core/examples/m11_heap.rs`
-// (families A-E) and extends it with Errata (`fixtures/errata/world.json`), repeated sessions,
+// (families A-E) and extends it with a synthetic records world (`fixtures/synthetic/seed_vault`),
+// repeated sessions,
 // and `wasm32-wasip1` guest linear-memory (`memory.size`) reporting.
 //
 // Usage:
@@ -310,46 +311,38 @@ fn main_e(pname: &str, lim: &Limits) {
     row(name, "refuse_one_past", acts * (lo + 1), over.len(), m);
 }
 
-/// Real Errata candidate workload (`fixtures/errata/world.json` + longest walkthrough from `oracle.json`).
-fn measure_errata() {
-    let raw = include_bytes!("../../../fixtures/errata/world.json");
-    let oracle: J =
-        serde_json::from_slice(include_bytes!("../../../fixtures/errata/oracle.json")).unwrap();
-    let longest = oracle["walkthroughs"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .max_by_key(|w| w["steps"].as_array().unwrap().len())
-        .unwrap();
-    let seed = longest["seed"].as_u64().unwrap();
-    let events: Vec<Event> = longest["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|row| row.get("event").filter(|e| !e.is_null()))
-        .map(|e| {
-            let action_id = e["action_id"].as_str().unwrap().to_owned();
-            let bindings = e["bindings"]
-                .as_object()
-                .map(|m| {
-                    m.iter()
-                        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
-                        .collect()
-                })
-                .unwrap_or_default();
-            Event::PlayerAction {
-                action_id,
-                bindings,
-            }
-        })
-        .collect();
+/// Synthetic records workload (`fixtures/synthetic/seed_vault/world.json` + its walkthrough).
+/// The private Errata measurement lives with the adventure; this public run keeps the method.
+fn measure_records() {
+    let raw = include_bytes!("../../../fixtures/synthetic/seed_vault/world.json");
+    let seed = 7u64;
+    let pa = |id: &str, b: &[(&str, &str)]| Event::PlayerAction {
+        action_id: id.to_owned(),
+        bindings: b
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect(),
+    };
+    let events: Vec<Event> = vec![
+        pa("talk", &[("person", "ines")]),
+        pa("study_compare", &[("a", "lot_card"), ("b", "germ_log")]),
+        pa("take", &[("item", "keeper_seal")]),
+        pa("lot1_draft_viable", &[]),
+        pa("lot1_commit", &[]),
+        pa("move", &[("exit", "hall_north")]),
+        pa("take", &[("item", "tray_seven")]),
+        pa("lot2_draft_vented", &[]),
+        pa("lot2_commit", &[]),
+    ];
     let lim = Limits::conservative();
-    let name = "errata/conservative";
+    let name = "records/conservative";
 
     {
         // 1. Compile Errata Core world
-        let (compiled, m) =
-            measure(|| compile_world_bytes_with_limits(raw, lim.clone()).expect("errata compiles"));
+        let (compiled, m) = measure(|| {
+            compile_world_bytes_with_limits(raw, lim.clone())
+                .expect("synthetic records world compiles")
+        });
         let ents = compiled.entity_count();
         row(name, "compile", ents, raw.len(), m);
 
@@ -415,7 +408,9 @@ fn measure_errata() {
         row(name, "sustained_200_steps", n_steps, raw.len(), m);
     }
 
-    let ents = 195usize;
+    let ents = compile_world_bytes_with_limits(raw, lim.clone())
+        .unwrap()
+        .entity_count();
     // 10. Repeated 10x full session load/play/export/restore/drop cycles (after dropping prior
     //     sessions): verifies zero heap leak and flat WASI linear memory across sessions 1..=10.
     let (cycles, m) = measure(|| {
@@ -470,9 +465,9 @@ fn main() {
         },
     );
 
-    // Run Errata first so its WASI linear-memory high-water mark is NOT masked by larger
-    // synthetic workshop-experimental allocations.
-    measure_errata();
+    // Run the records workload first so its WASI linear-memory high-water mark is NOT masked by
+    // larger synthetic workshop-experimental allocations.
+    measure_records();
 
     let mut presets: Vec<(&str, Limits)> = vec![("conservative", Limits::conservative())];
     if run_synthetic {

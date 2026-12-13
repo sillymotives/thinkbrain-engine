@@ -1,0 +1,979 @@
+{
+ "schema_version": "thinkbrain-author-exp-1",
+ "world_id": "seed_vault",
+ "core": {
+  "kinds": {
+   "Keeper": {
+    "properties": {
+     "met_ines": {
+      "type": "bool",
+      "default": false
+     },
+     "asked_twice": {
+      "type": "bool",
+      "default": false
+     }
+    }
+   },
+   "Room": {
+    "properties": {
+     "name": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 128
+     },
+     "description": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 512
+     }
+    }
+   },
+   "Exit": {
+    "properties": {
+     "name": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 32
+     }
+    }
+   },
+   "Item": {
+    "properties": {
+     "name": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 128
+     },
+     "description": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 512
+     }
+    }
+   },
+   "Character": {
+    "properties": {
+     "name": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 128
+     },
+     "description": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 512
+     }
+    }
+   },
+   "Evidence": {
+    "properties": {
+     "name": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 128
+     },
+     "description": {
+      "type": "text",
+      "default": "",
+      "max_bytes": 512
+     },
+     "visible": {
+      "type": "bool",
+      "default": true
+     }
+    }
+   }
+  },
+  "entities": [
+   {
+    "id": "keeper",
+    "kind": "Keeper",
+    "props": {}
+   },
+   {
+    "id": "vault_hall",
+    "kind": "Room",
+    "props": {
+     "name": "Vault Hall",
+     "description": "Steel shelves of labelled trays hum under night lights."
+    }
+   },
+   {
+    "id": "cold_room",
+    "kind": "Room",
+    "props": {
+     "name": "Cold Room",
+     "description": "Frost feathers the walls. A door gasket ticks as it settles."
+    }
+   },
+   {
+    "id": "office",
+    "kind": "Room",
+    "props": {
+     "name": "Shift Office",
+     "description": "A kettle, a clipboard rack and a calendar three months behind."
+    }
+   },
+   {
+    "id": "loading_dock",
+    "kind": "Room",
+    "props": {
+     "name": "Loading Dock",
+     "description": "The morning truck's bay, swept and waiting."
+    }
+   },
+   {
+    "id": "stairwell",
+    "kind": "Room",
+    "props": {
+     "name": "Stairwell",
+     "description": "Concrete steps spiral down to the boiler room."
+    }
+   },
+   {
+    "id": "hall_north",
+    "kind": "Exit",
+    "props": {
+     "name": "north"
+    }
+   },
+   {
+    "id": "hall_west",
+    "kind": "Exit",
+    "props": {
+     "name": "west"
+    }
+   },
+   {
+    "id": "hall_east",
+    "kind": "Exit",
+    "props": {
+     "name": "east"
+    }
+   },
+   {
+    "id": "hall_south",
+    "kind": "Exit",
+    "props": {
+     "name": "south"
+    }
+   },
+   {
+    "id": "cold_south",
+    "kind": "Exit",
+    "props": {
+     "name": "south"
+    }
+   },
+   {
+    "id": "office_east",
+    "kind": "Exit",
+    "props": {
+     "name": "east"
+    }
+   },
+   {
+    "id": "dock_west",
+    "kind": "Exit",
+    "props": {
+     "name": "west"
+    }
+   },
+   {
+    "id": "stair_north",
+    "kind": "Exit",
+    "props": {
+     "name": "north"
+    }
+   },
+   {
+    "id": "keeper_seal",
+    "kind": "Item",
+    "props": {
+     "name": "Keeper's Seal",
+     "description": "A rubber seal inked in vault green."
+    }
+   },
+   {
+    "id": "tray_seven",
+    "kind": "Item",
+    "props": {
+     "name": "Seed Tray 7",
+     "description": "Rye seedlings, pale but upright."
+    }
+   },
+   {
+    "id": "thermos",
+    "kind": "Item",
+    "props": {
+     "name": "Thermos",
+     "description": "Still warm. Someone thoughtful left it."
+    }
+   },
+   {
+    "id": "ines",
+    "kind": "Character",
+    "props": {
+     "name": "Ines the botanist",
+     "description": "She wears two scarves and a pencil."
+    }
+   },
+   {
+    "id": "lot_card",
+    "kind": "Evidence",
+    "props": {
+     "name": "Lot Card",
+     "description": "LOT-1 is stamped DORMANT in faded ink."
+    }
+   },
+   {
+    "id": "germ_log",
+    "kind": "Evidence",
+    "props": {
+     "name": "Germination Log",
+     "description": "Last week's count: eighty-one sprouts in a hundred."
+    }
+   },
+   {
+    "id": "hygrometer",
+    "kind": "Evidence",
+    "props": {
+     "name": "Hygrometer Strip",
+     "description": "The cold-room humidity line climbs every night."
+    }
+   }
+  ],
+  "relations": {
+   "located_in": {
+    "from_kinds": [
+     "Keeper"
+    ],
+    "to_kinds": [
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": true
+   },
+   "contained_in": {
+    "from_kinds": [
+     "Item"
+    ],
+    "to_kinds": [
+     "Keeper",
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": true
+   },
+   "exit_from": {
+    "from_kinds": [
+     "Exit"
+    ],
+    "to_kinds": [
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": false
+   },
+   "exit_to": {
+    "from_kinds": [
+     "Exit"
+    ],
+    "to_kinds": [
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": false
+   },
+   "character_at": {
+    "from_kinds": [
+     "Character"
+    ],
+    "to_kinds": [
+     "Room"
+    ],
+    "cardinality": "many_to_one",
+    "mutable": false
+   }
+  },
+  "initial_relations": [
+   {
+    "rel": "located_in",
+    "from": "keeper",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "character_at",
+    "from": "ines",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_from",
+    "from": "hall_north",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_from",
+    "from": "hall_west",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_from",
+    "from": "hall_east",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_from",
+    "from": "hall_south",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_from",
+    "from": "cold_south",
+    "to": "cold_room"
+   },
+   {
+    "rel": "exit_from",
+    "from": "office_east",
+    "to": "office"
+   },
+   {
+    "rel": "exit_from",
+    "from": "dock_west",
+    "to": "loading_dock"
+   },
+   {
+    "rel": "exit_from",
+    "from": "stair_north",
+    "to": "stairwell"
+   },
+   {
+    "rel": "exit_to",
+    "from": "hall_north",
+    "to": "cold_room"
+   },
+   {
+    "rel": "exit_to",
+    "from": "hall_west",
+    "to": "office"
+   },
+   {
+    "rel": "exit_to",
+    "from": "hall_east",
+    "to": "loading_dock"
+   },
+   {
+    "rel": "exit_to",
+    "from": "hall_south",
+    "to": "stairwell"
+   },
+   {
+    "rel": "exit_to",
+    "from": "cold_south",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_to",
+    "from": "office_east",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_to",
+    "from": "dock_west",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "exit_to",
+    "from": "stair_north",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "contained_in",
+    "from": "keeper_seal",
+    "to": "vault_hall"
+   },
+   {
+    "rel": "contained_in",
+    "from": "tray_seven",
+    "to": "cold_room"
+   },
+   {
+    "rel": "contained_in",
+    "from": "thermos",
+    "to": "vault_hall"
+   }
+  ],
+  "actions": [
+   {
+    "id": "move",
+    "label": "Go {$exit.name}",
+    "params": {
+     "exit": "Exit"
+    },
+    "allow_when": {
+     "op": "rel_has",
+     "rel": "exit_from",
+     "from": "$exit",
+     "to": {
+      "rel_target": "located_in",
+      "of": "keeper"
+     }
+    },
+    "discover_when": {
+     "op": "true"
+    },
+    "rules": [
+     {
+      "effects": [
+       {
+        "op": "set_rel",
+        "rel": "located_in",
+        "from": "keeper",
+        "to": {
+         "rel_target": "exit_to",
+         "of": "$exit"
+        }
+       },
+       {
+        "op": "emit",
+        "text": "You walk {$exit.name} into {rel_target(located_in, keeper).name}."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "take",
+    "label": "Take {$item.name}",
+    "params": {
+     "item": "Item"
+    },
+    "allow_when": {
+     "op": "rel_has",
+     "rel": "contained_in",
+     "from": "$item",
+     "to": {
+      "rel_target": "located_in",
+      "of": "keeper"
+     }
+    },
+    "discover_when": {
+     "op": "true"
+    },
+    "rules": [
+     {
+      "effects": [
+       {
+        "op": "set_rel",
+        "rel": "contained_in",
+        "from": "$item",
+        "to": "keeper"
+       },
+       {
+        "op": "emit",
+        "text": "Taken: {$item.name}."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "talk",
+    "label": "Talk to {$person.name}",
+    "params": {
+     "person": "Character"
+    },
+    "allow_when": {
+     "op": "rel_has",
+     "rel": "character_at",
+     "from": "$person",
+     "to": {
+      "rel_target": "located_in",
+      "of": "keeper"
+     }
+    },
+    "discover_when": {
+     "op": "true"
+    },
+    "rules": [
+     {
+      "effects": [
+       {
+        "op": "first_match",
+        "arms": [
+         {
+          "when": {
+           "op": "prop_eq",
+           "entity": "lot1_record",
+           "prop": "official",
+           "value": "viable"
+          },
+          "effects": [
+           {
+            "op": "emit",
+            "text": "Ines grins. \"Viable. I told the morning truck it would be.\""
+           }
+          ]
+         },
+         {
+          "when": {
+           "op": "prop_eq",
+           "entity": "keeper",
+           "prop": "met_ines",
+           "value": false
+          },
+          "effects": [
+           {
+            "op": "emit",
+            "text": "Ines looks up from her clipboard. \"Rye on LOT-1 is filed dormant. I am not sure it is.\""
+           },
+           {
+            "op": "set_prop",
+            "entity": "keeper",
+            "prop": "met_ines",
+            "value": true
+           }
+          ]
+         },
+         {
+          "when": {
+           "op": "prop_eq",
+           "entity": "keeper",
+           "prop": "asked_twice",
+           "value": false
+          },
+          "effects": [
+           {
+            "op": "emit",
+            "text": "\"Compare the lot card with the germination log,\" Ines says. \"Then stamp what is true.\""
+           },
+           {
+            "op": "set_prop",
+            "entity": "keeper",
+            "prop": "asked_twice",
+            "value": true
+           }
+          ]
+         }
+        ],
+        "else": [
+         {
+          "op": "emit",
+          "text": "Ines taps her pencil. \"You know what to do.\""
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look",
+    "label": "Look around",
+    "params": {},
+    "allow_when": {
+     "op": "true"
+    },
+    "discover_when": {
+     "op": "true"
+    },
+    "rules": [
+     {
+      "effects": [
+       {
+        "op": "emit",
+        "text": "{rel_target(located_in, keeper).name}: {rel_target(located_in, keeper).description}"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "blocks": {},
+  "triggers": [],
+  "views": [
+   {
+    "id": "scene",
+    "title": "Seed Vault",
+    "sections": [
+     {
+      "kind": "text",
+      "text": "{rel_target(located_in, keeper).name}\n{rel_target(located_in, keeper).description}"
+     },
+     {
+      "kind": "entity_list",
+      "title": "Exits",
+      "entity_kind": "Exit",
+      "filter": {
+       "op": "rel_has",
+       "rel": "exit_from",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "keeper"
+       }
+      },
+      "label": "{$self.name}"
+     },
+     {
+      "kind": "entity_list",
+      "title": "Objects",
+      "entity_kind": "Item",
+      "filter": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "keeper"
+       }
+      },
+      "label": "{$self.name}"
+     },
+     {
+      "kind": "entity_list",
+      "title": "Nearby",
+      "entity_kind": "Character",
+      "filter": {
+       "op": "rel_has",
+       "rel": "character_at",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "keeper"
+       }
+      },
+      "label": "{$self.name}"
+     }
+    ]
+   },
+   {
+    "id": "help",
+    "title": "Help",
+    "sections": [
+     {
+      "kind": "entity_list",
+      "title": "Exits",
+      "entity_kind": "Exit",
+      "filter": {
+       "op": "rel_has",
+       "rel": "exit_from",
+       "from": "$self",
+       "to": {
+        "rel_target": "located_in",
+        "of": "keeper"
+       }
+      },
+      "label": "{$self.name}"
+     }
+    ]
+   },
+   {
+    "id": "papers",
+    "title": "Papers",
+    "sections": [
+     {
+      "kind": "entity_list",
+      "title": "On the desk",
+      "entity_kind": "Evidence",
+      "filter": {
+       "op": "prop_eq",
+       "entity": "$self",
+       "prop": "visible",
+       "value": true
+      },
+      "label": "{$self.name}"
+     }
+    ]
+   },
+   {
+    "id": "inventory",
+    "title": "Inventory",
+    "sections": [
+     {
+      "kind": "entity_list",
+      "title": "Carried",
+      "entity_kind": "Item",
+      "filter": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "$self",
+       "to": "keeper"
+      },
+      "label": "{$self.name}"
+     }
+    ]
+   },
+   {
+    "id": "notebook",
+    "title": "Shift Notebook",
+    "sections": [
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "study_insight_sprouts",
+         "prop": "seen",
+         "value": true
+        },
+        "text": "Sprouts: the germination log proves LOT-1 is viable."
+       }
+      ],
+      "fallback": ""
+     },
+     {
+      "kind": "text",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "study_insight_damp",
+         "prop": "seen",
+         "value": true
+        },
+        "text": "Damp: the hygrometer shows the cold-room door must vent."
+       }
+      ],
+      "fallback": ""
+     }
+    ]
+   }
+  ],
+  "endings": [
+   {
+    "id": "morning_truck",
+    "when": {
+     "op": "and",
+     "items": [
+      {
+       "op": "prop_eq",
+       "entity": "lot1_record",
+       "prop": "official",
+       "value": "viable"
+      },
+      {
+       "op": "prop_eq",
+       "entity": "lot2_record",
+       "prop": "official",
+       "value": "vented"
+      }
+     ]
+    },
+    "text": "The morning truck leaves with live rye and a dry cold room."
+   },
+   {
+    "id": "spoiled",
+    "when": {
+     "op": "prop_eq",
+     "entity": "lot1_record",
+     "prop": "official",
+     "value": "spoiled"
+    },
+    "text": "LOT-1 is written off. The rye is composted by noon."
+   }
+  ]
+ },
+ "presets": [
+  {
+   "kind": "journal",
+   "id": "shiftlog",
+   "capacity": 16,
+   "max_sequence": 1000000
+  },
+  {
+   "kind": "record",
+   "id": "lot1",
+   "name": "LOT-1",
+   "title": "Rye Germination",
+   "initial": "dormant",
+   "max_revisions": 8,
+   "journal": "shiftlog",
+   "commit_guards": [
+    {
+     "deny_when": {
+      "op": "not",
+      "item": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "keeper_seal",
+       "to": "keeper"
+      }
+     },
+     "text": "You need the Keeper's Seal to stamp a lot card."
+    }
+   ],
+   "values": [
+    {
+     "id": "dormant",
+     "name": "DORMANT",
+     "label": "DORMANT (filed last winter)",
+     "draft_lines": [
+      "Draft: LOT-1 -> DORMANT."
+     ]
+    },
+    {
+     "id": "viable",
+     "name": "VIABLE",
+     "label": "VIABLE (eighty-one in a hundred)",
+     "draft_lines": [
+      "Draft: LOT-1 -> VIABLE.",
+      "Stamp it to make it official."
+     ],
+     "commit_lines": [
+      "LOT-1 is now VIABLE. Tray 7 goes on the truck."
+     ]
+    },
+    {
+     "id": "spoiled",
+     "name": "SPOILED",
+     "label": "SPOILED",
+     "draft_lines": [
+      "Draft: LOT-1 -> SPOILED."
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "record",
+   "id": "lot2",
+   "name": "LOT-2",
+   "title": "Cold Room Door",
+   "initial": "shut",
+   "max_revisions": 8,
+   "journal": "shiftlog",
+   "commit_guards": [
+    {
+     "deny_when": {
+      "op": "not",
+      "item": {
+       "op": "rel_has",
+       "rel": "contained_in",
+       "from": "keeper_seal",
+       "to": "keeper"
+      }
+     },
+     "text": "You need the Keeper's Seal to stamp a lot card."
+    }
+   ],
+   "values": [
+    {
+     "id": "shut",
+     "name": "SHUT",
+     "label": "SHUT"
+    },
+    {
+     "id": "vented",
+     "name": "VENTED",
+     "label": "VENTED (gasket eased)",
+     "draft_lines": [
+      "Draft: LOT-2 -> VENTED."
+     ],
+     "commit_lines": [
+      "LOT-2 is now VENTED. The frost begins to soften."
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "deductions",
+   "id": "study",
+   "evidence_kind": "Evidence",
+   "allow_when": {
+    "op": "and",
+    "items": [
+     {
+      "op": "prop_eq",
+      "entity": "$a",
+      "prop": "visible",
+      "value": true
+     },
+     {
+      "op": "prop_eq",
+      "entity": "$b",
+      "prop": "visible",
+      "value": true
+     }
+    ]
+   },
+   "self_lines": [
+    "One sheet cannot confirm itself."
+   ],
+   "no_match_lines": [
+    "Those two do not speak to each other."
+   ],
+   "pairs": [
+    {
+     "id": "sprouts",
+     "evidence": [
+      "lot_card",
+      "germ_log"
+     ],
+     "first_lines": [
+      "The log contradicts the card: LOT-1 is alive."
+     ],
+     "repeat_lines": [
+      "You already proved the rye is alive."
+     ]
+    },
+    {
+     "id": "damp",
+     "evidence": [
+      "hygrometer",
+      "germ_log"
+     ],
+     "first_lines": [
+      "Humidity and sprouting rise together: vent the door."
+     ],
+     "repeat_lines": [
+      "The damp is already explained."
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "record_desk",
+   "id": "desk",
+   "records": [
+    "lot1",
+    "lot2"
+   ],
+   "ledger": {
+    "id": "ledger",
+    "title": "Vault Ledger"
+   },
+   "inspect": {
+    "id": "records",
+    "title": "Lot Cards"
+   },
+   "diff": {
+    "id": "diff",
+    "title": "Shift Diff",
+    "sections": [
+     {
+      "kind": "text",
+      "title": "Consequences",
+      "variants": [
+       {
+        "when": {
+         "op": "prop_eq",
+         "entity": "lot1_record",
+         "prop": "official",
+         "value": "viable"
+        },
+        "text": "* Tray 7 is booked on the morning truck."
+       }
+      ],
+      "fallback": ""
+     }
+    ]
+   },
+   "pending": {
+    "id": "pending",
+    "title": "Pending Cards"
+   }
+  }
+ ]
+}

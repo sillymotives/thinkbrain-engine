@@ -110,13 +110,13 @@ cat > "${TMPDIR_WORK}/babel_wasi_sidecar.json" <<'EOF'
     "inspect": ["examine", "look at"]
   },
   "lexicon": [
-    {"entity": "bartender", "phrases": ["bartender"]},
-    {"entity": "wall", "phrases": ["wall"]},
+    {"entity": "beekeeper", "phrases": ["beekeeper"]},
+    {"entity": "hive", "phrases": ["hive"]},
     {"entity": "hidden_item", "phrases": ["relic"]}
   ],
   "patterns": [
-    {"template": "drink {target}", "action_id": "drink_bartender"},
-    {"template": "lick {target}", "action_id": "lick_wall"}
+    {"template": "greet {target}", "action_id": "greet_beekeeper"},
+    {"template": "tend {target}", "action_id": "tend_hive"}
   ],
   "reads": [
     {
@@ -128,7 +128,7 @@ cat > "${TMPDIR_WORK}/babel_wasi_sidecar.json" <<'EOF'
     }
   ],
   "diagnostics": [
-    {"template": "drink {*x}", "lines": ["Nothing named '{x}' is drinkable here."]}
+    {"template": "greet {*x}", "lines": ["Nothing named '{x}' is greetable here."]}
   ],
   "presentation": {
     "opening_lines": ["Opening banner from Babel."],
@@ -137,15 +137,15 @@ cat > "${TMPDIR_WORK}/babel_wasi_sidecar.json" <<'EOF'
 }
 EOF
 
-printf 'room\ndrink relic\ndrink bartender\nlick wall\nroom\nq\n' > "${TMPDIR_WORK}/babel_script.txt"
+printf 'room\ngreet relic\ngreet beekeeper\ntend hive\nroom\nq\n' > "${TMPDIR_WORK}/babel_script.txt"
 "${NATIVE_BIN}" play-text fixtures/authoring/curiosity_workshop.json --aliases "${TMPDIR_WORK}/babel_wasi_sidecar.json" --seed 42 < "${TMPDIR_WORK}/babel_script.txt" > "${TMPDIR_WORK}/play_babel.native"
 run_wasi play-text fixtures/authoring/curiosity_workshop.json --aliases "${TMPDIR_WORK}/babel_wasi_sidecar.json" --seed 42 < "${TMPDIR_WORK}/babel_script.txt" > "${TMPDIR_WORK}/play_babel.wasi"
 compare_outputs "play-text curiosity_workshop (grammar+reads+diagnostics+presentation)" "${TMPDIR_WORK}/play_babel.native" "${TMPDIR_WORK}/play_babel.wasi"
 
-printf 'go east\ntake brass seal\ngo west\namend bridge to sound\nstamp bridge\nq\n' > "${TMPDIR_WORK}/errata_script.txt"
-"${NATIVE_BIN}" play-text fixtures/errata/world.json --aliases fixtures/errata/grammar.json --seed 101 < "${TMPDIR_WORK}/errata_script.txt" > "${TMPDIR_WORK}/play_errata.native"
-run_wasi play-text fixtures/errata/world.json --aliases fixtures/errata/grammar.json --seed 101 < "${TMPDIR_WORK}/errata_script.txt" > "${TMPDIR_WORK}/play_errata.wasi"
-compare_outputs "play-text errata grammar.json (seed 101)" "${TMPDIR_WORK}/play_errata.native" "${TMPDIR_WORK}/play_errata.wasi"
+printf 'talk to ines\ncompare card with log\ntake seal\namend rye to viable\nstamp rye\ngo north\namend door to vented\nstamp\nq\n' > "${TMPDIR_WORK}/records_script.txt"
+"${NATIVE_BIN}" play-text fixtures/synthetic/seed_vault/world.json --aliases fixtures/synthetic/seed_vault/grammar.json --seed 7 < "${TMPDIR_WORK}/records_script.txt" > "${TMPDIR_WORK}/play_records.native"
+run_wasi play-text fixtures/synthetic/seed_vault/world.json --aliases fixtures/synthetic/seed_vault/grammar.json --seed 7 < "${TMPDIR_WORK}/records_script.txt" > "${TMPDIR_WORK}/play_records.wasi"
+compare_outputs "play-text seed_vault grammar.json (seed 7)" "${TMPDIR_WORK}/play_records.native" "${TMPDIR_WORK}/play_records.wasi"
 
 echo ""
 echo "--- 7. Byte-for-byte Native vs WASI: snapshot persistence & cross-target save/restore ---"

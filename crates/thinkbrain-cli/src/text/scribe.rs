@@ -650,174 +650,6 @@ mod tests {
     }
 
     #[test]
-    fn scribe_renders_representative_readonly_views_without_mutating_state() {
-        let raw = include_bytes!("../../../../fixtures/errata/world.json");
-        let sidecar = json!({
-            "schema_version": "thinkbrain-text-exp-1",
-            "world_id": "errata_clerk",
-            "phrases": {
-                "inspect": ["inspect", "examine"]
-            },
-            "lexicon": [],
-            "patterns": [],
-            "reads": [
-                {
-                    "template": "ledger",
-                    "view": "ledger",
-                    "header": ["=== CIVIC LEDGER ==="],
-                    "footer": ["Tip: amend <record> to <value>."]
-                },
-                {
-                    "template": "diff",
-                    "view": "diff",
-                    "header": ["=== ARCHIVAL DIFF ==="],
-                    "empty": ["No active differences."]
-                },
-                {
-                    "template": "notebook",
-                    "view": "notebook",
-                    "header": ["=== NOTEBOOK ==="],
-                    "empty": ["No cross-reference insights logged yet."]
-                },
-                {
-                    "template": "history",
-                    "view": "ledger",
-                    "section_titles": ["Revisions"],
-                    "empty": ["Nothing interesting happens."]
-                },
-                {
-                    "templates": ["@inspect bridge", "@inspect rec-101"],
-                    "view": "records",
-                    "section_titles": ["REC-101"],
-                    "show_view_title": false
-                },
-                {
-                    "template": "help",
-                    "view": "scene",
-                    "section_titles": ["Exits", "Objects", "Nearby"],
-                    "section_labels": {"Objects": "Visible here", "Nearby": "Present"},
-                    "inline_lists": true,
-                    "list_separator": "; ",
-                    "header": ["Help"],
-                    "footer": ["Commands: look | help"]
-                }
-            ]
-        });
-        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
-        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
-        let before_snap = session.export_snapshot_json().unwrap();
-        let before_debug = session.inspect_debug();
-        let obs = session.observe().unwrap();
-
-        // 1. ledger
-        let Resolution::Display(ledger) = adapter.resolve("ledger", &obs) else {
-            panic!("expected read display for ledger");
-        };
-        assert_eq!(ledger[0], "=== CIVIC LEDGER ===");
-        assert!(ledger.iter().any(|l| l.contains("REC-101")));
-        assert_eq!(ledger.last().unwrap(), "Tip: amend <record> to <value>.");
-
-        // 2. diff (empty at initial state -> authored empty block)
-        let Resolution::Display(diff) = adapter.resolve("diff", &obs) else {
-            panic!("expected read display for diff");
-        };
-        assert_eq!(
-            diff,
-            vec!["=== ARCHIVAL DIFF ===", "No active differences."]
-        );
-
-        // 3. notebook (empty initially)
-        let Resolution::Display(notebook) = adapter.resolve("notebook", &obs) else {
-            panic!("expected read display for notebook");
-        };
-        assert_eq!(
-            notebook,
-            vec![
-                "=== NOTEBOOK ===",
-                "No cross-reference insights logged yet."
-            ]
-        );
-
-        // 4. history
-        let Resolution::Display(history) = adapter.resolve("history", &obs) else {
-            panic!("expected read display for history");
-        };
-        assert!(!history.is_empty());
-
-        // 5. inspect bridge / examine rec-101
-        let Resolution::Display(insp) = adapter.resolve("examine rec-101", &obs) else {
-            panic!("expected read display for inspect record");
-        };
-        assert_eq!(insp[0], "REC-101 — Millrace Bridge Load Rating");
-        assert!(insp.iter().any(|l| l.starts_with("REC-101")));
-        assert!(!insp.iter().any(|l| l.starts_with("REC-102")));
-
-        // 6. help (inline lists + section label mapping, zero raw entity IDs)
-        let Resolution::Display(help) = adapter.resolve("help", &obs) else {
-            panic!("expected read display for help");
-        };
-        assert_eq!(help[0], "Help");
-        assert!(help.iter().any(|l| l.starts_with("Exits: ")));
-        assert!(help.iter().any(|l| l.starts_with("Visible here: ")));
-        assert!(help.iter().any(|l| l.starts_with("Present: ")));
-        assert_eq!(help.last().unwrap(), "Commands: look | help");
-        assert!(!help.iter().any(|l| l.contains("folio_409")));
-
-        // Run through text::play loop and confirm zero step, RNG, or state mutation.
-        let mut input = Cursor::new(b"ledger\ndiff\nnotebook\nhelp\nq\n".as_slice());
-        let mut out = Vec::new();
-        let code = play(&mut input, &mut out, &mut session, &adapter).unwrap();
-        assert_eq!(code, std::process::ExitCode::SUCCESS);
-        assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
-        assert_eq!(session.inspect_debug(), before_debug);
-    }
-
-    #[test]
-    fn scribe_declared_order_and_section_separators_are_presentation_only() {
-        let raw = include_bytes!("../../../../fixtures/errata/world.json");
-        let read = |extra: serde_json::Value| {
-            let mut route = json!({
-                "template": "help", "view": "help", "section_titles": ["Exits"],
-                "inline_lists": true, "show_view_title": false
-            });
-            for (k, v) in extra.as_object().unwrap() {
-                route[k] = v.clone();
-            }
-            Adapter::compile(
-                raw,
-                &serde_json::to_vec(&json!({
-                    "schema_version": "thinkbrain-text-exp-1",
-                    "world_id": "errata_clerk",
-                    "lexicon": [], "patterns": [], "reads": [route]
-                }))
-                .unwrap(),
-            )
-        };
-        let session = Session::new(compile_world_bytes(raw).unwrap(), 101);
-        let obs = session.observe().unwrap();
-        let show = |extra| match read(extra).unwrap().resolve("help", &obs) {
-            Resolution::Display(lines) => lines,
-            other => panic!("expected display: {other:?}"),
-        };
-        // Core keeps ID order; declared order and the per-section separator are opt-in.
-        assert_eq!(show(json!({})), ["Exits: east, north, south, west"]);
-        assert_eq!(
-            show(json!({"declared_order": true, "section_separators": {"Exits": "; "}})),
-            ["Exits: north; west; east; south"]
-        );
-        assert_eq!(
-            show(json!({"list_separator": " / ", "section_separators": {"Other": "; "}})),
-            ["Exits: east / north / south / west"]
-        );
-        // Bounded like every other Scribe option.
-        assert!(read(json!({"section_separators": {"Exits": "x".repeat(17)}})).is_err());
-        let many: serde_json::Map<String, serde_json::Value> =
-            (0..33).map(|i| (format!("s{i}"), json!(", "))).collect();
-        assert!(read(json!({"section_separators": many})).is_err());
-        assert!(read(json!({"declared_order": "yes"})).is_err());
-    }
-
-    #[test]
     fn scribe_enforces_visibility_precedence_ambiguity_and_sanitization() {
         let raw = curiosity_core();
         let mut session = Session::new(compile_world_bytes(&raw).unwrap(), 42);
@@ -826,21 +658,21 @@ mod tests {
             "schema_version": "thinkbrain-text-exp-1",
             "world_id": "curiosity_workshop",
             "lexicon": [
-                {"entity": "bartender", "phrases": ["bartender"]},
+                {"entity": "beekeeper", "phrases": ["beekeeper"]},
                 {"entity": "hidden_item", "phrases": ["secret"]}
             ],
             "patterns": [
-                {"template": "check {target}", "action_id": "drink_bartender"}
+                {"template": "check {target}", "action_id": "greet_beekeeper"}
             ],
             "reads": [
                 {
                     "template": "peek {who}",
-                    "slots": {"who": {"allow": ["bartender", "hidden_item"]}},
+                    "slots": {"who": {"allow": ["beekeeper", "hidden_item"]}},
                     "lines": ["Visible target card\u{1b}[31m."]
                 },
                 {
                     "template": "check {who}",
-                    "slots": {"who": {"allow": ["bartender"]}},
+                    "slots": {"who": {"allow": ["beekeeper"]}},
                     "lines": ["Primary read conflicts with primary action."]
                 },
                 {
@@ -859,12 +691,12 @@ mod tests {
         // Hidden entity never resolves in slotted read.
         assert_eq!(adapter.resolve("peek secret", &obs), Resolution::Unknown);
         assert_eq!(
-            adapter.resolve("peek bartender", &obs),
+            adapter.resolve("peek beekeeper", &obs),
             Resolution::Display(vec!["Visible target card\u{1b}[31m.".to_owned()])
         );
         // Primary read + primary action -> explicit ambiguity.
         assert_eq!(
-            adapter.resolve("check bartender", &obs),
+            adapter.resolve("check beekeeper", &obs),
             Resolution::Ambiguous
         );
         // Hidden primary read never shadows visible fallback read.
@@ -873,7 +705,7 @@ mod tests {
             Resolution::Display(vec!["Fallback status.".to_owned()])
         );
         // Terminal escape sequences are neutralized when printed in text::play.
-        let mut input = Cursor::new(b"peek bartender\nq\n".as_slice());
+        let mut input = Cursor::new(b"peek beekeeper\nq\n".as_slice());
         let mut out = Vec::new();
         let _ = play(&mut input, &mut out, &mut session, &adapter).unwrap();
         let rendered = String::from_utf8(out).unwrap();
@@ -1086,5 +918,167 @@ mod tests {
             .resolve("inv", &obs),
             Resolution::Display(vec!["brass key".to_owned(), "iron door".to_owned()])
         );
+    }
+
+    #[test]
+    fn scribe_renders_representative_readonly_views_without_mutating_state_synthetic() {
+        let raw = include_bytes!("../../../../fixtures/synthetic/seed_vault/world.json");
+        let sidecar = json!({
+            "schema_version": "thinkbrain-text-exp-1",
+            "world_id": "seed_vault",
+            "phrases": {
+                "inspect": ["inspect", "examine"]
+            },
+            "lexicon": [],
+            "patterns": [],
+            "reads": [
+                {
+                    "template": "ledger",
+                    "view": "ledger",
+                    "header": ["=== VAULT LEDGER ==="],
+                    "footer": ["Tip: amend <record> to <value>."]
+                },
+                {
+                    "template": "diff",
+                    "view": "diff",
+                    "header": ["=== SHIFT DIFF ==="],
+                    "empty": ["No active differences."]
+                },
+                {
+                    "template": "notebook",
+                    "view": "notebook",
+                    "header": ["=== NOTEBOOK ==="],
+                    "empty": ["No study insights logged yet."]
+                },
+                {
+                    "template": "history",
+                    "view": "ledger",
+                    "section_titles": ["Revisions"],
+                    "empty": ["Nothing interesting happens."]
+                },
+                {
+                    "templates": ["@inspect rye", "@inspect lot-1"],
+                    "view": "records",
+                    "section_titles": ["LOT-1"],
+                    "show_view_title": false
+                },
+                {
+                    "template": "help",
+                    "view": "scene",
+                    "section_titles": ["Exits", "Objects", "Nearby"],
+                    "section_labels": {"Objects": "Visible here", "Nearby": "Present"},
+                    "inline_lists": true,
+                    "list_separator": "; ",
+                    "header": ["Help"],
+                    "footer": ["Commands: look | help"]
+                }
+            ]
+        });
+        let adapter = Adapter::compile(raw, &serde_json::to_vec(&sidecar).unwrap()).unwrap();
+        let mut session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let before_snap = session.export_snapshot_json().unwrap();
+        let before_debug = session.inspect_debug();
+        let obs = session.observe().unwrap();
+
+        // 1. ledger
+        let Resolution::Display(ledger) = adapter.resolve("ledger", &obs) else {
+            panic!("expected read display for ledger");
+        };
+        assert_eq!(ledger[0], "=== VAULT LEDGER ===");
+        assert!(ledger.iter().any(|l| l.contains("LOT-1")));
+        assert_eq!(ledger.last().unwrap(), "Tip: amend <record> to <value>.");
+
+        // 2. diff (empty at initial state -> authored empty block)
+        let Resolution::Display(diff) = adapter.resolve("diff", &obs) else {
+            panic!("expected read display for diff");
+        };
+        assert_eq!(diff, vec!["=== SHIFT DIFF ===", "No active differences."]);
+
+        // 3. notebook (empty initially)
+        let Resolution::Display(notebook) = adapter.resolve("notebook", &obs) else {
+            panic!("expected read display for notebook");
+        };
+        assert_eq!(
+            notebook,
+            vec!["=== NOTEBOOK ===", "No study insights logged yet."]
+        );
+
+        // 4. history
+        let Resolution::Display(history) = adapter.resolve("history", &obs) else {
+            panic!("expected read display for history");
+        };
+        assert!(!history.is_empty());
+
+        // 5. inspect rye / examine lot-1
+        let Resolution::Display(insp) = adapter.resolve("examine lot-1", &obs) else {
+            panic!("expected read display for inspect record");
+        };
+        assert_eq!(insp[0], "LOT-1 — Rye Germination");
+        assert!(insp.iter().any(|l| l.starts_with("LOT-1")));
+        assert!(!insp.iter().any(|l| l.starts_with("LOT-2")));
+
+        // 6. help (inline lists + section label mapping, zero raw entity IDs)
+        let Resolution::Display(help) = adapter.resolve("help", &obs) else {
+            panic!("expected read display for help");
+        };
+        assert_eq!(help[0], "Help");
+        assert!(help.iter().any(|l| l.starts_with("Exits: ")));
+        assert!(help.iter().any(|l| l.starts_with("Visible here: ")));
+        assert!(help.iter().any(|l| l.starts_with("Present: ")));
+        assert_eq!(help.last().unwrap(), "Commands: look | help");
+        assert!(!help.iter().any(|l| l.contains("keeper_seal")));
+
+        // Run through text::play loop and confirm zero step, RNG, or state mutation.
+        let mut input = Cursor::new(b"ledger\ndiff\nnotebook\nhelp\nq\n".as_slice());
+        let mut out = Vec::new();
+        let code = play(&mut input, &mut out, &mut session, &adapter).unwrap();
+        assert_eq!(code, std::process::ExitCode::SUCCESS);
+        assert_eq!(session.export_snapshot_json().unwrap(), before_snap);
+        assert_eq!(session.inspect_debug(), before_debug);
+    }
+
+    #[test]
+    fn scribe_declared_order_and_section_separators_are_presentation_only_synthetic() {
+        let raw = include_bytes!("../../../../fixtures/synthetic/seed_vault/world.json");
+        let read = |extra: serde_json::Value| {
+            let mut route = json!({
+                "template": "help", "view": "help", "section_titles": ["Exits"],
+                "inline_lists": true, "show_view_title": false
+            });
+            for (k, v) in extra.as_object().unwrap() {
+                route[k] = v.clone();
+            }
+            Adapter::compile(
+                raw,
+                &serde_json::to_vec(&json!({
+                    "schema_version": "thinkbrain-text-exp-1",
+                    "world_id": "seed_vault",
+                    "lexicon": [], "patterns": [], "reads": [route]
+                }))
+                .unwrap(),
+            )
+        };
+        let session = Session::new(compile_world_bytes(raw).unwrap(), 101);
+        let obs = session.observe().unwrap();
+        let show = |extra| match read(extra).unwrap().resolve("help", &obs) {
+            Resolution::Display(lines) => lines,
+            other => panic!("expected display: {other:?}"),
+        };
+        // Core keeps ID order; declared order and the per-section separator are opt-in.
+        assert_eq!(show(json!({})), ["Exits: east, north, south, west"]);
+        assert_eq!(
+            show(json!({"declared_order": true, "section_separators": {"Exits": "; "}})),
+            ["Exits: north; west; east; south"]
+        );
+        assert_eq!(
+            show(json!({"list_separator": " / ", "section_separators": {"Other": "; "}})),
+            ["Exits: east / north / south / west"]
+        );
+        // Bounded like every other Scribe option.
+        assert!(read(json!({"section_separators": {"Exits": "x".repeat(17)}})).is_err());
+        let many: serde_json::Map<String, serde_json::Value> =
+            (0..33).map(|i| (format!("s{i}"), json!(", "))).collect();
+        assert!(read(json!({"section_separators": many})).is_err());
+        assert!(read(json!({"declared_order": "yes"})).is_err());
     }
 }

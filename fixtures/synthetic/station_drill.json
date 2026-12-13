@@ -1,10 +1,10 @@
 {
  "schema_version": "thinkbrain-core-exp-1",
- "world_id": "thirst_fixture",
+ "world_id": "station_drill",
  "kinds": {
   "Actor": {
    "properties": {
-    "attempts": {
+    "drills": {
      "type": "int",
      "default": 0,
      "min": 0,
@@ -12,31 +12,31 @@
      "overflow_policy": "clamp",
      "underflow_policy": "clamp"
     },
-    "has_drink": {
+    "storm_flag": {
      "type": "bool",
      "default": false
     },
-    "victory": {
+    "hoisted": {
      "type": "bool",
      "default": false
     },
-    "ev_20": {
+    "ev_30": {
      "type": "bool",
      "default": false
     },
-    "ev_50": {
+    "ev_60": {
      "type": "bool",
      "default": false
     },
-    "ev_100": {
+    "ev_120": {
      "type": "bool",
      "default": false
     },
-    "ev_250": {
+    "ev_300": {
      "type": "bool",
      "default": false
     },
-    "ev_500": {
+    "ev_600": {
      "type": "bool",
      "default": false
     },
@@ -69,27 +69,22 @@
    "props": {}
   },
   {
-   "id": "tavern",
+   "id": "instrument_hut",
    "kind": "Room",
    "props": {}
   },
   {
-   "id": "root_cellar",
+   "id": "ridge",
    "kind": "Room",
    "props": {}
   },
   {
-   "id": "cave_entrance",
+   "id": "boathouse",
    "kind": "Room",
    "props": {}
   },
   {
-   "id": "cave_chamber",
-   "kind": "Room",
-   "props": {}
-  },
-  {
-   "id": "forest_path",
+   "id": "lighthouse",
    "kind": "Room",
    "props": {}
   }
@@ -98,23 +93,18 @@
   {
    "rel": "located_in",
    "from": "player",
-   "to": "forest_path"
+   "to": "lighthouse"
   }
  ],
+ "blocks": {},
  "actions": [
   {
-   "id": "drink",
-   "category": "t",
-   "label": "Drink",
+   "id": "drill",
+   "category": "drill",
+   "label": "Run a storm drill",
    "params": {},
    "allow_when": {
-    "op": "not",
-    "item": {
-     "op": "rel_has",
-     "rel": "located_in",
-     "from": "player",
-     "to": "tavern"
-    }
+    "op": "true"
    },
    "discover_when": {
     "op": "true"
@@ -125,7 +115,7 @@
       {
        "op": "adjust_int",
        "entity": "player",
-       "prop": "attempts",
+       "prop": "drills",
        "delta": 1
       },
       {
@@ -138,7 +128,7 @@
             {
              "prop": {
               "entity": "player",
-              "prop": "attempts"
+              "prop": "drills"
              }
             },
             {
@@ -147,17 +137,16 @@
            ]
           },
           {
-           "int": 6
+           "int": 5
           }
          ]
         },
         "texts": [
-         "Attempt {player.attempts}: You reach for a glass that is emphatically not here.",
-         "Attempt {player.attempts}: You raise an imaginary pint to absolutely nobody.",
-         "Attempt {player.attempts}: You stare hopefully at your empty hand.",
-         "Attempt {player.attempts}: You mime taking a long drink from the surrounding atmosphere.",
-         "Attempt {player.attempts}: You check the immediate area for emergency ale. Again.",
-         "Attempt {player.attempts}: You perform the ancient ritual of looking thirsty at architecture."
+         "Drill {player.drills}: you tap the barometer glass.",
+         "Drill {player.drills}: you reset the alarm lever.",
+         "Drill {player.drills}: you check the storm shutters.",
+         "Drill {player.drills}: you count the flag halyards.",
+         "Drill {player.drills}: you rehearse the radio call sign."
         ]
        }
       },
@@ -171,7 +160,7 @@
             {
              "prop": {
               "entity": "player",
-              "prop": "attempts"
+              "prop": "drills"
              }
             },
             {
@@ -180,18 +169,15 @@
            ]
           },
           {
-           "int": 7
+           "int": 4
           }
          ]
         },
         "texts": [
-         "\"Am I an alcoholic?\"",
-         "\"Damn... was there something else in that first drink? Kind of want to, er... drink.\"",
-         "\"This is becoming less of a request and more of a lifestyle.\"",
-         "\"I do understand that drinks normally require... drinks, right?\"",
-         "\"Maybe the tavern has ruined beverages everywhere else for me.\"",
-         "\"I am beginning to miss that deeply suspicious ale.\"",
-         "\"At some point thirst became a side quest.\""
+         "The kettle rattles in sympathy.",
+         "A gull watches, unimpressed.",
+         "The wind takes notes.",
+         "Somewhere a weathervane approves."
         ]
        }
       },
@@ -203,12 +189,12 @@
           "op": "rel_has",
           "rel": "located_in",
           "from": "player",
-          "to": "root_cellar"
+          "to": "instrument_hut"
          },
          "effects": [
           {
            "op": "emit",
-           "text": "The cellar contains several liquids. Every single one is a terrible candidate."
+           "text": "The hut smells of brass polish and damp paper."
           }
          ]
         },
@@ -217,12 +203,12 @@
           "op": "rel_has",
           "rel": "located_in",
           "from": "player",
-          "to": "cave_entrance"
+          "to": "ridge"
          },
          "effects": [
           {
            "op": "emit",
-           "text": "The cave entrance offers darkness, damp stone, and absolutely no table service."
+           "text": "Up on the ridge the drill sounds braver."
           }
          ]
         },
@@ -231,26 +217,12 @@
           "op": "rel_has",
           "rel": "located_in",
           "from": "player",
-          "to": "cave_chamber"
+          "to": "boathouse"
          },
          "effects": [
           {
            "op": "emit",
-           "text": "The cave contains monsters, bones, and no functioning bar staff."
-          }
-         ]
-        },
-        {
-         "when": {
-          "op": "rel_has",
-          "rel": "located_in",
-          "from": "player",
-          "to": "forest_path"
-         },
-         "effects": [
-          {
-           "op": "emit",
-           "text": "The forest remains stubbornly unlicensed."
+           "text": "The boathouse echoes every word back twice."
           }
          ]
         }
@@ -258,7 +230,7 @@
        "else": [
         {
          "op": "emit",
-         "text": "The universe declines to provide a drink here."
+         "text": "The drill sounds the same anywhere."
         }
        ]
       },
@@ -269,13 +241,13 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 5
+          "prop": "drills",
+          "value": 3
          },
          "effects": [
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Five attempts. This is becoming a pattern."
+           "text": "[Drill record] Three drills. A routine is forming."
           }
          ]
         },
@@ -283,13 +255,13 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 10
+          "prop": "drills",
+          "value": 12
          },
          "effects": [
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Ten attempts. This has officially become a habit."
+           "text": "[Drill record] Twelve drills. The station runs like a clock."
           }
          ]
         },
@@ -297,45 +269,29 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 20
+          "prop": "drills",
+          "value": 30
          },
          "effects": [
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "ev_20",
+           "prop": "ev_30",
            "value": true
           },
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "has_drink",
+           "prop": "storm_flag",
            "value": true
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Twenty attempts. Reality has filed a complaint."
+           "text": "[Drill record] Thirty drills. The keeper hands you the storm flag."
           },
           {
            "op": "emit",
-           "text": "There is a small pop."
-          },
-          {
-           "op": "emit",
-           "text": "  .  o    *  .\n    .-~~~~-.\n  .'  ???   '.\n /  ~~~~~~~~  \\\n|  ~~~ /\\ ~~~  |\n \\ ~~~ \\/ ~~~ /\n  '.  ~~~~  .'\n   '-.____.-'\n      |  |\n     _[==]_\n   .--------.\n  '=========='"
-          },
-          {
-           "op": "emit",
-           "text": "A sealed drink appears in your hand."
-          },
-          {
-           "op": "emit",
-           "text": "It is cold. It is real."
-          },
-          {
-           "op": "emit",
-           "text": "The universe has capitulated."
+           "text": "It is heavy canvas and smells of salt."
           }
          ]
         },
@@ -343,19 +299,19 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 50
+          "prop": "drills",
+          "value": 60
          },
          "effects": [
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "ev_50",
+           "prop": "ev_60",
            "value": true
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Fifty attempts."
+           "text": "[Drill record] Sixty drills."
           },
           {
            "op": "first_match",
@@ -364,17 +320,13 @@
              "when": {
               "op": "prop_eq",
               "entity": "player",
-              "prop": "has_drink",
+              "prop": "storm_flag",
               "value": true
              },
              "effects": [
               {
                "op": "emit",
-               "text": "You are carrying a perfectly valid ending."
-              },
-              {
-               "op": "emit",
-               "text": "You have chosen instead to keep trying to drink the atmosphere."
+               "text": "The storm flag is folded in your pack, ready."
               }
              ]
             }
@@ -382,7 +334,7 @@
            "else": [
             {
              "op": "emit",
-             "text": "Somewhere, the bartender feels a disturbance in the ale."
+             "text": "Without a flag you signal with your arms."
             }
            ]
           }
@@ -392,19 +344,19 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 100
+          "prop": "drills",
+          "value": 120
          },
          "effects": [
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "ev_100",
+           "prop": "ev_120",
            "value": true
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Attempt 100."
+           "text": "[Drill record] One hundred and twenty drills."
           },
           {
            "op": "first_match",
@@ -413,13 +365,13 @@
              "when": {
               "op": "prop_eq",
               "entity": "player",
-              "prop": "has_drink",
+              "prop": "storm_flag",
               "value": true
              },
              "effects": [
               {
                "op": "emit",
-               "text": "You still have a perfectly valid ending in your pocket."
+               "text": "You raise the storm flag in salute."
               }
              ]
             }
@@ -427,11 +379,7 @@
           },
           {
            "op": "emit",
-           "text": "This is no longer thirst."
-          },
-          {
-           "op": "emit",
-           "text": "This is a completed research programme."
+           "text": "The keeper writes your name in the margin."
           }
          ]
         },
@@ -439,27 +387,23 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 250
+          "prop": "drills",
+          "value": 300
          },
          "effects": [
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "ev_250",
+           "prop": "ev_300",
            "value": true
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Attempt 250."
+           "text": "[Drill record] Three hundred drills."
           },
           {
            "op": "emit",
-           "text": "You have now attempted to drink the atmosphere two hundred and fifty times."
-          },
-          {
-           "op": "emit",
-           "text": "The atmosphere has retained legal counsel."
+           "text": "The alarm lever has worn a groove to fit your hand."
           }
          ]
         },
@@ -467,27 +411,23 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
-          "value": 500
+          "prop": "drills",
+          "value": 600
          },
          "effects": [
           {
            "op": "set_prop",
            "entity": "player",
-           "prop": "ev_500",
+           "prop": "ev_600",
            "value": true
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Attempt 500."
+           "text": "[Drill record] Six hundred drills."
           },
           {
            "op": "emit",
-           "text": "This stopped being a habit several hundred attempts ago."
-          },
-          {
-           "op": "emit",
-           "text": "It is now infrastructure."
+           "text": "The station could run itself, but it prefers you."
           }
          ]
         },
@@ -495,7 +435,7 @@
          "when": {
           "op": "prop_eq",
           "entity": "player",
-          "prop": "attempts",
+          "prop": "drills",
           "value": 1000
          },
          "effects": [
@@ -507,15 +447,11 @@
           },
           {
            "op": "emit",
-           "text": "[Drink obsession milestone] Attempt 1000."
+           "text": "[Drill record] One thousand drills."
           },
           {
            "op": "emit",
-           "text": "One thousand attempts."
-          },
-          {
-           "op": "emit",
-           "text": "Please tell me you ran scripts."
+           "text": "The keeper asks whether you used a script."
           }
          ]
         }
@@ -526,9 +462,9 @@
    ]
   },
   {
-   "id": "drink_impossible",
-   "category": "t",
-   "label": "Drink the Impossible Drink",
+   "id": "hoist_storm_flag",
+   "category": "drill",
+   "label": "Hoist the storm flag",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -541,49 +477,19 @@
      "when": {
       "op": "prop_eq",
       "entity": "player",
-      "prop": "has_drink",
+      "prop": "storm_flag",
       "value": true
      },
      "effects": [
       {
        "op": "set_prop",
        "entity": "player",
-       "prop": "has_drink",
-       "value": false
-      },
-      {
-       "op": "set_prop",
-       "entity": "player",
-       "prop": "victory",
+       "prop": "hoisted",
        "value": true
       },
       {
        "op": "emit",
-       "text": "You break the seal."
-      },
-      {
-       "op": "emit",
-       "text": "It tastes like every drink you tried to summon and none of them."
-      },
-      {
-       "op": "emit",
-       "text": "Rain. Smoke. Ale. Cold stone. Something faintly impossible."
-      },
-      {
-       "op": "emit",
-       "text": "The tavern, the cave, the forest, the treasure... all of it seems suddenly very far away."
-      },
-      {
-       "op": "emit",
-       "text": "You were never looking for the secret."
-      },
-      {
-       "op": "emit",
-       "text": "You were thirsty."
-      },
-      {
-       "op": "emit",
-       "text": "And now you are not."
+       "text": "The storm flag cracks open in the wind."
       }
      ]
     },
@@ -591,16 +497,47 @@
      "effects": [
       {
        "op": "emit",
-       "text": "You do not have an Impossible Drink."
+       "text": "You have no storm flag to hoist."
       }
      ]
     }
    ]
   },
   {
-   "id": "go_tavern",
-   "category": "t",
-   "label": "Go to the tavern",
+   "id": "drill_in_hut",
+   "category": "drill",
+   "label": "Drill in the hut",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "instrument_hut"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The hut has its own drill card. You follow it."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_instrument_hut",
+   "category": "move",
+   "label": "Go to instrument_hut",
    "params": {},
    "allow_when": {
     "op": "true"
@@ -615,29 +552,113 @@
        "op": "set_rel",
        "rel": "located_in",
        "from": "player",
-       "to": "tavern"
+       "to": "instrument_hut"
       },
       {
        "op": "emit",
-       "text": "You walk into the tavern."
+       "text": "You go to the instrument_hut."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_ridge",
+   "category": "move",
+   "label": "Go to ridge",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "ridge"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the ridge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_boathouse",
+   "category": "move",
+   "label": "Go to boathouse",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "boathouse"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the boathouse."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_lighthouse",
+   "category": "move",
+   "label": "Go to lighthouse",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "lighthouse"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the lighthouse."
       }
      ]
     }
    ]
   }
  ],
- "views": [],
  "triggers": [],
+ "views": [],
  "endings": [
   {
-   "id": "impossible_drink",
+   "id": "hoisted",
    "when": {
     "op": "prop_eq",
     "entity": "player",
-    "prop": "victory",
+    "prop": "hoisted",
     "value": true
    },
-   "text": "You win."
+   "text": "The storm flag flies over the station."
   }
  ]
 }
