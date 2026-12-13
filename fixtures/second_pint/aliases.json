@@ -821,6 +821,202 @@
       "requires_visible": [
         "bartender"
       ]
+    },
+    {
+      "phrase": "poke chair",
+      "action_id": "poke",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "prod chair",
+      "action_id": "poke",
+      "bindings": {
+        "target": "chair"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_wall"
+      }
+    },
+    {
+      "phrase": "poke bar",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "prod bar",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bar"
+      }
+    },
+    {
+      "phrase": "poke door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "prod door",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tavern_door"
+      }
+    },
+    {
+      "phrase": "poke wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "prod wall",
+      "action_id": "poke",
+      "bindings": {
+        "target": "cellar_wall"
+      }
+    },
+    {
+      "phrase": "poke stairs",
+      "action_id": "poke",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "prod stairs",
+      "action_id": "poke",
+      "bindings": {
+        "target": "stairs"
+      }
+    },
+    {
+      "phrase": "poke darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "prod darkness",
+      "action_id": "poke",
+      "bindings": {
+        "target": "darkness"
+      }
+    },
+    {
+      "phrase": "poke bones",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "prod bones",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bones"
+      }
+    },
+    {
+      "phrase": "poke beast den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "prod beast den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "poke den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "prod den",
+      "action_id": "poke",
+      "bindings": {
+        "target": "den"
+      }
+    },
+    {
+      "phrase": "poke tree",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "prod tree",
+      "action_id": "poke",
+      "bindings": {
+        "target": "tree"
+      }
+    },
+    {
+      "phrase": "poke mud",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "prod mud",
+      "action_id": "poke",
+      "bindings": {
+        "target": "mud"
+      }
+    },
+    {
+      "phrase": "poke bush",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "prod bush",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "poke bushes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
+    },
+    {
+      "phrase": "prod bushes",
+      "action_id": "poke",
+      "bindings": {
+        "target": "bushes"
+      }
     }
   ]
 }
