@@ -336,7 +336,7 @@ fn unsupported_admission_profile_is_refused_not_substituted() {
 
 #[test]
 fn raw_exp1_and_text_player_share_the_selected_admission() {
-    let source = include_str!("../../../fixtures/rules_shared/dance.json");
+    let source = include_str!("../../../fixtures/synthetic/station_certification.json");
     let original = compile_input(source.as_bytes());
     assert!(
         original.status.success(),
@@ -358,12 +358,13 @@ fn raw_exp1_and_text_player_share_the_selected_admission() {
     let aliases = temp_input(
         &serde_json::to_vec(&json!({
             "schema_version": "thinkbrain-text-exp-0",
-            "world_id": "dance_fixture",
+            "world_id": "station_certification",
             "routes": [
-                {"phrase": "challenge bartender to dance-off", "action_id": "challenge"},
-                {"phrase": "dance with bartender", "action_id": "dance"},
-                {"phrase": "dance a jig", "action_id": "jig"},
-                {"phrase": "boogie", "action_id": "boogie"}
+                {"phrase": "ask for a review", "action_id": "request_review"},
+                {"phrase": "read barometer", "action_id": "read_barometer"},
+                {"phrase": "read anemometer", "action_id": "read_anemometer"},
+                {"phrase": "read gauge", "action_id": "read_gauge"},
+                {"phrase": "read thermometer", "action_id": "read_thermometer"}
             ]
         }))
         .unwrap(),
@@ -382,7 +383,7 @@ fn raw_exp1_and_text_player_share_the_selected_admission() {
             .unwrap();
         // A rejected preparation can close stdin before the write.
         let _ = child.stdin.take().unwrap().write_all(
-            b"challenge bartender to dance-off\ndance with bartender\ndance a jig\nboogie\nq\n",
+            b"ask for a review\nread barometer\nread anemometer\nread gauge\nread thermometer\nq\n",
         );
         child.wait_with_output().unwrap()
     };
@@ -396,7 +397,7 @@ fn raw_exp1_and_text_player_share_the_selected_admission() {
         String::from_utf8_lossy(&accepted.stderr)
     );
     let transcript = String::from_utf8(accepted.stdout).unwrap();
-    assert_eq!(transcript.matches("Committed step ").count(), 4);
-    assert!(transcript.contains("The defeated bartender slides the old cellar key"));
+    assert_eq!(transcript.matches("Committed step ").count(), 5);
+    assert!(transcript.contains("The inspector pins a brass observer's badge to your coat."));
     assert!(!transcript.contains("Command not understood."));
 }

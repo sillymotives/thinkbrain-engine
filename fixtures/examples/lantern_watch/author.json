@@ -1,0 +1,233 @@
+{
+  "schema_version": "thinkbrain-author-exp-1",
+  "world_id": "lantern_watch",
+  "core": {
+    "kinds": {
+      "Item": {
+        "properties": {
+          "name": { "type": "text", "max_bytes": 64, "default": "" },
+          "carried": { "type": "bool", "default": false },
+          "lit": { "type": "bool", "default": false }
+        }
+      }
+    },
+    "relations": {
+      "item_in": {
+        "from_kinds": ["Item"],
+        "to_kinds": ["watch_room_kind"],
+        "cardinality": "many_to_one",
+        "mutable": true
+      }
+    },
+    "entities": [
+      {
+        "id": "brass_lantern",
+        "kind": "Item",
+        "props": { "name": "Brass Lantern", "carried": false, "lit": false }
+      },
+      {
+        "id": "tinderbox",
+        "kind": "Item",
+        "props": { "name": "Tinderbox", "carried": true, "lit": false }
+      }
+    ],
+    "initial_relations": [
+      { "rel": "item_in", "from": "brass_lantern", "to": "watch_room_guardroom" },
+      { "rel": "item_in", "from": "tinderbox", "to": "watch_room_guardroom" }
+    ],
+    "actions": [
+      {
+        "id": "take_item",
+        "category": "inventory",
+        "label": "Take {$item.name}",
+        "params": {
+          "item": {
+            "kind": "Item",
+            "scope": { "op": "prop_eq", "prop": "carried", "value": false }
+          }
+        },
+        "allow_when": {
+          "op": "and",
+          "items": [
+            { "op": "prop_eq", "entity": "$item", "prop": "carried", "value": false },
+            {
+              "op": "same_rel_target",
+              "rel_a": "item_in",
+              "a": "$item",
+              "rel_b": "watch_location",
+              "b": "watch_player"
+            }
+          ]
+        },
+        "discover_when": { "op": "true" },
+        "rules": [
+          {
+            "effects": [
+              { "op": "set_prop", "entity": "$item", "prop": "carried", "value": true },
+              { "op": "emit", "text": "You pick up the {$item.name}." }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "light_lantern",
+        "category": "signal",
+        "label": "Light {$item.name}",
+        "params": {
+          "item": {
+            "kind": "Item",
+            "scope": { "op": "prop_eq", "prop": "carried", "value": true }
+          }
+        },
+        "allow_when": {
+          "op": "and",
+          "items": [
+            { "op": "prop_eq", "entity": "$item", "prop": "carried", "value": true },
+            { "op": "prop_eq", "entity": "$item", "prop": "lit", "value": false }
+          ]
+        },
+        "discover_when": {
+          "op": "rel_has",
+          "rel": "watch_location",
+          "from": "watch_player",
+          "to": "watch_room_parapet"
+        },
+        "rules": [
+          {
+            "when": {
+              "op": "not",
+              "item": {
+                "op": "rel_has",
+                "rel": "watch_location",
+                "from": "watch_player",
+                "to": "watch_room_parapet"
+              }
+            },
+            "effects": [
+              {
+                "op": "reject",
+                "code": "wrong_room",
+                "text": "Carry the {$item.name} up to the Parapet before lighting the signal."
+              }
+            ]
+          },
+          {
+            "when": { "op": "entity_neq", "a": "$item", "b": "brass_lantern" },
+            "effects": [
+              {
+                "op": "reject",
+                "code": "not_lantern",
+                "text": "The {$item.name} is not a signal lantern."
+              }
+            ]
+          },
+          {
+            "effects": [
+              { "op": "set_prop", "entity": "$item", "prop": "lit", "value": true },
+              { "op": "emit", "text": "The {$item.name} flares bright against the harbour mist." }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "surroundings",
+        "title": "Surroundings",
+        "sections": [
+          {
+            "kind": "entity_list",
+            "title": "Items here",
+            "entity_kind": "Item",
+            "filter": {
+              "op": "and",
+              "items": [
+                { "op": "prop_eq", "entity": "$self", "prop": "carried", "value": false },
+                {
+                  "op": "same_rel_target",
+                  "rel_a": "item_in",
+                  "a": "$self",
+                  "rel_b": "watch_location",
+                  "b": "watch_player"
+                }
+              ]
+            },
+            "label": "{$self.name}"
+          },
+          {
+            "kind": "entity_list",
+            "title": "Carried",
+            "entity_kind": "Item",
+            "filter": { "op": "prop_eq", "entity": "$self", "prop": "carried", "value": true },
+            "label": "{$self.name}"
+          },
+          {
+            "kind": "property_list",
+            "title": "Signal log",
+            "entries": [
+              { "entity": "signal_log_record", "prop": "official", "label": "Official status" },
+              { "entity": "signal_log_record", "prop": "pending", "label": "Pending draft" }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "harbour_warned",
+        "when": {
+          "op": "and",
+          "items": [
+            { "op": "prop_eq", "entity": "brass_lantern", "prop": "lit", "value": true },
+            { "op": "prop_eq", "entity": "signal_log_record", "prop": "official", "value": "lit" }
+          ]
+        },
+        "text": "The harbour watch answers your lantern with two bells across the water."
+      }
+    ]
+  },
+  "presets": [
+    {
+      "kind": "spatial",
+      "id": "watch",
+      "player": { "name": "Keeper", "start": "guardroom" },
+      "rooms": [
+        {
+          "id": "guardroom",
+          "name": "Guardroom",
+          "description": "A stone watch room smells of lamp oil. Narrow stairs rise to the parapet."
+        },
+        {
+          "id": "parapet",
+          "name": "Parapet",
+          "description": "Salt wind sweeps the crenellated wall overlooking the dark harbour."
+        }
+      ],
+      "exits": [
+        { "id": "up", "name": "Stairs Up", "from": "guardroom", "to": "parapet" },
+        { "id": "down", "name": "Stairs Down", "from": "parapet", "to": "guardroom" }
+      ]
+    },
+    {
+      "kind": "record",
+      "id": "signal_log",
+      "initial": "dark",
+      "max_revisions": 10,
+      "values": [
+        { "id": "dark" },
+        {
+          "id": "lit",
+          "draft_lines": ["You note 'lit' in pencil in the signal log."],
+          "commit_lines": ["You ink the signal log: harbour beacon lit."]
+        }
+      ],
+      "commit_guards": [
+        {
+          "deny_when": { "op": "prop_eq", "entity": "brass_lantern", "prop": "lit", "value": false },
+          "text": "Do not log the beacon as lit until the Brass Lantern is actually burning."
+        }
+      ],
+      "discover_when": { "op": "true" }
+    }
+  ]
+}

@@ -40,12 +40,14 @@ In `play`, enter a displayed action number or `q` / `quit`. EOF exits cleanly; i
 
 ## Creator integration preview
 
-The draft creator tools can play the source-derived Errata fixture using its compact compositional sidecar:
+The draft creator tools can play the synthetic seed-vault regression world (records, deductions, journal, record desk, dialogue and an exp-1 compositional sidecar):
 
 ```sh
-cargo run --locked -p thinkbrain-cli -- play-text fixtures/errata/world.json --aliases fixtures/errata/grammar.json --seed 101
-cargo run --locked -p thinkbrain-cli -- checkpoint fixtures/errata/world.json --seed 101 --out /tmp/errata-new-save.json
+cargo run --locked -p thinkbrain-cli -- play-text fixtures/synthetic/seed_vault/world.json --aliases fixtures/synthetic/seed_vault/grammar.json --seed 7
+cargo run --locked -p thinkbrain-cli -- checkpoint fixtures/synthetic/seed_vault/world.json --seed 7 --out /tmp/seed-vault-new-save.json
 ```
+
+Commercial adventures and their qualification live in their own private repositories; the public suite needs none of them (see [fixtures/PROVENANCE.md](fixtures/PROVENANCE.md)).
 
 Use a new output path for every checkpoint. See [text adapter](docs/TEXT-ADAPTER-EXP1.md), [checkpoint guide](docs/CREATOR-CHECKPOINTS.md) and [qualification plan](docs/M3-CREATOR-INTEGRATION.md). These are draft creator capabilities, not a frozen package or Reader contract.
 

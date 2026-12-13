@@ -70,14 +70,14 @@ fn split_checkpoint_replay_is_byte_identical_to_uninterrupted_replay() {
     let a = tmp.file("a.json");
     let b = tmp.file("b.json");
     let ab = tmp.file("ab.json");
-    let drink = json!({"kind":"player_action","action_id":"drink_bartender",
-                       "bindings":{"target":"bartender"}});
+    let greet = json!({"kind":"player_action","action_id":"greet_beekeeper",
+                       "bindings":{"target":"beekeeper"}});
     let refusal = json!({"kind":"player_action","action_id":"missing"});
-    let lick = json!({"kind":"player_action","action_id":"lick_wall",
-                      "bindings":{"target":"wall"}});
-    events(&a, json!([drink.clone()]));
-    events(&b, json!([refusal.clone(), lick.clone()]));
-    events(&ab, json!([drink, refusal, lick]));
+    let tend = json!({"kind":"player_action","action_id":"tend_hive",
+                      "bindings":{"target":"hive"}});
+    events(&a, json!([greet.clone()]));
+    events(&b, json!([refusal.clone(), tend.clone()]));
+    events(&ab, json!([greet, refusal, tend]));
     let start = success(invoke(
         &world(),
         &first,
@@ -345,27 +345,27 @@ fn dangling_symlink_cannot_be_clobbered_or_followed() {
 }
 
 #[test]
-fn errata_creator_checkpoint_resumes_the_source_walkthrough() {
+fn records_checkpoint_resumes_a_synthetic_walkthrough() {
+    // Public counterpart of the private Errata walkthrough resume: split save/restore over the
+    // synthetic seed vault (records, deductions, journal, dialogue, items, rooms, an ending).
     let tmp = Scratch::new();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/errata");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/synthetic/seed_vault");
     let world = root.join("world.json");
-    let source: Value =
-        serde_json::from_slice(&fs::read(root.join("oracle.json")).unwrap()).unwrap();
-    let walk = &source["walkthroughs"][0];
-    let seed = walk["seed"].as_u64().unwrap().to_string();
-    let actions: Vec<Value> = walk["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|row| {
-            let id = row["event"]["action_id"].as_str()?;
-            Some(json!({
-                "kind": "player_action",
-                "action_id": id,
-                "bindings": row["event"]["bindings"]
-            }))
-        })
-        .collect();
+    let seed = "7".to_owned();
+    let actions: Vec<Value> = [
+        ("talk", json!({"person": "ines"})),
+        ("study_compare", json!({"a": "lot_card", "b": "germ_log"})),
+        ("take", json!({"item": "keeper_seal"})),
+        ("lot1_draft_viable", json!({})),
+        ("lot1_commit", json!({})),
+        ("move", json!({"exit": "hall_north"})),
+        ("take", json!({"item": "tray_seven"})),
+        ("lot2_draft_vented", json!({})),
+        ("lot2_commit", json!({})),
+    ]
+    .into_iter()
+    .map(|(id, bindings)| json!({"kind": "player_action", "action_id": id, "bindings": bindings}))
+    .collect();
     let split = actions.len() / 2;
     let a = tmp.file("a.json");
     let b = tmp.file("b.json");
@@ -401,6 +401,6 @@ fn errata_creator_checkpoint_resumes_the_source_walkthrough() {
     assert_eq!(fs::read(&resumed).unwrap(), fs::read(direct).unwrap());
     assert_eq!(fs::read(&first).unwrap(), saved);
     let final_state: Value = serde_json::from_slice(&fs::read(&resumed).unwrap()).unwrap();
-    assert_eq!(final_state["ended"], "ending_open_ledger");
+    assert_eq!(final_state["ended"], "morning_truck");
     assert_no_temporary_files(&tmp);
 }

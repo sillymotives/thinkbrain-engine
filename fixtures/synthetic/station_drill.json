@@ -1,0 +1,664 @@
+{
+ "schema_version": "thinkbrain-core-exp-1",
+ "world_id": "station_drill",
+ "kinds": {
+  "Actor": {
+   "properties": {
+    "drills": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 100000,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "storm_flag": {
+     "type": "bool",
+     "default": false
+    },
+    "hoisted": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_30": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_60": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_120": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_300": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_600": {
+     "type": "bool",
+     "default": false
+    },
+    "ev_1000": {
+     "type": "bool",
+     "default": false
+    }
+   }
+  },
+  "Room": {
+   "properties": {}
+  }
+ },
+ "relations": {
+  "located_in": {
+   "from_kinds": [
+    "Actor"
+   ],
+   "to_kinds": [
+    "Room"
+   ],
+   "cardinality": "many_to_one",
+   "mutable": true
+  }
+ },
+ "entities": [
+  {
+   "id": "player",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "instrument_hut",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "ridge",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "boathouse",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "lighthouse",
+   "kind": "Room",
+   "props": {}
+  }
+ ],
+ "initial_relations": [
+  {
+   "rel": "located_in",
+   "from": "player",
+   "to": "lighthouse"
+  }
+ ],
+ "blocks": {},
+ "actions": [
+  {
+   "id": "drill",
+   "category": "drill",
+   "label": "Run a storm drill",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "drills",
+       "delta": 1
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "sub": [
+            {
+             "prop": {
+              "entity": "player",
+              "prop": "drills"
+             }
+            },
+            {
+             "int": 1
+            }
+           ]
+          },
+          {
+           "int": 5
+          }
+         ]
+        },
+        "texts": [
+         "Drill {player.drills}: you tap the barometer glass.",
+         "Drill {player.drills}: you reset the alarm lever.",
+         "Drill {player.drills}: you check the storm shutters.",
+         "Drill {player.drills}: you count the flag halyards.",
+         "Drill {player.drills}: you rehearse the radio call sign."
+        ]
+       }
+      },
+      {
+       "op": "emit",
+       "select": {
+        "index": {
+         "rem": [
+          {
+           "sub": [
+            {
+             "prop": {
+              "entity": "player",
+              "prop": "drills"
+             }
+            },
+            {
+             "int": 1
+            }
+           ]
+          },
+          {
+           "int": 4
+          }
+         ]
+        },
+        "texts": [
+         "The kettle rattles in sympathy.",
+         "A gull watches, unimpressed.",
+         "The wind takes notes.",
+         "Somewhere a weathervane approves."
+        ]
+       }
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "instrument_hut"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The hut smells of brass polish and damp paper."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "ridge"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Up on the ridge the drill sounds braver."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "rel_has",
+          "rel": "located_in",
+          "from": "player",
+          "to": "boathouse"
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "The boathouse echoes every word back twice."
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The drill sounds the same anywhere."
+        }
+       ]
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 3
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "[Drill record] Three drills. A routine is forming."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 12
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "[Drill record] Twelve drills. The station runs like a clock."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 30
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_30",
+           "value": true
+          },
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "storm_flag",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] Thirty drills. The keeper hands you the storm flag."
+          },
+          {
+           "op": "emit",
+           "text": "It is heavy canvas and smells of salt."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 60
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_60",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] Sixty drills."
+          },
+          {
+           "op": "first_match",
+           "arms": [
+            {
+             "when": {
+              "op": "prop_eq",
+              "entity": "player",
+              "prop": "storm_flag",
+              "value": true
+             },
+             "effects": [
+              {
+               "op": "emit",
+               "text": "The storm flag is folded in your pack, ready."
+              }
+             ]
+            }
+           ],
+           "else": [
+            {
+             "op": "emit",
+             "text": "Without a flag you signal with your arms."
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 120
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_120",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] One hundred and twenty drills."
+          },
+          {
+           "op": "first_match",
+           "arms": [
+            {
+             "when": {
+              "op": "prop_eq",
+              "entity": "player",
+              "prop": "storm_flag",
+              "value": true
+             },
+             "effects": [
+              {
+               "op": "emit",
+               "text": "You raise the storm flag in salute."
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "op": "emit",
+           "text": "The keeper writes your name in the margin."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 300
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_300",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] Three hundred drills."
+          },
+          {
+           "op": "emit",
+           "text": "The alarm lever has worn a groove to fit your hand."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 600
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_600",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] Six hundred drills."
+          },
+          {
+           "op": "emit",
+           "text": "The station could run itself, but it prefers you."
+          }
+         ]
+        },
+        {
+         "when": {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "drills",
+          "value": 1000
+         },
+         "effects": [
+          {
+           "op": "set_prop",
+           "entity": "player",
+           "prop": "ev_1000",
+           "value": true
+          },
+          {
+           "op": "emit",
+           "text": "[Drill record] One thousand drills."
+          },
+          {
+           "op": "emit",
+           "text": "The keeper asks whether you used a script."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hoist_storm_flag",
+   "category": "drill",
+   "label": "Hoist the storm flag",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "storm_flag",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "hoisted",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The storm flag cracks open in the wind."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You have no storm flag to hoist."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drill_in_hut",
+   "category": "drill",
+   "label": "Drill in the hut",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "instrument_hut"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The hut has its own drill card. You follow it."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_instrument_hut",
+   "category": "move",
+   "label": "Go to instrument_hut",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "instrument_hut"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the instrument_hut."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_ridge",
+   "category": "move",
+   "label": "Go to ridge",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "ridge"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the ridge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_boathouse",
+   "category": "move",
+   "label": "Go to boathouse",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "boathouse"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the boathouse."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_lighthouse",
+   "category": "move",
+   "label": "Go to lighthouse",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "lighthouse"
+      },
+      {
+       "op": "emit",
+       "text": "You go to the lighthouse."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "triggers": [],
+ "views": [],
+ "endings": [
+  {
+   "id": "hoisted",
+   "when": {
+    "op": "prop_eq",
+    "entity": "player",
+    "prop": "hoisted",
+    "value": true
+   },
+   "text": "The storm flag flies over the station."
+  }
+ ]
+}

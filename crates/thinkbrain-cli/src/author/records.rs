@@ -33,12 +33,51 @@ pub(super) struct Record {
     /// Optional journal preset (declared earlier) that receives one entry per commit.
     #[serde(default)]
     journal: Option<String>,
+    /// Display identifier in player text, such as "REC-101". Defaults to `id`.
+    #[serde(default)]
+    name: Option<String>,
+    /// Optional human title; messages then read "NAME (title)".
+    #[serde(default)]
+    title: Option<String>,
+    /// Optional one-line description, shown by a record desk's inspection view.
+    #[serde(default)]
+    description: Option<String>,
+    /// Ordered commit rules with Python Living Records semantics; see docs.
+    #[serde(default)]
+    commit_rules: Vec<CommitRule>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitRule {
+    /// Only for commits of this value; any value when absent.
+    #[serde(default)]
+    value: Option<String>,
+    /// Evaluated against the commit's provisional state (after `official` changes).
+    #[serde(default)]
+    when: Option<Value>,
+    /// Within a group only the first matching rule runs. A group's rules must be contiguous.
+    #[serde(default)]
+    group: Option<String>,
+    #[serde(default)]
+    lines: Vec<String>,
+    #[serde(default)]
+    effects: Vec<Value>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RecordValue {
     id: String,
+    /// Display form in player text, such as "SOUND". Defaults to `id`.
+    #[serde(default)]
+    name: Option<String>,
+    /// Long status label for ledgers and inspection, such as "SOUND (40 stone)". Defaults to `name`.
+    #[serde(default)]
+    label: Option<String>,
+    /// Effect summary shown beside a pending amendment to this value.
+    #[serde(default)]
+    summary: Option<String>,
     #[serde(default = "yes")]
     draftable: bool,
     #[serde(default)]
@@ -150,29 +189,213 @@ fn record_action(
     )
 }
 
+/// What a later preset (such as a record desk) may know about a lowered record.
+#[derive(Clone)]
+pub(super) struct RecordInfo {
+    pub(super) state: String,
+    pub(super) name: String,
+    pub(super) full: String,
+    pub(super) title: Option<String>,
+    pub(super) description: Option<String>,
+    /// (id, name, label, summary, draftable)
+    pub(super) values: Vec<(String, String, String, Option<String>, bool)>,
+    /// (deny_when, refusal text) in evaluation order.
+    pub(super) guards: Vec<(Value, String)>,
+}
+
+/// The record's display name and "name (title)", unescaped.
+fn display_names(spec: &Record) -> (String, String) {
+    let name = spec.name.clone().unwrap_or_else(|| spec.id.clone());
+    let full = spec
+        .title
+        .as_ref()
+        .map_or_else(|| name.clone(), |t| format!("{name} ({t})"));
+    (name, full)
+}
+
+/// Escape author text so it is literal inside a Core template.
+fn lit(s: &str) -> String {
+    s.replace('{', "{{").replace('}', "}}")
+}
+
+/// Player-facing names for one record, fixed at lowering time and already escaped for
+/// interpolation into Core templates (a literal brace in a title cannot become a template).
+struct Names<'a> {
+    name: String,
+    full: String,
+    values: Vec<(&'a str, String)>,
+}
+
+impl<'a> Names<'a> {
+    fn new(spec: &'a Record) -> Self {
+        let (name, full) = display_names(spec);
+        let values = spec
+            .values
+            .iter()
+            .map(|v| (v.id.as_str(), lit(v.name.as_deref().unwrap_or(&v.id))))
+            .collect();
+        Self {
+            name: lit(&name),
+            full: lit(&full),
+            values,
+        }
+    }
+
+    fn value(&self, id: &str) -> String {
+        self.values
+            .iter()
+            .find(|(v, _)| *v == id)
+            .map_or_else(|| lit(id), |(_, n)| n.clone())
+    }
+}
+
+/// Branch on the current official value: one arm per declared value.
+fn by_official(state: &str, n: &Names, f: impl Fn(&str) -> Vec<Value>) -> Value {
+    let arms: Vec<Value> = n
+        .values
+        .iter()
+        .map(
+            |(id, name)| json!({"when": prop_is(state, "official", json!(id)), "effects": f(name)}),
+        )
+        .collect();
+    json!({"op": "first_match", "arms": arms})
+}
+
 fn draft_rules(
     state: &str,
+    n: &Names,
     value: &str,
     lines: Option<&[String]>,
     limits: &Limits,
 ) -> LowerResult<Vec<Value>> {
+    let shown = n.value(value);
     let mut effects = BoundedList::new();
     effects.push(set_prop(state, "pending", json!(value)), limits)?;
     if let Some(lines) = lines {
         push_lines(&mut effects, lines, limits)?;
     } else {
-        effects.push(emit(&format!("Drafted {state}: {value}.")), limits)?;
+        effects.push(
+            by_official(state, n, |old| {
+                vec![
+                    emit(&format!("Drafted {}: {old} -> {shown}.", n.full)),
+                    emit(&format!(
+                        "Commit '{}' to make this amendment official.",
+                        n.name
+                    )),
+                ]
+            }),
+            limits,
+        )?;
     }
     Ok(vec![
+        // Drafting the official value clears any pending draft (a state change).
         rule(
             prop_is(state, "official", json!(value)),
             vec![
                 set_prop(state, "pending", json!("none")),
-                emit("Already official. Pending draft cleared."),
+                emit(&format!("{} is already officially {shown}.", n.full)),
             ],
         ),
         rule(always(), effects.finish()),
     ])
+}
+
+fn restore_rules(state: &str, n: &Names, initial: &str) -> Vec<Value> {
+    let original = n.value(initial);
+    let at_initial = prop_is(state, "official", json!(initial));
+    vec![
+        rule(
+            both(
+                at_initial.clone(),
+                json!({"op": "not", "item": prop_is(state, "pending", json!("none"))}),
+            ),
+            vec![
+                set_prop(state, "pending", json!("none")),
+                emit(&format!(
+                    "Cleared pending draft for {}; it already matches its original value ({original}).",
+                    n.full
+                )),
+            ],
+        ),
+        rule(
+            at_initial,
+            vec![reject(
+                "already_original",
+                &format!(
+                    "{} already matches its original value ({original}).",
+                    n.full
+                ),
+            )],
+        ),
+        rule(
+            always(),
+            vec![
+                set_prop(state, "pending", json!(initial)),
+                emit(&format!(
+                    "Drafted restoration for {}: -> {original}.",
+                    n.full
+                )),
+                emit(&format!("Commit '{}' to enact the restoration.", n.name)),
+            ],
+        ),
+    ]
+}
+
+/// The commit rules that apply to `value`, in order, as runs: a group's
+/// contiguous rules form one run (first match wins); an ungrouped rule is its own run.
+fn runs_for<'r>(rules: &'r [CommitRule], value: &str) -> Vec<Vec<&'r CommitRule>> {
+    let mut runs: Vec<Vec<&CommitRule>> = Vec::new();
+    for r in rules
+        .iter()
+        .filter(|r| r.value.as_deref().is_none_or(|v| v == value))
+    {
+        match (&r.group, runs.last_mut()) {
+            (Some(g), Some(last)) if last[0].group.as_ref() == Some(g) => last.push(r),
+            _ => runs.push(vec![r]),
+        }
+    }
+    runs
+}
+
+fn rule_effects(r: &CommitRule) -> Vec<Value> {
+    r.lines
+        .iter()
+        .map(|t| emit(t))
+        .chain(r.effects.iter().cloned())
+        .collect()
+}
+
+/// Whether a run is certain to print at least one line.
+fn run_always_prints(run: &[&CommitRule]) -> bool {
+    run.iter().all(|r| !r.lines.is_empty()) && run.last().is_some_and(|r| r.when.is_none())
+}
+
+fn check_commit_rules(spec: &Record) -> LowerResult<()> {
+    let mut closed = BTreeSet::new();
+    let mut current: Option<&str> = None;
+    for r in &spec.commit_rules {
+        if let Some(v) = &r.value
+            && !spec.values.iter().any(|x| &x.id == v)
+        {
+            return Err(format!("commit rule names undeclared value {v:?}"));
+        }
+        let g = r.group.as_deref();
+        if g != current {
+            if let Some(prev) = current {
+                closed.insert(prev);
+            }
+            if let Some(g) = g
+                && closed.contains(g)
+            {
+                return Err(format!(
+                    "commit rule group {g:?} must be contiguous in record {:?}",
+                    spec.id
+                ));
+            }
+            current = g;
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
@@ -208,6 +431,8 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
     if !names.contains(spec.initial.as_str()) {
         return Err("record initial value is not declared".to_owned());
     }
+    check_commit_rules(&spec)?;
+    let n = Names::new(&spec);
 
     let kind = format!("{}_record_kind", spec.id);
     let state = format!("{}_record", spec.id);
@@ -235,11 +460,14 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
 
     for value in &spec.values {
         let rules = if value.draftable {
-            draft_rules(&state, &value.id, value.draft_lines.as_deref(), &limits)?
+            draft_rules(&state, &n, &value.id, value.draft_lines.as_deref(), &limits)?
         } else {
             vec![rule(
                 always(),
-                vec![reject("draft_forbidden", "That value cannot be drafted.")],
+                vec![reject(
+                    "draft_forbidden",
+                    &format!("Cannot draft {} to {}.", n.name, n.value(&value.id)),
+                )],
             )]
         };
         record_action(
@@ -256,7 +484,7 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         &spec,
         "restore",
         &format!("Restore {}", spec.id),
-        draft_rules(&state, &spec.initial, None, &limits)?,
+        restore_rules(&state, &n, &spec.initial),
     )?;
     let absent = prop_is(&state, "pending", json!("none"));
     record_action(
@@ -267,13 +495,16 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         vec![
             rule(
                 absent.clone(),
-                vec![reject("no_draft", "There is no pending draft.")],
+                vec![reject(
+                    "no_draft",
+                    &format!("There is no pending draft for {}.", n.full),
+                )],
             ),
             rule(
                 always(),
                 vec![
                     set_prop(&state, "pending", json!("none")),
-                    emit("Pending draft discarded."),
+                    emit(&format!("Discarded pending draft for {}.", n.full)),
                 ],
             ),
         ],
@@ -301,7 +532,10 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
     rules.push(
         rule(
             absent,
-            vec![reject("no_draft", "There is no pending draft.")],
+            vec![reject(
+                "no_draft",
+                &format!("There is no pending draft for {}.", n.full),
+            )],
         ),
         &limits,
     )?;
@@ -315,10 +549,31 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         )?;
     }
     for value in &spec.values {
+        let runs = runs_for(&spec.commit_rules, &value.id);
+        let any_lines =
+            value.commit_lines.is_some() || runs.iter().flatten().any(|r| !r.lines.is_empty());
+        let sure_lines =
+            value.commit_lines.is_some() || runs.iter().any(|run| run_always_prints(run));
+        if any_lines && !sure_lines {
+            return Err(format!(
+                "record {:?} value {:?}: commit rules may print nothing; add an unconditional rule with lines as the last rule of a group or on its own",
+                spec.id, value.id
+            ));
+        }
         let mut effects = BoundedList::new();
         // Append first: it captures the old official value before it changes.
         if let Some(call) = &append {
             effects.push(call.clone(), &limits)?;
+        }
+        if !any_lines {
+            // Default line, emitted before `official` changes so it can name the old value.
+            let shown = n.value(&value.id);
+            effects.push(
+                by_official(&state, &n, |old| {
+                    vec![emit(&format!("Committed {}: {old} -> {shown}.", n.full))]
+                }),
+                &limits,
+            )?;
         }
         effects.push(set_prop(&state, "official", json!(value.id)), &limits)?;
         effects.push(set_prop(&state, "pending", json!("none")), &limits)?;
@@ -328,11 +583,26 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         )?;
         if let Some(lines) = &value.commit_lines {
             push_lines(&mut effects, lines, &limits)?;
-        } else {
-            effects.push(emit(&format!("Committed {state}: {}.", value.id)), &limits)?;
         }
         push_effects(&mut effects, &spec.on_commit, &limits)?;
         push_effects(&mut effects, &value.on_commit, &limits)?;
+        for run in &runs {
+            match run.as_slice() {
+                [r] if r.group.is_none() && r.when.is_none() => {
+                    push_effects(&mut effects, &rule_effects(r), &limits)?;
+                }
+                _ => {
+                    let arms: Vec<Value> = run
+                        .iter()
+                        .map(|r| {
+                            json!({"when": r.when.clone().unwrap_or_else(always),
+                                "effects": rule_effects(r)})
+                        })
+                        .collect();
+                    effects.push(json!({"op": "first_match", "arms": arms}), &limits)?;
+                }
+            }
+        }
         rules.push(
             rule(
                 prop_is(&state, "pending", json!(value.id)),
@@ -347,7 +617,31 @@ pub(super) fn lower_record(c: &mut Composer, spec: Record) -> LowerResult<()> {
         "commit",
         &format!("Commit {}", spec.id),
         rules.finish(),
-    )
+    )?;
+    let (name, full) = display_names(&spec);
+    let info = RecordInfo {
+        state: state.clone(),
+        name,
+        full,
+        title: spec.title.clone(),
+        description: spec.description.clone(),
+        values: spec
+            .values
+            .iter()
+            .map(|v| {
+                let name = v.name.clone().unwrap_or_else(|| v.id.clone());
+                let label = v.label.clone().unwrap_or_else(|| name.clone());
+                (v.id.clone(), name, label, v.summary.clone(), v.draftable)
+            })
+            .collect(),
+        guards: spec
+            .commit_guards
+            .iter()
+            .map(|g| (g.deny_when.clone(), g.text.clone()))
+            .collect(),
+    };
+    c.records.insert(spec.id.clone(), info);
+    Ok(())
 }
 
 pub(super) fn lower_deductions(c: &mut Composer, spec: Deductions) -> LowerResult<()> {

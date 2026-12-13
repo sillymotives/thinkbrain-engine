@@ -6,10 +6,10 @@ Experimental creator-side proof slice, not a frozen public format or complete M3
 
 A `discoveries` preset accepts an instance `id`, 1–10 distinct `acts` with stable local `id` and `domain`, and optional `show_progress` (default false). Multiple acts may share a domain; domains are derived from membership, not persisted. This intentionally chooses an initial cap of ten acts per instance to exercise an eight-of-ten goal without increasing Core limits. Larger real titles must be measured and reviewed before raising that cap.
 
-For instance `curiosity` and act `lick_wall`:
-- `curiosity_state.seen_lick_wall` is the authoritative boolean. Put an ordinary Core `set_prop` to true in any eligible successful authored rule. Repeat writes of true are idempotent. No event is generated just to award credit.
-- `curiosity_unseen_lick_wall` is the pure first-time predicate, useful for first/repeat rules. Optional first-time rewards/prose stay authored.
-- `curiosity_domain_tavern_seen` is derived from the associated act flags. `curiosity_acts_at_least_8` and `curiosity_domains_at_least_3` are pure threshold predicates. Every threshold from 1 to the declared total is generated. Unseen act/domain IDs are never listed in the optional aggregate-only progress view.
+For instance `curiosity` and act `tend_hive`:
+- `curiosity_state.seen_tend_hive` is the authoritative boolean. Put an ordinary Core `set_prop` to true in any eligible successful authored rule. Repeat writes of true are idempotent. No event is generated just to award credit.
+- `curiosity_unseen_tend_hive` is the pure first-time predicate, useful for first/repeat rules. Optional first-time rewards/prose stay authored.
+- `curiosity_domain_apiary_seen` is derived from the associated act flags. `curiosity_acts_at_least_8` and `curiosity_domains_at_least_3` are pure threshold predicates. Every threshold from 1 to the declared total is generated. Unseen act/domain IDs are never listed in the optional aggregate-only progress view.
 - The generated acyclic bounded threshold predicates branch on a flag before choosing the previous prefix; only one recursive branch is evaluated per level. No stored counter, dynamic collection, special achievement runtime or duplicate snapshot invariant. All counts derive from the same flags even after restore. Core remains responsible for ordinary runtime budgets, declaration validation and rollback. Additional authored predicates or multiple instances can still consume observation/step budgets.
 - Raw authored Core can intentionally change flags or replace generated declarations; this is a convenience, not an immutable achievement ledger or tamper-resistant save scheme. Cross-run profile memory is not implemented.
 
@@ -23,7 +23,7 @@ The opt-in creator CLI accepts author or raw Core JSON, plus a strict alias side
 
 Whitespace folding and Unicode lowercase are deterministic under the pinned toolchain. No fuzzy matching, arbitrary ID lookup, Unicode canonical equivalence or generalized grammar yet. Duplicate phrases resolving to the same event are deduplicated; distinct visible candidates yield a generic "Be more specific." Unknown or inaccessible routes yield the same "Command not understood." Both are read-only. No suggestions list concealed aliases. Numbered advertised choices still work; the text loop remains usable even with no advertised actions. `q` / `quit` exit. Oversized input ends the playtest without consuming its suffix as a command. The original numbered `play` is unchanged.
 
-The fixture is an illustrative test world, not a port of the Python tavern. The tests cover every subset of ten acts across three domains, exact aggregate counts, 8-of-10 threshold, repeated acts, rollback, snapshot/replay, explicit playful aliases, duplicate aliases, ambiguity, invisible targets, dynamically lost tool visibility and bounded input. Full Python parity, parameterized grammar, a shared text crate/Reader integration, cross-run memory, knowledge packages and Studio UI remain separate work. Issue #16 stays open until reviewed.
+The fixture is an illustrative synthetic test world (apiary content since CLEAN-CARGO-001). The tests cover every subset of ten acts across three domains, exact aggregate counts, 8-of-10 threshold, repeated acts, rollback, snapshot/replay, explicit playful aliases, duplicate aliases, ambiguity, invisible targets, dynamically lost tool visibility and bounded input. Full Python parity, parameterized grammar, a shared text crate/Reader integration, cross-run memory, knowledge packages and Studio UI remain separate work. Issue #16 stays open until reviewed.
 
 ## Agent coordination
 

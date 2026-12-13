@@ -1,0 +1,1536 @@
+{
+ "schema_version": "thinkbrain-core-exp-1",
+ "world_id": "station_certification",
+ "kinds": {
+  "Actor": {
+   "properties": {
+    "badge": {
+     "type": "bool",
+     "default": false
+    },
+    "badge_given": {
+     "type": "bool",
+     "default": false
+    },
+    "review_open": {
+     "type": "bool",
+     "default": false
+    },
+    "review_passed": {
+     "type": "bool",
+     "default": false
+    },
+    "withdrawn": {
+     "type": "bool",
+     "default": false
+    },
+    "logbook": {
+     "type": "bool",
+     "default": false
+    },
+    "harness": {
+     "type": "bool",
+     "default": false
+    },
+    "struck": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_barometer": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_anemometer": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_gauge": {
+     "type": "bool",
+     "default": false
+    },
+    "seen_thermometer": {
+     "type": "bool",
+     "default": false
+    },
+    "score": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 4,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "coins": {
+     "type": "int",
+     "default": 1,
+     "min": 0,
+     "max": 99,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    },
+    "forecasts": {
+     "type": "int",
+     "default": 0,
+     "min": 0,
+     "max": 9,
+     "overflow_policy": "clamp",
+     "underflow_policy": "clamp"
+    }
+   }
+  },
+  "Room": {
+   "properties": {}
+  }
+ },
+ "relations": {
+  "located_in": {
+   "from_kinds": [
+    "Actor"
+   ],
+   "to_kinds": [
+    "Room"
+   ],
+   "cardinality": "many_to_one",
+   "mutable": true
+  }
+ },
+ "entities": [
+  {
+   "id": "player",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "inspector",
+   "kind": "Actor",
+   "props": {}
+  },
+  {
+   "id": "instrument_hut",
+   "kind": "Room",
+   "props": {}
+  },
+  {
+   "id": "ridge",
+   "kind": "Room",
+   "props": {}
+  }
+ ],
+ "initial_relations": [
+  {
+   "rel": "located_in",
+   "from": "player",
+   "to": "instrument_hut"
+  },
+  {
+   "rel": "located_in",
+   "from": "inspector",
+   "to": "instrument_hut"
+  }
+ ],
+ "blocks": {
+  "award_badge": {
+   "params": {},
+   "effects": [
+    {
+     "op": "first_match",
+     "arms": [
+      {
+       "when": {
+        "op": "or",
+        "items": [
+         {
+          "op": "prop_eq",
+          "entity": "player",
+          "prop": "badge",
+          "value": true
+         },
+         {
+          "op": "prop_eq",
+          "entity": "inspector",
+          "prop": "badge_given",
+          "value": true
+         }
+        ]
+       },
+       "effects": [
+        {
+         "op": "emit",
+         "text": "Inspector: \"Your badge is already on file. I will not print a second.\""
+        }
+       ]
+      }
+     ],
+     "else": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "badge",
+       "value": true
+      },
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "badge_given",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The inspector pins a brass observer's badge to your coat."
+      }
+     ]
+    }
+   ]
+  },
+  "close_review": {
+   "params": {},
+   "effects": [
+    {
+     "op": "set_prop",
+     "entity": "inspector",
+     "prop": "review_open",
+     "value": false
+    },
+    {
+     "op": "set_prop",
+     "entity": "inspector",
+     "prop": "review_passed",
+     "value": true
+    }
+   ]
+  },
+  "certify": {
+   "params": {},
+   "effects": [
+    {
+     "op": "emit",
+     "text": "You read the last dial aloud and the inspector underlines the sheet twice."
+    },
+    {
+     "op": "emit",
+     "text": "Inspector: \"Four instruments, four honest numbers. That is a working station.\""
+    },
+    {
+     "op": "call",
+     "block": "award_badge",
+     "args": {}
+    },
+    {
+     "op": "call",
+     "block": "close_review",
+     "args": {}
+    }
+   ]
+  }
+ },
+ "actions": [
+  {
+   "id": "request_review",
+   "category": "station",
+   "label": "Ask the inspector for a review",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "not",
+      "item": {
+       "op": "rel_has",
+       "rel": "located_in",
+       "from": "player",
+       "to": "instrument_hut"
+      }
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You call for a review, but the inspector is down in the hut."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "inspector",
+      "prop": "review_passed",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Inspector: \"You passed already. Go and watch clouds.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "inspector",
+      "prop": "withdrawn",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Inspector: \"I have closed my folder for today.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "inspector",
+      "prop": "review_open",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is open. Four instruments, any order.\""
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "review_open",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "The inspector opens a folder and uncaps a green pen."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"Read me the barometer, anemometer, gauge and thermometer. Any order.\""
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "or",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "player",
+            "prop": "badge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "badge_given",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Inspector: \"You hold a badge already, so this is for the record only.\""
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "Inspector: \"Pass, and you earn an observer's badge.\""
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read_barometer",
+   "category": "station",
+   "label": "Read the barometer",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_passed",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the barometer again for your own satisfaction."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "withdrawn",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the barometer. Nobody is marking the sheet any more."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "inspector",
+         "prop": "seen_barometer",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "seen_barometer",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "inspector",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_barometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "certify",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The barometer needle settles on steady pressure."
+        },
+        {
+         "op": "emit",
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the barometer a second time."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The barometer needle settles on steady pressure."
+      },
+      {
+       "op": "emit",
+       "text": "Nobody writes it down."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The barometer is down in the hut. Up here there is only wind."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read_anemometer",
+   "category": "station",
+   "label": "Read the anemometer",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_passed",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the anemometer again for your own satisfaction."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "withdrawn",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the anemometer. Nobody is marking the sheet any more."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "inspector",
+         "prop": "seen_anemometer",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "seen_anemometer",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "inspector",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_barometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "certify",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The anemometer cups spin up and you count the gusts."
+        },
+        {
+         "op": "emit",
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the anemometer a second time."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The anemometer cups spin up and you count the gusts."
+      },
+      {
+       "op": "emit",
+       "text": "Nobody writes it down."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The anemometer is down in the hut. Up here there is only wind."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read_gauge",
+   "category": "station",
+   "label": "Read the gauge",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_passed",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the gauge again for your own satisfaction."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "withdrawn",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the gauge. Nobody is marking the sheet any more."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "inspector",
+         "prop": "seen_gauge",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "seen_gauge",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "inspector",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_barometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "certify",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "You tip the rain gauge and measure a thumb of water."
+        },
+        {
+         "op": "emit",
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the gauge a second time."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You tip the rain gauge and measure a thumb of water."
+      },
+      {
+       "op": "emit",
+       "text": "Nobody writes it down."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The gauge is down in the hut. Up here there is only wind."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read_thermometer",
+   "category": "station",
+   "label": "Read the thermometer",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_passed",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer again for your own satisfaction."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"The review is closed. Enjoy the weather.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "withdrawn",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer. Nobody is marking the sheet any more."
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       },
+       {
+        "op": "not",
+        "item": {
+         "op": "prop_eq",
+         "entity": "inspector",
+         "prop": "seen_thermometer",
+         "value": true
+        }
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "seen_thermometer",
+       "value": true
+      },
+      {
+       "op": "adjust_int",
+       "entity": "inspector",
+       "prop": "score",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "and",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_barometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_anemometer",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_gauge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "seen_thermometer",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "call",
+           "block": "certify",
+           "args": {}
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "emit",
+         "text": "The thermometer reads a cool, honest number."
+        },
+        {
+         "op": "emit",
+         "text": "The inspector ticks a box: {inspector.score} of 4 instruments read."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "and",
+      "items": [
+       {
+        "op": "rel_has",
+        "rel": "located_in",
+        "from": "player",
+        "to": "instrument_hut"
+       },
+       {
+        "op": "prop_eq",
+        "entity": "inspector",
+        "prop": "review_open",
+        "value": true
+       }
+      ]
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You read the thermometer a second time."
+      },
+      {
+       "op": "emit",
+       "text": "Inspector: \"I need four different instruments, not one instrument four times.\""
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The thermometer reads a cool, honest number."
+      },
+      {
+       "op": "emit",
+       "text": "Nobody writes it down."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The thermometer is down in the hut. Up here there is only wind."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "take_logbook",
+   "category": "station",
+   "label": "Take the logbook",
+   "params": {},
+   "allow_when": {
+    "op": "true"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "logbook",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You tuck the logbook under your arm."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "submit_logbook",
+   "category": "station",
+   "label": "Submit the logbook",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "instrument_hut"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "logbook",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "The inspector leafs through a season of careful entries."
+      },
+      {
+       "op": "call",
+       "block": "award_badge",
+       "args": {}
+      },
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "withdrawn",
+       "value": true
+      },
+      {
+       "op": "set_prop",
+       "entity": "inspector",
+       "prop": "review_open",
+       "value": false
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You have no logbook to submit."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "climb_mast",
+   "category": "station",
+   "label": "Climb the mast",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "ridge"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "when": {
+      "op": "prop_eq",
+      "entity": "player",
+      "prop": "harness",
+      "value": true
+     },
+     "effects": [
+      {
+       "op": "emit",
+       "text": "You clip in, climb, and come down windswept."
+      }
+     ]
+    },
+    {
+     "effects": [
+      {
+       "op": "set_prop",
+       "entity": "player",
+       "prop": "struck",
+       "value": true
+      },
+      {
+       "op": "emit",
+       "text": "You climb without a harness and the storm finds you first."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buy_forecast",
+   "category": "station",
+   "label": "Buy a printed forecast",
+   "params": {},
+   "allow_when": {
+    "op": "and",
+    "items": [
+     {
+      "op": "rel_has",
+      "rel": "located_in",
+      "from": "player",
+      "to": "instrument_hut"
+     },
+     {
+      "op": "prop_cmp",
+      "entity": "player",
+      "prop": "coins",
+      "cmp": "gte",
+      "value": 1
+     }
+    ]
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "coins",
+       "delta": -1
+      },
+      {
+       "op": "adjust_int",
+       "entity": "player",
+       "prop": "forecasts",
+       "delta": 1
+      },
+      {
+       "op": "first_match",
+       "arms": [
+        {
+         "when": {
+          "op": "or",
+          "items": [
+           {
+            "op": "prop_eq",
+            "entity": "player",
+            "prop": "badge",
+            "value": true
+           },
+           {
+            "op": "prop_eq",
+            "entity": "inspector",
+            "prop": "badge_given",
+            "value": true
+           }
+          ]
+         },
+         "effects": [
+          {
+           "op": "emit",
+           "text": "Inspector: \"Here is your forecast. You already have a badge.\""
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "set_prop",
+         "entity": "player",
+         "prop": "badge",
+         "value": true
+        },
+        {
+         "op": "set_prop",
+         "entity": "inspector",
+         "prop": "badge_given",
+         "value": true
+        },
+        {
+         "op": "emit",
+         "text": "The inspector sells you a forecast and, with a sigh, a badge to go with it."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_up",
+   "category": "station",
+   "label": "Climb to the ridge",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "instrument_hut"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "ridge"
+      },
+      {
+       "op": "emit",
+       "text": "You climb the path to the ridge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "go_down",
+   "category": "station",
+   "label": "Return to the hut",
+   "params": {},
+   "allow_when": {
+    "op": "rel_has",
+    "rel": "located_in",
+    "from": "player",
+    "to": "ridge"
+   },
+   "discover_when": {
+    "op": "true"
+   },
+   "rules": [
+    {
+     "effects": [
+      {
+       "op": "set_rel",
+       "rel": "located_in",
+       "from": "player",
+       "to": "instrument_hut"
+      },
+      {
+       "op": "emit",
+       "text": "You walk back down to the instrument hut."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "triggers": [],
+ "views": [],
+ "endings": [
+  {
+   "id": "struck",
+   "when": {
+    "op": "prop_eq",
+    "entity": "player",
+    "prop": "struck",
+    "value": true
+   },
+   "text": "The storm wins. The station log ends here."
+  },
+  {
+   "id": "two_forecasts",
+   "when": {
+    "op": "prop_cmp",
+    "entity": "player",
+    "prop": "forecasts",
+    "cmp": "gte",
+    "value": 2
+   },
+   "text": "Two forecasts and no weather left to predict."
+  }
+ ]
+}

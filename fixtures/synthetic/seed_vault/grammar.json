@@ -1,0 +1,260 @@
+{
+ "schema_version": "thinkbrain-text-exp-1",
+ "world_id": "seed_vault",
+ "phrases": {
+  "lot1": [
+   "rye",
+   "lot-1",
+   "lot 1"
+  ],
+  "lot2": [
+   "door",
+   "lot-2",
+   "lot 2"
+  ],
+  "inspect": [
+   "inspect",
+   "examine"
+  ]
+ },
+ "lexicon": [
+  {
+   "entity": "keeper_seal",
+   "phrases": [
+    "seal",
+    "keeper's seal"
+   ]
+  },
+  {
+   "entity": "tray_seven",
+   "phrases": [
+    "tray",
+    "tray 7",
+    "seed tray"
+   ]
+  },
+  {
+   "entity": "thermos",
+   "phrases": [
+    "thermos"
+   ]
+  },
+  {
+   "entity": "ines",
+   "phrases": [
+    "ines",
+    "botanist"
+   ]
+  },
+  {
+   "entity": "hall_north",
+   "phrases": [
+    "north",
+    "n"
+   ]
+  },
+  {
+   "entity": "cold_south",
+   "phrases": [
+    "south",
+    "s"
+   ]
+  }
+ ],
+ "patterns": [
+  {
+   "template": "take {item}",
+   "action_id": "take"
+  },
+  {
+   "template": "talk to {person}",
+   "action_id": "talk"
+  },
+  {
+   "template": "go {exit}",
+   "action_id": "move"
+  }
+ ],
+ "routes": [
+  {
+   "phrase": "look",
+   "action_id": "look"
+  },
+  {
+   "phrase": "amend rye to viable",
+   "action_id": "lot1_draft_viable"
+  },
+  {
+   "phrase": "amend rye to spoiled",
+   "action_id": "lot1_draft_spoiled"
+  },
+  {
+   "phrase": "amend door to vented",
+   "action_id": "lot2_draft_vented"
+  },
+  {
+   "phrase": "stamp rye",
+   "action_id": "lot1_commit"
+  },
+  {
+   "phrase": "stamp door",
+   "action_id": "lot2_commit"
+  },
+  {
+   "phrase": "discard rye",
+   "action_id": "lot1_discard"
+  },
+  {
+   "phrase": "compare card with log",
+   "action_id": "study_compare",
+   "bindings": {
+    "a": "lot_card",
+    "b": "germ_log"
+   }
+  },
+  {
+   "phrase": "compare chart with log",
+   "action_id": "study_compare",
+   "bindings": {
+    "a": "hygrometer",
+    "b": "germ_log"
+   }
+  }
+ ],
+ "selectors": [
+  {
+   "template": "stamp",
+   "view": "pending",
+   "section_titles": [
+    "Pending drafts"
+   ],
+   "cases": [
+    {
+     "label": "LOT-1",
+     "inactive_values": [
+      "none",
+      ""
+     ],
+     "display": "LOT-1",
+     "action_id": "lot1_commit"
+    },
+    {
+     "label": "LOT-2",
+     "inactive_values": [
+      "none",
+      ""
+     ],
+     "display": "LOT-2",
+     "action_id": "lot2_commit"
+    }
+   ],
+   "none_lines": [
+    "There are no pending cards to stamp."
+   ],
+   "many_lines": [
+    "Several cards are waiting. Say which, e.g. 'stamp rye'.",
+    "Pending cards: {matches}."
+   ]
+  }
+ ],
+ "reads": [
+  {
+   "template": "ledger",
+   "view": "ledger",
+   "header": [
+    "=== VAULT LEDGER ==="
+   ],
+   "footer": [
+    "Tip: amend <lot> to <value>."
+   ]
+  },
+  {
+   "template": "diff",
+   "view": "diff",
+   "header": [
+    "=== SHIFT DIFF ==="
+   ],
+   "empty": [
+    "No differences tonight."
+   ]
+  },
+  {
+   "template": "notebook",
+   "view": "notebook",
+   "header": [
+    "=== SHIFT NOTEBOOK ==="
+   ],
+   "empty": [
+    "No insights logged yet."
+   ]
+  },
+  {
+   "templates": [
+    "@inspect rye",
+    "@inspect lot-1"
+   ],
+   "view": "records",
+   "section_titles": [
+    "LOT-1"
+   ],
+   "show_view_title": false
+  },
+  {
+   "template": "help",
+   "view": "scene",
+   "section_titles": [
+    "Exits",
+    "Objects",
+    "Nearby"
+   ],
+   "section_labels": {
+    "Objects": "Visible here",
+    "Nearby": "Present"
+   },
+   "inline_lists": true,
+   "list_separator": "; ",
+   "header": [
+    "Help"
+   ],
+   "footer": [
+    "Commands: look | help"
+   ]
+  }
+ ],
+ "diagnostics": [
+  {
+   "template": "amend @lot1 to {*value}",
+   "lines": [
+    "'{value}' is not a value LOT-1 can take."
+   ]
+  },
+  {
+   "template": "amend @lot2 to {*value}",
+   "lines": [
+    "'{value}' is not a value LOT-2 can take."
+   ]
+  },
+  {
+   "template": "amend",
+   "lines": [
+    "Amend what? Try 'amend rye to viable'."
+   ]
+  },
+  {
+   "template": "take {*thing}",
+   "lines": [
+    "There is no {thing} here."
+   ]
+  }
+ ],
+ "presentation": {
+  "opening_lines": [
+   "=== THE SEED VAULT ===",
+   "Night shift. Two lot cards must be right before the morning truck.",
+   "(Type 'help' for commands or 'ledger' to see the cards.)"
+  ],
+  "ended_lines": [
+   "The shift is over. Start again to try another night."
+  ]
+ }
+}

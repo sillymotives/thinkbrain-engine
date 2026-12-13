@@ -19,24 +19,24 @@
     },
     "entities": [
       {
-        "id": "bartender",
+        "id": "beekeeper",
         "kind": "Object",
         "props": {
-          "name": "Bartender"
+          "name": "Beekeeper"
         }
       },
       {
-        "id": "wall",
+        "id": "hive",
         "kind": "Object",
         "props": {
-          "name": "Wall"
+          "name": "Hive"
         }
       },
       {
-        "id": "torch",
+        "id": "flare",
         "kind": "Object",
         "props": {
-          "name": "Torch"
+          "name": "Flare"
         }
       },
       {
@@ -50,7 +50,7 @@
     ],
     "actions": [
       {
-        "id": "drink_bartender",
+        "id": "greet_beekeeper",
         "category": "experiment",
         "label": "Experiment",
         "params": {
@@ -61,7 +61,7 @@
           "item": {
             "op": "entity_neq",
             "a": "$target",
-            "b": "bartender"
+            "b": "beekeeper"
           }
         },
         "discover_when": {
@@ -71,18 +71,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_drink_bartender"
+              "name": "curiosity_unseen_greet_beekeeper"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_drink_bartender",
+                "prop": "seen_greet_beekeeper",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "You try drinking the bartender."
+                "text": "You greet the beekeeper politely."
               }
             ]
           },
@@ -90,14 +90,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The bartender has already been sampled."
+                "text": "The beekeeper has already been greeted."
               }
             ]
           }
         ]
       },
       {
-        "id": "lick_wall",
+        "id": "tend_hive",
         "category": "experiment",
         "label": "Experiment",
         "params": {
@@ -108,7 +108,7 @@
           "item": {
             "op": "entity_neq",
             "a": "$target",
-            "b": "wall"
+            "b": "hive"
           }
         },
         "discover_when": {
@@ -118,18 +118,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_lick_wall"
+              "name": "curiosity_unseen_tend_hive"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_lick_wall",
+                "prop": "seen_tend_hive",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "The wall tastes of questionable decisions."
+                "text": "The hive hums a low, contented chord."
               }
             ]
           },
@@ -137,14 +137,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The wall remembers."
+                "text": "The hive hums on."
               }
             ]
           }
         ]
       },
       {
-        "id": "torch_bartender",
+        "id": "flare_beekeeper",
         "category": "experiment",
         "label": "Experiment",
         "params": {
@@ -155,7 +155,7 @@
           "item": {
             "op": "entity_neq",
             "a": "$target",
-            "b": "bartender"
+            "b": "beekeeper"
           }
         },
         "discover_when": {
@@ -165,18 +165,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_torch_bartender"
+              "name": "curiosity_unseen_flare_beekeeper"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_torch_bartender",
+                "prop": "seen_flare_beekeeper",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "The bartender objects to the lighting."
+                "text": "The beekeeper squints at the bright flare."
               }
             ]
           },
@@ -184,14 +184,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The bartender remains unimpressed."
+                "text": "The beekeeper is still squinting."
               }
             ]
           }
         ]
       },
       {
-        "id": "inspect_sign",
+        "id": "inspect_comb",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -204,18 +204,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_inspect_sign"
+              "name": "curiosity_unseen_inspect_comb"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_inspect_sign",
+                "prop": "seen_inspect_comb",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "You inspect the sign."
+                "text": "You inspect the comb."
               }
             ]
           },
@@ -223,14 +223,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The sign is unchanged."
+                "text": "The comb is unchanged."
               }
             ]
           }
         ]
       },
       {
-        "id": "count_stones",
+        "id": "count_petals",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -243,18 +243,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_count_stones"
+              "name": "curiosity_unseen_count_petals"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_count_stones",
+                "prop": "seen_count_petals",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "You count the stones."
+                "text": "You count the petals."
               }
             ]
           },
@@ -262,14 +262,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "Still stones."
+                "text": "Still petals."
               }
             ]
           }
         ]
       },
       {
-        "id": "greet_moon",
+        "id": "greet_dawn",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -282,18 +282,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_greet_moon"
+              "name": "curiosity_unseen_greet_dawn"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_greet_moon",
+                "prop": "seen_greet_dawn",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "The moon offers no comment."
+                "text": "The dawn offers no comment."
               }
             ]
           },
@@ -301,14 +301,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The moon remains distant."
+                "text": "The dawn remains distant."
               }
             ]
           }
         ]
       },
       {
-        "id": "listen_door",
+        "id": "listen_bees",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -321,18 +321,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_listen_door"
+              "name": "curiosity_unseen_listen_bees"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_listen_door",
+                "prop": "seen_listen_bees",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "You listen at the door."
+                "text": "You listen to the bees."
               }
             ]
           },
@@ -340,14 +340,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "Silence again."
+                "text": "Buzzing again."
               }
             ]
           }
         ]
       },
       {
-        "id": "polish_coin",
+        "id": "polish_jars",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -360,18 +360,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_polish_coin"
+              "name": "curiosity_unseen_polish_jars"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_polish_coin",
+                "prop": "seen_polish_jars",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "The coin shines."
+                "text": "The jars shine."
               }
             ]
           },
@@ -379,14 +379,14 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "The coin is already shiny."
+                "text": "The jars are already shiny."
               }
             ]
           }
         ]
       },
       {
-        "id": "salute_barrel",
+        "id": "salute_ladder",
         "category": "experiment",
         "label": "Experiment",
         "allow_when": {
@@ -399,18 +399,18 @@
           {
             "when": {
               "op": "call_pred",
-              "name": "curiosity_unseen_salute_barrel"
+              "name": "curiosity_unseen_salute_ladder"
             },
             "effects": [
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_salute_barrel",
+                "prop": "seen_salute_ladder",
                 "value": true
               },
               {
                 "op": "emit",
-                "text": "The barrel accepts your salute."
+                "text": "The ladder accepts your salute."
               }
             ]
           },
@@ -478,7 +478,7 @@
               {
                 "op": "set_prop",
                 "entity": "curiosity_state",
-                "prop": "seen_polish_coin",
+                "prop": "seen_polish_jars",
                 "value": true
               },
               {
@@ -496,7 +496,7 @@
       },
       {
         "id": "goal",
-        "label": "Curious traveller",
+        "label": "Patient apiarist",
         "allow_when": {
           "op": "and",
           "items": [
@@ -518,15 +518,15 @@
             "effects": [
               {
                 "op": "emit",
-                "text": "A curious traveller indeed."
+                "text": "A patient apiarist indeed."
               }
             ]
           }
         ]
       },
       {
-        "id": "put_out_torch",
-        "label": "Put out torch",
+        "id": "put_out_flare",
+        "label": "Put out flare",
         "allow_when": {
           "op": "true"
         },
@@ -538,7 +538,7 @@
             "effects": [
               {
                 "op": "set_prop",
-                "entity": "torch",
+                "entity": "flare",
                 "prop": "visible",
                 "value": false
               }
@@ -597,44 +597,44 @@
       "id": "curiosity",
       "acts": [
         {
-          "id": "drink_bartender",
-          "domain": "tavern"
+          "id": "greet_beekeeper",
+          "domain": "apiary"
         },
         {
-          "id": "lick_wall",
-          "domain": "tavern"
+          "id": "tend_hive",
+          "domain": "apiary"
         },
         {
-          "id": "torch_bartender",
-          "domain": "tavern"
+          "id": "flare_beekeeper",
+          "domain": "apiary"
         },
         {
-          "id": "inspect_sign",
-          "domain": "street"
+          "id": "inspect_comb",
+          "domain": "meadow"
         },
         {
-          "id": "count_stones",
-          "domain": "street"
+          "id": "count_petals",
+          "domain": "meadow"
         },
         {
-          "id": "greet_moon",
-          "domain": "street"
+          "id": "greet_dawn",
+          "domain": "meadow"
         },
         {
-          "id": "listen_door",
-          "domain": "cellar"
+          "id": "listen_bees",
+          "domain": "larder"
         },
         {
-          "id": "polish_coin",
-          "domain": "cellar"
+          "id": "polish_jars",
+          "domain": "larder"
         },
         {
-          "id": "salute_barrel",
-          "domain": "cellar"
+          "id": "salute_ladder",
+          "domain": "larder"
         },
         {
           "id": "measure_shadow",
-          "domain": "cellar"
+          "domain": "larder"
         }
       ],
       "show_progress": true

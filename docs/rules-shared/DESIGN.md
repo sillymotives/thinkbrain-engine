@@ -160,11 +160,12 @@ observe predicate evaluations and latency (existing harness), snapshot size and 
 - **Semantic equivalence** (not raw digests, which differ across schemas): drive the old and the new
   Secret with the same event trace and compare narrative and cues, affordances, visible views,
   properties and relations minus eliminated derived state, RNG, step, ending and refusal outcomes.
-- **Acceptance** (from KAI-013): movement arrival ordering and no duplicate output; shared bartender
-  prose with contextual differences for drink and chai; #24 six dance orders, alias and repeat guards,
-  one key, no coin/drink/sword cost, surrender and later replies, snapshots; #27 both rotations,
-  attempt numbers and milestones 5/10/20/50/100/250/500/1000, item once at 20, play past 1000, no
-  saved phase. Tested against the real production source, not only the workaround.
+- **Acceptance** (from KAI-013): movement arrival ordering and no duplicate output; shared prose with
+  contextual differences; an unordered multi-move route with alias and repeat guards, a single award
+  and alternative routes; a counter with rotations and milestones that vary with possession, played
+  past 1000; snapshots. The adventure-specific acceptance criteria and tests are kept with that
+  adventure's private qualification (CLEAN-CARGO-001); the public suite covers the same semantics with
+  `crates/thinkbrain-core/tests/synthetic_ordered_ranked.rs`.
 - **Negative tests**: unknown, wrong-typed, missing and extra block arguments; cycles including unused
   blocks; deep and branching DAGs and budget exhaustion; failure after mutation, RNG draw and
   emission rolls everything back; stale or invalid expression references; arithmetic edges (zero and
