@@ -40,12 +40,31 @@ fn take_key(s: &mut Session) {
 // ---- conservative defaults and explicit workshop admission ---------------------------------
 
 #[test]
-fn defaults_are_the_original_conservative_values() {
-    let d = Limits::default();
-    assert_eq!(d.max_source_bytes, 256 * 1024);
-    assert_eq!(d.max_json_nodes, 20_000);
-    assert_eq!(d, Limits::conservative());
-    assert_eq!(d.admission(), AdmissionLimits::conservative());
+fn explicit_expanded_admission_preserves_conservative_defaults_and_execution_profile() {
+    let old = Limits::conservative();
+    assert_eq!(old.max_source_bytes, 256 * 1024);
+    assert_eq!(old.max_json_nodes, 20_000);
+    assert_eq!(old.admission(), AdmissionLimits::conservative());
+    assert_eq!(Limits::default(), old);
+    let d = Limits::expanded();
+    assert_eq!(
+        d.admission(),
+        AdmissionLimits {
+            max_json_depth: 32,
+            max_source_bytes: 1024 * 1024,
+            max_json_nodes: 100_000,
+            max_kinds: 64,
+            max_props_per_kind: 128,
+            max_entities: 2_048,
+            max_relations: 128,
+            max_actions: 256,
+            max_triggers: 256,
+            max_views: 64,
+            max_endings: 64,
+            max_blocks: 512,
+        }
+    );
+    assert_eq!(d.execution_profile(), old.execution_profile());
     // Execution budgets are exactly the pre-ADR-003 values (nothing was raised).
     assert_eq!(d.max_predicate_evals_step, 2_000);
     assert_eq!(d.max_effect_steps, 256);
@@ -65,22 +84,33 @@ fn workshop_admission_is_explicit_and_changes_only_admission() {
     // Same execution profile, and no other field moved.
     assert_eq!(w.execution_profile(), Limits::default().execution_profile());
     let mut back = w.clone();
-    back.max_source_bytes = Limits::default().max_source_bytes;
-    back.max_json_nodes = Limits::default().max_json_nodes;
-    assert_eq!(back, Limits::default());
+    back.max_source_bytes = Limits::conservative().max_source_bytes;
+    back.max_json_nodes = Limits::conservative().max_json_nodes;
+    assert_eq!(back, Limits::conservative());
 }
 
 #[test]
-fn ordinary_callers_still_get_conservative_admission() {
+fn ordinary_callers_get_conservative_admission_and_expanded_is_explicit() {
     let mut big = scenario("locked_door.json");
-    big.resize(Limits::default().max_source_bytes + 1, b' ');
+    big.resize(Limits::conservative().max_source_bytes + 1, b' ');
+    assert!(compile_world_bytes_with_limits(&big, Limits::conservative()).is_err());
     assert!(compile_world_bytes(&big).is_err());
+    assert!(compile_world_bytes_with_limits(&big, Limits::expanded()).is_ok());
+    big.resize(Limits::expanded().max_source_bytes, b' ');
+    assert!(compile_world_bytes_with_limits(&big, Limits::expanded()).is_ok());
+    big.push(b' ');
+    assert!(compile_world_bytes_with_limits(&big, Limits::expanded()).is_err());
     assert!(compile_world_bytes_with_limits(&big, Limits::workshop_experimental()).is_ok());
 }
 
 #[test]
 fn limits_round_trip_through_parts() {
-    for l in [Limits::default(), Limits::workshop_experimental()] {
+    for l in [
+        Limits::conservative(),
+        Limits::expanded(),
+        Limits::workshop_experimental(),
+        Limits::workshop_open_horizon(),
+    ] {
         assert_eq!(Limits::from_parts(l.execution_profile(), l.admission()), l);
     }
 }
@@ -412,7 +442,7 @@ fn snapshot_carries_version_exp_2_and_profile_id_and_round_trips() {
 
 #[test]
 fn snapshots_move_between_admission_profiles_but_not_execution_profiles() {
-    let mut conservative = door(Limits::default());
+    let mut conservative = door(Limits::conservative());
     take_key(&mut conservative);
     let bytes = conservative.export_snapshot_json().unwrap();
     // Admission-only difference: the identity is the same, restore is accepted.
