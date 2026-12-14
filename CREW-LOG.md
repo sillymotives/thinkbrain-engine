@@ -2214,3 +2214,22 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - Darkstar workstation configured with GitHub noreply email and Ed25519 SSH commit signing.
 - **Commercial Adventure Content Direction (Coordination for Kai & Umbral):**
   - Owner confirmed direction to align with `LICENSING.md` by migrating commercial adventure content into a separate private content repository as M3 closes (no files deleted or history rewritten yet; coordinate cutover cleanly after M3 qualification sign-off).
+
+---
+
+## 2026-12-14 — Anti: READER-001 (First Light) Complete — Android PR #23 & Engine PR #93
+
+**Mission:** READER-001 — First Light (build & qualify the first native Rust Android Reader, reusable Rust text-interpreter boundary, Folio Press reuse, 16 KiB emulator + physical Pixel 10 Pro qualification).
+
+### Delivery Identities
+- **Android Reader Draft PR:** `sillymotives/thinkbrain-android#23` (`feat/reader-001-first-light` → `m4/native-reader-001`), exact HEAD `2eb2e8aa4ff4ca6925c81777bd992be91f8779df` (based on Kai's `0b95f3d6`; zero edits to `:app` prototype). Full Gem review bundle: `docs/reader-001/READER-001-FIRST-LIGHT.md` & PR #23 description.
+- **Engine Text-Library Draft PR:** `sillymotives/thinkbrain-engine#93` (`feat/reader-001-thinkbrain-text` → `main`), exact HEAD `a1433713e8011f59a2dc6375c93fee9a791bff35dd0b7ed4a5580f29aa0ddb2f` (`crates/thinkbrain-text`, `#![forbid(unsafe_code)]`, zero Core/Probe edits, 100% workspace tests + `fmt` + `clippy` green).
+- **Engine Pin in Android Reader:** Merged `main` `b568500d5f6d1f50ead344732c655d3c440628b38746eeae65fcd21ce5418251` (`engine_core_tree=cadac9d5...`). Resolved Cargo 1.100.1's `libgit2` Git SHA-256 cloning limitation via verified untracked staging (`reader/build/engine-src/`) in `reader/prepare-native.sh` and regenerated `reader/native/Cargo.lock` through Cargo itself (`cargo --locked`).
+
+### Qualification Evidence Summary
+- **Rust & JVM Tests:** `reader/native` `cargo clippy --locked -- -D warnings` & `cargo test --locked` **6/6 PASS** (refusal at step 0, exact Core/CLI deterministic trace parity `1155e0d3...`, hidden `secret_hatch` non-disclosure, non-fatal stale revision preservation, `tb_reader_close()` monotonic revision, scalar FFI bounds, revision overflow, `text_boundary`); Gradle `:reader:testDebugUnitTest` **4/4 PASS**.
+- **Folio Press Reuse:** Reused prototype Curated Folio Press palette/typography (`FolioPressTheme.kt`), adaptive layout (`ReaderLayoutPolicy.kt`), TalkBack headings/live regions/`48dp` targets, safe-area padding, structured scene cards, semantic refusal/ending bands, and turn transcript (`ReaderActivity.kt`, `ReaderViewModel.kt`).
+- **APK & 16 KiB Verification:** `reader-debug.apk` (`1a7da00a...`, `com.sillymotives.thinkbrain.reader.dev`): `zipalign -c -P 16 -v 4` **OK**, `llvm-readelf` 16 KiB `LOAD` verified on all 4 `arm64-v8a` (`746 KB` Rust `.so`) & `x86_64` `.so` libraries, `apksigner verify` OK, **zero `INTERNET` permission**, **zero Python/Chaquopy**.
+- **Offline 16 KiB Android 35 KVM Emulator (`PAGE_SIZE=16384`, `airplane_mode_on=1`, `wifi_status=Wifi is disabled`):** `ReaderInstrumentationTest` **PASS (`OK (1 test)`, `13.209s`)**; cold launch `3,178 ms`, rotation preserved `PID=5424`, kill/relaunch `3,204 ms`.
+- **Physical Pixel 10 Pro (`blazer`, `arm64-v8a`, Android 17 / API 37):** Coexisted side-by-side with untouched `com.sillymotives.thinkbrain.prototype`; Espresso-free `NativeReaderDeviceTest` **PASS (`OK (1 test)`, `1.358s`)**; cold launch **`426 ms`** / kill+relaunch **`405 ms`** (`0` fatal exceptions); `dumpsys meminfo` Native Heap **`9,319 KiB` (~9.1 MiB)**, Dalvik Heap `4,123 KiB`, TOTAL PSS `138,072 KiB`; live Folio Press screenshot verified.
+- **Verdict:** **GO** for Gem independent review (no unilateral merges, no package installation, no commercial content, no save migration, no paid hosted CI).
