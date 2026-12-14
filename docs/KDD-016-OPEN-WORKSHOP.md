@@ -4,6 +4,7 @@
 **Status:** Owner-endorsed design direction; detailed acceptance contract proposed for independent review.  
 **Depends on:** KDD-08 through KDD-15 (drafts #94–#101).  
 **Scope:** Studio's accessibility, usability, progressive complexity, learning environment and independent creator qualification.  
+**Delivery phase:** Studio V1. Each capability's accessibility contract applies when that capability is delivered; see [KDD-08 delivery phasing](KDD-008-SOVEREIGN-CREATOR.md#delivery-phasing-and-v1-cutline).  
 **Decision owner:** Duncan.
 
 ## Context
@@ -42,7 +43,7 @@ A graph can enhance understanding but cannot be required to perform an essential
 
 Provide searchable commands, entities, declarations, behaviours and relevant references. Use stable identifiers internally and show human-readable names, kind and sufficient context to distinguish duplicates. Support structured navigation to source, related declarations, applicable tests and diagnostic locations.
 
-Provide contextual explanations, examples and terminology that progressively reveal technical meaning. Prefer a plain-language explanation with an inspectable exact diagnostic code and source location where reliably available. Do not hide unresolved errors, silently repair source or treat a successful compile as proof of gameplay correctness.
+Provide contextual explanations, examples and terminology that progressively reveal technical meaning. Prefer a plain-language explanation with an inspectable exact diagnostic code and source location where reliably available. Do not hide unresolved errors, silently repair source or treat a successful compile as proof of gameplay correctness. The "Why didn't this happen?" path in [KDD-13 §5](KDD-013-PATHFINDER.md#5-diagnostics-coverage-and-navigation) is a novice's first entry point from a player-facing refusal to author diagnostics.
 
 Use consistent vocabulary and interaction patterns across Studio's workbenches. Shared authoring operations, validation and execution remain authoritative. A tooltip or tutorial must not invent behaviour absent from the underlying schema.
 
@@ -84,7 +85,7 @@ Evaluate usability with people independent of engine development, including crea
 
 Define a Studio-specific Stranger's Quill exercise: an independent creator builds and tests an original world using only the delivered Studio, local documentation and examples, with no engine-author coaching and no mandatory AI. Record task completion, misunderstandings, time and recovery friction; distinguish a confusing design from missing engine capabilities. Do not claim a universal learning time or that a successful trial proves accessibility for every disability.
 
-Qualify actual supported platform/assistive-technology combinations and document gaps honestly. Establish a concrete accessibility target and applicable standards/version during technology selection and qualification; this decision does not claim conformance to any standard. Treat accessibility failures blocking essential creator operations as release blockers for the declared supported workflow, not as cosmetic issues.
+Qualify actual supported platform/assistive-technology combinations and document gaps honestly. The owner-selected accessibility target is WCAG 2.2 AA, interpreted for a desktop application ([KDD-18](KDD-018-VESSEL.md)). Establish a concrete accessibility target and applicable standards/version during technology selection and qualification; this decision does not claim conformance to any standard. Treat accessibility failures blocking essential creator operations as release blockers for the declared supported workflow, not as cosmetic issues.
 
 ### 7. Shared, free and independent authoring
 
@@ -98,7 +99,7 @@ Use original, licence-compatible synthetic projects. Do not include commercial a
 
 1. **Independent novice trial:** a human creator unfamiliar with the engine creates a small world with typed entities, a conditional interaction, narrative and a terminal or other explicit goal; adds a regression assertion and runs local tests without writing JSON or receiving engine-author coaching. Record actual completion, friction and recovery.
 2. **Progressive detail:** inspect and edit the same authored entity, condition and action through supported guided/detailed/source presentations. Verify identical source identity on presentation-only changes, correct explicit source deltas, and preservation of unsupported advanced declarations. Never require a format migration to reveal detail.
-3. **Keyboard-only workflow:** create and navigate entities and relationships, construct/reorder nested logic, edit prose and grammar, run tests, inspect diagnostics, import a supported component, resolve a conflict and restore/export a project without mouse or drag dependence. Verify usable focus and keyboard escape paths.
+3. **Keyboard-only workflow:** create and navigate entities and relationships, construct/reorder nested logic, edit prose and grammar, run tests, inspect diagnostics, import a supported component (in V1, copy a starter template), resolve a conflict and restore/export a project without mouse or drag dependence. Verify usable focus and keyboard escape paths.
 4. **Assistive-technology workflow:** exercise equivalent structured operations on the declared supported platform with actual assistive technology and independent human evaluation where practical. Verify control names, roles, state, ordering, announcements, error navigation and separation of player/author information. Record failures and untested combinations.
 5. **Visual and sensory adaptability:** exercise supported text scaling, window sizes, contrast/theme settings, reduced motion and non-colour status indicators. Essential controls and information remain available without clipping, hidden mandatory controls or sound-only signals. Qualify accessible media alternatives in the appropriate host.
 6. **Learning materials:** independently follow optional lessons offline, inspect and copy source, skip/revisit a lesson, and adapt an example beyond its original scenario. Demonstrate a non-spatial world and use actual compiler, interpreter and test results. Documentation and examples match the delivered toolchain.

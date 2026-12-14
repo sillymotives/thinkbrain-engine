@@ -12,7 +12,7 @@ ThinkBrain is a declarative world-building system, not merely a branching-story 
 
 Studio must make this power usable by people who do not program, without constraining more ambitious creators to a narrower model. The same project must remain usable through the GUI, CLI and optional external AI-assisted authoring. The roadmap currently treats Studio as a later independent growth objective; adopting this design direction does not bring forward its implementation gate.
 
-Related: [ADR-001](ADR-001-FOUNDING-DECISIONS.md), [ADR-002](ADR-002-WORLD-CORE-ARCHITECTURE.md), [ADR-003](ADR-003-RESOURCE-POLICY.md), [Workshop authoring guide](WORKSHOP-AUTHORING-GUIDE.md), [Creator checkpoints](CREATOR-CHECKPOINTS.md), [Roadmap](ROADMAP.md). Earlier KDDs established composable presets, explicit replacements, source fidelity, bounded history, deterministic parsing, measured resource changes and authored knowledge. This KDD extends those principles to creation interfaces; it does not revise them.
+Related: [ADR-001](ADR-001-FOUNDING-DECISIONS.md), [ADR-002](ADR-002-WORLD-CORE-ARCHITECTURE.md), [ADR-003](ADR-003-RESOURCE-POLICY.md), [Workshop authoring guide](WORKSHOP-AUTHORING-GUIDE.md), [Creator checkpoints](CREATOR-CHECKPOINTS.md), [Roadmap](ROADMAP.md). Earlier KDDs established composable presets, explicit replacements, source fidelity, bounded history, deterministic parsing, measured resource changes and authored knowledge. This KDD extends those principles to creation interfaces; it does not revise them. KDD-07 (knowledge exploration) remains a candidate, not an accepted decision; see the [KDD index](#kdd-index).
 
 ## Decision
 
@@ -28,7 +28,7 @@ Related: [ADR-001](ADR-001-FOUNDING-DECISIONS.md), [ADR-002](ADR-002-WORLD-CORE-
 
 ## Proposed technical acceptance contract
 
-These are observable requirements for a later prototype and independent author trial, not a commitment to a framework, data model, API or exact project format.
+These are observable requirements for a later prototype and independent author trial, not a commitment to a framework, data model, API or exact project format. An item that depends on a deferred capability (for example the optional external authoring client) applies when that capability is delivered; see [Delivery phasing](#delivery-phasing-and-v1-cutline).
 
 ### Round-trip and preservation
 
@@ -63,19 +63,61 @@ These are observable requirements for a later prototype and independent author t
 - **Automatic merge, migration or normalisation on load:** convenient but unsafe without a verified, lossless contract and explicit review.
 - **Cloud-first or AI-required creation:** conflicts with offline sovereignty; optional integrations may add convenience, not a dependency.
 
-## Deferred decisions / next discussions
+## Delivery phasing and V1 cutline
 
-KDD numbers below are proposed sequence, not pre-approved implementation requirements:
-- KDD-09 The Cartographer: spatial, relational and non-spatial visualisation.
-- KDD-10 The Architect: visual conditions, rules, effects, reusable logic and ordering.
-- KDD-11 The Storyteller: narrative, dialogue, characters, media and presentation.
-- KDD-12 The Linguist: visual command/grammar authoring.
-- KDD-13 The Pathfinder: playtesting, diagnostics, debugging and reachability.
-- KDD-14 The Scribe: reusable components, templates and presets.
-- KDD-15 The Lifeboat: source project persistence, undo, recovery, revisions and conflicts.
-- KDD-16 The Open Workshop: accessibility, novice workflow and progressive disclosure.
-- KDD-17 The Open Door: shared authoring operations and optional AI/MCP collaboration.
-- KDD-18 The Vessel: GUI technology, supported platforms, packaging/distribution.
+This section is the single authoritative Studio cutline; the other Studio KDDs refer to it. KDD-09 to KDD-18 describe the complete design direction. Each detailed acceptance contract gates its capability **when that capability is delivered**, not the whole first Studio release. This is a proposed scope for design ratification, not implementation authorisation or a schedule.
+
+Each phase needs separate owner authorisation. None brings forward the roadmap's M7 start gate ("concrete author or player requirement per capability"; Operation Open Door keeps its own gate), and none displaces M3 Stranger's Quill II or M4 Reader work. **Owner decision (14 December 2026):** S0 begins only after the M3 Stranger's Quill II and M4 Reader gates have closed.
+
+- **S0 — Headless Workshop facade.** A Rust library interface over the existing shared toolchain, usable by the CLI, tests and a future GUI. It covers authoring lowering and validation, text resolution, playtest sessions, checkpoints and reports. It also includes minimal non-semantic project metadata (not frozen), mapping from diagnostics back to authored source, read-only resolve-only and supported author inspection. No GUI. S0 is a prerequisite for S1. Gate: headless no-op byte preservation, baseline-conflict detection and 64-bit precision tests through the facade.
+- **S1 — Operation Sea Trials ([KDD-18](KDD-018-VESSEL.md)).** One bounded feasibility slice built on S0. Gate: owner framework ratification.
+- **S2 — Studio V1.** The scope below. Gate: a Studio Stranger's Quill with independent novice and assistive-technology testers ([KDD-16](KDD-016-OPEN-WORKSHOP.md)).
+
+**Known S0 interface gaps.** Reviewed against main `b568500`; none is assumed to exist:
+
+- The CLI crate has no library target, and text resolution against an Observation without stepping is crate-internal. Reader #93 proposes extracting the interpreter but is unmerged. Both can be supplied outside Core.
+- Core compile diagnostics carry JSON paths into the lowered Core document. Preset lowering records no provenance back to authored source. A source map belongs in the Workshop lowering layer, outside Core.
+- Core exposes `step_with_diagnostics` (one code/detail diagnostic), `observe` and `inspect_debug` (full committed state). It does not report which rule matched or which guard failed. That explanation cannot be rebuilt outside Core without duplicating the rules engine, which these KDDs reject. **Owner decision (14 December 2026):** Studio V1 is built without a Core evaluation trace, and Core is not reopened unnecessarily. A narrowly scoped, read-only diagnostic interface may be introduced later, as a separately reviewed Core change, only when a demonstrated need exists. Its output stays in author tooling and out of the ordinary player experience.
+
+**Studio V1 (S2) includes:**
+
+- Accessible structured editing over the shared source, with source fidelity and a raw/read-only fallback ([KDD-16](KDD-016-OPEN-WORKSHOP.md)). Accessibility of essential operations is a V1 release requirement, not later polish.
+- Focused relational views with non-graph equivalents ([KDD-09](KDD-009-CARTOGRAPHER.md)).
+- Typed rule, condition and effect editing with visible order and transaction semantics ([KDD-10](KDD-010-ARCHITECT.md)).
+- Prose, variants and media-cue authoring ([KDD-11](KDD-011-STORYTELLER.md)).
+- Core vocabulary and grammar editing, and phrase testing ([KDD-12](KDD-012-LINGUIST.md)).
+- Foundational offline automated testing ([KDD-13](KDD-013-PATHFINDER.md)): play, recorded-and-confirmed regression tests and bounded seeded exploration, also runnable headlessly. Not deferrable.
+- Author diagnostics from available interfaces: refusal codes and author diagnostics, state changes, visibility and advertisement, resolve-only results, and source navigation where mapped.
+- A minimal Lifeboat ([KDD-15](KDD-015-LIFEBOAT.md)): undo/redo, crash recovery, baseline conflict detection with no silent overwrite, named local copies, a complete portable local project, and manual whole-folder backup with verified restore.
+- Reuse limited to copying starter templates and using existing named predicates, parameterised effect blocks and documented presets: the first and third operations distinguished in [KDD-14](KDD-014-SCRIBE.md) §1.
+
+**Deferred to V2+ or M7:**
+
+- KDD-14's general component format, importer, updater, dependency closure and library.
+- KDD-15's revision branch history, three-way or structural merge, archive backup formats, and automatic, encrypted or synchronised backup.
+- KDD-13's formal exhaustive proof, parallel search workers, and coverage instrumentation beyond available evidence.
+- [KDD-17](KDD-017-OPEN-DOOR.md) Operation Open Door: MCP and delegation, under its unchanged M7 gate.
+- macOS and mobile authoring ([KDD-18](KDD-018-VESSEL.md)).
+
+## KDD index
+
+| KDD | Where recorded | Status |
+| --- | --- | --- |
+| KDD-01–06 | The M3a.0 lowering design, [M3A-CLERKS-WORKSHOP.md](M3A-CLERKS-WORKSHOP.md), accepted with PR #13 (merge `b952b02`, noted in `AGENTS.md`). The design document does not label the six individually. | Accepted |
+| KDD-07 | Knowledge-exploration proposal, recorded in the crew log and named in PR #13's merge message. No repository document. | Candidate, not approved |
+| KDD-08 | This document | Proposed (#94) |
+| KDD-09 | [The Cartographer](KDD-009-CARTOGRAPHER.md): spatial, relational and non-spatial views | Proposed (#95) |
+| KDD-10 | [The Architect](KDD-010-ARCHITECT.md): visual rules, effects, reuse and ordering | Proposed (#96) |
+| KDD-11 | [The Storyteller](KDD-011-STORYTELLER.md): narrative, dialogue, media and presentation | Proposed (#97) |
+| KDD-12 | [The Linguist](KDD-012-LINGUIST.md): vocabulary and grammar authoring | Proposed (#98) |
+| KDD-13 | [The Pathfinder](KDD-013-PATHFINDER.md): playtesting, diagnostics and exploration | Proposed (#99) |
+| KDD-14 | [The Scribe](KDD-014-SCRIBE.md): reusable components | Proposed (#100) |
+| KDD-15 | [The Lifeboat](KDD-015-LIFEBOAT.md): persistence, recovery and revisions | Proposed (#101) |
+| KDD-16 | [The Open Workshop](KDD-016-OPEN-WORKSHOP.md): accessibility and novice workflow | Proposed (#102) |
+| KDD-17 | [The Open Door](KDD-017-OPEN-DOOR.md): shared operations and optional MCP | Proposed (#103) |
+| KDD-18 | [The Vessel](KDD-018-VESSEL.md): technology selection and Sea Trials | Proposed (#104) |
+
+File names use three digits (`KDD-008`); titles and references use two (`KDD-08`). The files are not renamed.
 
 Reviewers should identify any incompatibility with the current Workshop and distinguish a demonstrable shared authoring gap from a proposed Studio feature. In particular, investigate source-preserving edits across strict schemas and explicit replacement lowering, revision identity and atomic/recoverable persistence, and the boundary between source projects and play packages.
 

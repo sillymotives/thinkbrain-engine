@@ -4,6 +4,7 @@
 **Status:** Owner-endorsed design direction; technical acceptance contract proposed for independent review.  
 **Depends on:** KDD-08 through KDD-13 (drafts #94–#99).  
 **Scope:** Studio and the shared Creator Workshop's reusable authoring components, libraries, import/export, composition and qualification.  
+**Delivery phase:** Deferred beyond Studio V1. In V1, reuse is copying starter templates and using existing named predicates, effect blocks and documented presets; see [KDD-08 delivery phasing](KDD-008-SOVEREIGN-CREATOR.md#delivery-phasing-and-v1-cutline).  
 **Decision owner:** Duncan.
 
 ## Context
