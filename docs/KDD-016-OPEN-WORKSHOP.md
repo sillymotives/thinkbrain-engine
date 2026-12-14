@@ -85,7 +85,7 @@ Evaluate usability with people independent of engine development, including crea
 
 Define a Studio-specific Stranger's Quill exercise: an independent creator builds and tests an original world using only the delivered Studio, local documentation and examples, with no engine-author coaching and no mandatory AI. Record task completion, misunderstandings, time and recovery friction; distinguish a confusing design from missing engine capabilities. Do not claim a universal learning time or that a successful trial proves accessibility for every disability.
 
-Qualify actual supported platform/assistive-technology combinations and document gaps honestly. Establish a concrete accessibility target and applicable standards/version during technology selection and qualification; this decision does not claim conformance to any standard. Treat accessibility failures blocking essential creator operations as release blockers for the declared supported workflow, not as cosmetic issues.
+Qualify actual supported platform/assistive-technology combinations and document gaps honestly. The owner-selected accessibility target is WCAG 2.2 AA, interpreted for a desktop application ([KDD-18](KDD-018-VESSEL.md)). Establish a concrete accessibility target and applicable standards/version during technology selection and qualification; this decision does not claim conformance to any standard. Treat accessibility failures blocking essential creator operations as release blockers for the declared supported workflow, not as cosmetic issues.
 
 ### 7. Shared, free and independent authoring
 

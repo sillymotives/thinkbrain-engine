@@ -79,7 +79,7 @@ Use the same authored fixture and acceptance tasks for any candidate being compa
 
 Hard gates for any candidate, applied with the same tasks on the first (Linux) host:
 - 64-bit precision across the UI bridge, as in §2.
-- Representative tasks completed with Orca over AT-SPI on the candidate's Linux rendering stack (WebKitGTK for Tauri). Measure against a proposed WCAG 2.2 AA baseline, interpreted for a desktop application. This is a target for owner ratification, not a conformance claim.
+- Representative tasks completed with Orca over AT-SPI on the candidate's Linux rendering stack (WebKitGTK for Tauri). Measure against WCAG 2.2 AA, interpreted for a desktop application: the owner-selected accessibility target (14 December 2026). It is a target to qualify against, not a conformance claim.
 - Peak and steady memory for the full process tree, including WebKitWebProcess and other helper processes, with measured memory reclaim after repeated project open/close on the older Linux hardware.
 
 Record release-build cold/warm startup, process-tree peak and steady memory (including WebView processes where applicable), installed/download sizes and runtime dependencies, editing/search responsiveness, compile/test responsiveness, repeated project open/close behaviour and resource recovery. Record workload size, hardware, OS/runtime versions, toolchain, dependency lock and measurement method. Use a representative dense original world, not merely padded JSON or a blank screen. Compare actual creator tasks and development/maintenance effort, not just framework LOC.

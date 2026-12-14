@@ -67,7 +67,7 @@ These are observable requirements for a later prototype and independent author t
 
 This section is the single authoritative Studio cutline; the other Studio KDDs refer to it. KDD-09 to KDD-18 describe the complete design direction. Each detailed acceptance contract gates its capability **when that capability is delivered**, not the whole first Studio release. This is a proposed scope for design ratification, not implementation authorisation or a schedule.
 
-Each phase needs separate owner authorisation. None brings forward the roadmap's M7 start gate ("concrete author or player requirement per capability"; Operation Open Door keeps its own gate), and none displaces M3 Stranger's Quill II or M4 Reader work.
+Each phase needs separate owner authorisation. None brings forward the roadmap's M7 start gate ("concrete author or player requirement per capability"; Operation Open Door keeps its own gate), and none displaces M3 Stranger's Quill II or M4 Reader work. **Owner decision (14 December 2026):** S0 begins only after the M3 Stranger's Quill II and M4 Reader gates have closed.
 
 - **S0 — Headless Workshop facade.** A Rust library interface over the existing shared toolchain, usable by the CLI, tests and a future GUI. It covers authoring lowering and validation, text resolution, playtest sessions, checkpoints and reports. It also includes minimal non-semantic project metadata (not frozen), mapping from diagnostics back to authored source, read-only resolve-only and supported author inspection. No GUI. S0 is a prerequisite for S1. Gate: headless no-op byte preservation, baseline-conflict detection and 64-bit precision tests through the facade.
 - **S1 — Operation Sea Trials ([KDD-18](KDD-018-VESSEL.md)).** One bounded feasibility slice built on S0. Gate: owner framework ratification.
@@ -77,7 +77,7 @@ Each phase needs separate owner authorisation. None brings forward the roadmap's
 
 - The CLI crate has no library target, and text resolution against an Observation without stepping is crate-internal. Reader #93 proposes extracting the interpreter but is unmerged. Both can be supplied outside Core.
 - Core compile diagnostics carry JSON paths into the lowered Core document. Preset lowering records no provenance back to authored source. A source map belongs in the Workshop lowering layer, outside Core.
-- Core exposes `step_with_diagnostics` (one code/detail diagnostic), `observe` and `inspect_debug` (full committed state). It does not report which rule matched or which guard failed. That explanation cannot be rebuilt outside Core without duplicating the rules engine, which these KDDs reject. **Open owner question:** whether to add a bounded, read-only evaluation trace to Core, which is in maintenance mode. V1 diagnostics must work without it.
+- Core exposes `step_with_diagnostics` (one code/detail diagnostic), `observe` and `inspect_debug` (full committed state). It does not report which rule matched or which guard failed. That explanation cannot be rebuilt outside Core without duplicating the rules engine, which these KDDs reject. **Owner decision (14 December 2026):** Studio V1 is built without a Core evaluation trace, and Core is not reopened unnecessarily. A narrowly scoped, read-only diagnostic interface may be introduced later, as a separately reviewed Core change, only when a demonstrated need exists. Its output stays in author tooling and out of the ordinary player experience.
 
 **Studio V1 (S2) includes:**
 
