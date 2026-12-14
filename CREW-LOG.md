@@ -2253,3 +2253,24 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):**
   - `NativeReaderDeviceTest` on exact final APK: **PASS (`1.365s`, `OK (1 test)`)**; cold launch **`401 ms`**; Native Heap PSS **`9,700 KB` (~9.5 MiB)** (~0.4 MiB delta over choice-only READER-001); live Folio Press screenshot verified.
 - **Verdict:** **GO (Draft Review)**, gated on `#93` and `#23` review/merge before promotion.
+
+---
+
+## 2026-12-14 — Anti: M4a.3 (The Adventure Archive, Local Import & Offline Bookshop) — Android PR #25
+
+**Slice:** M4a.3 — implement the two-tab Folio Press **Archive | Bookshop** home screen, fail-closed Rust-validated local world import (Android SAF), and full-screen Reader navigation in `:reader`.
+
+### Delivery Identities
+- **Android Draft PR:** `sillymotives/thinkbrain-android#25` (`feat/reader-003-archive-bookshop` → `feat/reader-002-free-text`, stacked on `#24`, `#23`, and `sillymotives/thinkbrain-engine#93`), exact HEAD `aa533f912ea72b31aff952ffad1637231fcc1ad3`. Full Gem review report: `docs/reader-003/READER-003-ARCHIVE-BOOKSHOP.md`.
+- **Rust Staged Local Import (`reader/native/`):** Scalar-only FFI (`tb_reader_stage_clear`, `tb_reader_stage_push_u64`, `tb_reader_validate_staged`, `tb_reader_open_staged`, zero raw pointers, `#![deny(unsafe_code)]`), bounded at 256 KiB world / 1 MiB grammar, validated through `thinkbrain-core` + `thinkbrain-text` before saving to `FileLocalWorldStore` with explicit **`LOCAL IMPORT · UNSIGNED`** badging (ADR-001).
+- **Offline Bookshop (`BookshopCatalog.kt`):** Clean `BookshopCatalogProvider` boundary following ADR-001 ("One Pound Feesh") — filterable (`All Editions`, `Free & Ready`, `First-Party (£1)`), direct Play for bundled starters, and honest pre-launch editorial previews for *The Secret That Wasn't*, *The Errata Clerk*, and *Energy Never Dies… But You Can* (zero commercial payloads bundled, zero fake billing, zero `INTERNET` permission).
+
+### Qualification Evidence (Exact Final APKs)
+- **Rust & 16 KiB Libraries (`prepare-native.sh`):** `cargo clippy --locked --all-targets -- -D warnings` (0 warnings), `cargo test --locked` **5/5 PASS (`0.04s`)**, 16 KiB `llvm-readelf` PASS on all 4 `.so` libraries.
+- **Gradle, JVM & APK Verification:** `:reader:testDebugUnitTest` **6/6 PASS (`0.589s`)**; `reader-debug.apk` (15 MiB, SHA-256 `c0f541268722616116f834b3f713663a6ddd08532f57afbe1c1bf3cd688b26dd`): `zipalign -c -P 16 -v 4` **OK**, `apksigner verify` **OK**, **zero `INTERNET` permission**, **zero Python/Chaquopy**, **zero `:app` edits**.
+- **Offline 16 KiB Android 35 KVM Emulator (`PAGE_SIZE=16384`, Airplane ON, Wi-Fi disabled):**
+  - `ReaderInstrumentationTest` (Archive → Bookshop → *The Secret That Wasn't* preview → Archive → Play *Lantern Watch* → `Hide Actions` Classic Free-Text walkthrough → `World complete.` → `← Archive` → *Locked Door* choice-only): **PASS (`32.094s`, `OK (1 test)`)**.
+  - `NativeReaderDeviceTest`: **PASS (`8.519s`, `OK (1 test)`)**; `ZERO_THINKBRAIN_CRASHES`.
+- **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):**
+  - `NativeReaderDeviceTest`: **PASS (`1.5s`, `OK (1 test)`)**; cold launch **`456 ms`**; TOTAL PSS **`113,768 KB` (~111 MiB)**; live Folio Press Archive & Bookshop screenshots verified.
+- **Verdict:** **GO (Draft Review)**, stacked on `#93`, `#23`, and `#24`.
