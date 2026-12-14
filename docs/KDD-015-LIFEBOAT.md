@@ -4,6 +4,7 @@
 **Status:** Owner-endorsed design direction; technical acceptance contract proposed for independent review.  
 **Depends on:** KDD-08 through KDD-14 (drafts #94–#100).  
 **Scope:** Studio and shared Creator Workshop project persistence, undo/redo, crash recovery, local revisions, experimentation, backups and external-edit reconciliation.  
+**Delivery phase:** V1 includes undo/redo, crash recovery, baseline conflict detection, named local copies and manual whole-folder backup with verified restore. Branch history, merge, and archive or automatic backup are deferred; see [KDD-08 delivery phasing](KDD-008-SOVEREIGN-CREATOR.md#delivery-phasing-and-v1-cutline).  
 **Decision owner:** Duncan.
 
 ## Context
@@ -62,6 +63,8 @@ Stage a candidate source operation against an identified baseline. Preserve exis
 Choose and qualify a recoverable project transaction protocol for multi-file operations. The intended property is that after a process interruption, partial write or failed recovery step, the user can recover a coherent prior or new revision, or an explicitly identified incomplete candidate; a torn combination must not be misrepresented as a complete saved project. Project-level coherent reads through cooperating tools must not depend on observing a sequence of partially published edits.
 
 A rename, temporary file or successful file write alone does not establish multi-file atomicity, crash consistency or power-loss durability. Evaluate staging, manifests, journaling, immutable revision storage or other minimal mechanisms against real supported filesystems and operating systems. The exact storage design and durability envelope are deferred. Document unsupported filesystems and failure behaviour; fail safely rather than advertise an unqualified guarantee.
+
+A candidate V1 approach starts with a per-file content-hash baseline check at the write boundary. Write to a temporary file in the same directory, flush it, then replace the original atomically for the platform. POSIX needs a rename after fsync, including the directory. Windows replacement semantics differ and need their own qualification. Before any multi-file operation, keep a pinned local copy of the prior revision. This protects individual files and keeps a recoverable prior copy. It does not by itself provide project-wide atomicity, a coherent multi-file read, race-free external writes or power-loss durability. V1 must either qualify coherent captured revisions and recoverable multi-file changes on this basis, or restrict the multi-file operations it cannot support. A custom transactional revision store is not assumed.
 
 Automatic recovery should capture unsaved work at a practical bounded cadence and before risky operations where feasible, using measured storage and I/O costs. Explain the last recoverable point and any possible loss window. On restart, show the last persisted revision and candidate recovery data, let the creator inspect and choose, and preserve the original until a deliberate resolution. Never silently replace a valid project with an unvalidated autosave. Do not repeatedly overwrite the only recoverable copy.
 

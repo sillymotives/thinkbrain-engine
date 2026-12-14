@@ -56,7 +56,7 @@ Creators should be able to inspect which conditions select a line, what state th
 
 ### 4. Explicit evaluation and real previews
 
-Reuse KDD-10's rules about typed parameters, eligibility, discovery, first-match selection, ordered effects, triggers, ending precedence and transaction boundaries. Preserve existing distinctions between ordered and ranked authoring patterns where supported. A variant editor must expose actual condition/selection order and the supported fallback contract; random alternatives use explicit authored bounded seeded mechanisms, not uncontrolled UI randomness.
+Reuse KDD-10's rules about typed parameters, eligibility, discovery, first-match selection, ordered effects, triggers, ending precedence and transaction boundaries. Preserve existing distinctions between ordered and ranked authoring patterns where supported; ranked selection is an authoring pattern over ordered `first_match`, not a Core runtime mode. A variant editor must expose actual condition/selection order and the supported fallback contract; random alternatives use explicit authored bounded seeded mechanisms, not uncontrolled UI randomness.
 
 Distinguish three preview surfaces:
 - **Writing preview:** inspect a literal or template with explicitly supplied, clearly labelled hypothetical inputs. This demonstrates possible prose, not actual runtime reachability, event success or a committed world state.

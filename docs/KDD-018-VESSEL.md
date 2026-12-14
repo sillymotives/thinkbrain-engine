@@ -4,6 +4,7 @@
 **Status:** Proposed technology-selection strategy; candidate recommendation awaiting owner and independent review. No framework selected.  
 **Depends on:** KDD-08 through KDD-17 (drafts #94–#103).  
 **Scope:** Studio's GUI technology, host integration, target platforms, distribution and evidence required to select a maintainable implementation.  
+**Delivery phase:** S1, after the S0 headless Workshop facade; see [KDD-08 delivery phasing](KDD-008-SOVEREIGN-CREATOR.md#delivery-phasing-and-v1-cutline).  
 **Decision owner:** Duncan.
 
 ## Context
@@ -48,7 +49,7 @@ Slint offers a native Rust-compatible declarative UI and is a plausible challeng
 
 Keep Core independent of GUI and host I/O. Shared Workshop functionality owns authoring operations, validation, deterministic compilation, interpretation and execution. Project persistence and privileged host operations belong outside Core under the separately qualified KDD-15 and KDD-17 contracts.
 
-The UI is an editing and presentation client. Use bounded, structured Rust-facing operations with explicit revision and session preconditions. No duplicated compiler, rules interpreter, grammar engine or authoritative second world model in TypeScript. Display state and draft buffers are not authority. Preserve the full typed integer domains across any serialization bridge; do not silently round 64-bit values through JavaScript Number.
+The UI is an editing and presentation client. Use bounded, structured Rust-facing operations with explicit revision and session preconditions. No duplicated compiler, rules interpreter, grammar engine or authoritative second world model in TypeScript. Display state and draft buffers are not authority. Preserve the full typed integer domains across any serialization bridge; do not silently round 64-bit values through JavaScript Number. Carry them across the bridge as the existing canonical decimal strings (`DecimalI64`, `DecimalU64`). Qualify round-trips of `i64::MIN`, `i64::MAX`, `2^53+1` and `u64::MAX`, and reject malformed or out-of-range input.
 
 Bundle required local UI resources. No mandatory external fonts, CDNs, analytics, network sign-in or model calls. Treat authored narrative, imports, media alternatives and other untrusted strings as data, not executable HTML, JavaScript, host commands or authorization. Qualify rendering sanitization, navigation restrictions, least-privilege command exposure and relevant content security policy. Tauri capability declarations alone do not validate application-specific authority or source revision checks.
 
@@ -64,7 +65,7 @@ Offline use and offline installation are distinct. Qualify the selected distribu
 
 ### 4. Operation Sea Trials: bounded feasibility
 
-Only after owner authorization and a concrete creator requirement, prepare a small original synthetic editor workload. It is a disposable or independently reviewable feasibility artifact, not the beginning of an uncontrolled Studio implementation.
+Only after owner authorization, a concrete creator requirement and S0 qualification, prepare a small original synthetic editor workload. It is a disposable or independently reviewable feasibility artifact, not the beginning of an uncontrolled Studio implementation.
 
 Use the same authored fixture and acceptance tasks for any candidate being compared:
 - Open an editable world and preserve its source on no-op inspection.
@@ -75,6 +76,11 @@ Use the same authored fixture and acceptance tasks for any candidate being compa
 - Exercise a save/recovery or revision-conflict flow within the available qualified persistence contract. Any mock is explicitly labelled and cannot satisfy the persistence gate.
 - Demonstrate keyboard-only and actual assistive-technology operation of representative tasks. A visual graph cannot be the sole usable editing surface.
 - Render adversarial authored strings without executing them or exposing privileged operations.
+
+Hard gates for any candidate, applied with the same tasks on the first (Linux) host:
+- 64-bit precision across the UI bridge, as in §2.
+- Representative tasks completed with Orca over AT-SPI on the candidate's Linux rendering stack (WebKitGTK for Tauri). Measure against a proposed WCAG 2.2 AA baseline, interpreted for a desktop application. This is a target for owner ratification, not a conformance claim.
+- Peak and steady memory for the full process tree, including WebKitWebProcess and other helper processes, with measured memory reclaim after repeated project open/close on the older Linux hardware.
 
 Record release-build cold/warm startup, process-tree peak and steady memory (including WebView processes where applicable), installed/download sizes and runtime dependencies, editing/search responsiveness, compile/test responsiveness, repeated project open/close behaviour and resource recovery. Record workload size, hardware, OS/runtime versions, toolchain, dependency lock and measurement method. Use a representative dense original world, not merely padded JSON or a blank screen. Compare actual creator tasks and development/maintenance effort, not just framework LOC.
 
@@ -107,6 +113,6 @@ If the leading candidate meets the gates, the owner may ratify it in a separate 
 
 ## Non-authorisation
 
-This KDD proposes the selection process and a leading candidate. It does not authorize building the prototype, creating a product repository, adding dependencies, selecting a final framework or frontend library, introducing a new Core feature, freezing source/project/package formats, changing budgets or bringing forward the roadmap's independent Studio/MCP start gates. No Reader, adventure or release milestone changes.
+This KDD proposes the selection process and a leading candidate. It does not authorize building the prototype, creating a product repository, adding dependencies, selecting a final framework or frontend library, introducing a new Core feature, freezing source/project/package formats, changing budgets or bringing forward the roadmap's M7 start gates: for Studio, a concrete author or player requirement per capability; for Operation Open Door, owner approval, concrete independent-creator need and qualified shared contracts. No Reader, adventure or release milestone changes.
 
 The complete KDD-08 through KDD-18 stack should receive an integrated independent review before implementation planning: check internal consistency, essential versus deferred capabilities, scope and dependencies, accessibility, source integrity, security and actual Workshop gaps.
