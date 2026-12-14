@@ -2233,3 +2233,23 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Offline 16 KiB Android 35 KVM Emulator (`PAGE_SIZE=16384`, `airplane_mode_on=1`, `wifi_status=Wifi is disabled`):** `ReaderInstrumentationTest` **PASS (`OK (1 test)`, `13.209s`)**; cold launch `3,178 ms`, rotation preserved `PID=5424`, kill/relaunch `3,204 ms`.
 - **Physical Pixel 10 Pro (`blazer`, `arm64-v8a`, Android 17 / API 37):** Coexisted side-by-side with untouched `com.sillymotives.thinkbrain.prototype`; Espresso-free `NativeReaderDeviceTest` **PASS (`OK (1 test)`, `1.358s`)**; cold launch **`426 ms`** / kill+relaunch **`405 ms`** (`0` fatal exceptions); `dumpsys meminfo` Native Heap **`9,319 KiB` (~9.1 MiB)**, Dalvik Heap `4,123 KiB`, TOTAL PSS `138,072 KiB`; live Folio Press screenshot verified.
 - **Verdict:** **GO** for Gem independent review (no unilateral merges, no package installation, no commercial content, no save migration, no paid hosted CI).
+
+---
+
+## 2026-12-14 — Anti: M4a.2 (Free-Text Gameplay & Classic Mode Toggle) — Android PR #24
+
+**Slice:** M4a.2 — connect native Rust Android `:reader` directly to `thinkbrain-text` (`sillymotives/thinkbrain-engine#93`), bundle MPL-2.0 `lantern_watch` alongside `locked_door`, and give players a Folio Press free-text command bar plus a player-controlled **"Hide Actions / Show Actions" ("training wheels")** toggle for Classic Free-Text play.
+
+### Delivery Identities
+- **Android Draft PR:** `sillymotives/thinkbrain-android#24` (`feat/reader-002-free-text` → `feat/reader-001-first-light`, stacked on `#23`), exact HEAD `127dc1473f27bec6691ef212367ef0970cbb99f1`. Full Gem review report: `docs/reader-002/READER-002-FREE-TEXT.md`.
+- **Engine Dependency (Stacked):** `sillymotives/thinkbrain-engine#93` (`feat/reader-001-thinkbrain-text`), exact SHA-256 `a1433713e8011f59a2dc6375c93fee9a791bff35dd0b7ed4a5580f29aa0ddb2f` (`thinkbrain-core` unchanged `cadac9d5...`, `thinkbrain-text` `03751bad...`). Zero Core changes; zero interpretation in Kotlin; zero `:app` changes.
+
+### Qualification Evidence (Exact Final APKs)
+- **Rust & 16 KiB Libraries (`prepare-native.sh`):** `cargo clippy --locked --all-targets -- -D warnings` (0 warnings), `cargo test --locked` **4/4 PASS (`0.01s`)**, 16 KiB `llvm-readelf` PASS on all 4 `arm64-v8a` & `x86_64` `.so` libraries; authentic Cargo-generated `Cargo.lock` and verified SHA-256 fixture provenance (`lantern_watch_world.json` `ac76fa5c...`, `lantern_watch_grammar.json` `af082b70...`).
+- **Gradle, JVM & APK Verification:** `:reader:testDebugUnitTest` **4/4 PASS (`0.515s`)**; `reader-debug.apk` (15 MiB, SHA-256 `be3c79e7ee7e9475f26911ed321887714c4ad45878fd8dc00d4edf3e2231604e`): `zipalign -c -P 16 -v 4` **OK**, `apksigner verify` **OK**, **zero `INTERNET` permission**, **zero Python/Chaquopy**.
+- **Offline 16 KiB Android 35 KVM Emulator (`PAGE_SIZE=16384`, Airplane ON, Wi-Fi disabled):**
+  - `ReaderInstrumentationTest` (training wheels OFF via `Hide Actions` + full typed `lantern_watch` playthrough -> `World complete.` + switch to choice-only `locked_door`): **PASS (`22.794s`, `OK (1 test)`)**.
+  - `NativeReaderDeviceTest`: **PASS (`9.629s`, `OK (1 test)`)**; zero crashes in `com.sillymotives.thinkbrain.reader.dev`.
+- **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):**
+  - `NativeReaderDeviceTest` on exact final APK: **PASS (`1.365s`, `OK (1 test)`)**; cold launch **`401 ms`**; Native Heap PSS **`9,700 KB` (~9.5 MiB)** (~0.4 MiB delta over choice-only READER-001); live Folio Press screenshot verified.
+- **Verdict:** **GO (Draft Review)**, gated on `#93` and `#23` review/merge before promotion.
