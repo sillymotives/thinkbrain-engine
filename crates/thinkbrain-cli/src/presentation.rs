@@ -119,6 +119,7 @@ pub(crate) fn transcript(
             .find(|a| &a.action_id == action_id && &a.bindings == bindings)
             .map_or(action_id.as_str(), |a| a.label.as_str());
         writeln!(out, "\nAttempt {}: {}", index + 1, plain(label))?;
+        let was_ended = obs.ended.is_some();
         outcome(out, &session.step(event))?;
         obs = match session.observe() {
             Ok(obs) => obs,
@@ -127,7 +128,9 @@ pub(crate) fn transcript(
                 return Ok(ExitCode::FAILURE);
             }
         };
-        observation(out, &obs)?;
+        if !was_ended {
+            observation(out, &obs)?;
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

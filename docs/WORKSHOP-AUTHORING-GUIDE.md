@@ -173,9 +173,30 @@ Entity-to-entity links are declared as typed relations (there is no `entity_ref`
 - `set_prop`, `copy_prop`, `adjust_int`, `adjust_int_by_prop`
 - `set_rel`, `clear_rel`
 - `roll_int`, `choose_weighted` (deterministic seeded RNG)
-- `call_block` (`name`, optional `args`) invoking reusable effect sequences in top-level `"blocks": { "<name>": { "params"?: {...}, "effects": [...] } }` (acyclic)
+- `call` (`block`, optional `args`) invoking reusable effect sequences in top-level `"blocks": { "<name>": { "params"?: {...}, "effects": [...] } }` (acyclic)
+- `first_match` (`arms`: ordered `{ "when": <pred>, "effects": [...] }` entries; optional `else` effect array): choose the first matching arm against the current provisional state, then continue the surrounding effect sequence. No matching arm and no `else` is a no-op.
 - `emit` (`text` or `variants` + `fallback`), `emit_cue` (`asset_id`, `channel`: `sfx|ambience|music|voice|image`, `alt_text`)
 - `reject` (`code`, `text` or `variants` + `fallback`)
+
+### Reusing effects and counting committed actions
+
+A reusable block is declared in `core.blocks` (raw Core: top-level `blocks`). For example, the complete, original [Signal Chime example](../fixtures/examples/signal_chime/author.json) calls a parameterized block using `{"op":"call","block":"tick","args":{"target":"chime"}}`, and uses `first_match` to choose a cue and narrative from the updated count. It also demonstrates rollback of both the counter and an emitted cue when a later effect rejects the action.
+
+`call_block` and `name` are **not** the effect syntax. The block declaration's parameter names map to Kind strings; calls supply entity references for every parameter. For enum inequality, use `{"op":"not","item":{"op":"prop_eq","entity":"chime","prop":"state","value":"ready"}}` (substitute a real entity/property/value); no separate `prop_neq` operator is required.
+
+Run the example from the repository root:
+
+```sh
+thinkbrain compile fixtures/examples/signal_chime/author.json --emit-core > /tmp/signal_chime.core.json
+thinkbrain validate /tmp/signal_chime.core.json --json
+thinkbrain run /tmp/signal_chime.core.json --events fixtures/examples/signal_chime/events.json --seed 42 --json
+```
+
+Use a new output path. The example's first action is deliberately refused, leaving the observation unchanged and emitting no committed cue; the next two actions decrement the count, with the final one emitting the chime and reaching the ending.
+
+There is no automatic per-step hook or wall-clock tick. If every committed action must advance an authored clock, call a shared block in every successful rule, **including generated actions**. Use `compile --emit-core` and `compile --list-actions` to inspect generated declarations and their owners. For a spatial preset's move action, copy its full generated declaration into an owner-checked `replacements` entry and append the tick call to the successful movement rule (not refusal rules). Preserve existing guards, IDs, position, and parameters. Recompile and test both blocked and successful movement. See [spatial authoring](M3A1-SPATIAL-AUTHORING.md). Do not emulate a per-step hook with `becomes_true`: it fires on a false-to-true transition, not on every commit. Use explicit time-advance actions for simulated time.
+
+Audio is declarative: `emit_cue` requests presentation of a locally resolved asset with an accessible text alternative. CLI playtests show the text; actual audio decoding/playback belongs to the Reader host, not Core. See [media cue semantics](WORLD-CORE-AUTHORING-GUIDE.md#8-actions-rules-effects-triggers-views--endings).
 
 ### Triggers, Views, and Endings
 - **`triggers`:** `{ "id", "activation": "becomes_true", "when": <pred>, "effects": [...] }`. Fires at most once per step in declaration order when `when` transitions `false -> true`.
@@ -231,11 +252,11 @@ A text sidecar maps normalized player input (lowercase, collapsed whitespace, `<
 - **`routes`:** Optional exact-phrase routes (`phrase`, `action_id`, optional `bindings`, optional `requires_visible`). Exact routes remain first-class whenever a one-off phrase is clearest.
 - **`patterns`:** Compositional templates using:
   - `@group` (up to 2 per template),
-  - `[word]` explicit optional literal token (up to 2 per template),
+  - `[word]` explicit optional **single literal token** (up to 2 per template); `[to the]` is invalid. `[to] [the]` permits either word independently; use separate templates or a phrase group if the two-word phrase must be optional as a unit,
   - `0`, `1`, or `2` whole-token `{slot}` placeholders (every template in a pattern's `templates` array must declare the exact same slots in the exact same order, and every pattern must start with a literal token other than `q`, `quit`, or digits).
   - **Typed slots** match an action parameter name and bind that parameter.
   - **Fixed `bindings`** supply constant parameter values (automatically required to be visible).
-  - **Match-only slots** (not an action parameter) require a non-empty `"slots": { "<name>": { "allow": [...] } }` list.
+  - **Match-only slots** (not an action parameter) require a non-empty `"slots": { "<name>": { "allow": [...] } }` list. For a zero-parameter action, a pattern such as `ring {object}` with `"slots":{"object":{"allow":["chime"]}}` matches the visible noun without passing a parameter. Do not add a fixed binding to a zero-parameter action.
   - **Slot restrictions:** `"allow"` or `"exclude"` (mutually exclusive) and optional `"scope": { "view": "<view_id>", "section": "<section_title>" }` restricting matching strictly to entities currently listed in that player-visible `EntityList` section (for example `"Items here"` vs `"Carried"`).
   - **Pair restrictions:** `"allow_pairs"` or `"exclude_pairs"` (2-slot patterns only).
   - **Affordance gate:** `"requires_advertised": true` (default `false`) requires the resolved `(action_id, bindings)` to be currently present in `Observation.affordances`. Leave `false` on unadvertised experimentation actions (`discover_when: false`).
@@ -279,6 +300,8 @@ Keep three distinct layers clear when designing a world:
 3. **Text-layer observation visibility:** The set of entities visible to `lexicon`, `{slot}`, `bindings`, `requires_visible`, and `requires_any_visible` consists **strictly** of:
    - entities listed in any `EntityList` section of the current `Observation`, plus
    - entities bound in currently advertised `Observation.affordances`.
+
+Each `EntityList` has one `entity_kind`. For several Kinds, supply separate filtered lists in the same view (or separate views); all their listed entities contribute to the same observation visibility set. Do not collapse distinct Kinds just to make their nouns addressable. A scoped slot only matches its explicitly named section.
 
 > **Common pitfall:** A `PropertyList` section displays property values (for `reads` and `selectors`), but it does **not** add entities to the text-layer visibility set. If players must refer to an entity by noun (or if a rule lists it in `requires_visible`), include it in an `EntityList` view section or an advertised affordance. Hidden entities never match, never cause ambiguity, and never leak existence.
 
@@ -333,6 +356,16 @@ Placed before the subcommand (`thinkbrain --admission workshop-experimental vali
 
 ---
 
+### Repeatable text playtest transcripts
+
+Append `--echo-input` to `play-text` to include each valid UTF-8 input line in the output, with terminal controls neutralized. Append `--compact` to avoid redisplaying the unchanged observation after a refused action; committed actions still display the new observation. Both options are opt-in. Place these flags after the optional `--seed <u64>` pair. For example:
+
+```sh
+thinkbrain play-text author.json --aliases grammar.json --seed 42 --echo-input --compact < commands.txt > transcript.txt
+```
+
+Keep the command file and transcript together. Read-only commands and unknown input do not advance gameplay. Text-only transcripts display committed media alternatives, not sound playback.
+
 ## 10. Checkpointing and Deterministic Replay
 
 Use `run` for end-to-end event transcripts and `checkpoint` for split save/restore verification (`thinkbrain-snapshot-exp-2`):
@@ -349,6 +382,7 @@ thinkbrain checkpoint fixtures/examples/lantern_watch/author.json \
 
 - `--out` refuses to overwrite any existing path (atomic no-clobber publish).
 - `--load` and `--seed` cannot be combined; the loaded snapshot's RNG state is authoritative.
+- Successful checkpoint stdout is one JSON object with `committed`, `refused`, `budget_exceeded` and `observation` (not `final_observation`); see [Creator checkpoints](CREATOR-CHECKPOINTS.md). The counts refer to the supplied event batch.
 - Snapshots carry `world_id`, `world_digest`, and `execution_profile_id`; any mismatch fails closed without modifying state.
 
 ---

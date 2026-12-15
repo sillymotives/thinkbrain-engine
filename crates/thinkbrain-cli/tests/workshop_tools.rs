@@ -658,3 +658,225 @@ fn librarian_world_core_authoring_guide_lamp_example_validates_and_runs() {
     let _ = fs::remove_file(&world_file);
     let _ = fs::remove_file(&events_file);
 }
+
+#[test]
+fn quill_signal_chime_documented_blocks_first_match_and_cue_rollback() {
+    let author = "fixtures/examples/signal_chime/author.json";
+    let events = "fixtures/examples/signal_chime/events.json";
+    let core = run_ok(&["compile", author, "--emit-core"]);
+    let file = temp_file("signal_chime_core.json", &core);
+    let path = file.to_str().unwrap();
+    let valid: Value = serde_json::from_str(&run_ok(&["validate", path, "--json"])).unwrap();
+    assert_eq!(valid["valid"], true);
+    let args = ["run", path, "--events", events, "--seed", "42", "--json"];
+    let output = run_ok(&args);
+    assert_eq!(output, run_ok(&args));
+    let report: Value = serde_json::from_str(&output).unwrap();
+    let steps = report["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(steps[0]["outcome"]["status"], "refused");
+    assert_eq!(steps[0]["observation"], report["initial_observation"]);
+    assert!(!output.contains("cancelled_click"));
+    assert_eq!(steps[1]["outcome"]["status"], "committed");
+    assert_eq!(steps[1]["outcome"]["media_cues"], json!([]));
+    assert_eq!(steps[1]["observation"]["step"], "1");
+    assert!(output.contains("One signal remains."));
+    assert_eq!(steps[2]["outcome"]["status"], "committed");
+    assert_eq!(steps[2]["observation"]["step"], "2");
+    assert_eq!(steps[2]["observation"]["ended"], "signal_complete");
+    let cues = steps[2]["outcome"]["media_cues"].as_array().unwrap();
+    assert_eq!(cues.len(), 1);
+    assert_eq!(cues[0]["asset_id"], "signal_chime");
+    let _ = fs::remove_file(&file);
+}
+
+#[test]
+fn quill_optional_phrase_diagnostics_identify_brackets_not_slots() {
+    let author = "fixtures/examples/lantern_watch/author.json";
+    let source =
+        fs::read_to_string(root().join("fixtures/examples/lantern_watch/grammar.json")).unwrap();
+    for section in ["patterns", "diagnostics"] {
+        let mut grammar: Value = serde_json::from_str(&source).unwrap();
+        grammar[section][0]["template"] = json!("@take [to the] {item}");
+        let file = temp_file("optional_phrase.json", &grammar.to_string());
+        let out = run_raw(&[
+            "check-text",
+            author,
+            "--aliases",
+            file.to_str().unwrap(),
+            "--json",
+        ]);
+        assert!(!out.status.success());
+        let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert!(result["error"]["path"].as_str().unwrap().contains(section));
+        assert!(
+            result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("optional literals must be single whole tokens")
+        );
+        let _ = fs::remove_file(&file);
+    }
+}
+
+#[test]
+fn quill_text_playtest_echo_and_opening_order() {
+    let author = "fixtures/examples/lantern_watch/author.json";
+    let grammar = "fixtures/examples/lantern_watch/grammar.json";
+    let mut child = cli()
+        .args([
+            "play-text",
+            author,
+            "--aliases",
+            grammar,
+            "--seed",
+            "42",
+            "--echo-input",
+            "--compact",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"stamp\nhelp\n\x1b[31munknown\nq\n")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let transcript = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        transcript.find("Lantern Watch").unwrap()
+            < transcript.find("lantern_watch | Step 0").unwrap()
+    );
+    assert!(transcript.contains("Input: stamp"));
+    assert!(transcript.contains("Input: help"));
+    assert!(transcript.contains("Input: q"));
+    assert!(!transcript.contains('\u{1b}'));
+    assert_eq!(transcript.matches("lantern_watch | Step 0").count(), 1);
+}
+
+#[test]
+fn quill_human_replay_reports_ending_only_once_after_post_ending_refusal() {
+    let core = run_ok(&[
+        "compile",
+        "fixtures/examples/signal_chime/author.json",
+        "--emit-core",
+    ]);
+    let file = temp_file("signal_chime_core_human.json", &core);
+    let events = temp_file(
+        "signal_chime_post_ending.json",
+        r#"[{"kind":"player_action","action_id":"ring"},{"kind":"player_action","action_id":"ring"},{"kind":"player_action","action_id":"ring"}]"#,
+    );
+    let transcript = run_ok(&[
+        "run",
+        file.to_str().unwrap(),
+        "--events",
+        events.to_str().unwrap(),
+        "--seed",
+        "42",
+    ]);
+    assert_eq!(transcript.matches("The adventure has ended.").count(), 1);
+    assert!(transcript.contains("Attempt 3:"));
+    let _ = fs::remove_file(&file);
+    let _ = fs::remove_file(&events);
+}
+
+#[test]
+fn quill_shared_tick_includes_owner_checked_generated_movement() {
+    let author = "fixtures/authoring/spatial_workshop.json";
+    let mut doc: Value =
+        serde_json::from_str(&fs::read_to_string(root().join(author)).unwrap()).unwrap();
+    let emitted: Value =
+        serde_json::from_str(&run_ok(&["compile", author, "--emit-core"])).unwrap();
+    let mut movement = emitted["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| action["id"] == "map_move")
+        .unwrap()
+        .clone();
+    doc["core"]["kinds"]["Clock"] = json!({
+        "properties": {
+            "remaining": {
+                "type": "int", "default": 3, "min": 0, "max": 3,
+                "overflow_policy": "reject", "underflow_policy": "reject"
+            }
+        }
+    });
+    doc["core"]["entities"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"clock","kind":"Clock"}));
+    doc["core"]["blocks"] = json!({
+        "tick": {
+            "effects": [
+                {"op":"adjust_int","entity":"clock","prop":"remaining","delta":-1}
+            ]
+        }
+    });
+    doc["core"]["views"] = json!([{
+        "id":"clock_status",
+        "title":"Clock",
+        "sections":[{
+            "kind":"property_list",
+            "title":"Time",
+            "entries":[{"entity":"clock","prop":"remaining","label":"Remaining"}]
+        }]
+    }]);
+    let tick = json!({"op":"call","block":"tick"});
+    doc["core"]["actions"][0]["rules"][0]["effects"]
+        .as_array_mut()
+        .unwrap()
+        .push(tick.clone());
+    movement["rules"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap()["effects"]
+        .as_array_mut()
+        .unwrap()
+        .push(tick);
+    doc["replacements"] = json!([{
+        "owner":"map",
+        "section":"actions",
+        "id":"map_move",
+        "declaration":movement
+    }]);
+    let source = temp_file("timed_spatial.json", &doc.to_string());
+    let core = run_ok(&["compile", source.to_str().unwrap(), "--emit-core"]);
+    let core_file = temp_file("timed_spatial_core.json", &core);
+    let events = temp_file(
+        "timed_spatial_events.json",
+        r#"[{"kind":"player_action","action_id":"map_move","bindings":{"exit":"map_exit_north"}},{"kind":"player_action","action_id":"raise_gate"},{"kind":"player_action","action_id":"map_move","bindings":{"exit":"map_exit_north"}}]"#,
+    );
+    let output: Value = serde_json::from_str(&run_ok(&[
+        "run",
+        core_file.to_str().unwrap(),
+        "--events",
+        events.to_str().unwrap(),
+        "--seed",
+        "42",
+        "--json",
+    ]))
+    .unwrap();
+    let steps = output["steps"].as_array().unwrap();
+    assert_eq!(steps[0]["outcome"]["status"], "refused");
+    assert_eq!(steps[0]["observation"], output["initial_observation"]);
+    for (index, remaining) in [(1, "2"), (2, "1")] {
+        assert_eq!(steps[index]["outcome"]["status"], "committed");
+        let clock = steps[index]["observation"]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|view| view["id"] == "clock_status")
+            .unwrap();
+        assert_eq!(clock["sections"][0]["entries"][0]["value"], remaining);
+    }
+    for file in [source, core_file, events] {
+        let _ = fs::remove_file(file);
+    }
+}

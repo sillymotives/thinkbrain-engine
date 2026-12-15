@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "player_action",
+    "action_id": "cancel_test"
+  },
+  {
+    "kind": "player_action",
+    "action_id": "ring"
+  },
+  {
+    "kind": "player_action",
+    "action_id": "ring"
+  }
+]

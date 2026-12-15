@@ -51,7 +51,7 @@ The same pattern binds either order, for example `compare old map with captain l
 
 - **Templates:** Each pattern provides either `"template": "..."` or a non-empty `"templates": [...]` list. Every expanded template must begin with a literal token (never `q`, `quit`, or digits) and use `0`, `1`, or `2` distinct whole-token `{slot}` placeholders, in the same slot order across all templates of that pattern.
   - `@group_name` expands to every variant in `phrases["group_name"]` (up to 2 `@` references per template).
-  - `[word]` expands to optional presence/absence of that single literal token (up to 2 `[...]` optionals per template). There is no automatic language-specific article stripping; optional tokens are always explicit and author-declared.
+  - `[word]` expands to optional presence/absence of that single literal token (up to 2 `[...]` optionals per template). A bracketed multi-word phrase such as `[to the]` is invalid. `[to] [the]` makes two independent choices; use separate templates or an explicit phrase group for whole-phrase alternatives. There is no automatic language-specific article stripping; optional tokens are always explicit and author-declared.
   - Zero-slot expanded templates compile into an exact-phrase lookup table (`O(log N)` resolution) rather than scanning prefix buckets.
 - **Typed bindings & match-only slots:**
   - Any `{slot}` matching an action parameter binds that parameter to the resolved visible entity of the parameter's declared kind.
