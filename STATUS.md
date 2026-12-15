@@ -1,29 +1,30 @@
 # ThinkBrain development status
 
-Snapshot: 7 December 2026, Clean Slate combined candidate and split-gate update. Operation Dry Dock.
+Snapshot: 15 December 2026, M3-CLOSE-001 (Operation Last Bolt) reconciliation. Core is in maintenance mode.
 This is a navigation register, not a format contract, merge approval, release declaration or replacement for the roadmap. Always check the actual current branch and CI before acting.
 
 ## Merged baseline
 
-- `main`: [0cb4ad73f68e](https://github.com/sillymotives/thinkbrain-rust/commit/0cb4ad73f68ec48f772fdef6b2f460b922e601599eeace8bb02278660723a8ac).
-- M0, M1, M2, M3a.0 and M3a.1 are merged. M2 qualification applies to the originally qualified baseline, not every subsequent experimental profile.
-- [Grand Consolidation #33](https://github.com/sillymotives/thinkbrain-rust/pull/33) merged at `166fc20e63e7`; [Lean Shipwright #42](https://github.com/sillymotives/thinkbrain-rust/pull/42) followed at the baseline above.
-- Core/author exp-0/exp-1 and snapshot exp-1 remain development formats. The proposed sole sparse exp-2 cutover is not yet merged. No public format freeze, Reader release or production-game replacement.
-- [Roadmap](docs/ROADMAP.md) defines milestone gates and the proposed finite Clean Slate exit and first-release workload envelope. README/AGENTS and checkpoint correction are authored at `3594deb`; #58's final head adds this roadmap/status reconciliation. No final-head qualification is implied. Do not treat historical candidate statements as live branch status.
+- `main`: `848c653f3372a2e3d445d841e0a87632bdcabc4742f890ba4b3855a0dfabc8ee` (PR #107, carrying QUILL-002 #105 on top of READER-001 #93 and CLEAN-CARGO-001 #92). This repository was formerly named `thinkbrain-rust`; links to the old name redirect.
+- Milestones M0-M2 and the M3 clean engine integration are merged. Core and the CLI are in maintenance mode: no speculative optimisation, no new limits, no new gameplay primitives, no schema or API freeze.
+- Merged on 15 December 2026: READER-001 #93 (new `thinkbrain-text` crate, moves the text adapter out of the CLI) and QUILL-002 #105 (author tooling; arrived on `main` via #107). The tree of `main` is byte-identical to the tested #105 head `e9c0a760bbc360e13a190317c35b7ae6f5fbe7e350175fc30777b17a198c20ba`. The register for the closure mission is issue #106.
+- Admission profiles: `conservative` (256 KiB / 20,000 nodes) is the default. `workshop-experimental` (10 MiB / 700,000 nodes) is for creator experiments only; execution budgets are identical. This is a pre-existing baseline, not an expansion.
+- Commercial adventure content lives in private repositories, not here.
+- Closure status is recorded in the M3 Closure Certificate, not here. This file is a navigation register, not a merge approval or release declaration.
 
 ## Active lanes and next gates
 
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
-| Platform qualification | Kai; Gem review | #58 includes #43; #34 distinct earlier probe | Earlier #58 head green; exact final-head hosted Rust/M2a/M2b and WASI required. Physical Pixel, constrained 3 GB emulator and browser memory retention are Reader gates. |
-| Core / Clean Slate | Umbral; Gem review | #57 preserved; Core delta `897342d`; combined code/test commit `3594deb` plus final docs | GEM-024: zero Core objections; corrected M-11 heap evidence PASS (static). Final exact-head checks and CLI `play-text` peak remain. Conservative default unchanged; #61 excluded. Maintenance mode after approved integration. |
-| Creator Workshop (M3) | Kai; Gem review | #58 integrated Errata/text/checkpoints; #54 records/deductions; #56 journal probe | All three observed heads green independently; reconcile onto qualified Core, address GEM-022 journal findings, complete dialogue, full Errata parity and audited docs/help before Quill #2. |
-| Secret / Last Orders | Adventure contributors; independent source review | #60 and prerequisite stack | Continue isolated source-grounded port; preserve remaining parity register and reconcile against qualified Core separately. |
-| Independent verification | Gem | Drive Crew Review, GEM-024 | Process HOLD: final exact combined-head CI/WASI, CLI peak and independent GO. Kai and Umbral each state GO; Duncan retains promotion/release authority. |
+| M3 closure | Umbral (lead), Gem (independent review), Kai (coordinator); Duncan decides | #93 and #105 merged; Midnight Bakery; The Errata Clerk overlay | Errata engine repin and qualification at the merged `main`, then Duncan's closure decision. Hosted CI was green at both tested heads and on the merge. |
+| Reader, Audio, Secret, Studio | Separate workstreams | Not M3 blockers | Do not make these closure requirements without owner approval. |
+| Core | Maintenance mode | None | Only demonstrated defects justify changes. |
 
 M3 remains the active product milestone. Core capacity experiments may run in parallel but are not a prerequisite for completing creator features. M4, commercial Reader launch and M7 Open Door remain separately gated.
 
 ## Open PR register
+
+> **Historical.** The register and CI notes below pre-date CLEAN-CARGO-001. PRs #33-#61 are superseded by the merged integration (#87, #90, #92) and are kept as evidence only; do not read their heads or run links as live status.
 
 Draft register; historical heads are retained for evidence. Short SHAs identify observed heads; the PR links are the live record.
 
@@ -73,8 +74,8 @@ Sixteen PRs closed as incorporated or superseded, not independently merged: #15,
 
 ## Next owner decisions and working practice
 
-1. Finish the finite GEM-024 process gate on #58: exact combined-head hosted CI (including instrumented Core), WASI, release guard and CLI `play-text` peak; mirror exact evidence and obtain Gem, Umbral and Kai GO before Duncan's approval. #58 already carries #53 including #43/#45/#40/#44 and #37; avoid double-applying. Physical Pixel and constrained 3 GB emulator, actual browser memory and default-limit qualification move to the Reader gate. No expanded default or public format freeze.
+1. Complete M3-CLOSE-001: repin the Errata overlay to the merged engine and re-run its qualification, then Duncan's closure decision. Draft PRs skip the heavy CI jobs, so use `workflow_dispatch` before any promotion.
 2. After integration, stop speculative Core expansion; only demonstrated defects or workload blockers justify new reviewed slices. Classify failures before re-pinning goldens; no automatic capacity increase, compatibility promise or format freeze.
-3. Finish M3 reusable presets, bounded history, full Errata parity and independent Stranger's Quill #2. Author-facing docs/help must be reviewed before Quill.
+3. Reusable presets (#62, #64), the Midnight Bakery and Stranger's Quill #2 (#105) are part of M3 closure. Only further M3 feature work beyond the completed closure scope needs owner approval before it is made a requirement.
 4. Only after an integration candidate is reviewed and promoted, reconcile its now-redundant inputs; keep stacked prerequisites and distinct evidence open until then. Do not delete branches or rewrite history.
 5. Maintain this register when dispositions or milestone gates change. A PR being green or closed does not itself authorize a merge, deployment or release.
