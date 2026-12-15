@@ -1,0 +1,162 @@
+{
+  "schema_version": "thinkbrain-author-exp-1",
+  "world_id": "signal_chime",
+  "core": {
+    "kinds": {
+      "Counter": {
+        "properties": {
+          "remaining": {
+            "type": "int",
+            "default": 2,
+            "min": 0,
+            "max": 2,
+            "overflow_policy": "reject",
+            "underflow_policy": "reject"
+          }
+        }
+      }
+    },
+    "entities": [
+      {
+        "id": "chime",
+        "kind": "Counter"
+      }
+    ],
+    "blocks": {
+      "tick": {
+        "params": {
+          "target": "Counter"
+        },
+        "effects": [
+          {
+            "op": "adjust_int",
+            "entity": "$target",
+            "prop": "remaining",
+            "delta": -1
+          },
+          {
+            "op": "first_match",
+            "arms": [
+              {
+                "when": {
+                  "op": "prop_eq",
+                  "entity": "$target",
+                  "prop": "remaining",
+                  "value": 0
+                },
+                "effects": [
+                  {
+                    "op": "emit",
+                    "text": "The final signal is ready."
+                  },
+                  {
+                    "op": "emit_cue",
+                    "asset_id": "signal_chime",
+                    "channel": "sfx",
+                    "alt_text": "A clear chime rings across the water."
+                  }
+                ]
+              }
+            ],
+            "else": [
+              {
+                "op": "emit",
+                "text": "One signal remains."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "actions": [
+      {
+        "id": "cancel_test",
+        "label": "Cancel a test signal",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "emit_cue",
+                "asset_id": "cancelled_click",
+                "channel": "sfx",
+                "alt_text": "A provisional click."
+              },
+              {
+                "op": "call",
+                "block": "tick",
+                "args": {
+                  "target": "chime"
+                }
+              },
+              {
+                "op": "reject",
+                "code": "cancelled",
+                "text": "The signal is cancelled."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ring",
+        "label": "Advance the signal",
+        "allow_when": {
+          "op": "true"
+        },
+        "discover_when": {
+          "op": "true"
+        },
+        "rules": [
+          {
+            "effects": [
+              {
+                "op": "call",
+                "block": "tick",
+                "args": {
+                  "target": "chime"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "status",
+        "title": "Signal status",
+        "sections": [
+          {
+            "kind": "property_list",
+            "title": "Counter",
+            "entries": [
+              {
+                "entity": "chime",
+                "prop": "remaining",
+                "label": "Signals remaining"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "signal_complete",
+        "when": {
+          "op": "prop_eq",
+          "entity": "chime",
+          "prop": "remaining",
+          "value": 0
+        },
+        "text": "The harbour acknowledges your signal."
+      }
+    ]
+  }
+}

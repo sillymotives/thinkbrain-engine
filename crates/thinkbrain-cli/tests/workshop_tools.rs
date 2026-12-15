@@ -658,3 +658,135 @@ fn librarian_world_core_authoring_guide_lamp_example_validates_and_runs() {
     let _ = fs::remove_file(&world_file);
     let _ = fs::remove_file(&events_file);
 }
+
+#[test]
+fn quill_signal_chime_documented_blocks_first_match_and_cue_rollback() {
+    let author = "fixtures/examples/signal_chime/author.json";
+    let events = "fixtures/examples/signal_chime/events.json";
+    let core = run_ok(&["compile", author, "--emit-core"]);
+    let file = temp_file("signal_chime_core.json", &core);
+    let path = file.to_str().unwrap();
+    let valid: Value =
+        serde_json::from_str(&run_ok(&["validate", path, "--json"])).unwrap();
+    assert_eq!(valid["valid"], true);
+    let args = ["run", path, "--events", events, "--seed", "42", "--json"];
+    let output = run_ok(&args);
+    assert_eq!(output, run_ok(&args));
+    let report: Value = serde_json::from_str(&output).unwrap();
+    let steps = report["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(steps[0]["outcome"]["status"], "refused");
+    assert_eq!(steps[0]["observation"], report["initial_observation"]);
+    assert!(!output.contains("cancelled_click"));
+    assert_eq!(steps[1]["outcome"]["status"], "committed");
+    assert_eq!(steps[1]["outcome"]["media_cues"], json!([]));
+    assert_eq!(steps[1]["observation"]["step"], "1");
+    assert!(output.contains("One signal remains."));
+    assert_eq!(steps[2]["outcome"]["status"], "committed");
+    assert_eq!(steps[2]["observation"]["step"], "2");
+    assert_eq!(steps[2]["observation"]["ended"], "signal_complete");
+    let cues = steps[2]["outcome"]["media_cues"].as_array().unwrap();
+    assert_eq!(cues.len(), 1);
+    assert_eq!(cues[0]["asset_id"], "signal_chime");
+    let _ = fs::remove_file(&file);
+}
+
+#[test]
+fn quill_optional_phrase_diagnostics_identify_brackets_not_slots() {
+    let author = "fixtures/examples/lantern_watch/author.json";
+    let source = fs::read_to_string(root().join("fixtures/examples/lantern_watch/grammar.json"))
+        .unwrap();
+    for section in ["patterns", "diagnostics"] {
+        let mut grammar: Value = serde_json::from_str(&source).unwrap();
+        grammar[section][0]["template"] = json!("@take [to the] {item}");
+        let file = temp_file("optional_phrase.json", &grammar.to_string());
+        let out = run_raw(&[
+            "check-text",
+            author,
+            "--aliases",
+            file.to_str().unwrap(),
+            "--json",
+        ]);
+        assert!(!out.status.success());
+        let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert!(
+            result["error"]["path"]
+                .as_str()
+                .unwrap()
+                .contains(section)
+        );
+        assert!(
+            result["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("optional literals must be single whole tokens")
+        );
+        let _ = fs::remove_file(&file);
+    }
+}
+
+#[test]
+fn quill_text_playtest_echo_and_opening_order() {
+    let author = "fixtures/examples/lantern_watch/author.json";
+    let grammar = "fixtures/examples/lantern_watch/grammar.json";
+    let mut child = cli()
+        .args([
+            "play-text",
+            author,
+            "--aliases",
+            grammar,
+            "--seed",
+            "42",
+            "--echo-input",
+            "--compact",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"stamp\nhelp\n\x1b[31munknown\nq\n")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let transcript = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        transcript.find("Lantern Watch").unwrap()
+            < transcript.find("lantern_watch | Step 0").unwrap()
+    );
+    assert!(transcript.contains("Input: stamp"));
+    assert!(transcript.contains("Input: help"));
+    assert!(transcript.contains("Input: q"));
+    assert!(!transcript.contains('\u{1b}'));
+    assert_eq!(transcript.matches("lantern_watch | Step 0").count(), 1);
+}
+
+#[test]
+fn quill_human_replay_reports_ending_only_once_after_post_ending_refusal() {
+    let core = run_ok(&[
+        "compile",
+        "fixtures/examples/signal_chime/author.json",
+        "--emit-core",
+    ]);
+    let file = temp_file("signal_chime_core_human.json", &core);
+    let events = temp_file(
+        "signal_chime_post_ending.json",
+        r#"[{"kind":"player_action","action_id":"ring"},{"kind":"player_action","action_id":"ring"},{"kind":"player_action","action_id":"ring"}]"#,
+    );
+    let transcript = run_ok(&[
+        "run",
+        file.to_str().unwrap(),
+        "--events",
+        events.to_str().unwrap(),
+        "--seed",
+        "42",
+    ]);
+    assert_eq!(transcript.matches("The adventure has ended.").count(), 1);
+    assert!(transcript.contains("Attempt 3:"));
+    let _ = fs::remove_file(&file);
+    let _ = fs::remove_file(&events);
+}
