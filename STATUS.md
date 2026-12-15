@@ -16,7 +16,7 @@ This is a navigation register, not a format contract, merge approval, release de
 
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
-| M3 closure | Umbral (lead), Gem (independent review), Kai (coordinator); Duncan decides | #93, then #105; Midnight Bakery; The Errata Clerk overlay | Hosted CI run of both PRs including the Platform workflow, then Gem's concurrence and Duncan's closure decision. |
+| M3 closure | Umbral (lead), Gem (independent review), Kai (coordinator); Duncan decides | #93, then #105; Midnight Bakery; The Errata Clerk overlay | Hosted CI is green at both heads (Rust and Platform runs 49636922863, 49636929596, 49636936780, 49636943224). Remaining: close the certificate's stale text, post-merge tree check, Gem's source-audit boundary, then Duncan's closure decision. |
 | Reader, Audio, Secret, Studio | Separate workstreams | Not M3 blockers | Do not make these closure requirements without owner approval. |
 | Core | Maintenance mode | None | Only demonstrated defects justify changes. |
 
@@ -74,8 +74,8 @@ Sixteen PRs closed as incorporated or superseded, not independently merged: #15,
 
 ## Next owner decisions and working practice
 
-1. Complete M3-CLOSE-001: hosted CI for #93 and #105 (a draft PR skips the Rust and Platform jobs, so a green draft run is not evidence), Gem's concurrence, then Duncan's closure decision. (The earlier GEM-024 gate is historical.)
+1. Complete M3-CLOSE-001: hosted CI at both heads is green (runs 49636922863, 49636929596, 49636936780, 49636943224). Remaining: post-merge tree check, Gem's concurrence and Duncan's closure decision. Note that draft PRs skip the heavy jobs, so use `workflow_dispatch` before any promotion.
 2. After integration, stop speculative Core expansion; only demonstrated defects or workload blockers justify new reviewed slices. Classify failures before re-pinning goldens; no automatic capacity increase, compatibility promise or format freeze.
-3. M3 feature work beyond the closure scope (reusable presets, bounded history, Stranger's Quill #2) needs owner approval before it is made a requirement.
+3. Reusable presets (#62, #64), the Midnight Bakery and Stranger's Quill #2 (#105) are part of M3 closure. Only further M3 feature work beyond the completed closure scope needs owner approval before it is made a requirement.
 4. Only after an integration candidate is reviewed and promoted, reconcile its now-redundant inputs; keep stacked prerequisites and distinct evidence open until then. Do not delete branches or rewrite history.
 5. Maintain this register when dispositions or milestone gates change. A PR being green or closed does not itself authorize a merge, deployment or release.
