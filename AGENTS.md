@@ -4,8 +4,8 @@ This file is the short continuation contract for human contributors and AI agent
 
 ## Current Baseline (Post-Grand Consolidation / M3 Creator Integration)
 
-- **Current merged baseline on `main`:** CLEAN-CARGO-001 (#92), `b568500d5f6d1f50ead344732c655d3c440628b38746eeae65fcd21ce5418251`. Older baselines below are historical. Open candidates: #93 and #105. See STATUS.md.
-- **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core` and `thinkbrain-cli`; `thinkbrain-text` arrives with #93. Report actual exact-head test counts rather than historical counts as current totals.
+- **Current merged baseline on `main`:** `848c653f3372a2e3d445d841e0a87632bdcabc4742f890ba4b3855a0dfabc8ee` (#93 and #105 on top of CLEAN-CARGO-001 #92). Older baselines below are historical. See STATUS.md.
+- **Implemented crates (`#![forbid(unsafe_code)]`, Rust `1.100.1`):** `thinkbrain-core`, `thinkbrain-text` and `thinkbrain-cli`. Report actual exact-head test counts rather than historical counts as current totals.
 - **Experimental status:** `main` admits Core and author exp-1 only, with `thinkbrain-snapshot-exp-2` as its sole canonical sparse save format. Text sidecars retain independent exp-0/exp-1 versions. Retired Core/author exp-0 and snapshot exp-1 are historical evidence, not supported inputs. Conservative admission remains default; expanded admission is a separate opt-in experiment. None is frozen; no compatibility promise, migration or new Reader profile.
 - **Preserved historical baselines (do not delete or rewrite):**
   - Frozen Python reference oracle: `sillymotives/think-brain-engine@2a3581306b2c4bad1125395189d96da60248e233` (post-merge CI [#46963065645](https://github.com/sillymotives/think-brain-engine/actions/runs/46963065645)).

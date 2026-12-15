@@ -5,9 +5,9 @@ This is a navigation register, not a format contract, merge approval, release de
 
 ## Merged baseline
 
-- `main`: `b568500d5f6d1f50ead344732c655d3c440628b38746eeae65fcd21ce5418251` (CLEAN-CARGO-001, PR #92, merged). This repository was formerly named `thinkbrain-rust`; links to the old name redirect.
+- `main`: `848c653f3372a2e3d445d841e0a87632bdcabc4742f890ba4b3855a0dfabc8ee` (PR #107, carrying QUILL-002 #105 on top of READER-001 #93 and CLEAN-CARGO-001 #92). This repository was formerly named `thinkbrain-rust`; links to the old name redirect.
 - Milestones M0-M2 and the M3 clean engine integration are merged. Core and the CLI are in maintenance mode: no speculative optimisation, no new limits, no new gameplay primitives, no schema or API freeze.
-- Open candidates: READER-001 #93 (new `thinkbrain-text` crate, moves the text adapter out of the CLI) and QUILL-002 #105 (author tooling, stacked on #93; reviewed head `e9c0a760bbc360e13a190317c35b7ae6f5fbe7e350175fc30777b17a198c20ba`). Neither is merged. The register for the closure mission is issue #106.
+- Merged on 15 December 2026: READER-001 #93 (new `thinkbrain-text` crate, moves the text adapter out of the CLI) and QUILL-002 #105 (author tooling; arrived on `main` via #107). The tree of `main` is byte-identical to the tested #105 head `e9c0a760bbc360e13a190317c35b7ae6f5fbe7e350175fc30777b17a198c20ba`. The register for the closure mission is issue #106.
 - Admission profiles: `conservative` (256 KiB / 20,000 nodes) is the default. `workshop-experimental` (10 MiB / 700,000 nodes) is for creator experiments only; execution budgets are identical. This is a pre-existing baseline, not an expansion.
 - Commercial adventure content lives in private repositories, not here.
 - Closure status is recorded in the M3 Closure Certificate, not here. This file is a navigation register, not a merge approval or release declaration.
@@ -16,7 +16,7 @@ This is a navigation register, not a format contract, merge approval, release de
 
 | Lane | Lead / review | Active candidate | Next step |
 | --- | --- | --- | --- |
-| M3 closure | Umbral (lead), Gem (independent review), Kai (coordinator); Duncan decides | #93, then #105; Midnight Bakery; The Errata Clerk overlay | Hosted CI is green at both heads (Rust and Platform runs 49636922863, 49636929596, 49636936780, 49636943224). Remaining: close the certificate's stale text, post-merge tree check, Gem's source-audit boundary, then Duncan's closure decision. |
+| M3 closure | Umbral (lead), Gem (independent review), Kai (coordinator); Duncan decides | #93 and #105 merged; Midnight Bakery; The Errata Clerk overlay | Errata engine repin and qualification at the merged `main`, then Duncan's closure decision. Hosted CI was green at both tested heads and on the merge. |
 | Reader, Audio, Secret, Studio | Separate workstreams | Not M3 blockers | Do not make these closure requirements without owner approval. |
 | Core | Maintenance mode | None | Only demonstrated defects justify changes. |
 
@@ -74,7 +74,7 @@ Sixteen PRs closed as incorporated or superseded, not independently merged: #15,
 
 ## Next owner decisions and working practice
 
-1. Complete M3-CLOSE-001: hosted CI at both heads is green (runs 49636922863, 49636929596, 49636936780, 49636943224). Remaining: post-merge tree check, Gem's concurrence and Duncan's closure decision. Note that draft PRs skip the heavy jobs, so use `workflow_dispatch` before any promotion.
+1. Complete M3-CLOSE-001: repin the Errata overlay to the merged engine and re-run its qualification, then Duncan's closure decision. Draft PRs skip the heavy CI jobs, so use `workflow_dispatch` before any promotion.
 2. After integration, stop speculative Core expansion; only demonstrated defects or workload blockers justify new reviewed slices. Classify failures before re-pinning goldens; no automatic capacity increase, compatibility promise or format freeze.
 3. Reusable presets (#62, #64), the Midnight Bakery and Stranger's Quill #2 (#105) are part of M3 closure. Only further M3 feature work beyond the completed closure scope needs owner approval before it is made a requirement.
 4. Only after an integration candidate is reviewed and promoted, reconcile its now-redundant inputs; keep stacked prerequisites and distinct evidence open until then. Do not delete branches or rewrite history.
