@@ -3,7 +3,7 @@
 use crate::presentation;
 use std::io::{self, BufRead, Read, Write};
 use std::process::ExitCode;
-use thinkbrain_core::{Event, Session};
+use thinkbrain_core::{Event, Session, StepOutcome};
 
 pub(crate) use thinkbrain_text::{
     Adapter, LimitUsage, MAX_ALIAS_BYTES, MAX_INPUT_BYTES, Resolution, TextCompileError,
@@ -11,11 +11,23 @@ pub(crate) use thinkbrain_text::{
 #[cfg(test)]
 pub(crate) use thinkbrain_text::{MAX_ALIAS_NODES, MAX_ROUTES, MAX_SECTION_FILTERS};
 
+#[cfg(test)]
 pub(crate) fn play(
     input: &mut impl BufRead,
     out: &mut impl Write,
     session: &mut Session,
     adapter: &Adapter,
+) -> io::Result<ExitCode> {
+    play_with_options(input, out, session, adapter, false, false)
+}
+
+pub(crate) fn play_with_options(
+    input: &mut impl BufRead,
+    out: &mut impl Write,
+    session: &mut Session,
+    adapter: &Adapter,
+    echo_input: bool,
+    compact: bool,
 ) -> io::Result<ExitCode> {
     let mut printed_opening = false;
     loop {
@@ -23,13 +35,13 @@ pub(crate) fn play(
             writeln!(out, "Observation could not be displayed.")?;
             return Ok(ExitCode::FAILURE);
         };
-        presentation::observation(out, &obs)?;
         if !printed_opening && obs.step.0 == 0 && !adapter.opening_lines().is_empty() {
             for line in adapter.opening_lines() {
                 writeln!(out, "{}", presentation::plain(line))?;
             }
         }
         printed_opening = true;
+        presentation::observation(out, &obs)?;
         if let Some(ending_id) = &obs.ended
             && !adapter.has_ended_response_for(ending_id)
         {
@@ -63,6 +75,9 @@ pub(crate) fn play(
                 writeln!(out, "{}", presentation::plain(adapter.unknown_message()))?;
                 continue;
             };
+            if echo_input {
+                writeln!(out, "\nInput: {}", presentation::plain(line))?;
+            }
             let choice = line.trim();
             if choice.eq_ignore_ascii_case("q") || choice.eq_ignore_ascii_case("quit") {
                 writeln!(out, "Leaving the adventure.")?;
@@ -99,11 +114,15 @@ pub(crate) fn play(
                     }
                 }
                 Resolution::Event(event) => {
+                    let result = session.step(event);
                     presentation::outcome_with_refusal_prefix(
                         out,
-                        &session.step(event),
+                        &result,
                         adapter.refusal_prefix(),
                     )?;
+                    if compact && matches!(result, StepOutcome::Refused(_)) {
+                        continue;
+                    }
                     break;
                 }
             }

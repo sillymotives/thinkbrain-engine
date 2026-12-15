@@ -453,6 +453,9 @@ pub(super) fn expand_template(
             }
             acc = next;
         } else {
+            if word.contains('[') || word.contains(']') {
+                return Err("optional literals must be single whole tokens, e.g. [the]".to_owned());
+            }
             if has_template_syntax(word) {
                 return Err("slots must be whole tokens".to_owned());
             }

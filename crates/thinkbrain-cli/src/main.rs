@@ -62,7 +62,7 @@ struct CheckTextErrorOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
     );
 }
 
@@ -685,6 +685,18 @@ fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
 }
 
 fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+    let mut end = args.len();
+    let mut echo_input = false;
+    let mut compact = false;
+    while end > 3 {
+        match args[end - 1].as_str() {
+            "--echo-input" if !echo_input => echo_input = true,
+            "--compact" if !compact => compact = true,
+            _ => break,
+        }
+        end -= 1;
+    }
+    let args = &args[..end];
     if !(args.len() == 3 || (args.len() == 5 && args[3] == "--seed"))
         || args[0].starts_with("--")
         || args[1] != "--aliases"
@@ -716,11 +728,13 @@ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut session = Session::new(world, seed);
-    output_status(text::play(
+    output_status(text::play_with_options(
         &mut io::stdin().lock(),
         &mut io::stdout().lock(),
         &mut session,
         &adapter,
+        echo_input,
+        compact,
     ))
 }
 

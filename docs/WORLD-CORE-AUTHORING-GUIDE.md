@@ -35,7 +35,7 @@ thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u6
     1. **Authoring inputs** (`default`, `min`, `max`, entity `props`, `prop_eq`, `prop_cmp`, `set_prop`, `adjust_int`, `roll_int`, `scope.prop_eq`): accept either a strict JSON `i64` or a canonical signed decimal string (`"0"`, `"-9223372036854775808"`, `"9223372036854775807"`). Non-canonical forms (`"+1"`, `"01"`, `"-0"`, whitespace, floats, overflow) are rejected. **JS/WASM host requirement:** JavaScript/WASM hosts **must** serialize integers outside JavaScript's safe integer range ($\pm(2^{53}-1)$) as canonical decimal strings (`DecimalI64` / `DecimalU64`); Rust accepting raw JSON integers for ergonomic native authoring cannot recover precision already lost in a JavaScript `Number`.
     2. **Snapshots (`thinkbrain-snapshot-exp-2`):** Snapshots use sparse delta encoding against compiled initial state (omitting unchanged properties and relations while preserving exact full-state restore). `int` properties always export as canonical `DecimalI64` JSON strings; snapshot restore strictly requires canonical `DecimalI64` strings for `int` properties and rejects raw JSON numbers. Snapshots carry a required `execution_profile_id` (lowercase hex SHA-256 over the outcome-affecting execution budgets and snapshot-parse parameters, excluding admission-only limits). Restore refuses a missing, malformed, or mismatched id and leaves the session untouched. Retired `exp-0` and `exp-1` snapshots are refused as unsupported versions; there is no legacy snapshot migration.
     3. **External DTOs (`DebugInspection`, `Value`, future WASM/JS boundaries):** tagged wire representation `{"type":"bool","value":true}`, `{"type":"int","value":"-9007199254740993"}`, `{"type":"text","value":"42"}` — eliminating `Int` vs `Text` ambiguity and preserving full `i64` precision beyond $\pm(2^{53}-1)$.
-- **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`:
+- **`events.json` format:** A JSON array of typed `player_action` objects. For 0-parameter actions, `"bindings"` may be omitted or `{}`. JSON replay normalizes omitted bindings to an empty object in its echoed typed event; compare parsed semantic events rather than original input bytes:
 
 ```json
 [
@@ -131,7 +131,7 @@ Unknown keys are rejected at the root and in **every** nested object.
 | `relations` | Optional | Object mapping `rel_name` (`[a-z][a-z0-9_]{0,63}`) -> relation definition |
 | `initial_relations` | Optional | Array of `{ "rel": "<rel_name>", "from": "<entity_id>", "to": "<entity_id>" }` |
 | `predicates` | Optional | Object of reusable pure named predicates |
-| `blocks` | Optional | Object of reusable named effect blocks (`{ "params"?: { "<p>": "<Kind>" }, "effects": [...] }`), invoked via `call_block` (acyclic, bounded depth) |
+| `blocks` | Optional | Object of reusable named effect blocks (`{ "params"?: { "<p>": "<Kind>" }, "effects": [...] }`), invoked via `call` (acyclic, bounded depth) |
 | `triggers` | Optional | Array of `becomes_true` post-action triggers (evaluated in declaration order, at most once per transition) |
 | `views` | Optional | Array of pure read-only player Views |
 | `endings` | Optional | Array of endings evaluated in **array declaration order** (first matching ending wins) |
@@ -240,7 +240,8 @@ Named predicates live under `"predicates": { "<name>": { "params"?: { "<p>": "<K
   - `clear_rel`: `{ "op": "clear_rel", "rel": "<r>", "from": <ref>, "to"?: <ref> }`
   - `roll_int`: `{ "op": "roll_int", "entity": <ref>, "prop": "<p>", "min": <int>, "max": <int> }`
   - `choose_weighted`: `{ "op": "choose_weighted", "options": [ { "weight": <pos_u32>, "effects": [...] } ] }`
-  - `call_block`: `{ "op": "call_block", "name": "<block_name>", "args"?: { "<p>": <ref> } }` (invokes a declared entry in top-level `blocks`; acyclic and bounded by execution budgets)
+  - `call`: `{ "op": "call", "block": "<block_name>", "args"?: { "<p>": <ref> } }` (invokes a declared entry in top-level `blocks`; acyclic and bounded by execution budgets)
+  - `first_match`: `{ "op": "first_match", "arms": [ { "when": <pred>, "effects": [...] } ], "else"?: [...] }`. Non-empty ordered arms; first matching arm runs against current provisional state. If no arm matches, run `else` if present; otherwise continue without effect. Both branch effects and the surrounding sequence are in the same transaction. See the [runnable Signal Chime example](../fixtures/examples/signal_chime/author.json).
   - `emit`: `{ "op": "emit", "text": "..." }` (or `"variants"` + `"fallback"`)
   - `emit_cue`: `{ "op": "emit_cue", "asset_id": "<lower_id>", "channel": "sfx"|"ambience"|"music"|"voice"|"image", "alt_text": "<non_empty_accessible_template>" }`
     - `asset_id` must match `[a-z][a-z0-9_]{0,63}` (arbitrary URLs, filesystem paths, and host commands are strictly rejected).
