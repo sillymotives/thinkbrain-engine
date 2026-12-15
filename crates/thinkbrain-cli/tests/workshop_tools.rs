@@ -666,8 +666,7 @@ fn quill_signal_chime_documented_blocks_first_match_and_cue_rollback() {
     let core = run_ok(&["compile", author, "--emit-core"]);
     let file = temp_file("signal_chime_core.json", &core);
     let path = file.to_str().unwrap();
-    let valid: Value =
-        serde_json::from_str(&run_ok(&["validate", path, "--json"])).unwrap();
+    let valid: Value = serde_json::from_str(&run_ok(&["validate", path, "--json"])).unwrap();
     assert_eq!(valid["valid"], true);
     let args = ["run", path, "--events", events, "--seed", "42", "--json"];
     let output = run_ok(&args);
@@ -709,12 +708,7 @@ fn quill_optional_phrase_diagnostics_identify_brackets_not_slots() {
         ]);
         assert!(!out.status.success());
         let result: Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert!(
-            result["error"]["path"]
-                .as_str()
-                .unwrap()
-                .contains(section)
-        );
+        assert!(result["error"]["path"].as_str().unwrap().contains(section));
         assert!(
             result["error"]["message"]
                 .as_str()
@@ -789,4 +783,100 @@ fn quill_human_replay_reports_ending_only_once_after_post_ending_refusal() {
     assert!(transcript.contains("Attempt 3:"));
     let _ = fs::remove_file(&file);
     let _ = fs::remove_file(&events);
+}
+
+#[test]
+fn quill_shared_tick_includes_owner_checked_generated_movement() {
+    let author = "fixtures/authoring/spatial_workshop.json";
+    let mut doc: Value =
+        serde_json::from_str(&fs::read_to_string(root().join(author)).unwrap()).unwrap();
+    let emitted: Value = serde_json::from_str(&run_ok(&["compile", author, "--emit-core"]))
+        .unwrap();
+    let mut movement = emitted["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| action["id"] == "map_move")
+        .unwrap()
+        .clone();
+    doc["core"]["kinds"]["Clock"] = json!({
+        "properties": {
+            "remaining": {
+                "type": "int", "default": 3, "min": 0, "max": 3,
+                "overflow_policy": "reject", "underflow_policy": "reject"
+            }
+        }
+    });
+    doc["core"]["entities"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"clock","kind":"Clock"}));
+    doc["core"]["blocks"] = json!({
+        "tick": {
+            "effects": [
+                {"op":"adjust_int","entity":"clock","prop":"remaining","delta":-1}
+            ]
+        }
+    });
+    doc["core"]["views"] = json!([{
+        "id":"clock_status",
+        "title":"Clock",
+        "sections":[{
+            "kind":"property_list",
+            "title":"Time",
+            "entries":[{"entity":"clock","prop":"remaining","label":"Remaining"}]
+        }]
+    }]);
+    let tick = json!({"op":"call","block":"tick"});
+    doc["core"]["actions"][0]["rules"][0]["effects"]
+        .as_array_mut()
+        .unwrap()
+        .push(tick.clone());
+    movement["rules"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap()["effects"]
+        .as_array_mut()
+        .unwrap()
+        .push(tick);
+    doc["replacements"] = json!([{
+        "owner":"map",
+        "section":"actions",
+        "id":"map_move",
+        "declaration":movement
+    }]);
+    let source = temp_file("timed_spatial.json", &doc.to_string());
+    let core = run_ok(&["compile", source.to_str().unwrap(), "--emit-core"]);
+    let core_file = temp_file("timed_spatial_core.json", &core);
+    let events = temp_file(
+        "timed_spatial_events.json",
+        r#"[{"kind":"player_action","action_id":"map_move","bindings":{"exit":"map_exit_north"}},{"kind":"player_action","action_id":"raise_gate"},{"kind":"player_action","action_id":"map_move","bindings":{"exit":"map_exit_north"}}]"#,
+    );
+    let output: Value = serde_json::from_str(&run_ok(&[
+        "run",
+        core_file.to_str().unwrap(),
+        "--events",
+        events.to_str().unwrap(),
+        "--seed",
+        "42",
+        "--json",
+    ]))
+    .unwrap();
+    let steps = output["steps"].as_array().unwrap();
+    assert_eq!(steps[0]["outcome"]["status"], "refused");
+    assert_eq!(steps[0]["observation"], output["initial_observation"]);
+    for (index, remaining) in [(1, "2"), (2, "1")] {
+        assert_eq!(steps[index]["outcome"]["status"], "committed");
+        let clock = steps[index]["observation"]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|view| view["id"] == "clock_status")
+            .unwrap();
+        assert_eq!(clock["sections"][0]["entries"][0]["value"], remaining);
+    }
+    for file in [source, core_file, events] {
+        let _ = fs::remove_file(file);
+    }
 }
