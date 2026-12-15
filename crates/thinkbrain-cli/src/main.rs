@@ -91,9 +91,10 @@ fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String
                 "workshop-experimental" => {
                     (Limits::workshop_experimental(), "workshop-experimental")
                 }
+                "workshop-large" => (Limits::workshop_large(), "workshop-large"),
                 other => {
                     return Err(format!(
-                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
+                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative, workshop-experimental or workshop-large"
                     ));
                 }
             };

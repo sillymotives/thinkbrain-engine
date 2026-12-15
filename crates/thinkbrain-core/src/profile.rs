@@ -38,6 +38,16 @@ pub const WORKSHOP_EXPERIMENTAL_MAX_SOURCE_BYTES: usize = 10 * 1024 * 1024;
 /// `max_json_nodes` of the experimental workshop admission profile. See above.
 pub const WORKSHOP_EXPERIMENTAL_MAX_JSON_NODES: usize = 700_000;
 
+/// `max_source_bytes` of the explicitly selectable `workshop-large` admission profile.
+pub const WORKSHOP_LARGE_MAX_SOURCE_BYTES: usize = 2 * 1024 * 1024;
+/// `max_json_nodes` of `workshop-large`: 150,000 nodes x ~744 B/node worst measured (ADR-003 4.3) is ~106 MiB,
+/// inside the 128 MiB additional-peak target. Not yet qualified on a reference device.
+pub const WORKSHOP_LARGE_MAX_JSON_NODES: usize = 150_000;
+/// Structural caps of `workshop-large` (about 2x the largest measured adventure world).
+pub const WORKSHOP_LARGE_MAX_ACTIONS: usize = 512;
+pub const WORKSHOP_LARGE_MAX_BLOCKS: usize = 128;
+pub const WORKSHOP_LARGE_MAX_ENTITIES: usize = 512;
+
 /// Budgets that can change the outcome of a step or observation (ADR-003 class 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExecutionBudgets {
@@ -218,6 +228,20 @@ impl AdmissionLimits {
             ..Self::conservative()
         }
     }
+
+    /// **Large-world workshop admission** (proposal UNABRIDGED-009): 2 MiB / 150,000 JSON nodes with
+    /// raised action, block and entity caps for large adventure worlds. Not a default and not yet a
+    /// qualified Reader profile. Execution budgets are untouched by this choice.
+    pub const fn workshop_large() -> Self {
+        Self {
+            max_source_bytes: WORKSHOP_LARGE_MAX_SOURCE_BYTES,
+            max_json_nodes: WORKSHOP_LARGE_MAX_JSON_NODES,
+            max_actions: WORKSHOP_LARGE_MAX_ACTIONS,
+            max_blocks: WORKSHOP_LARGE_MAX_BLOCKS,
+            max_entities: WORKSHOP_LARGE_MAX_ENTITIES,
+            ..Self::conservative()
+        }
+    }
 }
 
 impl Limits {
@@ -269,6 +293,15 @@ impl Limits {
         Self::from_parts(
             ExecutionProfile::conservative(),
             AdmissionLimits::workshop_experimental(),
+        )
+    }
+
+    /// Conservative execution profile with **large-world workshop admission**. Same execution-profile
+    /// identity as [`Limits::conservative`]; only what may be loaded differs.
+    pub const fn workshop_large() -> Self {
+        Self::from_parts(
+            ExecutionProfile::conservative(),
+            AdmissionLimits::workshop_large(),
         )
     }
 
