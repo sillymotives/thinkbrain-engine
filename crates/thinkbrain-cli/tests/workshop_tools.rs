@@ -693,8 +693,8 @@ fn quill_signal_chime_documented_blocks_first_match_and_cue_rollback() {
 #[test]
 fn quill_optional_phrase_diagnostics_identify_brackets_not_slots() {
     let author = "fixtures/examples/lantern_watch/author.json";
-    let source = fs::read_to_string(root().join("fixtures/examples/lantern_watch/grammar.json"))
-        .unwrap();
+    let source =
+        fs::read_to_string(root().join("fixtures/examples/lantern_watch/grammar.json")).unwrap();
     for section in ["patterns", "diagnostics"] {
         let mut grammar: Value = serde_json::from_str(&source).unwrap();
         grammar[section][0]["template"] = json!("@take [to the] {item}");
@@ -790,8 +790,8 @@ fn quill_shared_tick_includes_owner_checked_generated_movement() {
     let author = "fixtures/authoring/spatial_workshop.json";
     let mut doc: Value =
         serde_json::from_str(&fs::read_to_string(root().join(author)).unwrap()).unwrap();
-    let emitted: Value = serde_json::from_str(&run_ok(&["compile", author, "--emit-core"]))
-        .unwrap();
+    let emitted: Value =
+        serde_json::from_str(&run_ok(&["compile", author, "--emit-core"])).unwrap();
     let mut movement = emitted["actions"]
         .as_array()
         .unwrap()
