@@ -164,6 +164,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thinkbrain-core",
+ "thinkbrain-text",
 ]
 
 [[package]]
@@ -179,6 +180,15 @@ dependencies = [
 name = "thinkbrain-platform-probe"
 version = "0.2.0-exp.0"
 dependencies = [
+ "serde_json",
+ "thinkbrain-core",
+]
+
+[[package]]
+name = "thinkbrain-text"
+version = "0.2.0-exp.0"
+dependencies = [
+ "serde",
  "serde_json",
  "thinkbrain-core",
 ]
