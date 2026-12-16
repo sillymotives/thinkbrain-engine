@@ -74,7 +74,7 @@ The same pattern binds either order, for example `compare old map with captain l
   - A pattern explicitly marked `"fallback": true` resolves **only** when no visible primary exact route or primary pattern matched. Two distinct visible fallback events still yield `"Be more specific."` Hidden primary targets never match, never shadow a visible fallback, and never leak hidden-entity existence.
   - Unknown, ambiguous, or budget-exhausted resolution never calls `Session::step` and never mutates session state. Core always performs its own transactional validation.
 - **Normalization & compatibility:**
-  - Unicode lowercase conversion and whitespace collapse are applied. There is no NFC/NFD normalization, full Unicode case folding, punctuation stripping, or automatic removal of zero-width characters. Control characters except tab are refused.
+  - Unicode lowercase conversion, whitespace collapse, and bounded trailing ASCII `?`/`!` stripping (together with any space immediately preceding those trailing marks) are applied within `MAX_INPUT_BYTES` (checked before stripping). Interior punctuation (such as apostrophes and hyphens) is preserved, and inputs consisting solely of whitespace and `?`/`!` normalise to empty (`Unknown`). There is no NFC/NFD normalization, full Unicode case folding, general punctuation stripping, or automatic removal of zero-width characters. Control characters except tab are refused.
   - The original `thinkbrain-text-exp-0` exact-only format remains accepted unchanged with strict unknown-field rejection.
 
 ### Read-only observation routes (`reads`)

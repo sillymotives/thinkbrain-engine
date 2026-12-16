@@ -47,18 +47,103 @@ mod capacity_tests {
         let large = thinkbrain_text::MAX_ROUTES_WORKSHOP_LARGE;
         let over_default = sidecar(ordinary_routes(MAX_ROUTES + 1));
         assert!(Adapter::compile(&core, &over_default).is_err());
-        assert!(Adapter::compile_for_tier(&core, &over_default, "conservative").is_err());
-        assert!(Adapter::compile_for_tier(&core, &over_default, "workshop-experimental").is_err());
-        assert!(Adapter::compile_for_tier(&core, &over_default, "workshop-large").is_ok());
+        assert!(
+            Adapter::compile_with_limits(&core, &over_default, TextAdmissionLimits::conservative())
+                .is_err()
+        );
+        assert!(
+            Adapter::compile_with_limits(
+                &core,
+                &over_default,
+                TextAdmissionLimits::workshop_large(),
+            )
+            .is_ok()
+        );
         let at_cap = sidecar(ordinary_routes(large));
-        assert!(Adapter::compile_for_tier(&core, &at_cap, "workshop-large").is_ok());
+        assert!(
+            Adapter::compile_with_limits(&core, &at_cap, TextAdmissionLimits::workshop_large())
+                .is_ok()
+        );
         let over_cap = sidecar(ordinary_routes(large + 1));
         assert!(
-            Adapter::compile_for_tier(&core, &over_cap, "workshop-large")
+            Adapter::compile_with_limits(&core, &over_cap, TextAdmissionLimits::workshop_large())
                 .err()
                 .unwrap()
                 .contains("route count")
         );
+        // The report tier label never overrides the typed admission limits.
+        assert!(
+            Adapter::compile_with_limits_and_report(
+                &core,
+                &over_default,
+                TextAdmissionLimits::conservative(),
+                "workshop-large",
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn workshop_large_preserves_per_phrase_route_cap() {
+        let core = fixture_core();
+        let at_per_phrase_cap = sidecar(vec![
+            route("dense", "greet_beekeeper", "beekeeper");
+            MAX_ROUTES
+        ]);
+        assert!(
+            Adapter::compile_with_limits(
+                &core,
+                &at_per_phrase_cap,
+                TextAdmissionLimits::workshop_large(),
+            )
+            .is_ok()
+        );
+        let over_per_phrase_cap = sidecar(vec![
+            route("dense", "greet_beekeeper", "beekeeper");
+            MAX_ROUTES + 1
+        ]);
+        assert!(
+            Adapter::compile_with_limits(
+                &core,
+                &over_per_phrase_cap,
+                TextAdmissionLimits::workshop_large(),
+            )
+            .err()
+            .unwrap()
+            .contains("per-phrase route limit")
+        );
+    }
+
+    #[test]
+    fn trailing_question_and_exclamation_normalise_to_base_phrase() {
+        let core = fixture_core();
+        let bytes = sidecar(vec![route("greet beekeeper", "greet_beekeeper", "beekeeper")]);
+        let adapter = Adapter::compile(&core, &bytes).unwrap();
+        let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
+        let session = Session::new(world, 42);
+        let observation = session.observe().unwrap();
+        let expected = Resolution::Event(Event::PlayerAction {
+            action_id: "greet_beekeeper".to_owned(),
+            bindings: [("target".to_owned(), "beekeeper".to_owned())]
+                .into_iter()
+                .collect(),
+        });
+        for input in [
+            "greet beekeeper",
+            "greet beekeeper?",
+            "greet beekeeper!",
+            "Greet Beekeeper???",
+            "greet beekeeper ? !",
+        ] {
+            assert_eq!(adapter.resolve(input, &observation), expected, "input={input:?}");
+        }
+        for empty in ["?", "!!!", "  ? !  "] {
+            assert_eq!(
+                adapter.resolve(empty, &observation),
+                Resolution::Unknown,
+                "input={empty:?}"
+            );
+        }
     }
 
     #[test]
@@ -161,9 +246,14 @@ mod lantern_tests {
 
     fn compile_err(core: &[u8], doc: Value) -> TextCompileError {
         let bytes = serde_json::to_vec(&doc).unwrap();
-        Adapter::compile_with_report(core, &bytes, "conservative")
-            .err()
-            .expect("expected compilation error")
+        Adapter::compile_with_limits_and_report(
+            core,
+            &bytes,
+            TextAdmissionLimits::conservative(),
+            "conservative",
+        )
+        .err()
+        .expect("expected compilation error")
     }
 
     #[test]
@@ -448,7 +538,13 @@ mod lantern_tests {
         }))
         .unwrap();
 
-        let (_, report) = Adapter::compile_with_report(&core, &bytes, "conservative").unwrap();
+        let (_, report) = Adapter::compile_with_limits_and_report(
+            &core,
+            &bytes,
+            TextAdmissionLimits::conservative(),
+            "conservative",
+        )
+        .unwrap();
         assert!(report.valid);
         assert_eq!(report.world_id, "curiosity_workshop");
         assert_eq!(report.schema_version, "thinkbrain-text-exp-1");
