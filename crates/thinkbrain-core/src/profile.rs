@@ -43,10 +43,11 @@ pub const WORKSHOP_LARGE_MAX_SOURCE_BYTES: usize = 2 * 1024 * 1024;
 /// `max_json_nodes` of `workshop-large`: 150,000 nodes x ~744 B/node worst measured (ADR-003 4.3) is ~106 MiB,
 /// inside the 128 MiB additional-peak target. Not yet qualified on a reference device.
 pub const WORKSHOP_LARGE_MAX_JSON_NODES: usize = 150_000;
-/// Structural caps of `workshop-large` (about 2x the largest measured adventure world).
+/// Structural caps of `workshop-large` (about 2x the largest measured adventure world; props per kind 64 (Secret needs 38)).
 pub const WORKSHOP_LARGE_MAX_ACTIONS: usize = 512;
 pub const WORKSHOP_LARGE_MAX_BLOCKS: usize = 128;
 pub const WORKSHOP_LARGE_MAX_ENTITIES: usize = 512;
+pub const WORKSHOP_LARGE_MAX_PROPS_PER_KIND: usize = 64;
 
 /// Budgets that can change the outcome of a step or observation (ADR-003 class 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,6 +240,7 @@ impl AdmissionLimits {
             max_actions: WORKSHOP_LARGE_MAX_ACTIONS,
             max_blocks: WORKSHOP_LARGE_MAX_BLOCKS,
             max_entities: WORKSHOP_LARGE_MAX_ENTITIES,
+            max_props_per_kind: WORKSHOP_LARGE_MAX_PROPS_PER_KIND,
             ..Self::conservative()
         }
     }

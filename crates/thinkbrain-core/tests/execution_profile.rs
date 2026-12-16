@@ -78,9 +78,10 @@ fn workshop_large_admission_changes_only_admission() {
     assert_eq!(w.max_actions, 512);
     assert_eq!(w.max_blocks, 128);
     assert_eq!(w.max_entities, 512);
+    assert_eq!(w.max_props_per_kind, 64);
     assert_ne!(w, Limits::default());
     assert_ne!(w, Limits::workshop_experimental());
-    // Same execution profile; only the five admission fields moved.
+    // Same execution profile; only the six admission fields moved.
     assert_eq!(w.execution_profile(), Limits::default().execution_profile());
     let d = Limits::default();
     let mut back = w.clone();
@@ -89,6 +90,7 @@ fn workshop_large_admission_changes_only_admission() {
     back.max_actions = d.max_actions;
     back.max_blocks = d.max_blocks;
     back.max_entities = d.max_entities;
+    back.max_props_per_kind = d.max_props_per_kind;
     assert_eq!(back, d);
 }
 
