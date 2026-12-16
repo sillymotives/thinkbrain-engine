@@ -2316,3 +2316,13 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Exact-head owner test confirmation (`UNABRIDGED-012` fixup `79caa89d2e340050db47d75f7c2f39f819a2b16e` on `unabridged/anti-audit-011`):**
   - Removed biography counter writes from state-free static scenery/item-catalogue actions and matched clamped property boundary; `1,045,411 B` authored / `1,075,476 B` lowered (`51.3%` of `workshop-large`), `65,220 / 150,000` nodes (`43.5%`).
   - **Run by Duncan at exact engine `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`:** `secret-n.sh test` **86 passed, 0 failed**.
+
+---
+
+## 2026-12-16 — Anti: Broad 10-Suite Real-Route Python-vs-Rust Differential (`UNABRIDGED-013`)
+
+- **Private branch (`unabridged/anti-audit-011`):** exact HEAD `f64bb85b69ff19bbb1142cae65d8f7e0a7d129e1` (docs + differential harness only; fixtures unchanged at Duncan's verified `86/86`-green `79caa89d`).
+- **Execution (`[actually run]`):** 10 zero-flag-injection real-play suites (`251` commands from Turn 0, `seed=42`) comparing frozen Python oracle `5c4eec8021ef48ac87d4211b8cc194e8faba820a` against exact-head `thinkbrain` release build at engine `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed` (`--admission workshop-large`).
+- **Results:**
+  - Promoted core dialogue openings/asks/repeats, self-interaction & face overlays, multi-voice group/persona repeats & social challenges, companion co-presence/collision/endings, and 20-attempt progression suites to **`VERIFIED`** (`144` exact + `51` framing-subset matches across `251` steps).
+  - Surfaced and classified **8 concrete divergences (`DIFFERENT`)** with reproducible transcripts: 4 small authorable polish items (1 evidence-line condition, 2 pre-existing prose shortenings, 1 condensed item appraisal, `presentation.refusal_prefix`), 2 pre-existing world/trigger discrepancies requiring owner/legacy-test review, 1 visibility-boundary uncarried-item refusal, and host/CLI framing (ASCII art + post-loop achievement/epilogue banners, `BLOCKED` on `HostEffect`).
