@@ -2312,3 +2312,7 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - Both sidecars `VALID` under `check-text --admission workshop-large`: factored sidecar `2,631/4,096` exact routes, `2,870/4,096` compiled patterns, `2/512` diagnostics (`318,512/524,288 B`); flat sidecar `2,805/4,096` exact routes (`281,902/524,288 B`).
   - Literal screen unchanged at `799/803` all (`0` partial, `4` proved shadowed); live end-to-end `play-text` playthroughs passed with `0` unknown and `0` ambiguous responses across all new companion, biography, and ending paths.
 - **Still open:** owner's exact-head `10b64c8e` Rust build + `86`-test run + differential re-check; generic free-text input identity & cross-run profile/host boundaries (`BLOCKED`); broad Python-vs-Rust differential sweep; 3 GB Android device RSS qualification under `workshop-large`.
+
+- **Exact-head owner test confirmation (`UNABRIDGED-012` fixup `79caa89d2e340050db47d75f7c2f39f819a2b16e` on `unabridged/anti-audit-011`):**
+  - Removed biography counter writes from state-free static scenery/item-catalogue actions and matched clamped property boundary; `1,045,411 B` authored / `1,075,476 B` lowered (`51.3%` of `workshop-large`), `65,220 / 150,000` nodes (`43.5%`).
+  - **Run by Duncan at exact engine `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`:** `secret-n.sh test` **86 passed, 0 failed**.
