@@ -2326,3 +2326,13 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Results:**
   - Promoted core dialogue openings/asks/repeats, self-interaction & face overlays, multi-voice group/persona repeats & social challenges, companion co-presence/collision/endings, and 20-attempt progression suites to **`VERIFIED`** (`144` exact + `51` framing-subset matches across `251` steps).
   - Surfaced and classified **8 concrete divergences (`DIFFERENT`)** with reproducible transcripts: 4 small authorable polish items (1 evidence-line condition, 2 pre-existing prose shortenings, 1 condensed item appraisal, `presentation.refusal_prefix`), 2 pre-existing world/trigger discrepancies requiring owner/legacy-test review, 1 visibility-boundary uncarried-item refusal, and host/CLI framing (ASCII art + post-loop achievement/epilogue banners, `BLOCKED` on `HostEffect`).
+
+---
+
+## 2026-12-16 — Anti: Broad-Differential Polish Tranche (`UNABRIDGED-014`) Pushed
+
+- **Private branch (`unabridged/anti-audit-011`):** exact HEAD `6be219b41440ce9fe5c5d12e8d8cc1dd852fecd8` (closed all 4 authorable polish items from `UNABRIDGED-013`: evidence condition fix, 2 restored verbatim narrative outputs, full item appraisal variants, and `presentation.refusal_prefix = ""`).
+- **Verified delta (`[actually run]` on exact-head `10b64c8e` release binary):**
+  - `compile --admission workshop-large --report`: `1,047,293 B` authored / `1,077,358 / 2,097,152 B` lowered (`51.4%`), `65,249 / 150,000` nodes (`43.5%`); `check-text` VALID (`318,549 / 524,288 B`); `audit_fidelity.py` `799/803`.
+  - 10-suite broad differential (`251` commands): `EXACT` `144` → `150`, `SUBSET_MATCH` `51` → `54`, `SUPERSET_MATCH` `1` → `0`, `PARTIAL_MATCH` `1` → `0`, `RUST_REFUSED` `2` → `0`, `DIVERGENT` `43` → `38`.
+- **Next:** owner's `secret-n.sh test` (`86` tests) confirmation on `6be219b4`, followed by the approved engine PR sequence (`thinkbrain-text` typed `TextAdmissionLimits` + GEM-043 nits, then generic `ProfileContext`/`HostEffect` and free-text identity design).
