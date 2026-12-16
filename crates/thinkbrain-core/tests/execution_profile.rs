@@ -71,6 +71,30 @@ fn workshop_admission_is_explicit_and_changes_only_admission() {
 }
 
 #[test]
+fn workshop_large_admission_changes_only_admission() {
+    let w = Limits::workshop_large();
+    assert_eq!(w.max_source_bytes, 2 * 1024 * 1024);
+    assert_eq!(w.max_json_nodes, 150_000);
+    assert_eq!(w.max_actions, 512);
+    assert_eq!(w.max_blocks, 128);
+    assert_eq!(w.max_entities, 512);
+    assert_eq!(w.max_props_per_kind, 64);
+    assert_ne!(w, Limits::default());
+    assert_ne!(w, Limits::workshop_experimental());
+    // Same execution profile; only the six admission fields moved.
+    assert_eq!(w.execution_profile(), Limits::default().execution_profile());
+    let d = Limits::default();
+    let mut back = w.clone();
+    back.max_source_bytes = d.max_source_bytes;
+    back.max_json_nodes = d.max_json_nodes;
+    back.max_actions = d.max_actions;
+    back.max_blocks = d.max_blocks;
+    back.max_entities = d.max_entities;
+    back.max_props_per_kind = d.max_props_per_kind;
+    assert_eq!(back, d);
+}
+
+#[test]
 fn ordinary_callers_still_get_conservative_admission() {
     let mut big = scenario("locked_door.json");
     big.resize(Limits::default().max_source_bytes + 1, b' ');
@@ -80,7 +104,11 @@ fn ordinary_callers_still_get_conservative_admission() {
 
 #[test]
 fn limits_round_trip_through_parts() {
-    for l in [Limits::default(), Limits::workshop_experimental()] {
+    for l in [
+        Limits::default(),
+        Limits::workshop_experimental(),
+        Limits::workshop_large(),
+    ] {
         assert_eq!(Limits::from_parts(l.execution_profile(), l.admission()), l);
     }
 }

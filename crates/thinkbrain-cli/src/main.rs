@@ -62,7 +62,7 @@ struct CheckTextErrorOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental|workshop-large> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
     );
 }
 
@@ -91,9 +91,10 @@ fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String
                 "workshop-experimental" => {
                     (Limits::workshop_experimental(), "workshop-experimental")
                 }
+                "workshop-large" => (Limits::workshop_large(), "workshop-large"),
                 other => {
                     return Err(format!(
-                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative or workshop-experimental"
+                        "unsupported admission profile {other:?} (refused, not substituted); expected conservative, workshop-experimental or workshop-large"
                     ));
                 }
             };
@@ -126,7 +127,7 @@ fn main() -> ExitCode {
         "observe" => cmd_observe(&rest, &limits),
         "run" => cmd_run(&rest, &limits),
         "play" => cmd_play(&rest, &limits),
-        "play-text" => cmd_play_text(&rest, &limits),
+        "play-text" => cmd_play_text(&rest, &limits, admission_tier),
         "checkpoint" => checkpoint::command(&rest, &limits),
         "--help" | "-h" if rest.is_empty() => {
             usage();
@@ -684,7 +685,7 @@ fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
     Ok(raw)
 }
 
-fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+fn cmd_play_text(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
     let mut end = args.len();
     let mut echo_input = false;
     let mut compact = false;
@@ -719,7 +720,7 @@ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
             compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
         let aliases =
             read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
-        let adapter = text::Adapter::compile(&core, &aliases)?;
+        let adapter = text::Adapter::compile_for_tier(&core, &aliases, admission_tier)?;
         Ok::<_, String>((world, adapter))
     })();
     let Ok((world, adapter)) = prepared else {
