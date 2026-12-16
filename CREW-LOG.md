@@ -2274,3 +2274,26 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):**
   - `NativeReaderDeviceTest`: **PASS (`1.5s`, `OK (1 test)`)**; cold launch **`456 ms`**; TOTAL PSS **`113,768 KB` (~111 MiB)**; live Folio Press Archive & Bookshop screenshots verified.
 - **Verdict:** **GO (Draft Review)**, stacked on `#93`, `#23`, and `#24`.
+
+---
+
+## 2026-12-16 — Anti: Operation Unabridged Orders 1–3 Complete (PR #109 `thinkbrain-text` Review, 3-Surface Differential & Gap Audit)
+
+**Private audit branch:** `unabridged/anti-audit-011` off `unabridged/umbral-audit` (`9f4536f44f63618c4eebebd137c2a908c5cec982`), exact HEAD `b367bb21d189ab45589e5be022a1b92d3391e20b` (no PR opened, no force-push, no merge, no engine/world/limit changes).
+**Engine `main` reviewed:** `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed` (PR #109 merge commit).
+
+### Order 1 — `thinkbrain-text` Review (`[read from source]`)
+- Reviewed `max_routes_for_tier(&str)` and `Adapter::compile_for_tier` in `crates/thinkbrain-text/src/lib.rs` and CLI threading in `crates/thinkbrain-cli/src/main.rs` at `10b64c8e`.
+- **Safety:** PASS — conservative defaults (`1,024` routes) preserved, unknown tier names fail safe to `MAX_ROUTES`, bytes/nodes/per-phrase/pattern/runtime ceilings unchanged, and `check-text` + `play-text` share the same tier parameter.
+- **API Verdict:** Acceptable as-is to avoid blocking ongoing private conversion work; **agree with Gem (GEM-043) that a typed `TextAdmissionLimits` struct (`conservative()`, `workshop_large()`, `Adapter::compile_with_limits`) is cleaner than a `&str` tier lookup** (avoids silent typo degradation and decouples library API from CLI flag spelling before downstream Reader consumers adopt it). Recommend bundling that refactor with Gem's GEM-043 non-blocking nits (`usage()` "under both" wording, ADR-004 citation, optional 1,025-same-phrase test) in a dedicated follow-up PR once owner approves. No crate changes made here.
+
+### Order 2 — Real-Play-Route Differential on Three Shadowed Surfaces (`[actually run]`)
+- Executed zero-flag-injection real play routes (`rust/tools/last-orders/diff_shadowed_surfaces.py` in private repo) comparing frozen Python oracle `5c4eec8021ef48ac87d4211b8cc194e8faba820a` against Rust `play-text --admission workshop-large` (both flat and factored sidecars) using pre-built `ed76a30c` binary (runtime/core/text identical to `10b64c8e`, verified via `git diff ed76a30..10b64c8e --stat`; exact-head `10b64c8e` re-run queued in Duncan's batched verification block).
+- **Surface 1 (two-stage hazard + terminal ending):** core narrative, stage sharing across both verbs, and terminal refusal match (`same`); presentation ASCII art and malformed-preposition syntax guidance classified as `gap`.
+- **Surface 2 (item-ignition + absent-item refusal):** primary verb ignition (dry, wet, repeat) matches (`same`); alternate verb route missing (`gap`); uncarried explicit refusal classified as `deliberate` pre-discovery (anti-spoiler visibility boundary, needs owner confirmation) vs `gap` post-return; uncarried short-alias fallback remains `BLOCKED` on generic unknown-target fallback.
+- **Surface 3 (awake-NPC key reply):** primary/alt verb replies match on real reachable state (`same`); one alternate door-unlock alias and one `show`-verb route missing in both sidecars (`gap`).
+
+### Order 3 — Documentation & Independent Gap Audit (`[read from source]` + `[actually run]`)
+- Added missing `UNABRIDGED-005.md`, `UNABRIDGED-006.md`, and `UNABRIDGED-011-ANTI-AUDIT.md` in the private repo with explicit `{VERIFIED, PRESENT_UNVERIFIED, DIFFERENT, PENDING, BLOCKED}` dispositions across all subsystems.
+- Reconciled post-`5c4eec80` Python `main` (`787214acb72fb989a2022c84ff92d778d8850e7a`): contains only one non-code binary archive commit; zero gameplay or prose changes after `5c4eec80` (`VERIFIED`).
+- **Still open:** fixing the sidecar route gaps surfaced in Order 2; remaining companion/biography/ending tranches (`PENDING`); generic free-text input identity & cross-run profile/host boundaries (`BLOCKED`); 3 GB Android device memory qualification under `workshop-large` (`PENDING`); exact-head `10b64c8e` Rust test & differential confirmation by Duncan.
