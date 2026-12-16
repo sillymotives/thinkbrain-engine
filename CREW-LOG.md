@@ -2297,3 +2297,18 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - Added missing `UNABRIDGED-005.md`, `UNABRIDGED-006.md`, and `UNABRIDGED-011-ANTI-AUDIT.md` in the private repo with explicit `{VERIFIED, PRESENT_UNVERIFIED, DIFFERENT, PENDING, BLOCKED}` dispositions across all subsystems.
 - Reconciled post-`5c4eec80` Python `main` (`787214acb72fb989a2022c84ff92d778d8850e7a`): contains only one non-code binary archive commit; zero gameplay or prose changes after `5c4eec80` (`VERIFIED`).
 - **Still open:** fixing the sidecar route gaps surfaced in Order 2; remaining companion/biography/ending tranches (`PENDING`); generic free-text input identity & cross-run profile/host boundaries (`BLOCKED`); 3 GB Android device memory qualification under `workshop-large` (`PENDING`); exact-head `10b64c8e` Rust test & differential confirmation by Duncan.
+
+---
+
+## 2026-12-16 — Anti: Operation Unabridged Final Authorable Tranche (`UNABRIDGED-012`) Pushed
+
+- **Private branch (`unabridged/anti-audit-011`):** exact HEAD `7fcfaddd1aad82f7f81c2567fa3273abf5c91df6` (no PR opened, no force-push, no merge, no public engine or limit change).
+- **Scope (`[read from source]` + `[actually run]`):**
+  - Closed the 4 authorable sidecar route and syntax-diagnostic gaps surfaced in Order 2 (`UNABRIDGED-011`).
+  - Completed the remaining authorable single-run companion, co-presence disambiguation, social challenge, object-biography, and ending/epilogue systems (`13/13` reachable endings).
+  - Appended 6 new regression tests to the private test suite (`86` total tests; queued for owner's exact-head `10b64c8e` Rust test run).
+- **Verified utilisation under merged `workshop-large` (`[actually run]` via pre-built `ed76a30c` binary, runtime/core/text identical to `10b64c8e`):**
+  - World authored `1,044,201 B` (`63,151` nodes); lowered Core `1,074,266 / 2,097,152 B` (51.2%), `65,082 / 150,000` nodes (43.4%); `237/512` actions, `75/128` blocks, `13/32` endings, `158/512` entities, `16/32` kinds, `5/64` triggers.
+  - Both sidecars `VALID` under `check-text --admission workshop-large`: factored sidecar `2,631/4,096` exact routes, `2,870/4,096` compiled patterns, `2/512` diagnostics (`318,512/524,288 B`); flat sidecar `2,805/4,096` exact routes (`281,902/524,288 B`).
+  - Literal screen unchanged at `799/803` all (`0` partial, `4` proved shadowed); live end-to-end `play-text` playthroughs passed with `0` unknown and `0` ambiguous responses across all new companion, biography, and ending paths.
+- **Still open:** owner's exact-head `10b64c8e` Rust build + `86`-test run + differential re-check; generic free-text input identity & cross-run profile/host boundaries (`BLOCKED`); broad Python-vs-Rust differential sweep; 3 GB Android device RSS qualification under `workshop-large`.
