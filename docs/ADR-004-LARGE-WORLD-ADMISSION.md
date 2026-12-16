@@ -21,6 +21,9 @@ Only admission fields change; the execution profile and its id are identical to 
 | entities | 256 | 512 |
 | props per kind | 32 | 64 |
 | depth, kinds, relations, triggers, views, endings | unchanged | unchanged |
+| text sidecar exact routes (`thinkbrain-text`) | 1,024 | 4,096 |
+
+The text sidecar's exact-route cap is derived from the tier name (`thinkbrain_text::max_routes_for_tier`; `Adapter::compile_for_tier`; `play-text` and `check-text` use it). Sidecar bytes (512 KiB), nodes (65,536), the per-phrase route cap and the fixed grammar constants (e.g. 4,096 compiled patterns) are unchanged.
 
 Defaults are unchanged (ADR-003 D3). `workshop-experimental` is unchanged.
 
@@ -30,9 +33,12 @@ Defaults are unchanged (ADR-003 D3). `workshop-experimental` is unchanged.
 - **[run by the owner]** `cargo test -p thinkbrain-core --test execution_profile`: 19 passed, including `workshop_large_admission_changes_only_admission`.
 - Headroom is about 2x on actions, blocks, bytes and nodes; 1.7x on props per kind.
 
+- **[run by the owner]** `check-text` on both sidecars under `workshop-large`: aliases VALID (2,723/4,096 routes); grammar VALID (2,487/4,096 routes; compiled patterns 2,790/4,096, fixed). Secret suite via the pinned launcher: 80 passed, 0 failed.
+
 ## Not established
 - No qualification on the 3 GB Android reference device (desktop RSS only).
 - Only one world measured. Hostile-input memory at the new caps is derived from ADR-003, not re-measured.
+- Compiled grammar patterns have only ~1.5x headroom (fixed constant, not tier-controlled).
 - No gameplay-parity claim.
 
 ## Consequences
