@@ -17,6 +17,17 @@ mod scribe;
 pub const MAX_ALIAS_BYTES: usize = 512 * 1024;
 pub const MAX_ALIAS_NODES: usize = 65_536;
 pub const MAX_ROUTES: usize = 1024;
+/// Exact-route cap of the `workshop-large` admission tier (proposal, ADR-004 addendum). Bytes, nodes and
+/// the per-phrase route cap are unchanged: the measured sidecars (274 KB, 303 KB) fit under them.
+pub const MAX_ROUTES_WORKSHOP_LARGE: usize = 4096;
+
+/// Exact-route cap for a named admission tier. Unknown tiers get the conservative cap.
+pub fn max_routes_for_tier(admission_tier: &str) -> usize {
+    match admission_tier {
+        "workshop-large" => MAX_ROUTES_WORKSHOP_LARGE,
+        _ => MAX_ROUTES,
+    }
+}
 pub const MAX_INPUT_BYTES: usize = 256;
 pub use scribe::MAX_SECTION_FILTERS;
 const MAX_REFERENCES: usize = 16;
@@ -290,6 +301,17 @@ impl Adapter {
             .map_err(|err| err.to_string())
     }
 
+    /// Like [`Adapter::compile`], but with the sidecar caps of the named admission tier.
+    pub fn compile_for_tier(
+        core: &[u8],
+        aliases: &[u8],
+        admission_tier: &str,
+    ) -> Result<Self, String> {
+        Self::compile_with_report(core, aliases, admission_tier)
+            .map(|(adapter, _)| adapter)
+            .map_err(|err| err.to_string())
+    }
+
     pub fn compile_with_report(
         core: &[u8],
         aliases: &[u8],
@@ -380,13 +402,14 @@ impl Adapter {
                 ),
             ));
         }
-        if source_routes.len() > MAX_ROUTES {
+        let max_routes = max_routes_for_tier(admission_tier);
+        if source_routes.len() > max_routes {
             return Err(TextCompileError::at(
                 "$.routes",
                 format!(
                     "route count {} exceeds limit {}",
                     source_routes.len(),
-                    MAX_ROUTES
+                    max_routes
                 ),
             ));
         }
@@ -526,7 +549,7 @@ impl Adapter {
             },
             exact_routes: LimitUsage {
                 used: exact_route_count,
-                limit: MAX_ROUTES,
+                limit: max_routes,
             },
             max_routes_per_phrase: LimitUsage {
                 used: max_routes_per_phrase,

@@ -42,6 +42,26 @@ mod capacity_tests {
     }
 
     #[test]
+    fn workshop_large_tier_raises_only_the_exact_route_cap() {
+        let core = fixture_core();
+        let large = thinkbrain_text::MAX_ROUTES_WORKSHOP_LARGE;
+        let over_default = sidecar(ordinary_routes(MAX_ROUTES + 1));
+        assert!(Adapter::compile(&core, &over_default).is_err());
+        assert!(Adapter::compile_for_tier(&core, &over_default, "conservative").is_err());
+        assert!(Adapter::compile_for_tier(&core, &over_default, "workshop-experimental").is_err());
+        assert!(Adapter::compile_for_tier(&core, &over_default, "workshop-large").is_ok());
+        let at_cap = sidecar(ordinary_routes(large));
+        assert!(Adapter::compile_for_tier(&core, &at_cap, "workshop-large").is_ok());
+        let over_cap = sidecar(ordinary_routes(large + 1));
+        assert!(
+            Adapter::compile_for_tier(&core, &over_cap, "workshop-large")
+                .err()
+                .unwrap()
+                .contains("route count")
+        );
+    }
+
+    #[test]
     fn expanded_route_boundary_and_last_phrase_resolution() {
         let core = fixture_core();
         let bytes = sidecar(ordinary_routes(MAX_ROUTES));

@@ -127,7 +127,7 @@ fn main() -> ExitCode {
         "observe" => cmd_observe(&rest, &limits),
         "run" => cmd_run(&rest, &limits),
         "play" => cmd_play(&rest, &limits),
-        "play-text" => cmd_play_text(&rest, &limits),
+        "play-text" => cmd_play_text(&rest, &limits, admission_tier),
         "checkpoint" => checkpoint::command(&rest, &limits),
         "--help" | "-h" if rest.is_empty() => {
             usage();
@@ -685,7 +685,7 @@ fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
     Ok(raw)
 }
 
-fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
+fn cmd_play_text(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
     let mut end = args.len();
     let mut echo_input = false;
     let mut compact = false;
@@ -720,7 +720,7 @@ fn cmd_play_text(args: &[String], limits: &Limits) -> ExitCode {
             compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
         let aliases =
             read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
-        let adapter = text::Adapter::compile(&core, &aliases)?;
+        let adapter = text::Adapter::compile_for_tier(&core, &aliases, admission_tier)?;
         Ok::<_, String>((world, adapter))
     })();
     let Ok((world, adapter)) = prepared else {
