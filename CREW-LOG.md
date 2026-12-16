@@ -2336,3 +2336,18 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - `compile --admission workshop-large --report`: `1,047,293 B` authored / `1,077,358 / 2,097,152 B` lowered (`51.4%`), `65,249 / 150,000` nodes (`43.5%`); `check-text` VALID (`318,549 / 524,288 B`); `audit_fidelity.py` `799/803`.
   - 10-suite broad differential (`251` commands): `EXACT` `144` → `150`, `SUBSET_MATCH` `51` → `54`, `SUPERSET_MATCH` `1` → `0`, `PARTIAL_MATCH` `1` → `0`, `RUST_REFUSED` `2` → `0`, `DIVERGENT` `43` → `38`.
 - **Next:** owner's `secret-n.sh test` (`86` tests) confirmation on `6be219b4`, followed by the approved engine PR sequence (`thinkbrain-text` typed `TextAdmissionLimits` + GEM-043 nits, then generic `ProfileContext`/`HostEffect` and free-text identity design).
+
+---
+
+## 2026-12-16 — Anti: Owner `86/86` Confirmation on `UNABRIDGED-014` + Engine Branches Pushed
+
+- **Private branch confirmation (`unabridged/anti-audit-011` at `6be219b41440ce9fe5c5d12e8d8cc1dd852fecd8`):**
+  - **Run by Duncan at exact engine `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`:** `86 passed, 0 failed` (`69s`).
+- **Engine branch 1 — `feat/text-admission-limits-and-norm`:** exact HEAD `fa479a7d4a8580266a5973f4881931722ba40ac38f34429db226318585cb1794` (off `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`, no PR opened yet, no merge, no budget/profile changes).
+  - `[read from source]` Replaced stringly-typed `max_routes_for_tier(&str)` / `Adapter::compile_for_tier(&str)` in `thinkbrain-text` with typed `TextAdmissionLimits` (`conservative()`, `workshop_large()`, `Default`), `Adapter::compile_with_limits`, and `Adapter::compile_with_limits_and_report` (`admission_tier` strictly a report label; single CLI mapping in `thinkbrain-cli::select_admission`).
+  - `[read from source]` Added bounded trailing ASCII `?`/`!` normalisation in `thinkbrain-text::normalise` (checked against `MAX_INPUT_BYTES` before stripping; interior punctuation preserved; punctuation-only inputs normalise to `None`/`Unknown`) and updated `docs/TEXT-ADAPTER-EXP1.md`.
+  - `[read from source]` Closed GEM-043 non-blocking nits: updated `thinkbrain-cli` `usage()`, clarified `docs/ADR-004-LARGE-WORLD-ADMISSION.md` (`TextAdmissionLimits` + pre-#42 `744 B/node` note), and added unit/capacity tests including the `1,024`/`1,025` same-phrase per-phrase route cap under `workshop_large()`.
+  - **Verification pending:** queued for Duncan's `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
+- **Engine branch 2 — `docs/adr-005-006-profile-and-input-identity`:** exact HEAD `f8491fe59e789277eda332d484c40fa23bbd231de5f394b2340e34c3ca4eb5a7` (off `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`, docs-only, strictly domain-general).
+  - Drafted `docs/ADR-005-PROFILE-AND-HOST-EFFECTS.md` (PROPOSED: immutable snapshotted `ProfileContext` input + idempotent post-commit `HostEffect` output boundary).
+  - Drafted `docs/ADR-006-BOUNDED-INPUT-IDENTITY.md` (PROPOSED: bounded deterministic input-identity token contract for unknown-target tracking without persisting raw player text).
