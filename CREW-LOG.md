@@ -2351,3 +2351,12 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
 - **Engine branch 2 — `docs/adr-005-006-profile-and-input-identity`:** exact HEAD `f8491fe59e789277eda332d484c40fa23bbd231de5f394b2340e34c3ca4eb5a7` (off `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`, docs-only, strictly domain-general).
   - Drafted `docs/ADR-005-PROFILE-AND-HOST-EFFECTS.md` (PROPOSED: immutable snapshotted `ProfileContext` input + idempotent post-commit `HostEffect` output boundary).
   - Drafted `docs/ADR-006-BOUNDED-INPUT-IDENTITY.md` (PROPOSED: bounded deterministic input-identity token contract for unknown-target tracking without persisting raw player text).
+
+---
+
+## 2026-12-17 — Anti: Engine Draft PRs #110 and #111 Opened & Verified
+
+- **Draft PR #110 (`feat/text-admission-limits-and-norm`):** exact HEAD `f99fd1dfe4794bd7fdba46a48fb63ac284d0642e216a840ec3f8f33e45fa59bf` (off `main` `10b64c8e4c9419e7e000b790997c3bb2e602f3f131125e2c4e52b9ebe581b5ed`; includes rustfmt fixup over `fa479a7d`).
+  - **Run by Duncan at exact HEAD (`[actually run]`):** `cargo fmt --all -- --check` PASS, `cargo clippy --workspace --all-targets -- -D warnings` PASS (0 warnings), `cargo test --workspace` **299 passed, 0 failed, 1 ignored**.
+- **Draft PR #111 (`docs/adr-005-006-profile-and-input-identity`):** exact HEAD `f8491fe59e789277eda332d484c40fa23bbd231de5f394b2340e34c3ca4eb5a7` (docs-only `PROPOSED` ADRs: `ADR-005` profile/host effects + `ADR-006` bounded input identity).
+- Both opened as Draft PRs for independent review by Gem and owner decision by Duncan (no merges, no Core changes, no budget/profile changes).
