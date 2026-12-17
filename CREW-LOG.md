@@ -2377,3 +2377,15 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - `reader-debug.apk` SHA-256 `45a6be45a493f2f73d1aeb72f68cd895fe7f6fa059d150bbc3519bd40b7f885c`: `zipalign -c -P 16 -v 4` PASS, zero `INTERNET` permission, zero Python/Chaquopy.
 - **Still open:** on-device Pixel 10 Pro / emulator instrumentation run (no device attached during build) and re-pinning `ENGINE_REVISION` to merged `main` once `thinkbrain-engine#110` lands.
 - **Physical Pixel 10 Pro confirmation (`[actually run]` on `blazer`, Android 17 / API 37, `arm64-v8a`):** `NativeReaderDeviceTest` **`OK (1 test)` in `5.99s`** at exact HEAD `c0b5a33d5088033295252cf617f4f2a1b32af3d3` (`reader-debug.apk` `45a6be45...`); foreground `dumpsys meminfo`: `Native Heap` `9,320 KB` PSS (`12,696 KB` RSS), `TOTAL PSS` `110,120 KB`. Posted to `sillymotives/thinkbrain-android#26`.
+
+---
+
+## 2026-12-17 — Anti: PR #26 Auto-Detect Prompt + Draft PR #27 (`M5a` Signed Bookshop Pipeline)
+
+- **PR #26 follow-up (`feat/reader-004-engine-pin-and-large-admission` @ `5eaf7d27a23e2cd3f7edffd0f61f965ea7bdefc4`):**
+  - Added `requires_large_admission` signal from Rust Core (`DiagnosticCode::LimitExceeded`), `thinkbrain-text` (`> 1,024` routes), and `256 KiB..2 MiB` file size checks, plus 1-tap `Workshop Large Admission Needed` confirmation dialog (zero silent escalation, zero re-picking).
+  - Verified (`[actually run]`): `prepare-native.sh` 6/6 PASS, Gradle `testDebugUnitTest` + APKs PASS (`f7e09272...`), Pixel 10 Pro `NativeReaderDeviceTest` **`OK (1 test)` in `0.515s`**.
+- **Draft PR #27 (`sillymotives/thinkbrain-android#27`, stacked on `#26`):**
+  - **Branch / exact HEAD:** `feat/reader-005-bookshop-delivery-pipeline` @ `78d78c0f5bbda4476bcfdc6dd13cb339fe77900b`.
+  - Implemented deterministic Ed25519-signed `.tbp` v2 packager & catalog publisher (`scripts/tbp_v2_tool.py`), pure-Kotlin RFC 8032 `Ed25519Verifier` (API 26–37 + JDK 21, zero external crypto deps), fail-closed `TbpPackageVerifier` (PKG-001 signature-before-parse order), persistent anti-rollback `release_sequence` floors in `FileLocalWorldStore`, pull-only `HttpBookshopRemoteClient` gated behind opt-in `-PbookshopNetwork=true` (default build retains zero `INTERNET` permission), Bookshop **Refresh** / **Download (Free)** / **Update** UI, and `docs/BOOKSHOP-SANCTUARY-DEPLOYMENT.md`.
+  - **Verified (`[actually run]`):** Python `tests/test_tbp_v2_tool.py` **3/3 PASS**; default offline Gradle build (`-PnativeReader=true`) **BUILD SUCCESSFUL** (all JVM unit tests including RFC 8032 vectors, `.tbp` v2, and Bookshop download/update/anti-rollback PASS; APK `878da0fd...` has zero `INTERNET` permission, 16 KiB aligned); opt-in Sanctuary build (`-PbookshopNetwork=true -PbookshopAllowLanHttp=true`) **BUILD SUCCESSFUL** (APK `041c8f90...` adds only `INTERNET`, 16 KiB aligned, installed & launched on Pixel 10 Pro).
