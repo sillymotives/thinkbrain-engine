@@ -2414,3 +2414,24 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
     - WASM & WASI: `cargo check -p thinkbrain-package --target wasm32-unknown-unknown` PASS; `wasmtime target/wasm32-wasip1/release/examples/tbp_wasi_probe.wasm` (zero `--dir` preopens) vs native `tbp_wasi_probe` **BYTE-IDENTICAL** (`signed_sha256=91c7f8c5...`, `unsigned_sha256=85fd109e...`, `transcript_sha256=1b5de619...`, `snapshot_sha256=87b1ea3b...`).
     - Measured release binary footprint: `thinkbrain` CLI (`x86_64`, `--release`, stripped) `1,542,152 B` -> `1,725,568 B` (**`+183,416 B` / `+179.1 KiB`**); full `tbp_wasi_probe.wasm` (`wasm32-wasip1`, `--release`) `959,719 B` (`937.2 KiB`).
   - **Pending crew review:** Android JNI migration onto `thinkbrain-package`, confirmation of `grammar.json` `1 MiB` ceiling alignment, and PR review/merge decisions (no unilateral merges or deployments).
+
+---
+
+## 2026-12-17 — Anti: Android Draft PR #29 (Mission BILLING-001 — The Cash Register)
+
+- **Repository / PR:** `sillymotives/thinkbrain-android#29` (Draft, stacked on `#28` `feat/reader-006-interactive-gui-redesign` @ `75be45471f0d874b399d5072c7a8d49d52a4eb2b`).
+- **Branch / exact HEAD:** `feat/billing-001-play-billing` @ `a05e8efaf6fc8cdb6675d492c1bd3ed91ab7dce1`.
+- **Scope:**
+  - Separated `offline` (`com.sillymotives.thinkbrain.reader.dev`, default, zero Play Billing deps, zero `INTERNET`, zero `BILLING`) and `play` (`com.sillymotives.thinkbrain.reader`, `com.android.billingclient:billing-ktx:9.2.1`, strictly HTTPS-only) distribution flavors.
+  - Implemented one-time non-consumable Bookshop purchases using Play Billing Library `9.2.1` (`PendingPurchasesParams.enableOneTimeProducts()`, `enableAutoServiceReconnection()`, `QueryProductDetailsResult`, dynamic regional `formattedPrice`, `Purchase.getProductsList()`, `queryPurchasesAsync`, immediate `acknowledgePurchase` + automatic retry on restore/resume).
+  - Handled purchase verification (`PlayPurchaseVerifier` + `ClientPlayPurchaseVerifier` structural & optional RSA-SHA1 license key check), pending purchases (never unlocks early), cancelled purchases, authoritative refund/revocation sync (offline errors never revoke cached ownership), preserved Ed25519 `.tbp` v2 verification unconditionally, and preserved 100% offline gameplay after installation.
+  - Enabled and qualified R8 release optimisation (`isMinifyEnabled = true`, `isShrinkResources = true`, `reader/proguard-rules.pro` preserving `NativeReader` + JNI methods) and external-only release signing (zero credentials in Git).
+- **Qualification (`[actually run]` on exact HEAD `a05e8efa`):**
+  - `:reader:testOfflineDebugUnitTest`: **16/16 PASS**; `:reader:testPlayDebugUnitTest`: **16/16 PASS** (including `BookshopBillingTest`).
+  - `:reader:lintVitalOfflineRelease` & `:reader:lintVitalPlayRelease`: **PASS**.
+  - `reader-offline-debug.apk` (`13,718,605 B`, `a255f46d...`) & R8 `reader-offline-release.apk` (`3,825,209 B`, **72% smaller**, `e116697a...`): `com.sillymotives.thinkbrain.reader.dev`, **zero `INTERNET`**, **zero `BILLING`**, 16 KiB `zipalign` PASS.
+  - R8 signed `reader-play-release.apk` (`4,223,291 B`, `e0d2d98d...`): `com.sillymotives.thinkbrain.reader`, `INTERNET` + `com.android.vending.BILLING`, 16 KiB `zipalign` PASS, `apksigner verify` PASS.
+  - R8 signed internal-testing AAB `reader-play-release.aab` (`5,000,350 B`, `38271da9...`): `jarsigner -verify` **`jar verified.`**.
+  - R8 `mapping.txt` preserves `NativeReader` verbatim; `classes.dex` preserves all 5 native methods.
+  - Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`): installed `reader-play-release.apk` side-by-side with `.dev` & `.prototype`; cold start `758 ms`, `TOTAL PSS` `73,177 KB`; tapped **Play adventure** (*Lantern Watch*) -> Rust Core + `thinkbrain-text` rendered live over R8 JNI; opened **Bookshop** -> Play Billing `9.2.1` banner & **Restore purchases** rendered live; zero `FATAL` / zero `UnsatisfiedLinkError`.
+- **No production deployment or live purchases.** Ready for independent review by Gem and owner approval by Duncan.
