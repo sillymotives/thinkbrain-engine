@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod author;
 mod checkpoint;
+mod package;
 mod presentation;
 mod text;
 use thinkbrain_core::{
@@ -62,7 +63,7 @@ struct CheckTextErrorOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental|workshop-large> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  workshop-large admits up to 2 MiB / 150,000 JSON nodes and 4,096 exact text routes (proposed, ADR-004).\n  Neither is a qualified Reader profile. Execution budgets are identical across all tiers."
+        "Usage:\n  thinkbrain check <adventure.tbp> [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--json]\n  thinkbrain inspect <adventure.tbp> [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--json]\n  thinkbrain play <adventure.tbp> [--seed <u64>] [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--echo-input] [--compact]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental|workshop-large> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  workshop-large admits up to 2 MiB / 150,000 JSON nodes and 4,096 exact text routes (proposed, ADR-004).\n  Neither is a qualified Reader profile. Execution budgets are identical across all tiers."
     );
 }
 
@@ -134,12 +135,14 @@ fn main() -> ExitCode {
         }
     };
     match cmd {
+        "check" => package::cmd_check(&rest, admission_tier),
+        "inspect" => package::cmd_inspect(&rest, admission_tier),
         "compile" => cmd_compile(&rest, &limits, admission_tier),
         "validate" => cmd_validate(&rest, &limits),
         "check-text" => cmd_check_text(&rest, &limits, text_limits, admission_tier),
         "observe" => cmd_observe(&rest, &limits),
         "run" => cmd_run(&rest, &limits),
-        "play" => cmd_play(&rest, &limits),
+        "play" => cmd_play(&rest, &limits, admission_tier),
         "play-text" => cmd_play_text(&rest, &limits, text_limits),
         "checkpoint" => checkpoint::command(&rest, &limits),
         "--help" | "-h" if rest.is_empty() => {
@@ -650,12 +653,27 @@ fn output_status(result: io::Result<ExitCode>) -> ExitCode {
     }
 }
 
-fn cmd_play(args: &[String], limits: &Limits) -> ExitCode {
+fn looks_like_zip_magic(path: &str) -> bool {
+    let Ok(mut f) = fs::File::open(path) else {
+        return false;
+    };
+    let mut magic = [0u8; 4];
+    f.read_exact(&mut magic).is_ok() && magic == *b"PK\x03\x04"
+}
+
+fn cmd_play(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
     let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
     };
-    if path.starts_with("--") || !(args.len() == 1 || (args.len() == 3 && args[1] == "--seed")) {
+    if path.starts_with("--") {
+        usage();
+        return ExitCode::from(2);
+    }
+    if package::is_tbp_path(path) || looks_like_zip_magic(path) {
+        return package::cmd_play_package(args, admission_tier);
+    }
+    if !(args.len() == 1 || (args.len() == 3 && args[1] == "--seed")) {
         usage();
         return ExitCode::from(2);
     }
