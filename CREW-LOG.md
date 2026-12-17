@@ -2360,3 +2360,19 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - **Run by Duncan at exact HEAD (`[actually run]`):** `cargo fmt --all -- --check` PASS, `cargo clippy --workspace --all-targets -- -D warnings` PASS (0 warnings), `cargo test --workspace` **299 passed, 0 failed, 1 ignored**.
 - **Draft PR #111 (`docs/adr-005-006-profile-and-input-identity`):** exact HEAD `f8491fe59e789277eda332d484c40fa23bbd231de5f394b2340e34c3ca4eb5a7` (docs-only `PROPOSED` ADRs: `ADR-005` profile/host effects + `ADR-006` bounded input identity).
 - Both opened as Draft PRs for independent review by Gem and owner decision by Duncan (no merges, no Core changes, no budget/profile changes).
+
+---
+
+## 2026-12-17 — Anti: Android Reader Draft PR #26 (`READER-004`) Built & Verified
+
+- **Repository / PR:** `sillymotives/thinkbrain-android#26` (Draft, stacked on `feat/reader-003-archive-bookshop` / `#25`).
+- **Branch / exact HEAD:** `feat/reader-004-engine-pin-and-large-admission` @ `c0b5a33d5088033295252cf617f4f2a1b32af3d3`.
+- **Engine pin (`reader/ENGINE_REVISION`):** `f99fd1dfe4794bd7fdba46a48fb63ac284d0642e216a840ec3f8f33e45fa59bf` (`thinkbrain-engine#110`; `thinkbrain-core` tree `f99fe97d7b6771f4d393ad019fb45da4e271606c7ac4ee2849c25e72a1fb67de`, `thinkbrain-text` tree `63c6a9816bc69807c389ee88a136a9e7c34f5539aab579c37cd9bc58bdd70016`).
+- **Scope:**
+  - Updated native Reader (`thinkbrain-reader-native` + scalar-only JNI + Compose Archive import dialog) to pin PR #110 (merged `workshop-large`, typed `TextAdmissionLimits`, bounded trailing `?`/`!` normalisation).
+  - Preserved `conservative` (`256 KiB` world / `1,024` routes) as default; added explicit `workshop-large` (`2 MiB` world / `4,096` routes) opt-in tier for local world import (persisted per edition, badged `LOCAL IMPORT · WORKSHOP-LARGE · UNSIGNED`, aligned grammar cap to `512 KiB`).
+- **Verification (`[actually run]` on exact HEAD `c0b5a33d`):**
+  - `prepare-native.sh` (NDK r28c `28.2.13676358`, `cargo --locked`): clippy PASS, **6/6 Rust unit tests PASS**, `arm64-v8a` & `x86_64` release `.so` + `-Wall -Wextra -Werror` JNI compiled with verified 16 KiB ELF `LOAD` alignment.
+  - `gradle --no-daemon --offline -PnativeReader=true :reader:testDebugUnitTest :reader:assembleDebug :reader:assembleDebugAndroidTest`: **BUILD SUCCESSFUL**.
+  - `reader-debug.apk` SHA-256 `45a6be45a493f2f73d1aeb72f68cd895fe7f6fa059d150bbc3519bd40b7f885c`: `zipalign -c -P 16 -v 4` PASS, zero `INTERNET` permission, zero Python/Chaquopy.
+- **Still open:** on-device Pixel 10 Pro / emulator instrumentation run (no device attached during build) and re-pinning `ENGINE_REVISION` to merged `main` once `thinkbrain-engine#110` lands.
