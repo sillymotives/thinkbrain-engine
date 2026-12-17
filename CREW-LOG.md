@@ -2389,3 +2389,28 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - **Branch / exact HEAD:** `feat/reader-005-bookshop-delivery-pipeline` @ `78d78c0f5bbda4476bcfdc6dd13cb339fe77900b`.
   - Implemented deterministic Ed25519-signed `.tbp` v2 packager & catalog publisher (`scripts/tbp_v2_tool.py`), pure-Kotlin RFC 8032 `Ed25519Verifier` (API 26–37 + JDK 21, zero external crypto deps), fail-closed `TbpPackageVerifier` (PKG-001 signature-before-parse order), persistent anti-rollback `release_sequence` floors in `FileLocalWorldStore`, pull-only `HttpBookshopRemoteClient` gated behind opt-in `-PbookshopNetwork=true` (default build retains zero `INTERNET` permission), Bookshop **Refresh** / **Download (Free)** / **Update** UI, and `docs/BOOKSHOP-SANCTUARY-DEPLOYMENT.md`.
   - **Verified (`[actually run]`):** Python `tests/test_tbp_v2_tool.py` **3/3 PASS**; default offline Gradle build (`-PnativeReader=true`) **BUILD SUCCESSFUL** (all JVM unit tests including RFC 8032 vectors, `.tbp` v2, and Bookshop download/update/anti-rollback PASS; APK `878da0fd...` has zero `INTERNET` permission, 16 KiB aligned); opt-in Sanctuary build (`-PbookshopNetwork=true -PbookshopAllowLanHttp=true`) **BUILD SUCCESSFUL** (APK `041c8f90...` adds only `INTERNET`, 16 KiB aligned, installed & launched on Pixel 10 Pro).
+
+---
+
+## 2026-12-17 — Anti: Android PR #27 OTA Fix, Draft PR #28 (Interactive GUI Redesign), and Engine Draft PR #112 (Mission TBP-001 — The Binding)
+
+- **Android PR #27 follow-up (`feat/reader-005-bookshop-delivery-pipeline` @ `31ce90c3b5750ff4eddf0bc09926286cd86fdab7`):**
+  - Fixed active-session invalidation on OTA package update (`ReaderViewModel.invalidateIfActive` + regression test) so updated editions reload immediately without requiring manual Restart.
+- **Android Draft PR #28 (`sillymotives/thinkbrain-android#28`, stacked on `#27`):**
+  - **Branch / exact HEAD:** `feat/reader-006-interactive-gui-redesign` @ `75be45471f0d874b399d5072c7a8d49d52a4eb2b`.
+  - Touch-first interactive GUI redesign: tappable entity chips in `SceneFolioCard`, `CommandComposer` + Verb Grimoire & 1-tap utility strip (`Verbs`, `Look`, `Inv`, `Exits`, `Help`), compact outlined Suggested Shortcuts, and auto-scroll to latest turn; installed & exercised on Pixel 10 Pro.
+- **Engine Draft PR #112 (`sillymotives/thinkbrain-engine#112`, Mission TBP-001 — The Binding, stacked on `#110`):**
+  - **Branch / exact HEAD:** `feat/tbp-001-the-binding` @ `e52bda940a69471f012926e926baaa866709fc8d8aaa4e720891ab04878401ef` (base `f99fd1dfe4794bd7fdba46a48fb63ac284d0642e216a840ec3f8f33e45fa59bf`).
+  - **Scope:**
+    - New pure-Rust, zero-filesystem, zero-clock crate `crates/thinkbrain-package` (`#![forbid(unsafe_code)]`, `ed25519-dalek` `verify_strict`, `miniz_oxide` `decompress_to_vec_with_limit`, `crc32fast`, `sha2`). Zero changes to `thinkbrain-core`.
+    - Strict trust separation between `PackageTrust::SignedPublisher` (100% byte-compatible with Android PR #27 `.tbp` v2 + `thinkbrain-catalog-v1`) and explicitly opted-in `PackageTrust::UnsignedLocal` (`"unsigned_local": true`, no signing fields), with fail-closed anti-downgrade refusal on failed or stripped signed envelopes.
+    - CLI integration in `crates/thinkbrain-cli`: `thinkbrain check <adventure.tbp>`, `thinkbrain inspect <adventure.tbp>`, and `thinkbrain play <adventure.tbp>` (auto-selecting free-text vs choice-only mode, plus ZIP-magic fallback; 100% of raw JSON workflows preserved).
+    - Architecture, flagged PR #27 alignment notes (additive unsigned-local format, `grammar.json` `512 KiB` -> `1 MiB` alignment with `thinkbrain-text::MAX_ALIAS_BYTES`, reserved future roles `artwork`/`audio`/`localisation`), and Android migration/footprint plan documented in `docs/TBP-001-THE-BINDING.md`.
+  - **Qualification (`[actually run]` on exact HEAD `e52bda94`, `rustc 1.100.1`, `wasmtime 48.0.11`):**
+    - `cargo fmt --all -- --check`: PASS.
+    - `cargo clippy --workspace --all-targets -- -D warnings`: PASS.
+    - `cargo test --workspace`: **291 passed, 0 failed, 1 ignored** (including `thinkbrain-package` unit/adversarial tests, committed signed+unsigned `fixtures_interop`, and `thinkbrain-cli` `package_cli`).
+    - Bidirectional PR #27 cross-implementation compatibility: Android PR #27 `scripts/tbp_v2_tool.py` -> Rust `thinkbrain-package` & `thinkbrain check/inspect/play` PASS (byte-identical gameplay & snapshot vs loose files); Rust `pack_signed` -> `scripts/tbp_v2_tool.py verify` PASS.
+    - WASM & WASI: `cargo check -p thinkbrain-package --target wasm32-unknown-unknown` PASS; `wasmtime target/wasm32-wasip1/release/examples/tbp_wasi_probe.wasm` (zero `--dir` preopens) vs native `tbp_wasi_probe` **BYTE-IDENTICAL** (`signed_sha256=91c7f8c5...`, `unsigned_sha256=85fd109e...`, `transcript_sha256=1b5de619...`, `snapshot_sha256=87b1ea3b...`).
+    - Measured release binary footprint: `thinkbrain` CLI (`x86_64`, `--release`, stripped) `1,542,152 B` -> `1,725,568 B` (**`+183,416 B` / `+179.1 KiB`**); full `tbp_wasi_probe.wasm` (`wasm32-wasip1`, `--release`) `959,719 B` (`937.2 KiB`).
+  - **Pending crew review:** Android JNI migration onto `thinkbrain-package`, confirmation of `grammar.json` `1 MiB` ceiling alignment, and PR review/merge decisions (no unilateral merges or deployments).
