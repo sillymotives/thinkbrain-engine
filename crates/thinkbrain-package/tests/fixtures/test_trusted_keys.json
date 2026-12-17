@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "algorithm": "Ed25519",
+      "key_id": "test-publisher-2026",
+      "public_key_hex": "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12",
+      "purpose": "content-publisher",
+      "status": "active"
+    }
+  ],
+  "registry_version": 1
+}

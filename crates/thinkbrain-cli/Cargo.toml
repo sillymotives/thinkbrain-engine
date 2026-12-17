@@ -13,4 +13,8 @@ path = "src/main.rs"
 serde.workspace = true
 serde_json.workspace = true
 thinkbrain-core = { path = "../thinkbrain-core" }
+thinkbrain-package = { path = "../thinkbrain-package" }
 thinkbrain-text = { path = "../thinkbrain-text" }
+
+[dev-dependencies]
+ed25519-dalek.workspace = true
