@@ -117,7 +117,11 @@ mod capacity_tests {
     #[test]
     fn trailing_question_and_exclamation_normalise_to_base_phrase() {
         let core = fixture_core();
-        let bytes = sidecar(vec![route("greet beekeeper", "greet_beekeeper", "beekeeper")]);
+        let bytes = sidecar(vec![route(
+            "greet beekeeper",
+            "greet_beekeeper",
+            "beekeeper",
+        )]);
         let adapter = Adapter::compile(&core, &bytes).unwrap();
         let world = thinkbrain_core::compile_world_bytes(&core).unwrap();
         let session = Session::new(world, 42);
@@ -135,7 +139,11 @@ mod capacity_tests {
             "Greet Beekeeper???",
             "greet beekeeper ? !",
         ] {
-            assert_eq!(adapter.resolve(input, &observation), expected, "input={input:?}");
+            assert_eq!(
+                adapter.resolve(input, &observation),
+                expected,
+                "input={input:?}"
+            );
         }
         for empty in ["?", "!!!", "  ? !  "] {
             assert_eq!(
