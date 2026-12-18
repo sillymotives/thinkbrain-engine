@@ -2455,3 +2455,26 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - Live Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`, R8 `playRelease`): cold start `333 ms`; consent screen rendered with 3 unchecked boxes (`['false', 'false', 'false']`); refusal remembered (`Pending reports: 0 record(s) (0 B used)`, `Pseudonymous ID: none`); Bookshop confirmed `Server & Keys` hidden in `play` flavor and `Restore purchases` present; `Native Heap` `10,488 KB` PSS, `TOTAL PSS` `103,150 KB`; zero crashes / zero `UnsatisfiedLinkError`.
   - Low-memory emulator profiling not run in this pass (documented explicitly in `docs/DIAG-001-THE-BLACK-BOX.md`).
 - **No production deployment, automatic merge, live collection, or public release.**
+
+---
+
+## 2026-12-18 — Anti: Mission PLAY-001 (First Sale) Qualified & Delivered in Draft PR #37
+
+- **Repository / PR:** `sillymotives/thinkbrain-android#37` (Draft, stacked on Kai's `#35` `fix/play-registration-and-free-secret` @ `76451123084f4e308a9ba7b25ce3872a4d85fd79`, which is stacked on DIAG-001E `#34` @ `7c29177a2d7bad3231a6cea804b9f6b08d7f2358`).
+- **Branch / exact HEAD:** `feat/play-001-first-sale-qualification` @ `53b91ccf86daf1f95ea6fed42c03124ee12b8fae`.
+- **Review of Kai's PR #35 & defect fix:**
+  - Verified production `applicationId` change to `com.sillymotives.thinkbrain` (label `ThinkBrain`) while preserving Kotlin `namespace = "com.sillymotives.thinkbrain.reader"`, JNI symbol names, and offline dev ID `com.sillymotives.thinkbrain.reader.dev`.
+  - Found and fixed a regression in unmodified `#35` where `BookshopBillingTest.pendingCancelledRefundedAndOfflineErrorsAreHandledSafely` failed because `BookshopCatalog.kt` stopped mapping factual `PENDING` / `OWNED` / `REVOKED_OR_REFUNDED` Google Play entitlements onto built-in preview entries. Restored entitlement visibility on built-in preview entries while preserving Kai's invariant that preview entries (`remoteEdition == null`) **never** become `PURCHASABLE_ONE_TIME` even when Play returns a price quote.
+  - Added regression test `secretRemainsFreeDownloadsWithEd25519AndPlaysOfflineWithoutBilling` proving *The Secret That Wasn't* (`adventure_id="the-secret-that-wasnt"`) stays free (`playProductId == null`), installs via Ed25519-signed `.tbp` v2, and plays offline across a cold restart with zero billing/network calls.
+- **Local qualification (`[actually run]` on exact HEAD `53b91ccf`):**
+  - `:reader:testOfflineDebugUnitTest`: **31/31 PASS** (0 failures, 0 errors).
+  - `:reader:testPlayDebugUnitTest`: **31/31 PASS** (0 failures, 0 errors; includes live Kotlin ↔ Python Sanctuary loopback E2E and Secret free/offline verification).
+  - `:reader:lintVitalOfflineRelease` & `:reader:lintVitalPlayRelease`: **PASS**.
+  - `sanctuary-diagnostics/test_sanctuary_diag_server.py`: **5/5 PASS**; `tests/test_tbp_v2_tool.py`: **3/3 PASS**.
+  - Signed production AAB (`reader-play-release.aab`): `5,140,993 B`, SHA-256 `21ffbf2eccc89236ad6fe7b3323c7aa22cd966f3942282509a56c1fadf2d9f7c` (signed with external credentials outside Git; upload cert SHA-256 `3a8727ae6a4b124f3cedee3375f9b06d9d7444463e7289714e66c8eae200cf5d`).
+  - Kai's `scripts/check-play-bundle.sh` (with standalone `bundletool-all-1.18.1.jar`): **PASS** (`bundletool validate` PASS, `jarsigner -verify` `jar verified.`, `Play manifest OK, version code 1` confirming `package="com.sillymotives.thinkbrain"`, `label="ThinkBrain"`, `debuggable="false"`, `INTERNET` + `BILLING`, `ReaderActivity`).
+  - R8 signed `reader-play-release.apk` (`4,273,451 B`, SHA-256 `8331542053e726d3dbacbb3c7022d31183d20f7f71d89b25a1aade76b7973e80`): 16 KiB `zipalign` PASS, `apksigner verify` PASS.
+  - R8 `reader-offline-release.apk` (`3,859,119 B`, SHA-256 `76946a9a9ca00329abf0f0a4448216b2a4dd17c50d8189e0fdd92b1d6018dd12`): `com.sillymotives.thinkbrain.reader.dev`, **zero `INTERNET`**, **zero `BILLING`**, 16 KiB `zipalign` PASS.
+  - **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):** Installed `com.sillymotives.thinkbrain` (`reader-play-release.apk`) cleanly; verified first-launch consent (`['false', 'false', 'false']`), `No thanks`, live R8 JNI gameplay in *Lantern Watch*, Bookshop (`FLAGSHIP EDITION · FREE` for Secret, zero preview `Buy (` buttons, `Server & Keys` hidden, `Restore purchases` present); `Native Heap` `11,324 KB` PSS, `TOTAL PSS` `110,641 KB`; zero crashes / zero `UnsatisfiedLinkError`.
+  - **3 GB RAM Android 35 16 KiB-page Emulator (`x86_64`, `PAGE_SIZE=16384`, `MemTotal=3,048,052 kB`):** Cold start `2,980 ms` (swiftshader); verified identical consent, R8 JNI gameplay, and Bookshop assertions; `Native Heap` `12,304 KB` PSS, `TOTAL PSS` `35,032 KB`; zero crashes / zero `UnsatisfiedLinkError`.
+- **Local qualification only.** No paid hosted CI, production deployment, live diagnostics, or Play Console upload.
