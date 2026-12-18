@@ -2478,3 +2478,29 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):** Installed `com.sillymotives.thinkbrain` (`reader-play-release.apk`) cleanly; verified first-launch consent (`['false', 'false', 'false']`), `No thanks`, live R8 JNI gameplay in *Lantern Watch*, Bookshop (`FLAGSHIP EDITION · FREE` for Secret, zero preview `Buy (` buttons, `Server & Keys` hidden, `Restore purchases` present); `Native Heap` `11,324 KB` PSS, `TOTAL PSS` `110,641 KB`; zero crashes / zero `UnsatisfiedLinkError`.
   - **3 GB RAM Android 35 16 KiB-page Emulator (`x86_64`, `PAGE_SIZE=16384`, `MemTotal=3,048,052 kB`):** Cold start `2,980 ms` (swiftshader); verified identical consent, R8 JNI gameplay, and Bookshop assertions; `Native Heap` `12,304 KB` PSS, `TOTAL PSS` `35,032 KB`; zero crashes / zero `UnsatisfiedLinkError`.
 - **Local qualification only.** No paid hosted CI, production deployment, live diagnostics, or Play Console upload.
+
+---
+
+## 2026-12-18 — Anti: Mission PLAY-002 (The Department of Bureaucratic Affairs) Delivered in Stacked Draft PRs #38–#39
+
+- **Repository:** `sillymotives/thinkbrain-android` (stacked cleanly on PLAY-001 `#37` @ `53b91ccf86daf1f95ea6fed42c03124ee12b8fae`).
+- **Independently reviewable stacked Draft PRs:**
+  - **PLAY-002A (`#38`, `feat/play-002a-privacy-and-play-promo-codes` @ `af6b52e80611f3673045a21fb71100ba531081a7`):**
+    - Integrates PR `#36` (`4294abd23fe0dcdc955c599303a118080695e493`, privacy policy link before consent and in Settings) cleanly onto `#37`.
+    - Implements Part A (Official Google Play Promotional Codes): visible **Redeem Google Play code** button in Play Bookshop opening `https://play.google.com/redeem` with selectable fallback URL; `ReaderViewModel.onHostResume()` lifecycle sync via `queryPurchasesAsync(ProductType.INAPP)` when returning outside active gameplay (zero billing/network calls during active `READER` gameplay); preserves non-consumable acknowledgement (never `consumeAsync`), restore, refund reconciliation, and offline play.
+  - **PLAY-002B (`#39`, `feat/play-002b-bureaucratic-affairs-and-policy` @ `93afaf3f221d49a8b1042a5b1f050ea2b02509c2`):**
+    - Implements Part B & C (**Settings → Department of Bureaucratic Affairs** · *Complimentary access*, administered by the Errata Clerk), strictly build-time gated by `-PthinkbrainComplimentaryDigestSha256` (64-char SHA-256 hex digest; **empty/omitted by default in production builds per Part D**).
+    - Constant-time local SHA-256 verification, zero accounts/extra auth server/reviewer detection, digest-bound local persistence excluded from Android Auto Backup & D2D transfer, automatic revocation on digest rotation or disablement, `DiagnosticRedactor` scrubbing, non-saved Compose input with `.imePadding()`, unlocks ONLY published signed editions (never unpublished previews, never fabricates Play purchases, preserves genuine Play entitlements/saves/diagnostics).
+    - Documents architecture, 160-bit local credential generation, Play promo code admin guide, <500-char reviewer instructions, and Google Play policy review (Payments, Behaviour transparency, `15748846`, Promo codes) in `docs/PLAY-002-BUREAUCRATIC-AFFAIRS.md`.
+- **Qualification (`[actually run]` on exact HEAD `93afaf3f221d49a8b1042a5b1f050ea2b02509c2`):**
+  - `:reader:testOfflineDebugUnitTest`: **36/36 PASS**; `:reader:testPlayDebugUnitTest`: **36/36 PASS** (simulated Play Billing + synthetic >=128-bit credentials).
+  - `:reader:lintVitalOfflineRelease` & `:reader:lintVitalPlayRelease`: **PASS**.
+  - Python tests: `sanctuary-diagnostics` **5/5 PASS**, `test_tbp_v2_tool.py` + manual saves/recovery **24/24 PASS**.
+  - **Signed production AAB (`reader-play-release.aab`, Part B verified omitted via `COMPLIMENTARY_ACCESS_DIGEST_SHA256 = ""`):**
+    - Size: `5,254,536` bytes; SHA-256: `bb2493e2cd265eeae5a40881ffd94fc07293b308169bfbaa8a94740a0d642bfe` (upload cert SHA-256 `3a8727ae6a4b124f3cedee3375f9b06d9d7444463e7289714e66c8eae200cf5d`, `versionCode=1`, `versionName=0.1.0`).
+    - `scripts/check-play-bundle.sh`: **PASS** (`Play manifest OK, version code 1`, `package="com.sillymotives.thinkbrain"`, `label="ThinkBrain"`, `debuggable="false"`).
+    - R8 `reader-play-release.apk` (`93308df4...`) & `reader-offline-release.apk` (`b43ff5c1...`): 16 KiB `zipalign` **PASS**, `apksigner verify` **PASS**, offline APK retains zero `INTERNET` and zero `BILLING`.
+  - **Physical Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):** Cold start `225 ms`; live Chrome round-trip to `https://thinkbrain.net/privacy/` preserved unsubmitted consent checkbox; Privacy policy link remained available in Settings after declining; Department of Bureaucratic Affairs verified **OMITTED** in production build; *Lantern Watch* live via R8 JNI; Bookshop verified `Redeem Google Play code`, `Restore purchases`, `FLAGSHIP EDITION · FREE`, zero preview `Buy (`, `Server & Keys` hidden; `Native Heap` `11,684 KB` PSS, `TOTAL PSS` `109,536 KB`, 0 crashes.
+  - **3 GB Android 35 16 KiB-page Emulator (`x86_64`, `PAGE_SIZE=16384`, `MemTotal=3,048,048 kB`):** All 7 Compose UI instrumentation tests (`PrivacyPolicyLinkTest` + `PlayRedeemCodeLinkTest` + `BureaucraticAffairsUiTest` at 2.0x font scale) **7/7 PASS (`offline`, 26.5 s)** and **7/7 PASS (`play`, 30.7 s)**; signed R8 `playRelease` cold start `2,307 ms`, `Native Heap` `10,757 KB` PSS, `TOTAL PSS` `28,849 KB`, 0 crashes.
+  - **Live Play promo code redemption:** Pending Play Console Internal Testing upload (distinguished explicitly from simulated billing tests).
+- **Local qualification only.** No paid hosted CI, production deployment, live diagnostics, or Play Console upload.
