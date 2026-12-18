@@ -2504,3 +2504,28 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - **3 GB Android 35 16 KiB-page Emulator (`x86_64`, `PAGE_SIZE=16384`, `MemTotal=3,048,048 kB`):** All 7 Compose UI instrumentation tests (`PrivacyPolicyLinkTest` + `PlayRedeemCodeLinkTest` + `BureaucraticAffairsUiTest` at 2.0x font scale) **7/7 PASS (`offline`, 26.5 s)** and **7/7 PASS (`play`, 30.7 s)**; signed R8 `playRelease` cold start `2,307 ms`, `Native Heap` `10,757 KB` PSS, `TOTAL PSS` `28,849 KB`, 0 crashes.
   - **Live Play promo code redemption:** Pending Play Console Internal Testing upload (distinguished explicitly from simulated billing tests).
 - **Local qualification only.** No paid hosted CI, production deployment, live diagnostics, or Play Console upload.
+
+---
+
+## 2026-12-18 — Anti: Mission ANDROID-006 (HOMECOMING) Final Local Integration Qualification of PR #39 (`705f8cd`)
+
+- **Repository / Target:** `sillymotives/thinkbrain-android` PR `#39` (`feat/play-002b-bureaucratic-affairs-and-policy`, incorporating Kai's merged PR `#40` `580c371b`).
+- **Exact verified HEAD:** `705f8cddeb11da87789c3a380e5c2cb5d6671d82` (clean working tree; fast-forward descendant of `origin/main` `e0d6d7df608df0e672c1107ff321171f8a09423`; `app/` untouched; `nativeReader=true` opt-in preserved; `ENGINE_REVISION` `f99fd1dfe4794bd7fdba46a48fb63ac284d0642e216a840ec3f8f33e45fa59bf` matches `native-inputs.properties`).
+- **Automated qualification (`[actually run]` on exact HEAD `705f8cd`):**
+  - `:reader:testOfflineDebugUnitTest`: **36/36 PASS**; `:reader:testPlayDebugUnitTest`: **36/36 PASS**.
+  - `:reader:testOfflineReleaseUnitTest`: **33/33 PASS**; `:reader:testPlayReleaseUnitTest`: **33/33 PASS** (includes `ReleaseAccessTest.releaseIgnoresExistingDebugGrant`).
+  - `:reader:lintVitalOfflineRelease` & `:reader:lintVitalPlayRelease`: **PASS**.
+  - Python suites (**44/44 PASS**): `sanctuary-diagnostics` **5/5**, `test_tbp_v2_tool.py` **3/3**, `test_android_bridge_manual_slots.py` **10/10**, `test_android_bridge_persistence.py` **11/11**, `test_pkg_sealed_crate.py` + `test_pkg_lifecycle_and_recovery.py` **15/15**.
+- **Kai's four PR #40 corrections independently verified (`[actually run]`):**
+  - **A (Purchase verification):** Missing or malformed `playLicensePublicKey` rejects purchases in `ClientPlayPurchaseVerifier` and fails closed at Gradle `:reader:verifyPlayReleaseKey`; `SimulatedPurchaseVerifier` is confined strictly to `reader/src/test*`.
+  - **B (Offline gameplay):** Zero billing queries or late-callback acknowledgements while in `ReaderDestination.READER`; returning to Archive reconciles cleanly.
+  - **C (Complimentary access):** Installed adventures/saves/genuine purchases remain intact after access removal; new paid downloads/updates require ownership.
+  - **D (Production isolation):** Debug-only source sets (`debug`/`testDebug`/`androidTestDebug`) isolate Department UI/validation/storage; `offlineRelease` APK (`e4381d1f...`, `3,869,945 B`, 16 KiB `zipalign` OK, zero `INTERNET`/`BILLING`) and ephemeral verification-only `playRelease` AAB/APK (tested even with synthetic complimentary digest `a*64` supplied, then deleted immediately so no synthetic-keyed Play release artifact remains) verified **0 prohibited debug/synthetic DEX markers** and passed `scripts/check-play-bundle.sh`.
+- **Device & Emulator qualification (`[actually run]` on `705f8cd`):**
+  - **Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`):** Cold start `544 ms`; live Chrome privacy-policy round-trip preserved unsubmitted consent checkbox; live technical capture (`2 record(s), 1004 B`) during *Lantern Watch* offline play + `Look`; full right-to-delete to `0 record(s)` / `Pseudonymous ID: none`; Bookshop verified free *Secret*, `Redeem Google Play code`, `Restore purchases`, zero preview checkout, `Server & Keys` hidden; `am force-stop` process death & `477 ms` restart persisted refusal cleanly; `1.5x` font scale OK; `Native Heap` `8,668 KB` PSS, `TOTAL PSS` `107,584 KB`, **0 crashes**. Personal `.prototype` and `.reader.dev` data untouched.
+  - **3 GB Android 35 16 KiB-page Emulator (`x86_64`, `PAGE_SIZE=16384`, `MemTotal=3,048,048 kB`):** Compose instrumentation tests (`PrivacyPolicyLinkTest` + `PlayRedeemCodeLinkTest` + `BureaucraticAffairsUiTest` at 2.0x font scale) **7/7 PASS (`offline`, 40.1 s)** and **7/7 PASS (`play`, 32.3 s)**; live cold start `3,212 ms`, post-process-death restart `3,475 ms`, `Native Heap` `9,684 KB` PSS, `TOTAL PSS` `69,072 KB`, **0 crashes**.
+- **Integration audit & Verdicts:**
+  - PRs `#23–#35`, `#37`, `#38`, `#40` are direct ancestors of `#39`; `#36` is incorporated verbatim at `b90e3ef`; only `#22` (`README.md`, `docs/MILESTONE_HISTORY.md`) is independent with zero file overlap.
+  - **Verdict 1 — Merge `#39` into `main`:** **GO** (zero defects, fast-forward clean, all suites green).
+  - **Verdict 2 — Google Play Internal Testing:** **HOLD (configuration blockers only)** — genuine Play Console Base64 X.509 RSA license key (`playLicensePublicKey`), production Sanctuary Bookshop URL + trusted publisher keys, and (if enabled) production diagnostics endpoint must be supplied to produce the genuine signed production AAB.
+  - **Verdict 3 — Commercial Release:** **HOLD** — pending Internal Testing upload, live Google Play purchase/promo-code redemption verification on a non-license-tester account, production Sanctuary bookshop/diagnostics readiness, and Google Play policy sign-off.
