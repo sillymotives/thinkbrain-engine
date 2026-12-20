@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/thinkbrain-core", "crates/thinkbrain-text", "crates/thinkbrain-package", "crates/thinkbrain-cli", "crates/thinkbrain-platform-probe"]
+members = ["crates/thinkbrain-core", "crates/thinkbrain-text", "crates/thinkbrain-package", "crates/thinkbrain-cli", "crates/thinkbrain-platform-probe", "crates/thinkbrain-studio"]
 resolver = "2"
 
 [workspace.package]
