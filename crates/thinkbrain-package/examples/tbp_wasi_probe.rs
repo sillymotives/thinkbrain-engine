@@ -56,6 +56,9 @@ fn main() {
     );
     let registry = TrustedKeyRegistry::from_json_bytes(reg_json.as_bytes()).expect("registry");
 
+    let pres_a = br#"{"schema_version":1,"scenes":{"cell":{"art":"preset:dungeon","alt_text":"Stone cell."}}}"#;
+    let pres_b =
+        br#"{"schema_version":1,"scenes":{"cell":{"art":"preset:unavailable_future_theme"}}}"#;
     let spec = PackSpec {
         adventure_id: "locked-door",
         release_version: "1.0.0",
@@ -68,6 +71,13 @@ fn main() {
         cover_id: "LOCKED_DOOR",
         world_bytes: LOCKED_DOOR,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
+        presentation_bytes: Some(pres_a),
+    };
+    let spec_cosmetic_v2 = PackSpec {
+        release_version: "1.0.1",
+        release_sequence: 2,
+        presentation_bytes: Some(pres_b),
+        ..spec
     };
 
     let signed_bytes = pack_signed(
@@ -78,6 +88,14 @@ fn main() {
         "2035-01-01T00:00:00Z",
     )
     .expect("pack signed");
+    let signed_cosmetic_v2 = pack_signed(
+        &spec_cosmetic_v2,
+        &sk,
+        "test-publisher-2026",
+        "2026-01-01T00:00:00Z",
+        "2035-01-01T00:00:00Z",
+    )
+    .expect("pack signed cosmetic v2");
     let unsigned_bytes = pack_unsigned(&spec).expect("pack unsigned");
 
     // Verify signed package under strict signed-only policy (deterministic timestamp).
@@ -148,10 +166,26 @@ fn main() {
     .expect("verify catalog");
     assert_eq!(verified_cat.editions.len(), 1);
 
-    // Compare packaged gameplay vs loose gameplay turn-by-turn and snapshot-by-snapshot.
+    // Compare packaged gameplay vs loose gameplay turn-by-turn and snapshot-by-snapshot,
+    // and verify snapshot restoration across cosmetic-only presentation update.
     let compiled = signed_loaded.compile().expect("compile signed");
     let mut pkg_session = Session::new(compiled.world, 42);
     let pkg_adapter = compiled.adapter.expect("free-text adapter");
+
+    let v2_loaded = load_package(&signed_cosmetic_v2, &signed_policy).expect("load cosmetic v2");
+    assert_eq!(v2_loaded.world_bytes, signed_loaded.world_bytes);
+    let v2_compiled = v2_loaded.compile().expect("compile cosmetic v2");
+    let mut v2_session = Session::new(v2_compiled.world, 99);
+    let _ = pkg_adapter.execute_turn(&mut pkg_session, "take key");
+    let mid_snap = pkg_session.export_snapshot_json().expect("mid snapshot");
+    v2_session
+        .restore_snapshot_bytes(mid_snap.as_bytes())
+        .expect("restore snapshot across cosmetic presentation update");
+    assert_eq!(v2_session.export_snapshot_json().unwrap(), mid_snap);
+    // Reset pkg_session for full loose comparison below
+    let compiled_fresh = signed_loaded.compile().expect("recompile signed");
+    let mut pkg_session = Session::new(compiled_fresh.world, 42);
+    let pkg_adapter = compiled_fresh.adapter.expect("fresh adapter");
 
     let loose_world = compile_world_bytes(LOCKED_DOOR).expect("compile loose");
     let mut loose_session = Session::new(loose_world, 42);
