@@ -316,6 +316,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "thinkbrain-studio"
+version = "0.2.0-exp.0"
+dependencies = [
+ "serde_json",
+ "thinkbrain-core",
+ "thinkbrain-package",
+ "thinkbrain-text",
+]
+
+[[package]]
 name = "thinkbrain-text"
 version = "0.2.0-exp.0"
 dependencies = [
