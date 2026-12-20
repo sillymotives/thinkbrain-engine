@@ -1,0 +1,16 @@
+{
+  "schema_version": "thinkbrain-text-exp-1",
+  "world_id": "locked_door",
+  "routes": [
+    {"phrase": "take key", "action_id": "take_item", "bindings": {"item": "brass_key"}},
+    {"phrase": "unlock door", "action_id": "unlock_door", "bindings": {"door": "iron_door", "key": "brass_key"}},
+    {"phrase": "go door", "action_id": "pass_door", "bindings": {"door": "iron_door"}}
+  ],
+  "reads": [
+    {"template": "look", "view": "scene", "show_view_title": false}
+  ],
+  "presentation": {
+    "opening_lines": ["A dim stone cell."],
+    "ended_by_id": {"entered_vault": ["You already slipped through the iron door."]}
+  }
+}

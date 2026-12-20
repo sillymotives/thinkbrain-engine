@@ -159,6 +159,7 @@ impl std::error::Error for PackageError {}
 pub enum InventoryRole {
     World,
     Grammar,
+    Presentation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -199,6 +200,7 @@ pub struct LoadedPackage {
     pub trust: PackageTrust,
     pub world_bytes: Vec<u8>,
     pub grammar_bytes: Option<Vec<u8>>,
+    pub presentation_bytes: Option<Vec<u8>>,
 }
 
 /// Compiled Core world plus optional `thinkbrain-text` adapter resolved from a `.tbp`.
@@ -746,7 +748,20 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
                     ),
                 ));
             }
-            ("world.json" | "grammar.json", _, _) => {
+            (
+                "presentation.json",
+                "presentation",
+                "application/vnd.thinkbrain.presentation+json",
+            ) => {
+                if size_bytes > MAX_PRESENTATION_BYTES {
+                    return Err(PackageError::new(
+                        PackageErrorCode::SizeLimitExceeded,
+                        "presentation.json exceeds 64 KiB",
+                    ));
+                }
+                InventoryRole::Presentation
+            }
+            ("world.json" | "grammar.json" | "presentation.json", _, _) => {
                 return Err(PackageError::new(
                     PackageErrorCode::UnsupportedMediaType,
                     format!(
@@ -816,6 +831,7 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
     }
 
     let mut world_bytes: Option<Vec<u8>> = None;
+    let mut presentation_bytes = None;
     let mut grammar_bytes: Option<Vec<u8>> = None;
     for (path, (declared_size, declared_sha, role)) in &inv_by_path {
         let content = inner.read_entry(path, *declared_size, PackageErrorCode::MalformedPayload)?;
@@ -834,6 +850,10 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         check_text_payload_safety(&content, path)?;
         match role {
             InventoryRole::World => world_bytes = Some(content),
+            InventoryRole::Presentation => {
+                validate_presentation(&content)?;
+                presentation_bytes = Some(content);
+            }
             InventoryRole::Grammar => grammar_bytes = Some(content),
         }
     }
@@ -866,6 +886,7 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         trust,
         world_bytes: world_bytes.expect("world.json verified present"),
         grammar_bytes,
+        presentation_bytes,
     })
 }
 
@@ -1060,6 +1081,17 @@ pub fn pack_signed(
     issued_at: &str,
     expires_at: &str,
 ) -> Result<Vec<u8>, PackageError> {
+    pack_signed_with_presentation(spec, signing_key, key_id, issued_at, expires_at, None)
+}
+
+pub fn pack_signed_with_presentation(
+    spec: &PackSpec<'_>,
+    signing_key: &SigningKey,
+    key_id: &str,
+    issued_at: &str,
+    expires_at: &str,
+    presentation: Option<&[u8]>,
+) -> Result<Vec<u8>, PackageError> {
     if !is_valid_key_id(key_id) {
         return Err(PackageError::new(
             PackageErrorCode::InvalidManifest,
@@ -1067,7 +1099,7 @@ pub fn pack_signed(
         ));
     }
     validate_timestamp_window(issued_at, expires_at, None, false)?;
-    let (payload_zip, inventory_json) = prepare_pack_payload(spec)?;
+    let (payload_zip, inventory_json) = prepare_pack_payload(presentation, spec)?;
     let manifest_val = serde_json::json!({
         "admission_tier": spec.admission_tier.as_str(),
         "adventure_id": spec.adventure_id,
@@ -1120,7 +1152,14 @@ pub fn pack_signed(
 /// Build a deterministic, explicitly unsigned local `.tbp` v2 package
 /// (`{"manifest.json", "payload.zip"}` with `"unsigned_local": true`).
 pub fn pack_unsigned(spec: &PackSpec<'_>) -> Result<Vec<u8>, PackageError> {
-    let (payload_zip, inventory_json) = prepare_pack_payload(spec)?;
+    pack_unsigned_with_presentation(spec, None)
+}
+
+pub fn pack_unsigned_with_presentation(
+    spec: &PackSpec<'_>,
+    presentation: Option<&[u8]>,
+) -> Result<Vec<u8>, PackageError> {
+    let (payload_zip, inventory_json) = prepare_pack_payload(presentation, spec)?;
     let manifest_val = serde_json::json!({
         "admission_tier": spec.admission_tier.as_str(),
         "adventure_id": spec.adventure_id,
@@ -1166,7 +1205,60 @@ pub fn pack_unsigned(spec: &PackSpec<'_>) -> Result<Vec<u8>, PackageError> {
     Ok(outer)
 }
 
+const MAX_PRESENTATION_BYTES: usize = 65536;
+
+// Studio presentation v1. Data only, with no paths, URLs, or embedded assets.
+fn validate_presentation(raw: &[u8]) -> Result<(), PackageError> {
+    let invalid = || {
+        PackageError::new(
+            PackageErrorCode::InvalidInventory,
+            "Invalid presentation v1 room artwork",
+        )
+    };
+    check_text_payload_safety(raw, "presentation.json")?;
+    parse_strict_json(raw, MAX_PRESENTATION_BYTES, 5, 8192).map_err(|_| invalid())?;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Presentation {
+        version: u8,
+        rooms: BTreeMap<String, String>,
+    }
+    let data: Presentation = serde_json::from_slice(raw).map_err(|_| invalid())?;
+    if data.version != 1
+        || data.rooms.len() > 4096
+        || data.rooms.iter().any(|(room, style)| {
+            room.is_empty()
+                || room.len() > 256
+                || room.chars().any(char::is_control)
+                || !matches!(
+                    style.as_str(),
+                    "auto"
+                        | "library"
+                        | "office"
+                        | "tavern"
+                        | "bedroom"
+                        | "laboratory"
+                        | "storeroom"
+                        | "stairs"
+                        | "vault"
+                        | "dungeon"
+                        | "cave"
+                        | "kitchen"
+                        | "workshop"
+                        | "forest"
+                        | "courtyard"
+                        | "dock"
+                        | "great_hall"
+                )
+        })
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
 fn prepare_pack_payload(
+    presentation: Option<&[u8]>,
     spec: &PackSpec<'_>,
 ) -> Result<(Vec<u8>, Vec<serde_json::Value>), PackageError> {
     if !is_valid_adventure_id(spec.adventure_id) {
@@ -1233,6 +1325,15 @@ fn prepare_pack_payload(
         }));
     }
 
+    if let Some(raw) = presentation {
+        validate_presentation(raw)?;
+        inner_entries.push(("presentation.json", raw));
+        inv_json.push(serde_json::json!({
+            "media_type":"application/vnd.thinkbrain.presentation+json",
+            "path":"presentation.json","role":"presentation",
+            "sha256":sha256_hex(raw),"size_bytes":raw.len()
+        }));
+    }
     inner_entries.push(("world.json", spec.world_bytes));
     inv_json.push(serde_json::json!({
         "media_type": "application/vnd.thinkbrain.world+json",
@@ -1950,5 +2051,27 @@ mod tests {
                 .code,
             PackageErrorCode::SignatureInvalid
         );
+    }
+}
+
+#[cfg(test)]
+mod studio_presentation_tests {
+    use super::*;
+    #[test]
+    fn invalid_presentation_is_rejected() {
+        for raw in [
+            r#"{"version":1,"rooms":{"hall":"library","hall":"office"}}"#,
+            r#"{"version":1,"rooms":{"hall":"https://example.org"}}"#,
+            r#"{"version":2,"rooms":{}}"#,
+            r#"{"version":1,"rooms":{},"script":true}"#,
+            r#"{"version":1,"rooms":{"hall":0}}"#,
+        ] {
+            assert!(validate_presentation(raw.as_bytes()).is_err());
+        }
+        let oversized = format!(
+            r#"{{"version":1,"rooms":{{}}}}{}"#,
+            " ".repeat(MAX_PRESENTATION_BYTES)
+        );
+        assert!(validate_presentation(oversized.as_bytes()).is_err());
     }
 }
