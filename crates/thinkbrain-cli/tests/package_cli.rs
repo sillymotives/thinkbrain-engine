@@ -137,6 +137,7 @@ fn check_and_inspect_enforce_trust_admission_and_report_metadata() {
         cover_id: "LOCKED_DOOR",
         world_bytes: LOCKED_DOOR_BYTES,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
+        presentation_bytes: None,
     };
     let signed_bytes = pack_signed(
         &spec,
@@ -301,6 +302,7 @@ fn play_package_matches_loose_files_byte_for_byte_in_freetext_and_choice_modes()
         cover_id: "LOCKED_DOOR",
         world_bytes: LOCKED_DOOR_BYTES,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
+        presentation_bytes: None,
     };
     let ft_pkg = pack_signed(
         &ft_spec,
@@ -364,6 +366,55 @@ fn play_package_matches_loose_files_byte_for_byte_in_freetext_and_choice_modes()
     );
     assert!(renamed_out.status.success());
     assert_eq!(renamed_out.stdout, loose_ft_out.stdout);
+
+    // Play a .tbp with presentation.json containing an unavailable custom preset:
+    // CLI check/inspect report presentation metadata and `play` degrades cleanly to text-only!
+    let pres_bytes = br#"{"schema_version":1,"scenes":{"cell":{"art":"preset:nonexistent_host_preset","alt_text":"A dimly lit stone cell."}}}"#;
+    let pres_spec = PackSpec {
+        presentation_bytes: Some(pres_bytes),
+        ..ft_spec
+    };
+    let pres_pkg = pack_signed(
+        &pres_spec,
+        &sk,
+        "pub-2026-cli",
+        "2026-01-01T00:00:00Z",
+        "2035-01-01T00:00:00Z",
+    )
+    .unwrap();
+    let pres_path = tmp.write("locked-door-pres.tbp", &pres_pkg);
+
+    let pres_check = run_cli(
+        &[
+            "check",
+            pres_path.to_str().unwrap(),
+            "--trusted-keys",
+            keys_path.to_str().unwrap(),
+            "--ignore-expiry",
+            "--json",
+        ],
+        None,
+    );
+    assert!(pres_check.status.success());
+    let pres_check_json: serde_json::Value = serde_json::from_slice(&pres_check.stdout).unwrap();
+    assert_eq!(pres_check_json["presentation_bytes"], pres_bytes.len());
+    assert_eq!(pres_check_json["presentation_scenes"], 1);
+
+    let pres_play_out = run_cli(
+        &[
+            "play",
+            pres_path.to_str().unwrap(),
+            "--seed",
+            "42",
+            "--trusted-keys",
+            keys_path.to_str().unwrap(),
+            "--ignore-expiry",
+            "--echo-input",
+        ],
+        Some(ft_input),
+    );
+    assert!(pres_play_out.status.success());
+    assert_eq!(pres_play_out.stdout, loose_ft_out.stdout);
 
     // Choice-only .tbp (unsigned local)
     let choice_spec = PackSpec {

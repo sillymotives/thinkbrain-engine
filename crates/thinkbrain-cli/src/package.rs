@@ -32,6 +32,10 @@ struct InspectOutput {
     free_text_enabled: bool,
     world_bytes: usize,
     grammar_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    presentation_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    presentation_scenes: Option<usize>,
     inventory: Vec<InventoryEntry>,
 }
 
@@ -244,13 +248,20 @@ pub fn cmd_check(args: &[String], admission_tier: &str) -> ExitCode {
             }
         );
         println!(
-            "  payload:    {} bytes (world={} bytes{})",
+            "  payload:    {} bytes (world={} bytes{}{})",
             raw.len(),
             report.world_bytes,
             report
                 .grammar_bytes
                 .map(|g| format!(", grammar={g} bytes"))
-                .unwrap_or_default()
+                .unwrap_or_default(),
+            report
+                .presentation_bytes
+                .map(|p| format!(
+                    ", presentation={p} bytes/{} scene(s)",
+                    report.presentation_scenes.unwrap_or(0)
+                ))
+                .unwrap_or_default(),
         );
         if let Some(tr) = &report.text_report {
             println!(
@@ -304,6 +315,8 @@ pub fn cmd_inspect(args: &[String], admission_tier: &str) -> ExitCode {
             free_text_enabled: loaded.free_text_enabled(),
             world_bytes: loaded.world_bytes.len(),
             grammar_bytes: loaded.grammar_bytes.as_ref().map(Vec::len),
+            presentation_bytes: loaded.presentation_bytes.as_ref().map(Vec::len),
+            presentation_scenes: loaded.presentation.as_ref().map(|p| p.scenes.len()),
             inventory: loaded.manifest.inventory.clone(),
             trust: loaded.trust,
             manifest: loaded.manifest,

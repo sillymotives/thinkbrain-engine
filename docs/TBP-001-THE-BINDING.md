@@ -56,8 +56,9 @@ Byte-compatible with Android PR #27 (`tbp-v2`, `schema_version = 2`), preserving
 ├── manifest.json                  (canonical UTF-8 JSON, <= 64 KiB, <= 4,096 nodes)
 ├── manifest.json.sig              (exact 64-byte raw Ed25519 signature over raw manifest.json bytes)
 └── payload.zip                    (inner ZIP, ZIP_DEFLATED, exact size & SHA-256 pinned in manifest)
-    ├── world.json                 (compiled Core world JSON, role="world")
-    └── grammar.json               (optional text-adapter JSON, role="grammar")
+    ├── grammar.json               (optional text-adapter JSON, role="grammar")
+    ├── presentation.json          (optional cosmetic presentation v1 JSON, role="presentation", <= 64 KiB)
+    └── world.json                 (compiled Core world JSON, role="world")
 ```
 
 **Verification order (fail-closed):**
@@ -83,15 +84,26 @@ Designed strictly for local creator iteration and offline workshop testing:
   - If `manifest.json.sig` is present and fails verification (wrong key, revoked key, corrupted signature, tampered manifest), loading fails closed (`SignatureInvalid` / `KeyRevoked` / `UnknownKey`) **even when `allow_unsigned == true`**.
   - If an attacker strips `manifest.json.sig` from a signed package, the manifest still carries `key_id`/`issued_at`/`expires_at` and lacks `"unsigned_local": true`, so loading fails closed with `CannotDowngradeSignedPackage` **even when `allow_unsigned == true`**.
 
-### 3.3 Future Asset Extension Points (Reserved, Not Yet Enabled)
+### 3.3 Optional Domain-Independent Presentation (`presentation.json`, `schema_version = 1`)
 
-Manifest `inventory` entries already carry explicit `role` and `media_type` fields. Three future roles are explicitly reserved in `thinkbrain-package`:
+`.tbp` v2 admits an optional `presentation.json` inside `payload.zip` (`role: "presentation"`, `media_type: "application/vnd.thinkbrain.presentation+json"`, `<= 64 KiB`, `<= 4,096` scenes, strict JSON with no duplicate keys or unknown fields):
 
-- `artwork`
-- `audio`
-- `localisation`
+```json
+{
+  "schema_version": 1,
+  "scenes": {
+    "vault_hall": {
+      "art": "preset:tavern",
+      "alt_text": "Warm oak beams and brass taps."
+    }
+  }
+}
+```
 
-Today, any package declaring one of these roles fails closed with `PackageErrorCode::UnsupportedMediaType` (distinct from `ForbiddenFileType` for arbitrary unexpected files). No image/audio decoders, external references, or envelope-size increases are introduced in TBP-001.
+- **Save-compatibility invariant:** Cosmetic presentation lives strictly outside `world.json`, so artwork or scene-binding updates never alter Core's compiled world digest and never invalidate player snapshots.
+- **Domain-independent identifiers:** `art` uses prefix-typed references (`preset:<id>`, matching `^[a-z0-9][a-z0-9_-]{0,63}$`) with **zero hardcoded sprite enums** in `thinkbrain-package`. Absence of a scene key means default/unassigned (no `"auto"` sentinel).
+- **Graceful host fallback:** Hosts that do not ship a referenced preset (e.g., CLI or text-only Reader configurations) ignore unavailable presets and render pure accessible text without failing.
+- **Deferred binary assets:** `asset:*` references and the reserved inventory roles (`artwork`, `audio`, `localisation`) remain rejected fail-closed with `PackageErrorCode::UnsupportedMediaType` until lazy per-entry extraction, decoded-pixel/audio memory caps, and safe format decoders are specified. No image/audio/font binaries or external URLs are admitted yet.
 
 ---
 

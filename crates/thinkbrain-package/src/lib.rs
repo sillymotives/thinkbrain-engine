@@ -17,6 +17,7 @@
 //! - A failed signed package — or a signed package whose `manifest.json.sig`
 //!   has been stripped — is **never** silently downgraded to unsigned.
 
+mod presentation;
 mod time;
 mod trust;
 mod zip_strict;
@@ -29,6 +30,12 @@ use std::fmt;
 use thinkbrain_core::{CompiledWorld, JsonObj, compile_world_bytes_with_limits, parse_strict_json};
 use thinkbrain_text::{Adapter, MAX_ALIAS_BYTES, TextBudgetReport};
 
+pub use presentation::{
+    MAX_PRESENTATION_ALT_TEXT_BYTES, MAX_PRESENTATION_BYTES, MAX_PRESENTATION_DEPTH,
+    MAX_PRESENTATION_NODES, MAX_PRESENTATION_SCENE_ID_BYTES, MAX_PRESENTATION_SCENES,
+    MAX_PRESET_ID_BYTES, PRESENTATION_MEDIA_TYPE, PRESENTATION_SCHEMA_VERSION,
+    PresentationDocument, ScenePresentation, is_valid_preset_id, parse_presentation_bytes,
+};
 pub use trust::{
     LoadPolicy, PackageAdmissionTier, PackageTrust, TrustedKeyRegistry, TrustedPublisherKey,
 };
@@ -116,6 +123,7 @@ pub enum PackageErrorCode {
     ForbiddenExternalReference,
     InvalidPayloadSpec,
     InvalidInventory,
+    InvalidPresentation,
     NonCanonicalInventory,
     ForbiddenFileType,
     UnsupportedMediaType,
@@ -152,13 +160,14 @@ impl std::error::Error for PackageError {}
 
 /// Declarative inventory roles currently admitted by `.tbp` v2.
 ///
-/// Reserved future roles (`artwork`, `audio`, `localisation`) are intentionally
-/// rejected today until bounded decoders and asset budgets are specified.
+/// Reserved future binary/localisation roles (`artwork`, `audio`, `localisation`)
+/// remain rejected fail-closed until bounded decoders and lazy asset budgets are specified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InventoryRole {
     World,
     Grammar,
+    Presentation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -199,6 +208,8 @@ pub struct LoadedPackage {
     pub trust: PackageTrust,
     pub world_bytes: Vec<u8>,
     pub grammar_bytes: Option<Vec<u8>>,
+    pub presentation_bytes: Option<Vec<u8>>,
+    pub presentation: Option<PresentationDocument>,
 }
 
 /// Compiled Core world plus optional `thinkbrain-text` adapter resolved from a `.tbp`.
@@ -207,6 +218,7 @@ pub struct CompiledPackage {
     pub trust: PackageTrust,
     pub world: CompiledWorld,
     pub adapter: Option<Adapter>,
+    pub presentation: Option<PresentationDocument>,
 }
 
 /// Structured report returned by [`LoadedPackage::check_with_report`].
@@ -219,6 +231,10 @@ pub struct PackageCheckReport {
     pub free_text_enabled: bool,
     pub world_bytes: usize,
     pub grammar_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub presentation_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub presentation_scenes: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_report: Option<TextBudgetReport>,
 }
@@ -263,6 +279,7 @@ impl LoadedPackage {
             trust: self.trust.clone(),
             world,
             adapter,
+            presentation: self.presentation.clone(),
         })
     }
 
@@ -312,6 +329,8 @@ impl LoadedPackage {
             free_text_enabled: self.grammar_bytes.is_some(),
             world_bytes: self.world_bytes.len(),
             grammar_bytes: self.grammar_bytes.as_ref().map(Vec::len),
+            presentation_bytes: self.presentation_bytes.as_ref().map(Vec::len),
+            presentation_scenes: self.presentation.as_ref().map(|p| p.scenes.len()),
             text_report,
         })
     }
@@ -335,6 +354,8 @@ pub struct CatalogEdition {
     pub download_path: String,
     pub size_bytes: usize,
     pub sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub play_product_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -359,6 +380,7 @@ pub struct PackSpec<'a> {
     pub cover_id: &'a str,
     pub world_bytes: &'a [u8],
     pub grammar_bytes: Option<&'a [u8]>,
+    pub presentation_bytes: Option<&'a [u8]>,
 }
 
 /// Load and verify a `.tbp` v2 package purely from in-memory bytes.
@@ -738,6 +760,17 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
                 }
                 InventoryRole::Grammar
             }
+            ("presentation.json", "presentation", PRESENTATION_MEDIA_TYPE) => {
+                if size_bytes > MAX_PRESENTATION_BYTES {
+                    return Err(PackageError::new(
+                        PackageErrorCode::SizeLimitExceeded,
+                        format!(
+                            "presentation.json size {size_bytes} exceeds limit {MAX_PRESENTATION_BYTES}"
+                        ),
+                    ));
+                }
+                InventoryRole::Presentation
+            }
             (_, "artwork" | "audio" | "localisation", _) => {
                 return Err(PackageError::new(
                     PackageErrorCode::UnsupportedMediaType,
@@ -746,7 +779,7 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
                     ),
                 ));
             }
-            ("world.json" | "grammar.json", _, _) => {
+            ("world.json" | "grammar.json" | "presentation.json", _, _) => {
                 return Err(PackageError::new(
                     PackageErrorCode::UnsupportedMediaType,
                     format!(
@@ -817,6 +850,8 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
 
     let mut world_bytes: Option<Vec<u8>> = None;
     let mut grammar_bytes: Option<Vec<u8>> = None;
+    let mut presentation_bytes: Option<Vec<u8>> = None;
+    let mut presentation: Option<PresentationDocument> = None;
     for (path, (declared_size, declared_sha, role)) in &inv_by_path {
         let content = inner.read_entry(path, *declared_size, PackageErrorCode::MalformedPayload)?;
         if content.len() != *declared_size {
@@ -835,6 +870,11 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         match role {
             InventoryRole::World => world_bytes = Some(content),
             InventoryRole::Grammar => grammar_bytes = Some(content),
+            InventoryRole::Presentation => {
+                let parsed = parse_presentation_bytes(&content)?;
+                presentation = Some(parsed);
+                presentation_bytes = Some(content);
+            }
         }
     }
 
@@ -866,6 +906,8 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         trust,
         world_bytes: world_bytes.expect("world.json verified present"),
         grammar_bytes,
+        presentation_bytes,
+        presentation,
     })
 }
 
@@ -1024,6 +1066,30 @@ pub fn verify_catalog(
                     "missing free_text_capable",
                 )
             })?;
+        let play_product_id = match obj.get("play_product_id") {
+            None => None,
+            Some(v) => match v.as_str() {
+                Some(raw) => {
+                    let trimmed = raw.trim();
+                    if trimmed.is_empty() {
+                        None
+                    } else if is_valid_play_product_id(trimmed) {
+                        Some(trimmed.to_owned())
+                    } else {
+                        return Err(PackageError::new(
+                            PackageErrorCode::InvalidCatalog,
+                            format!("invalid play_product_id {trimmed:?}"),
+                        ));
+                    }
+                }
+                None => {
+                    return Err(PackageError::new(
+                        PackageErrorCode::InvalidCatalog,
+                        "play_product_id must be a string",
+                    ));
+                }
+            },
+        };
         editions.push(CatalogEdition {
             adventure_id: adv_id.to_owned(),
             title: require_safe_display_str(obj, "title", 120)?,
@@ -1040,6 +1106,7 @@ pub fn verify_catalog(
             download_path: dl_path.to_owned(),
             size_bytes,
             sha256: sha.to_owned(),
+            play_product_id,
         });
     }
 
@@ -1230,6 +1297,18 @@ fn prepare_pack_payload(
             "role": "grammar",
             "sha256": sha256_hex(grammar),
             "size_bytes": grammar.len(),
+        }));
+    }
+
+    if let Some(pres) = spec.presentation_bytes {
+        parse_presentation_bytes(pres)?;
+        inner_entries.push(("presentation.json", pres));
+        inv_json.push(serde_json::json!({
+            "media_type": PRESENTATION_MEDIA_TYPE,
+            "path": "presentation.json",
+            "role": "presentation",
+            "sha256": sha256_hex(pres),
+            "size_bytes": pres.len(),
         }));
     }
 
@@ -1451,6 +1530,14 @@ fn is_valid_download_path(s: &str) -> bool {
             .all(|&c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-'))
 }
 
+fn is_valid_play_product_id(s: &str) -> bool {
+    let b = s.as_bytes();
+    (2..=100).contains(&b.len())
+        && matches!(b[0], b'a'..=b'z' | b'0'..=b'9')
+        && b.iter()
+            .all(|&c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1513,6 +1600,7 @@ mod tests {
             cover_id: "LOCKED_DOOR",
             world_bytes: LOCKED_DOOR,
             grammar_bytes: grammar,
+            presentation_bytes: None,
         }
     }
 
@@ -1949,6 +2037,131 @@ mod tests {
                 .unwrap_err()
                 .code,
             PackageErrorCode::SignatureInvalid
+        );
+    }
+
+    #[test]
+    fn presentation_v1_preserves_world_digest_and_snapshot_compatibility_across_cosmetic_updates() {
+        let sk = test_signing_key();
+        let reg = test_registry(&sk, false);
+        let policy = LoadPolicy::signed_only(reg).with_now_epoch_seconds(Some(1_797_500_000));
+
+        let pres_v1 = br#"{"schema_version":1,"scenes":{"cell":{"art":"preset:dungeon","alt_text":"Damp stone walls."}}}"#;
+        let pres_v2 =
+            br#"{"schema_version":1,"scenes":{"cell":{"art":"preset:custom-orbital-airlock_9"}}}"#;
+
+        let spec_a = PackSpec {
+            presentation_bytes: Some(pres_v1),
+            ..sample_spec(
+                Some(locked_door_grammar()),
+                PackageAdmissionTier::Conservative,
+            )
+        };
+        let spec_b = PackSpec {
+            release_version: "1.0.1",
+            release_sequence: 2,
+            presentation_bytes: Some(pres_v2),
+            ..sample_spec(
+                Some(locked_door_grammar()),
+                PackageAdmissionTier::Conservative,
+            )
+        };
+        let spec_text_only = PackSpec {
+            release_version: "1.0.2",
+            release_sequence: 3,
+            presentation_bytes: None,
+            ..sample_spec(
+                Some(locked_door_grammar()),
+                PackageAdmissionTier::Conservative,
+            )
+        };
+
+        let pkg_a_bytes = pack_signed(
+            &spec_a,
+            &sk,
+            "pub-2026-test",
+            "2026-12-17T00:00:00Z",
+            "2027-12-17T00:00:00Z",
+        )
+        .expect("pack signed with presentation v1");
+        let pkg_b_bytes = pack_signed(
+            &spec_b,
+            &sk,
+            "pub-2026-test",
+            "2026-12-17T00:00:00Z",
+            "2027-12-17T00:00:00Z",
+        )
+        .expect("pack signed with presentation v2");
+        let pkg_c_bytes = pack_signed(
+            &spec_text_only,
+            &sk,
+            "pub-2026-test",
+            "2026-12-17T00:00:00Z",
+            "2027-12-17T00:00:00Z",
+        )
+        .expect("pack signed without presentation");
+
+        let a = load_package(&pkg_a_bytes, &policy).expect("load A");
+        let b = load_package(&pkg_b_bytes, &policy).expect("load B");
+        let c = load_package(&pkg_c_bytes, &policy).expect("load C");
+
+        // Canonical lexicographic inventory order: grammar.json < presentation.json < world.json
+        let paths: Vec<&str> = a
+            .manifest
+            .inventory
+            .iter()
+            .map(|e| e.path.as_str())
+            .collect();
+        assert_eq!(
+            paths,
+            vec!["grammar.json", "presentation.json", "world.json"]
+        );
+        assert_eq!(a.world_bytes, b.world_bytes);
+        assert_eq!(a.world_bytes, c.world_bytes);
+        assert_eq!(
+            b.presentation.as_ref().unwrap().scenes["cell"].preset_id(),
+            Some("custom-orbital-airlock_9")
+        );
+        assert!(c.presentation.is_none());
+
+        // Progress session in A, export snapshot, and restore cleanly into both B and C.
+        let compiled_a = a.compile().expect("compile A");
+        let mut session_a = thinkbrain_core::Session::new(compiled_a.world, 42);
+        let adapter_a = compiled_a.adapter.expect("adapter A");
+        let _ = adapter_a.execute_turn(&mut session_a, "take key");
+        assert_eq!(session_a.step_count(), 1);
+        let snap = session_a.export_snapshot_json().expect("export snapshot");
+
+        for (label, loaded) in [("cosmetic update B", b), ("text-only C", c)] {
+            let compiled = loaded.compile().expect("compile target");
+            let mut restored = thinkbrain_core::Session::new(compiled.world, 999);
+            restored
+                .restore_snapshot_bytes(snap.as_bytes())
+                .unwrap_or_else(|e| panic!("restore failed on {label}: {e}"));
+            assert_eq!(restored.step_count(), 1);
+            assert_eq!(restored.export_snapshot_json().unwrap(), snap);
+        }
+
+        // Negative: invalid presentation fails at pack time.
+        let bad_spec = PackSpec {
+            presentation_bytes: Some(br#"{"version":1,"rooms":{"cell":"tavern"}}"#),
+            ..sample_spec(None, PackageAdmissionTier::Conservative)
+        };
+        assert_eq!(
+            pack_unsigned(&bad_spec).unwrap_err().code,
+            PackageErrorCode::InvalidPresentation
+        );
+
+        // Negative: deferred binary asset reference fails closed with UnsupportedMediaType.
+        let asset_spec = PackSpec {
+            presentation_bytes: Some(
+                br#"{"schema_version":1,"scenes":{"cell":{"art":"asset:cell_bg"}}}"#,
+            ),
+            ..sample_spec(None, PackageAdmissionTier::Conservative)
+        };
+        assert_eq!(
+            pack_unsigned(&asset_spec).unwrap_err().code,
+            PackageErrorCode::UnsupportedMediaType
         );
     }
 }
