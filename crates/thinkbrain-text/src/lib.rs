@@ -314,6 +314,10 @@ fn normalise(text: &str) -> Option<String> {
     if collapsed.len() > MAX_INPUT_BYTES {
         return None;
     }
+    // A lone question mark can be an authored command, e.g. an alias for help.
+    if collapsed == "?" {
+        return Some(collapsed);
+    }
     let trimmed = collapsed.trim_end_matches(['?', '!', ' ']);
     if trimmed.is_empty() {
         None
@@ -984,7 +988,7 @@ mod host_boundary_tests {
             Some("ask guide about what? no")
         );
         // Punctuation-only inputs normalise to None.
-        assert_eq!(normalise("?"), None);
+        assert_eq!(normalise("?").as_deref(), Some("?"));
         assert_eq!(normalise("!!!"), None);
         assert_eq!(normalise("  ?! ?  "), None);
         // MAX_INPUT_BYTES is enforced before trailing punctuation is stripped.
@@ -992,6 +996,30 @@ mod host_boundary_tests {
         assert_eq!(normalise(&at_limit).as_deref(), Some(at_limit.as_str()));
         let over_limit_punct = format!("{at_limit}?");
         assert_eq!(normalise(&over_limit_punct), None);
+    }
+
+    #[test]
+    fn lone_question_mark_requires_an_authored_binding() {
+        let world = compile_world_bytes(LOCKED_DOOR).unwrap();
+        let mut session = Session::new(world, 42);
+        let plain = Adapter::compile(LOCKED_DOOR, locked_door_sidecar()).unwrap();
+        assert_eq!(
+            plain.execute_turn(&mut session, "?").outcome,
+            TextTurnOutcome::Unknown
+        );
+
+        let source = std::str::from_utf8(locked_door_sidecar())
+            .unwrap()
+            .replace(r#""template": "look""#, r#""templates": ["look", "?"]"#);
+        let bound = Adapter::compile(LOCKED_DOOR, source.as_bytes()).unwrap();
+        let alias = bound.execute_turn(&mut session, " ? ");
+        assert_eq!(alias.outcome, TextTurnOutcome::ReadOnlyDisplay);
+        assert_eq!(alias.lines, bound.execute_turn(&mut session, "look!").lines);
+        assert_eq!(
+            bound.execute_turn(&mut session, "??").outcome,
+            TextTurnOutcome::Unknown
+        );
+        assert_eq!(session.step_count(), 0);
     }
 
     #[test]
