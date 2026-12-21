@@ -48,7 +48,18 @@ struct CommonPackageFlags {
 }
 
 pub fn is_tbp_path(path: &str) -> bool {
-    path.len() >= 4 && path[path.len() - 4..].eq_ignore_ascii_case(".tbp")
+    path.get(path.len().saturating_sub(4)..)
+        .is_some_and(|s| s.eq_ignore_ascii_case(".tbp"))
+}
+
+#[test]
+fn package_suffix_handles_unicode_and_short_names() {
+    for path in ["", "?", "été", "🦊a", "livre.json"] {
+        assert!(!is_tbp_path(path));
+    }
+    for path in ["été.TBP", "🦊.tbp"] {
+        assert!(is_tbp_path(path));
+    }
 }
 
 fn current_epoch_seconds() -> Option<i64> {
