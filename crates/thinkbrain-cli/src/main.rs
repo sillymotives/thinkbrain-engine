@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod author;
 mod checkpoint;
+mod package;
 mod presentation;
 mod text;
 use thinkbrain_core::{
@@ -62,17 +63,20 @@ struct CheckTextErrorOutput {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental|workshop-large> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  It is not a qualified Reader profile. Execution budgets are identical under both."
+        "Usage:\n  thinkbrain check <adventure.tbp> [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--json]\n  thinkbrain inspect <adventure.tbp> [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--json]\n  thinkbrain play <adventure.tbp> [--seed <u64>] [--trusted-keys <keys.json>] [--allow-unsigned] [--ignore-expiry] [--echo-input] [--compact]\n  thinkbrain play <world.json> [--seed <u64>]\n  thinkbrain compile <author.json|world.json> --emit-core\n  thinkbrain compile <author.json|world.json> --list-actions [--json]\n  thinkbrain compile <author.json|world.json> --report [--json]\n  thinkbrain validate <world.json> [--json]\n  thinkbrain check-text <author.json|world.json> --aliases <aliases.json> [--json]\n  thinkbrain observe <world.json> [--seed <u64>] [--json]\n  thinkbrain run <world.json> --events <events.json> [--seed <u64>] [--json]\n  thinkbrain play-text <author.json|world.json> --aliases <aliases.json> [--seed <u64>] [--echo-input] [--compact]\n  thinkbrain checkpoint <world.json|author.json> --out <new-save.json> [--seed <u64> | --load <save.json>] [--events <events.json>]\n\nAny command accepts --admission <conservative|workshop-experimental|workshop-large> (default: conservative).\n  workshop-experimental admits up to 10 MiB / 700,000 JSON nodes for creator experiments only.\n  workshop-large admits up to 2 MiB / 150,000 JSON nodes and 4,096 exact text routes (proposed, ADR-004).\n  Neither is a qualified Reader profile. Execution budgets are identical across all tiers."
     );
 }
 
 /// Pull `--admission <name>` out of the arguments and return the selected limits,
-/// canonical profile name, and remaining arguments.
+/// typed text sidecar limits, canonical profile name, and remaining arguments.
 ///
 /// The choice is explicit and defaults to the conservative profile. An unknown name is refused;
 /// it is never mapped to some other profile.
-fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String>), String> {
+fn select_admission(
+    args: &[String],
+) -> Result<(Limits, text::TextAdmissionLimits, &'static str, Vec<String>), String> {
     let mut limits = Limits::conservative();
+    let mut text_limits = text::TextAdmissionLimits::conservative();
     let mut tier = "conservative";
     let mut rest = Vec::with_capacity(args.len());
     let mut seen = false;
@@ -86,12 +90,22 @@ fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String
             let Some(name) = args.get(i + 1) else {
                 return Err("--admission requires a profile name".to_owned());
             };
-            (limits, tier) = match name.as_str() {
-                "conservative" => (Limits::conservative(), "conservative"),
-                "workshop-experimental" => {
-                    (Limits::workshop_experimental(), "workshop-experimental")
-                }
-                "workshop-large" => (Limits::workshop_large(), "workshop-large"),
+            (limits, text_limits, tier) = match name.as_str() {
+                "conservative" => (
+                    Limits::conservative(),
+                    text::TextAdmissionLimits::conservative(),
+                    "conservative",
+                ),
+                "workshop-experimental" => (
+                    Limits::workshop_experimental(),
+                    text::TextAdmissionLimits::conservative(),
+                    "workshop-experimental",
+                ),
+                "workshop-large" => (
+                    Limits::workshop_large(),
+                    text::TextAdmissionLimits::workshop_large(),
+                    "workshop-large",
+                ),
                 other => {
                     return Err(format!(
                         "unsupported admission profile {other:?} (refused, not substituted); expected conservative, workshop-experimental or workshop-large"
@@ -104,7 +118,7 @@ fn select_admission(args: &[String]) -> Result<(Limits, &'static str, Vec<String
             i += 1;
         }
     }
-    Ok((limits, tier, rest))
+    Ok((limits, text_limits, tier, rest))
 }
 
 fn main() -> ExitCode {
@@ -113,7 +127,7 @@ fn main() -> ExitCode {
         usage();
         return ExitCode::from(2);
     };
-    let (limits, admission_tier, rest) = match select_admission(&args[1..]) {
+    let (limits, text_limits, admission_tier, rest) = match select_admission(&args[1..]) {
         Ok(v) => v,
         Err(msg) => {
             eprintln!("{msg}");
@@ -121,13 +135,15 @@ fn main() -> ExitCode {
         }
     };
     match cmd {
+        "check" => package::cmd_check(&rest, admission_tier),
+        "inspect" => package::cmd_inspect(&rest, admission_tier),
         "compile" => cmd_compile(&rest, &limits, admission_tier),
         "validate" => cmd_validate(&rest, &limits),
-        "check-text" => cmd_check_text(&rest, &limits, admission_tier),
+        "check-text" => cmd_check_text(&rest, &limits, text_limits, admission_tier),
         "observe" => cmd_observe(&rest, &limits),
         "run" => cmd_run(&rest, &limits),
-        "play" => cmd_play(&rest, &limits),
-        "play-text" => cmd_play_text(&rest, &limits, admission_tier),
+        "play" => cmd_play(&rest, &limits, admission_tier),
+        "play-text" => cmd_play_text(&rest, &limits, text_limits),
         "checkpoint" => checkpoint::command(&rest, &limits),
         "--help" | "-h" if rest.is_empty() => {
             usage();
@@ -637,12 +653,27 @@ fn output_status(result: io::Result<ExitCode>) -> ExitCode {
     }
 }
 
-fn cmd_play(args: &[String], limits: &Limits) -> ExitCode {
+fn looks_like_zip_magic(path: &str) -> bool {
+    let Ok(mut f) = fs::File::open(path) else {
+        return false;
+    };
+    let mut magic = [0u8; 4];
+    f.read_exact(&mut magic).is_ok() && magic == *b"PK\x03\x04"
+}
+
+fn cmd_play(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
     let Some(path) = args.first() else {
         usage();
         return ExitCode::from(2);
     };
-    if path.starts_with("--") || !(args.len() == 1 || (args.len() == 3 && args[1] == "--seed")) {
+    if path.starts_with("--") {
+        usage();
+        return ExitCode::from(2);
+    }
+    if package::is_tbp_path(path) || looks_like_zip_magic(path) {
+        return package::cmd_play_package(args, admission_tier);
+    }
+    if !(args.len() == 1 || (args.len() == 3 && args[1] == "--seed")) {
         usage();
         return ExitCode::from(2);
     }
@@ -685,7 +716,11 @@ fn read_bounded_prefix(path: &str, max: usize) -> io::Result<Vec<u8>> {
     Ok(raw)
 }
 
-fn cmd_play_text(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
+fn cmd_play_text(
+    args: &[String],
+    limits: &Limits,
+    text_limits: text::TextAdmissionLimits,
+) -> ExitCode {
     let mut end = args.len();
     let mut echo_input = false;
     let mut compact = false;
@@ -720,7 +755,7 @@ fn cmd_play_text(args: &[String], limits: &Limits, admission_tier: &str) -> Exit
             compile_world_bytes_with_limits(&core, limits.clone()).map_err(|e| e.to_string())?;
         let aliases =
             read_bounded_prefix(&args[2], text::MAX_ALIAS_BYTES).map_err(|e| e.to_string())?;
-        let adapter = text::Adapter::compile_for_tier(&core, &aliases, admission_tier)?;
+        let adapter = text::Adapter::compile_with_limits(&core, &aliases, text_limits)?;
         Ok::<_, String>((world, adapter))
     })();
     let Ok((world, adapter)) = prepared else {
@@ -775,7 +810,12 @@ fn emit_check_text_error(
     ExitCode::from(1)
 }
 
-fn cmd_check_text(args: &[String], limits: &Limits, admission_tier: &str) -> ExitCode {
+fn cmd_check_text(
+    args: &[String],
+    limits: &Limits,
+    text_limits: text::TextAdmissionLimits,
+    admission_tier: &str,
+) -> ExitCode {
     let Some(world_path) = args.first() else {
         usage();
         return ExitCode::from(2);
@@ -867,7 +907,12 @@ fn cmd_check_text(args: &[String], limits: &Limits, admission_tier: &str) -> Exi
             );
         }
     };
-    match text::Adapter::compile_with_report(&core, &aliases, admission_tier) {
+    match text::Adapter::compile_with_limits_and_report(
+        &core,
+        &aliases,
+        text_limits,
+        admission_tier,
+    ) {
         Ok((_adapter, report)) => {
             if as_json {
                 println!(

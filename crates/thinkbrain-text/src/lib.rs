@@ -17,15 +17,41 @@ mod scribe;
 pub const MAX_ALIAS_BYTES: usize = 512 * 1024;
 pub const MAX_ALIAS_NODES: usize = 65_536;
 pub const MAX_ROUTES: usize = 1024;
-/// Exact-route cap of the `workshop-large` admission tier (proposal, ADR-004 addendum). Bytes, nodes and
-/// the per-phrase route cap are unchanged: the measured sidecars (274 KB, 303 KB) fit under them.
+/// Exact-route cap of the `workshop-large` admission tier (proposal, ADR-004). Bytes, nodes and
+/// the per-phrase route cap are unchanged.
 pub const MAX_ROUTES_WORKSHOP_LARGE: usize = 4096;
 
-/// Exact-route cap for a named admission tier. Unknown tiers get the conservative cap.
-pub fn max_routes_for_tier(admission_tier: &str) -> usize {
-    match admission_tier {
-        "workshop-large" => MAX_ROUTES_WORKSHOP_LARGE,
-        _ => MAX_ROUTES,
+/// Host-selectable compile-time admission limits for the text sidecar.
+///
+/// Mirrors `thinkbrain_core::AdmissionLimits`: callers opt in via typed constructors rather than
+/// passing CLI tier names into `thinkbrain-text`. Runtime resolution ceilings (`MAX_INPUT_BYTES`,
+/// `MAX_MATCH_WORK`, etc.) remain fixed constants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextAdmissionLimits {
+    pub max_routes: usize,
+}
+
+impl TextAdmissionLimits {
+    /// Default conservative text sidecar limits.
+    pub const fn conservative() -> Self {
+        Self {
+            max_routes: MAX_ROUTES,
+        }
+    }
+
+    /// Text sidecar limits for the `workshop-large` admission tier (ADR-004).
+    /// Raises only `max_routes` from 1,024 to 4,096; sidecar bytes, JSON nodes, per-phrase route
+    /// cap (`MAX_ROUTES_PER_PHRASE`), and fixed grammar ceilings remain unchanged.
+    pub const fn workshop_large() -> Self {
+        Self {
+            max_routes: MAX_ROUTES_WORKSHOP_LARGE,
+        }
+    }
+}
+
+impl Default for TextAdmissionLimits {
+    fn default() -> Self {
+        Self::conservative()
     }
 }
 pub const MAX_INPUT_BYTES: usize = 256;
@@ -280,15 +306,23 @@ fn normalise(text: &str) -> Option<String> {
     if text.len() > MAX_INPUT_BYTES || text.chars().any(|c| c.is_control() && c != '\t') {
         return None;
     }
-    let result = text
+    let collapsed = text
         .split_whitespace()
         .map(str::to_lowercase)
         .collect::<Vec<_>>()
         .join(" ");
-    if result.is_empty() || result.len() > MAX_INPUT_BYTES {
+    if collapsed.len() > MAX_INPUT_BYTES {
+        return None;
+    }
+    // A lone question mark can be an authored command, e.g. an alias for help.
+    if collapsed == "?" {
+        return Some(collapsed);
+    }
+    let trimmed = collapsed.trim_end_matches(['?', '!', ' ']);
+    if trimmed.is_empty() {
         None
     } else {
-        Some(result)
+        Some(trimmed.to_owned())
     }
 }
 
@@ -296,25 +330,28 @@ impl Adapter {
     // Called only with already compiled, strictly validated Core JSON.
     // Raw declarations are used for creator validation, not runtime resolution.
     pub fn compile(core: &[u8], aliases: &[u8]) -> Result<Self, String> {
-        Self::compile_with_report(core, aliases, "conservative")
-            .map(|(adapter, _)| adapter)
-            .map_err(|err| err.to_string())
+        Self::compile_with_limits(core, aliases, TextAdmissionLimits::conservative())
     }
 
-    /// Like [`Adapter::compile`], but with the sidecar caps of the named admission tier.
-    pub fn compile_for_tier(
+    /// Like [`Adapter::compile`], but with explicit typed text admission limits.
+    pub fn compile_with_limits(
         core: &[u8],
         aliases: &[u8],
-        admission_tier: &str,
+        limits: TextAdmissionLimits,
     ) -> Result<Self, String> {
-        Self::compile_with_report(core, aliases, admission_tier)
+        Self::compile_with_limits_and_report(core, aliases, limits, "conservative")
             .map(|(adapter, _)| adapter)
             .map_err(|err| err.to_string())
     }
 
-    pub fn compile_with_report(
+    /// Compile with explicit typed text admission limits and return a budget report.
+    ///
+    /// `admission_tier` is recorded verbatim in [`TextBudgetReport::admission_tier`] for reporting
+    /// only; it never selects or overrides compile-time limits.
+    pub fn compile_with_limits_and_report(
         core: &[u8],
         aliases: &[u8],
+        limits: TextAdmissionLimits,
         admission_tier: &str,
     ) -> Result<(Self, TextBudgetReport), TextCompileError> {
         let parsed = parse_strict_json(aliases, MAX_ALIAS_BYTES, 12, MAX_ALIAS_NODES)
@@ -402,7 +439,7 @@ impl Adapter {
                 ),
             ));
         }
-        let max_routes = max_routes_for_tier(admission_tier);
+        let max_routes = limits.max_routes;
         if source_routes.len() > max_routes {
             return Err(TextCompileError::at(
                 "$.routes",
@@ -913,5 +950,95 @@ mod host_boundary_tests {
             vec!["You already slipped through the iron door."]
         );
         assert_eq!(session.step_count(), 3);
+    }
+
+    #[test]
+    fn text_admission_limits_defaults_and_constructors() {
+        assert_eq!(
+            TextAdmissionLimits::default(),
+            TextAdmissionLimits::conservative()
+        );
+        assert_eq!(TextAdmissionLimits::conservative().max_routes, MAX_ROUTES);
+        assert_eq!(
+            TextAdmissionLimits::workshop_large().max_routes,
+            MAX_ROUTES_WORKSHOP_LARGE
+        );
+    }
+
+    #[test]
+    fn normalise_strips_trailing_question_and_exclamation_marks_within_bounds() {
+        assert_eq!(normalise("Look!").as_deref(), Some("look"));
+        assert_eq!(
+            normalise("What is the rule?").as_deref(),
+            Some("what is the rule")
+        );
+        assert_eq!(normalise("Help???").as_deref(), Some("help"));
+        assert_eq!(
+            normalise("  What   is the rule ? ! ?  ").as_deref(),
+            Some("what is the rule")
+        );
+        // Interior punctuation is preserved.
+        assert_eq!(
+            normalise("Clerk's ledger!").as_deref(),
+            Some("clerk's ledger")
+        );
+        assert_eq!(normalise("dance-off?").as_deref(), Some("dance-off"));
+        assert_eq!(
+            normalise("ask guide about what? no").as_deref(),
+            Some("ask guide about what? no")
+        );
+        // Punctuation-only inputs normalise to None.
+        assert_eq!(normalise("?").as_deref(), Some("?"));
+        assert_eq!(normalise("!!!"), None);
+        assert_eq!(normalise("  ?! ?  "), None);
+        // MAX_INPUT_BYTES is enforced before trailing punctuation is stripped.
+        let at_limit = "a".repeat(MAX_INPUT_BYTES);
+        assert_eq!(normalise(&at_limit).as_deref(), Some(at_limit.as_str()));
+        let over_limit_punct = format!("{at_limit}?");
+        assert_eq!(normalise(&over_limit_punct), None);
+    }
+
+    #[test]
+    fn lone_question_mark_requires_an_authored_binding() {
+        let world = compile_world_bytes(LOCKED_DOOR).unwrap();
+        let mut session = Session::new(world, 42);
+        let plain = Adapter::compile(LOCKED_DOOR, locked_door_sidecar()).unwrap();
+        assert_eq!(
+            plain.execute_turn(&mut session, "?").outcome,
+            TextTurnOutcome::Unknown
+        );
+
+        let source = std::str::from_utf8(locked_door_sidecar())
+            .unwrap()
+            .replace(r#""template": "look""#, r#""templates": ["look", "?"]"#);
+        let bound = Adapter::compile(LOCKED_DOOR, source.as_bytes()).unwrap();
+        let alias = bound.execute_turn(&mut session, " ? ");
+        assert_eq!(alias.outcome, TextTurnOutcome::ReadOnlyDisplay);
+        assert_eq!(alias.lines, bound.execute_turn(&mut session, "look!").lines);
+        assert_eq!(
+            bound.execute_turn(&mut session, "??").outcome,
+            TextTurnOutcome::Unknown
+        );
+        assert_eq!(session.step_count(), 0);
+    }
+
+    #[test]
+    fn execute_turn_accepts_trailing_punctuation_and_rejects_punctuation_only() {
+        let world = compile_world_bytes(LOCKED_DOOR).expect("compile locked_door");
+        let adapter =
+            Adapter::compile(LOCKED_DOOR, locked_door_sidecar()).expect("compile sidecar");
+        let mut session = Session::new(world, 42);
+
+        let punct_only = adapter.execute_turn(&mut session, "???");
+        assert_eq!(punct_only.outcome, TextTurnOutcome::Unknown);
+        assert_eq!(session.step_count(), 0);
+
+        let look = adapter.execute_turn(&mut session, "Look!");
+        assert_eq!(look.outcome, TextTurnOutcome::ReadOnlyDisplay);
+        assert_eq!(session.step_count(), 0);
+
+        let take = adapter.execute_turn(&mut session, "take key?");
+        assert_eq!(take.outcome, TextTurnOutcome::Committed);
+        assert_eq!(session.step_count(), 1);
     }
 }

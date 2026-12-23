@@ -6,7 +6,8 @@ use std::process::ExitCode;
 use thinkbrain_core::{Event, Session, StepOutcome};
 
 pub(crate) use thinkbrain_text::{
-    Adapter, LimitUsage, MAX_ALIAS_BYTES, MAX_INPUT_BYTES, Resolution, TextCompileError,
+    Adapter, LimitUsage, MAX_ALIAS_BYTES, MAX_INPUT_BYTES, Resolution, TextAdmissionLimits,
+    TextCompileError,
 };
 #[cfg(test)]
 pub(crate) use thinkbrain_text::{MAX_ALIAS_NODES, MAX_ROUTES, MAX_SECTION_FILTERS};
