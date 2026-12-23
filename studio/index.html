@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:"
+  />
+  <title>ThinkBrain Studio · World editor</title>
+  <style>
+    __CSS__
+  </style>
+  <header>
+    <div class="brand">
+      <svg
+        width="32"
+        height="34"
+        viewBox="0 0 32 34"
+        fill="none"
+        stroke="#72ddc0"
+        stroke-width="2"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M2 7l14-5 14 5-14 6zM2 7v17l14 8V13M30 7v17l-14 8M8 10v11l4 2V12M20 12v11l4-2V10"
+        /></svg
+      ><span>ThinkBrain <b>Studio</b></span>
+    </div>
+    <i class="divider"></i
+    ><button
+      class="world cut plain"
+      title="Adventure details"
+      id="world"
+    ></button
+    ><span id="saveState"></span>
+    <div class="push"></div>
+    <button id="undo" class="plain" title="Undo" aria-label="Undo"></button
+    ><button id="redo" class="plain" title="Redo" aria-label="Redo"></button
+    ><button
+      id="about"
+      class="plain"
+      title="Studio guide"
+      aria-label="Studio guide"
+    ></button
+    ><button id="play">▶ Playtest</button><button id="open">Open</button
+    ><input type="file" accept=".tbp,.json" hidden id="file" /><button
+      id="save"
+      class="primary"
+    >
+      Save .tbp
+    </button>
+  </header>
+  <div id="tabs">
+    <button data-tab="left">Outline</button><button data-tab="map">Map</button
+    ><button data-tab="right">Inspector</button>
+  </div>
+  <main>
+    <aside id="left">
+      <div class="head">
+        World outline<button class="plain push short" id="examples">New</button>
+      </div>
+      <div class="search">
+        <input
+          type="search"
+          id="search"
+          placeholder="Find in world…"
+          aria-label="Search world"
+        />
+      </div>
+      <div id="tree"></div>
+    </aside>
+    <section id="map" class="map show" aria-label="World map">
+      <div id="stage"></div>
+      <div class="tools">
+        <div class="badge" id="maplabel">World map</div>
+        <button class="push" id="add">Add room</button>
+      </div>
+      <div id="zoom">
+        <button class="plain" id="minus" aria-label="Zoom out">−</button
+        ><span id="percent"></span
+        ><button class="plain" id="plus" aria-label="Zoom in">+</button
+        ><button
+          id="fit"
+          class="plain"
+          title="Fit map"
+          aria-label="Fit map"
+        ></button>
+      </div>
+      <span class="hint">Drag to pan · Scroll to zoom</span>
+    </section>
+    <aside id="right">
+      <div class="head" id="inspectHead">Inspector</div>
+      <div class="panel" id="fields"></div>
+    </aside>
+  </main>
+  <footer>
+    <button class="plain" id="check"></button><span id="stats"></span
+    ><span class="push extra">Studio 0.5 · Unsigned draft</span
+    ><button class="plain" id="details">Book</button
+    ><button class="plain" id="words">Commands</button
+    ><button class="plain" id="guide">Guide</button>
+  </footer>
+  <dialog id="modal"></dialog>
+  <div id="notice" role="status"></div>
+  <script>
+    __CODE__;
+  </script>
+</html>
