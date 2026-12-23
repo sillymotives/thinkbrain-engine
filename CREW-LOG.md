@@ -2577,3 +2577,21 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
   - `[not run]`: Physical Pixel 10 Pro (`arm64-v8a`) — not attached over USB or wireless ADB during this run.
   - **Engine `#116`:** **GO**.
   - **Overall M4 integration:** **HOLD** pending `#45` Android ART test-signer fix and physical Pixel 10 Pro ARM64 qualification.
+
+---
+
+## 2026-12-23 — Anti: Mission M4-QUAL-001 Addendum — Pixel 10 Pro (ARM64) Qualification Complete (GO)
+
+- **Physical ARM64 target (`[actually run]`):** Pixel 10 Pro (`blazer`, Android 17 / API 37, `arm64-v8a`, `PAGE_SIZE=4096`, `MemTotal=15,925,756 kB`, build `google/blazer/blazer:17/CP4A.261205.008.B3/16940461:user/release-keys`), tested at stacked test-fix PR `sillymotives/thinkbrain-android#45` (`542e4ae62d31f63fbd20e8fa5e7066e8e1a4e485`, pinned `reader/ENGINE_REVISION` = `c1f4f90fdc45aaada3aa8c0d5c8d8f0d03cb740b664679944218469e865c704b`).
+- **On-device instrumentation (`[actually run]`):**
+  - `RustPackageJniParityTest` (`offlineDebug`): **2 passed, 0 failed** (`0.529s`).
+  - `RustPackageJniParityTest` (`playDebug`): **2 passed, 0 failed** (`0.405s`).
+  - `NativeReaderDeviceTest` (`offlineDebug`): **1 passed, 0 failed** (`1.397s`).
+- **Cold launch, backgrounding, hot resume & memory (`[actually run]`, 0 crashes):**
+  - `offlineDebug`: cold `429 ms` (`WaitTime: 432 ms`), hot resume `26 ms`, Native Heap PSS `9,160 KB` → `9,156 KB`, TOTAL PSS `110,074 KB` → `85,812 KB`, TOTAL RSS `234,140 KB` → `210,672 KB`.
+  - `playDebug`: cold `480 ms` (`WaitTime: 484 ms`), hot resume `49 ms`, Native Heap PSS `8,002 KB` → `8,214 KB`, TOTAL PSS `113,208 KB` → `101,393 KB`, TOTAL RSS `240,912 KB` → `231,956 KB`.
+- **Data preservation:** All APKs installed in place (`adb install -r -t`); pre/post `run-as` inspection verified all pre-existing app files and saves intact across `prototype`, `reader.dev`, and `com.sillymotives.thinkbrain`.
+- **Updated recommendation:**
+  - **Engine `#116` (`c1f4f90f…`):** **GO**.
+  - **Combined M4 First Edition stack (`#116` + Android `#44` with `#45` `542e4ae6` folded in):** **GO** for review and merger.
+  - Only `[not run]` optional item remains Studio `#115` Playwright browser smoke (Playwright/Chromium not installed on Darkstar).
