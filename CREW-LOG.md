@@ -2550,3 +2550,30 @@ Head `ea5be67799a95d1a042ec1229c82b3c2fb4d2825ff6b7378ce8856f39901d8dd` (three c
      - `[actually run]`: `reader/prepare-native.sh` (NDK r28c, `cargo clippy --locked`, `cargo test --locked` 7/7, 16 KiB ELF `Align 0x4000` on `arm64-v8a` `1.3 MiB` + `x86_64` `1.6 MiB`); host-JNI live JVM suites `:reader:testOfflineDebugUnitTest` **39/39**, `:reader:testPlayDebugUnitTest` **39/39**, `:reader:testOfflineReleaseUnitTest` **36/36**; `:reader:lintVitalOfflineRelease` PASS; `:reader:assembleOfflineRelease` (`4.2 MiB`, SHA-256 `b7340423...`, `zipalign -P 16` OK, zero `INTERNET`/`BILLING`, `dexdump` 0 prohibited/retired markers, all 10 `NativeReader` JNI methods kept by R8); Python bridge/TBP 24/24 + Sanctuary diagnostics 5/5 PASS.
      - `[not run]`: On-device Android emulator/Pixel execution of `RustPackageJniParityTest` (`offlineDebugAndroidTest` + `playDebugAndroidTest` APKs built cleanly; `/dev/kvm` ACL held by lock-screen seat and Pixel wireless ADB disconnected during run).
 - **Constraints upheld:** Draft PRs only; no merges, no production deployment, no Play Console upload, no paid hosted CI.
+
+---
+
+## 2026-12-23 — Anti: Mission M4-QUAL-001 (The Proving Ground) Qualification of Engine #116 & Android #44
+
+- **Candidate revisions verified in clean detached worktrees:**
+  - `sillymotives/thinkbrain-engine#116` (`integration/m4-first-edition`): `c1f4f90fdc45aaada3aa8c0d5c8d8f0d03cb740b664679944218469e865c704b`
+  - `sillymotives/thinkbrain-android#44` (`integration/m4-reader-qualification`): `65368b5aca121510b00cb77dc41d7c505263b2d7` (`reader/ENGINE_REVISION` matches `c1f4f90f…`)
+- **Darkstar engine qualification (`[actually run]`):**
+  - `cargo fmt --all -- --check`: **PASS**; `cargo clippy --workspace --all-targets --locked -- -D warnings`: **PASS**.
+  - `cargo test --workspace --locked`: **296 passed, 0 failed, 1 ignored**; extended 40,000-round differential (`--ignored`): **1/1 PASS** debug (`248.21s`) and **1/1 PASS** release (`68.32s`) — **297 distinct tests, 0 failures**.
+  - Browser WASM check (`wasm32-unknown-unknown`): **PASS**; native vs `wasm32-wasip1` (`wasmtime`) `tbp_wasi_probe`: **byte-identical (`cmp` exit 0)** (`signed_sha256=59deb5f6…`, `unsigned_sha256=072f091e…`, `transcript_sha256=1b5de619…`, `snapshot_sha256=87b1ea3b…`).
+  - `[not run]`: Studio `#115` browser smoke (`studio/smoke.py`) — Playwright/Chromium unavailable locally.
+- **Android build, R8 & live host-JNI qualification (`[actually run]`):**
+  - `reader/prepare-native.sh` (NDK r28c, `rustc 1.100.1`): `cargo clippy --locked` PASS, `cargo test --locked` **7/7 PASS**; 16 KiB ELF `LOAD` (`Align 0x4000`) verified on both `arm64-v8a` (`1,308,648 B` / `12,992 B`) and `x86_64` (`1,647,360 B` / `12,200 B`).
+  - Live host-JNI JVM suites: `:reader:testOfflineDebugUnitTest` **39/39**, `:reader:testPlayDebugUnitTest` **39/39**, `:reader:testOfflineReleaseUnitTest` **36/36** (0 failures, 0 skipped).
+  - `:reader:lintVitalOfflineRelease` PASS; `:reader:assembleOfflineRelease` (`4.2 MiB`, SHA-256 `5b9e67d3…`): `zipalign -P 16` OK, zero `INTERNET`/`BILLING`, R8 `dexdump` 0 prohibited/retired markers, all 10 `NativeReader` JNI methods kept.
+  - Private reference adventure end-to-end Reader JNI smoke (`-Xcheck:jni`, strictly outside public repos): two test-signed `.tbp` v2 editions verified `valid: true`; `?` and `help` matched byte-for-byte at step 0; snapshot exported at step 1 restored byte-identically after cosmetic-only illustration update with unavailable custom preset; post-restore gameplay advanced cleanly to step 2.
+- **Android 35 emulator (`x86_64`, API 35, `PAGE_SIZE=16384`, `MemTotal=3,048,048 kB`) (`[actually run]`):**
+  - **Defect caught on `#44` (`65368b5a`):** `RustPackageJniParityTest` failed 2/2 on both flavors with `IllegalStateException: Not initialized` inside `AndroidKeyStoreKeyPairGeneratorSpi.generateKeyPair` (Android ART defaults Ed25519 `KeyPairGenerator` to `AndroidKeyStore` instead of JDK `SunEC`). Production verifier unaffected.
+  - **Separate draft fix submitted (`sillymotives/thinkbrain-android#45`, `542e4ae62d31f63fbd20e8fa5e7066e8e1a4e485`):** Pure-Kotlin RFC 8032 test signer in `androidTest`. Verified on the same emulator: `RustPackageJniParityTest` **2/2 PASS (`offlineDebug`, 2.303s)** and **2/2 PASS (`playDebug`, 1.896s)**.
+  - `NativeReaderDeviceTest`: **1/1 PASS** (`12.394s`); Compose UI suites (`PrivacyPolicyLinkTest`, `PlayRedeemCodeLinkTest`, `BureaucraticAffairsUiTest`): **7/7 PASS (`offline`, 37.148s)** and **7/7 PASS (`play`, 36.554s)**.
+  - Idle cold start, background/resume & memory (0 crashes): `offlineDebug` cold `4,210 ms` / hot resume `465 ms`, `Native Heap` `9,444 KB` PSS, `TOTAL PSS` `67,989 KB`; `playDebug` cold `3,941 ms` / hot resume `775 ms`, `Native Heap` `9,821 KB` PSS, `TOTAL PSS` `70,830 KB`.
+- **Not run / Verdicts:**
+  - `[not run]`: Physical Pixel 10 Pro (`arm64-v8a`) — not attached over USB or wireless ADB during this run.
+  - **Engine `#116`:** **GO**.
+  - **Overall M4 integration:** **HOLD** pending `#45` Android ART test-signer fix and physical Pixel 10 Pro ARM64 qualification.
