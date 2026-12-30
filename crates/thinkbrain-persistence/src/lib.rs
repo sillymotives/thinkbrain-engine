@@ -42,7 +42,7 @@ pub use protocol::{
     PersistenceEngine, PlanOutcome, SaveManager, SaveOperation, SaveTransaction, SlotInspection,
     WritePrecondition,
 };
-pub use recovery::{RecoveryPlan, RestoredSave, decide_recovery_plan};
+pub use recovery::{HistoricalLineageSnapshot, RecoveryPlan, RestoredSave, decide_recovery_plan};
 pub use store::{SaveStore, SlotReadOutcome, StorageSnapshot, StoreError};
 pub use types::{
     CompatibilityExpectation, PhysicalSlot, SaveKey, SaveMetadata, SaveSlot, SaveStatus,

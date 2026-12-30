@@ -17,6 +17,14 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use thinkbrain_core::Session;
 
+/// Point-in-time storage snapshot of a sibling historical compatibility lineage belonging
+/// to the same adventure family `(profile_id, publisher, adventure_id)`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoricalLineageSnapshot {
+    pub identity: SaveIdentity,
+    pub snapshot: StorageSnapshot,
+}
+
 /// Authoritative recovery decision produced by Rust from a side-effect-free inspection.
 ///
 /// Hosts map this enum directly to UI actions and confirmations without reimplementing
@@ -83,6 +91,117 @@ impl PersistenceEngine {
     ) -> Result<RecoveryPlan, PersistenceError> {
         let insp = self.inspect(identity, snapshot, compatibility)?;
         Ok(decide_recovery_plan(&insp, snapshot))
+    }
+
+    /// Determine the authoritative [`RecoveryPlan`] for `identity` while also inspecting
+    /// sibling historical compatibility lineages for the same adventure family read-only.
+    ///
+    /// When the active compatibility lineage is empty (`StartFresh`) and a sibling historical
+    /// lineage holds saved progress from an incompatible gameplay version, returns
+    /// [`RecoveryPlan::PreserveIncompatible`] (or [`RecoveryPlan::PreserveUnsupportedFormat`])
+    /// so the host explains the incompatibility while leaving every historical file completely
+    /// untouched in its original lineage namespace.
+    ///
+    /// Once the player explicitly starts fresh and commits progress in the new compatibility
+    /// lineage, the active lineage resolves to [`RecoveryPlan::ResumeCurrent`] while historical
+    /// lineages remain intact for future recovery if the compatible edition is reintroduced.
+    pub fn plan_recovery_with_historical_lineages(
+        &self,
+        identity: &SaveIdentity,
+        snapshot: &StorageSnapshot,
+        historical_lineages: &[HistoricalLineageSnapshot],
+        compatibility: &CompatibilityExpectation,
+    ) -> Result<RecoveryPlan, PersistenceError> {
+        let primary = self.plan_recovery(identity, snapshot, compatibility)?;
+        if primary != RecoveryPlan::StartFresh || historical_lineages.is_empty() {
+            return Ok(primary);
+        }
+
+        let family_hash = identity.adventure_family_hash();
+        let mut best_incompatible: Option<SlotInspection> = None;
+        let mut best_unsupported: Option<SlotInspection> = None;
+
+        for hist in historical_lineages {
+            if hist.identity.adventure_family_hash() != family_hash
+                || hist.identity.compatibility_id == identity.compatibility_id
+            {
+                continue;
+            }
+            let hist_insp = self.inspect(&hist.identity, &hist.snapshot, compatibility)?;
+            for key in [
+                hist_insp.autosave_a.key.as_ref(),
+                hist_insp.autosave_b.key.as_ref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if let SlotReadOutcome::KeyUnavailable(reason) = hist.snapshot.get(key) {
+                    return Ok(RecoveryPlan::HostKeyUnavailable { reason });
+                }
+            }
+            if hist_insp.autosave.status == SaveStatus::TemporarilyUnavailable
+                || hist_insp.previous_autosave.status == SaveStatus::TemporarilyUnavailable
+                || hist_insp
+                    .manual_slots
+                    .iter()
+                    .any(|s| s.status == SaveStatus::TemporarilyUnavailable)
+            {
+                return Ok(RecoveryPlan::StorageUnavailable {
+                    reason: hist_insp
+                        .autosave
+                        .reason
+                        .or(hist_insp.previous_autosave.reason)
+                        .unwrap_or_else(|| {
+                            "historical save storage is temporarily unavailable".to_owned()
+                        }),
+                });
+            }
+
+            let candidates = std::iter::once(&hist_insp.autosave)
+                .chain(std::iter::once(&hist_insp.previous_autosave))
+                .chain(hist_insp.manual_slots.iter());
+            for slot in candidates {
+                match slot.status {
+                    SaveStatus::Incompatible => {
+                        let is_newer = match &best_incompatible {
+                            None => true,
+                            Some(prev) => slot_rank(slot) > slot_rank(prev),
+                        };
+                        if is_newer {
+                            best_incompatible = Some(slot.clone());
+                        }
+                    }
+                    SaveStatus::UnsupportedFormat if best_unsupported.is_none() => {
+                        best_unsupported = Some(slot.clone());
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        if let Some(insp) = best_incompatible {
+            let reason = insp.reason.clone().unwrap_or_else(|| {
+                "saved progress from an earlier incompatible version of this adventure is preserved"
+                    .to_owned()
+            });
+            return Ok(RecoveryPlan::PreserveIncompatible {
+                inspection: insp,
+                reason,
+            });
+        }
+        if let Some(insp) = best_unsupported {
+            let schema_version = insp.unsupported_schema_version.unwrap_or(0);
+            let reason = insp
+                .reason
+                .clone()
+                .unwrap_or_else(|| "save uses an unsupported schema version".to_owned());
+            return Ok(RecoveryPlan::PreserveUnsupportedFormat {
+                inspection: insp,
+                schema_version,
+                reason,
+            });
+        }
+        Ok(RecoveryPlan::StartFresh)
     }
 
     /// Export canonical snapshot bytes directly from an active `thinkbrain-core` [`Session`].
@@ -272,4 +391,17 @@ pub fn decide_recovery_plan(
             reason: "autosave state requires explicit recovery review".to_owned(),
         },
     }
+}
+
+fn slot_rank(slot: &SlotInspection) -> (u8, u64, u64) {
+    let slot_priority = match slot.slot {
+        crate::types::SaveSlot::Autosave => 3,
+        crate::types::SaveSlot::PreviousAutosave => 2,
+        crate::types::SaveSlot::Manual(_) => 1,
+    };
+    let (saved_at_ms, step) = slot
+        .metadata
+        .as_ref()
+        .map_or((0, 0), |m| (m.saved_at_ms, m.step));
+    (slot_priority, saved_at_ms, step)
 }
