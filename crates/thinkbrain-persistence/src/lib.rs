@@ -33,6 +33,7 @@ pub use policy::{
 pub use protocol::{
     AutosaveRequest, CommitOutcome, ManualSaveRequest, NamespaceInspection, OperationResult,
     PersistenceEngine, PlanOutcome, SaveManager, SaveOperation, SaveTransaction, SlotInspection,
+    WritePrecondition,
 };
 pub use store::{SaveStore, SlotReadOutcome, StorageSnapshot, StoreError};
 pub use types::{
@@ -126,7 +127,11 @@ mod tests {
     fn alternating_autosave_preserves_previous_generation_and_rejects_stale_writes() {
         let id = SaveIdentity::new("default", "bundled", "lantern_watch", "1").unwrap();
         let engine = PersistenceEngine::default();
-        let compat = CompatibilityExpectation::default();
+        let compat = CompatibilityExpectation {
+            expected_world_id: Some("lantern_watch".to_owned()),
+            expected_world_digest: Some("a".repeat(64)),
+            expected_execution_profile_id: Some("tb-profile-v1-test".to_owned()),
+        };
 
         // Start empty
         let mut storage = StorageSnapshot::new();

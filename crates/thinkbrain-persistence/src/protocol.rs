@@ -107,6 +107,22 @@ pub struct ManualSaveRequest {
     pub overwrite_confirmed: bool,
 }
 
+/// Atomic storage precondition verified by the host immediately before executing `WriteAtomic`.
+///
+/// Closes the planning-to-commit window against dual-adapter races, stale overwrite
+/// confirmations, and delayed plans overtaking a newer committed generation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "sha256", rename_all = "snake_case")]
+pub enum WritePrecondition {
+    /// Target key must currently be absent (empty).
+    MustBeAbsent,
+    /// Target key must currently hold portable bytes matching this lowercase SHA-256 hex digest.
+    MustMatchSha256(String),
+    /// Target key held unreadable/unauthenticated bytes at inspection time; may only be replaced
+    /// if it has not been concurrently replaced with valid readable bytes.
+    ReplaceUnreadable,
+}
+
 /// Atomic storage operation emitted by [`PersistenceEngine`] for host execution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -118,6 +134,7 @@ pub enum SaveOperation {
         target_slot: SaveSlot,
         generation: u64,
         write_seq: u64,
+        precondition: WritePrecondition,
     },
     Remove {
         key: SaveKey,
@@ -175,6 +192,13 @@ pub enum CommitOutcome {
     },
     Deleted {
         keys_removed: usize,
+    },
+    /// One or more operations completed before a subsequent operation failed (e.g. partial deletion).
+    PartialFailure {
+        completed_operations: usize,
+        total_operations: usize,
+        error: PersistenceError,
+        previous_preserved: bool,
     },
     PreservedOnFailure {
         error: PersistenceError,
@@ -369,6 +393,7 @@ impl PersistenceEngine {
         migrator: &dyn EnvelopeMigrator,
     ) -> Result<NamespaceInspection, PersistenceError> {
         identity.validate()?;
+        compatibility.validate_strict()?;
         let (insp_a, _) = self.inspect_physical_key(
             identity,
             SaveSlot::Autosave,
@@ -534,6 +559,14 @@ impl PersistenceEngine {
             }
         }
 
+        // Reject counter overflow explicitly before staleness checks so u64::MAX never saturates.
+        if insp.highest_write_seq == u64::MAX {
+            return Err(PersistenceError::SequenceOverflow {
+                field: "write_seq".to_owned(),
+                current: u64::MAX,
+            });
+        }
+
         // Stale-write protection: never allow an older sequence to overwrite newer progress.
         if req.write_seq <= insp.highest_write_seq && insp.highest_write_seq > 0 {
             return Ok(PlanOutcome::StaleSkipped {
@@ -544,7 +577,18 @@ impl PersistenceEngine {
 
         // Select the alternating physical bank that does NOT hold the current valid generation!
         let (target_bank, preserves_previous) = select_next_autosave_bank(&insp);
-        let next_generation = insp.highest_generation.saturating_add(1).max(1);
+        let next_generation = insp.highest_generation.checked_add(1).ok_or_else(|| {
+            PersistenceError::SequenceOverflow {
+                field: "generation".to_owned(),
+                current: insp.highest_generation,
+            }
+        })?;
+        let target_insp = match target_bank {
+            PhysicalSlot::AutosaveA => &insp.autosave_a,
+            PhysicalSlot::AutosaveB => &insp.autosave_b,
+            PhysicalSlot::Manual(_) => &insp.autosave_a,
+        };
+        let precondition = precondition_for_inspection(target_insp);
 
         let envelope = SaveEnvelope::build_v1(
             req.identity.clone(),
@@ -558,6 +602,7 @@ impl PersistenceEngine {
             req.extensions,
             &self.policy,
         )?;
+        verify_envelope_matches_compatibility(&envelope, compatibility)?;
         let data = envelope.to_canonical_bytes(&self.policy)?;
         let content_sha256 = sha256_hex(&data);
         let key = SaveKey::for_physical(&req.identity, target_bank);
@@ -572,6 +617,7 @@ impl PersistenceEngine {
                 target_slot: SaveSlot::Autosave,
                 generation: next_generation,
                 write_seq: req.write_seq,
+                precondition,
             }],
             resulting_metadata: Some(envelope.metadata),
             preserves_previous_generation: preserves_previous,
@@ -586,6 +632,7 @@ impl PersistenceEngine {
         compatibility: &CompatibilityExpectation,
     ) -> Result<PlanOutcome, PersistenceError> {
         req.identity.validate()?;
+        compatibility.validate_strict()?;
         self.policy.validate_manual_slot(req.slot)?;
 
         let slot = SaveSlot::Manual(req.slot);
@@ -650,10 +697,17 @@ impl PersistenceEngine {
             }
         }
 
-        let next_generation = existing
-            .metadata
-            .as_ref()
-            .map_or(1, |m| m.generation.saturating_add(1));
+        let next_generation =
+            match existing.metadata.as_ref() {
+                None => 1,
+                Some(m) => m.generation.checked_add(1).ok_or_else(|| {
+                    PersistenceError::SequenceOverflow {
+                        field: "generation".to_owned(),
+                        current: m.generation,
+                    }
+                })?,
+            };
+        let precondition = precondition_for_inspection(&existing);
 
         let envelope = SaveEnvelope::build_v1(
             req.identity.clone(),
@@ -667,6 +721,7 @@ impl PersistenceEngine {
             req.extensions,
             &self.policy,
         )?;
+        verify_envelope_matches_compatibility(&envelope, compatibility)?;
         let data = envelope.to_canonical_bytes(&self.policy)?;
         let content_sha256 = sha256_hex(&data);
         let key = SaveKey::for_physical(&req.identity, physical);
@@ -681,6 +736,7 @@ impl PersistenceEngine {
                 target_slot: slot,
                 generation: next_generation,
                 write_seq: req.write_seq,
+                precondition,
             }],
             resulting_metadata: Some(envelope.metadata),
             preserves_previous_generation: false,
@@ -824,12 +880,26 @@ impl PersistenceEngine {
         if tx.operations.is_empty() {
             return CommitOutcome::Deleted { keys_removed: 0 };
         }
+        let mut completed_operations = 0usize;
         for res in results {
-            if let OperationResult::Failed(err) = res {
-                return CommitOutcome::PreservedOnFailure {
-                    error: PersistenceError::from(err.clone()),
-                    previous_preserved: tx.preserves_previous_generation,
-                };
+            match res {
+                OperationResult::Ok => {
+                    completed_operations += 1;
+                }
+                OperationResult::Failed(err) => {
+                    if completed_operations > 0 {
+                        return CommitOutcome::PartialFailure {
+                            completed_operations,
+                            total_operations: tx.operations.len(),
+                            error: PersistenceError::from(err.clone()),
+                            previous_preserved: tx.preserves_previous_generation,
+                        };
+                    }
+                    return CommitOutcome::PreservedOnFailure {
+                        error: PersistenceError::from(err.clone()),
+                        previous_preserved: tx.preserves_previous_generation,
+                    };
+                }
             }
         }
         if let Some(SaveOperation::WriteAtomic {
@@ -839,6 +909,7 @@ impl PersistenceEngine {
             target_slot,
             generation,
             write_seq,
+            ..
         }) = tx.operations.last()
         {
             return CommitOutcome::Committed {
@@ -1021,12 +1092,18 @@ impl<S: SaveStore> SaveManager<S> {
         let mut results = Vec::with_capacity(tx.operations.len());
         for op in &tx.operations {
             let res = match op {
-                SaveOperation::WriteAtomic { key, data, .. } => {
-                    match self.store.write_atomic(key, data) {
+                SaveOperation::WriteAtomic {
+                    key,
+                    data,
+                    precondition,
+                    ..
+                } => match verify_store_precondition(&self.store, key, precondition) {
+                    Ok(()) => match self.store.write_atomic(key, data) {
                         Ok(()) => OperationResult::Ok,
                         Err(e) => OperationResult::Failed(e),
-                    }
-                }
+                    },
+                    Err(e) => OperationResult::Failed(e),
+                },
                 SaveOperation::Remove { key, .. } => match self.store.remove(key) {
                     Ok(()) => OperationResult::Ok,
                     Err(e) => OperationResult::Failed(e),
@@ -1046,4 +1123,93 @@ impl<S: SaveStore> SaveManager<S> {
         }
         self.engine.commit_transaction(tx, &results)
     }
+}
+
+fn precondition_for_inspection(insp: &SlotInspection) -> WritePrecondition {
+    match insp.status {
+        SaveStatus::Empty => WritePrecondition::MustBeAbsent,
+        SaveStatus::AuthenticationFailure => WritePrecondition::ReplaceUnreadable,
+        _ => match &insp.content_sha256 {
+            Some(sha) => WritePrecondition::MustMatchSha256(sha.clone()),
+            None => WritePrecondition::ReplaceUnreadable,
+        },
+    }
+}
+
+fn verify_store_precondition<S: SaveStore + ?Sized>(
+    store: &S,
+    key: &SaveKey,
+    precondition: &WritePrecondition,
+) -> Result<(), StoreError> {
+    match precondition {
+        WritePrecondition::MustBeAbsent => match store.read(key) {
+            Ok(None) => Ok(()),
+            Ok(Some(_)) => Err(StoreError::PreconditionFailed(format!(
+                "key {key} became occupied between planning and commit"
+            ))),
+            Err(StoreError::AuthenticationFailure(_)) => Err(StoreError::PreconditionFailed(
+                format!("key {key} now holds unreadable bytes written since planning"),
+            )),
+            Err(e) => Err(e),
+        },
+        WritePrecondition::MustMatchSha256(expected) => match store.read(key) {
+            Ok(Some(existing)) => {
+                let actual = sha256_hex(&existing);
+                if actual == *expected {
+                    Ok(())
+                } else {
+                    Err(StoreError::PreconditionFailed(format!(
+                        "key {key} changed between planning and commit (expected {expected}, actual {actual})"
+                    )))
+                }
+            }
+            Ok(None) => Err(StoreError::PreconditionFailed(format!(
+                "key {key} was removed between planning and commit"
+            ))),
+            Err(e) => Err(e),
+        },
+        WritePrecondition::ReplaceUnreadable => match store.read(key) {
+            Ok(None) | Err(StoreError::AuthenticationFailure(_)) => Ok(()),
+            Ok(Some(_)) => Err(StoreError::PreconditionFailed(format!(
+                "key {key} was replaced with readable bytes between planning and commit"
+            ))),
+            Err(e) => Err(e),
+        },
+    }
+}
+
+fn verify_envelope_matches_compatibility(
+    envelope: &SaveEnvelope,
+    compatibility: &CompatibilityExpectation,
+) -> Result<(), PersistenceError> {
+    if let Some(expected_wid) = &compatibility.expected_world_id
+        && envelope.metadata.world_id != *expected_wid
+    {
+        return Err(PersistenceError::Incompatible {
+            reason: format!(
+                "snapshot world_id {:?} does not match expected adventure {:?}",
+                envelope.metadata.world_id, expected_wid
+            ),
+        });
+    }
+    if let Some(expected_dig) = &compatibility.expected_world_digest
+        && envelope.metadata.world_digest != *expected_dig
+    {
+        return Err(PersistenceError::Incompatible {
+            reason: "snapshot world_digest does not match active adventure compatibility"
+                .to_owned(),
+        });
+    }
+    if let Some(expected_prof) = &compatibility.expected_execution_profile_id
+        && !envelope.metadata.execution_profile_id.is_empty()
+        && envelope.metadata.execution_profile_id != *expected_prof
+    {
+        return Err(PersistenceError::Incompatible {
+            reason: format!(
+                "snapshot execution profile {:?} does not match expected {:?}",
+                envelope.metadata.execution_profile_id, expected_prof
+            ),
+        });
+    }
+    Ok(())
 }

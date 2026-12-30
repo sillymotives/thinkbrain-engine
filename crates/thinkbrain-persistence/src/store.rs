@@ -20,6 +20,8 @@ pub enum StoreError {
     KeyUnavailable(String),
     /// Underlying disk or quota is full.
     StorageExhausted(String),
+    /// Atomic write precondition (CAS digest/absence guard) failed before committing.
+    PreconditionFailed(String),
     /// Other physical I/O failure during read, atomic write, or delete.
     Io(String),
 }
@@ -31,6 +33,7 @@ impl fmt::Display for StoreError {
             Self::AuthenticationFailure(m) => write!(f, "storage authentication failure: {m}"),
             Self::KeyUnavailable(m) => write!(f, "storage key unavailable: {m}"),
             Self::StorageExhausted(m) => write!(f, "storage exhausted: {m}"),
+            Self::PreconditionFailed(m) => write!(f, "storage precondition failed: {m}"),
             Self::Io(m) => write!(f, "storage I/O error: {m}"),
         }
     }
@@ -45,6 +48,7 @@ impl From<StoreError> for PersistenceError {
             StoreError::AuthenticationFailure(reason) => Self::AuthenticationFailure { reason },
             StoreError::KeyUnavailable(reason) => Self::HostKeyUnavailable { reason },
             StoreError::StorageExhausted(reason) => Self::StorageExhausted { reason },
+            StoreError::PreconditionFailed(reason) => Self::PreconditionFailed { reason },
             StoreError::Io(reason) => Self::StorageFailure { reason },
         }
     }
@@ -96,6 +100,7 @@ impl From<Result<Option<Vec<u8>>, StoreError>> for SlotReadOutcome {
             Err(StoreError::KeyUnavailable(m)) => Self::KeyUnavailable(m),
             Err(StoreError::TemporarilyUnavailable(m))
             | Err(StoreError::StorageExhausted(m))
+            | Err(StoreError::PreconditionFailed(m))
             | Err(StoreError::Io(m)) => Self::TemporarilyUnavailable(m),
         }
     }
