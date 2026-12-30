@@ -97,3 +97,24 @@ Individual atomic file replacements do not make a two-file copy-then-replace rot
 
 - **Portable save content:** The canonical UTF-8 JSON bytes emitted by `SaveEnvelope::to_canonical_bytes()`. Contains zero device-specific keys, zero filesystem paths, and zero diagnostic credentials. Identical inputs produce bit-for-bit identical bytes on Linux, Android, WASM, and WASI.
 - **Host-protected storage:** Each host wraps those portable bytes using its platform-appropriate storage security (e.g., on Android, an authenticated outer envelope keyed by an Android Keystore–wrapped 32-byte HMAC key stored in app-private `filesDir`, excluded from cloud backup). Stripping the host wrapper yields the exact portable bytes interpretable by any other compatible host, enabling future explicit export/import without sharing device keys.
+
+---
+
+## 6. Compatibility Lineages, Stale-Plan Guards & Host Durability Contract (`SAVE-R01` / `SAVE-R05`)
+
+### 6.1 Authoritative Gameplay Compatibility Lineages
+- `CompatibilityExpectation::validate_strict()` requires non-empty, validated `expected_world_id`, `expected_world_digest`, and `expected_execution_profile_id` from Core's verified `CompiledWorld` on every inspection, decode, autosave plan, manual-save plan, and slot-deletion plan. Missing or malformed expectations are rejected explicitly (`PersistenceError::InvalidCompatibility`) rather than defaulted.
+- `SaveIdentity::gameplay_compatibility_id(world_digest, execution_profile_id)` derives a deterministic compatibility lineage (`g1-<24-hex>`) solely from Core gameplay compatibility—never from package byte hashes, release sequence numbers, installation paths, or presentation assets.
+  - **Cosmetic-only updates** retain identical `world_digest` and `execution_profile_id`, resolving to the exact same compatibility namespace for seamless continuation and manual-slot reuse.
+  - **Incompatible gameplay updates** resolve to a distinct compatibility namespace while sharing the same `adventure_family_hash()`. When the new lineage is empty, `PersistenceEngine::plan_recovery_with_historical_lineages()` inspects sibling historical lineages read-only and returns `RecoveryPlan::PreserveIncompatible`. Starting fresh on the new version writes exclusively to the new lineage, leaving every historical autosave and manual slot untouched and recoverable if the earlier compatible edition is reintroduced.
+
+### 6.2 Single-Writer Assumption & Full Planning-to-Commit Stale-Operation Rejection
+- Hosts must serialize mutations to any given save namespace through a single writer queue/lock (e.g., Android's single-threaded `saveDispatcher` plus per-key `ReentrantLock`).
+- To protect against dual-adapter races, stale overwrite confirmations, or delayed plans that predate a newer committed generation, every `SaveOperation::WriteAtomic` carries an explicit `WritePrecondition` (`MustBeAbsent`, `MustMatchSha256(digest)`, or `ReplaceUnreadable`) verified atomically against current storage immediately before writing. Any mismatch fails closed with `StoreError::PreconditionFailed` / `PersistenceError::PreconditionFailed` without overwriting newer data.
+- Monotonic `generation` and `write_seq` counters use checked arithmetic (`checked_add(1)`) and fail closed with `PersistenceError::SequenceOverflow` at `u64::MAX`.
+- Multi-key destructive transactions (`plan_delete_namespace`) report `CommitOutcome::PartialFailure` whenever at least one operation succeeded before a subsequent failure, enabling accurate retry without misreporting success.
+
+### 6.3 Verified Durability Boundaries (No Overclaimed Guarantees)
+- **Process death / force-stop (verified):** Once the host writes a temporary file, flushes file data via `FileDescriptor.sync()`, atomically renames (`ATOMIC_MOVE` + `REPLACE_EXISTING`), and performs a best-effort parent-directory `fsync` (`FileChannel.force(true)`), surviving OS page-cache/filesystem state guarantees acknowledged saves and acknowledged deletions survive application process kill and `am force-stop`.
+- **Orderly device reboot (verified):** Verified on physical Android 15 hardware (Moto G05) that committed alternating-generation autosaves and manual slots survive full OS shutdown and cold boot.
+- **Sudden power loss / battery pull (hardware/OS dependent):** `fsync` on both file data and parent directory entry follows POSIX durability best practices, but true power-cut atomicity ultimately depends on device eMMC/UFS write-cache flushes, filesystem mount options, and vendor kernel behavior. ThinkBrain does not claim hardware power-loss guarantees beyond what the host OS and storage controller honour; if a power cut corrupts the newly targeted bank, the alternating untouched autosave bank still enables explicit recovery.

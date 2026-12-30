@@ -9,6 +9,8 @@ use std::fmt;
 pub enum PersistenceError {
     /// Invalid identity field (empty, control characters, path separators, or over length bound).
     InvalidIdentity { field: String, reason: String },
+    /// Missing or malformed gameplay compatibility expectation supplied by the host.
+    InvalidCompatibility { field: String, reason: String },
     /// Invalid policy configuration.
     InvalidPolicy { reason: String },
     /// Manual slot index out of configured policy bounds.
@@ -47,6 +49,16 @@ pub enum PersistenceError {
     DigestMismatch { expected: String, actual: String },
     /// Write sequence was older than or equal to an already committed generation.
     StaleWrite { write_seq: u64, current_seq: u64 },
+    /// Monotonic generation or write sequence reached `u64::MAX` and cannot be incremented safely.
+    SequenceOverflow { field: String, current: u64 },
+    /// Storage precondition (CAS check) failed between planning and execution.
+    PreconditionFailed { reason: String },
+    /// Multi-key deletion failed midway after removing one or more keys.
+    PartialDeletion {
+        completed_operations: usize,
+        total_operations: usize,
+        reason: String,
+    },
     /// Core snapshot restoration failed (active session remains untouched).
     CoreRestoreFailed { reason: String },
     /// Invalid operation or transaction state transition.
@@ -58,6 +70,9 @@ impl fmt::Display for PersistenceError {
         match self {
             Self::InvalidIdentity { field, reason } => {
                 write!(f, "invalid save identity field {field:?}: {reason}")
+            }
+            Self::InvalidCompatibility { field, reason } => {
+                write!(f, "invalid compatibility expectation {field:?}: {reason}")
             }
             Self::InvalidPolicy { reason } => write!(f, "invalid save policy: {reason}"),
             Self::SlotOutOfBounds { slot, max_slots } => {
@@ -106,6 +121,21 @@ impl fmt::Display for PersistenceError {
             } => write!(
                 f,
                 "stale write sequence {write_seq} <= committed sequence {current_seq}"
+            ),
+            Self::SequenceOverflow { field, current } => write!(
+                f,
+                "persistence {field} reached u64::MAX ({current}) and cannot be incremented"
+            ),
+            Self::PreconditionFailed { reason } => {
+                write!(f, "save storage precondition failed: {reason}")
+            }
+            Self::PartialDeletion {
+                completed_operations,
+                total_operations,
+                reason,
+            } => write!(
+                f,
+                "partial save deletion ({completed_operations}/{total_operations} operations completed): {reason}"
             ),
             Self::CoreRestoreFailed { reason } => {
                 write!(f, "core snapshot restore failed: {reason}")

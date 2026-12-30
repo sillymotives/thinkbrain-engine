@@ -1,7 +1,7 @@
 //! Core portable persistence domain types: slots, keys, statuses, and metadata.
 
 use crate::error::PersistenceError;
-use crate::identity::SaveIdentity;
+use crate::identity::{MAX_IDENTITY_FIELD_BYTES, SaveIdentity};
 use crate::policy::SavePolicy;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -200,4 +200,63 @@ impl CompatibilityExpectation {
             expected_execution_profile_id: Some(world.execution_profile_id()),
         }
     }
+
+    /// Validate that all three authoritative Core compatibility fields are present and well-formed.
+    ///
+    /// Rejects missing, empty, padded, oversized, or control-character-bearing expectations
+    /// explicitly so hosts can never silently bypass compatibility checks.
+    pub fn validate_strict(&self) -> Result<(), PersistenceError> {
+        validate_required_compat_field("expected_world_id", self.expected_world_id.as_deref())?;
+        validate_required_compat_field(
+            "expected_world_digest",
+            self.expected_world_digest.as_deref(),
+        )?;
+        validate_required_compat_field(
+            "expected_execution_profile_id",
+            self.expected_execution_profile_id.as_deref(),
+        )?;
+        Ok(())
+    }
+
+    /// Derive the deterministic gameplay compatibility lineage ID for this expectation.
+    pub fn gameplay_compatibility_id(&self) -> Result<String, PersistenceError> {
+        self.validate_strict()?;
+        SaveIdentity::gameplay_compatibility_id(
+            self.expected_world_digest.as_deref().unwrap_or_default(),
+            self.expected_execution_profile_id
+                .as_deref()
+                .unwrap_or_default(),
+        )
+    }
+}
+
+fn validate_required_compat_field(
+    field: &str,
+    value: Option<&str>,
+) -> Result<(), PersistenceError> {
+    let Some(v) = value else {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: "required compatibility field is missing".to_owned(),
+        });
+    };
+    if v.is_empty() {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: "must not be empty".to_owned(),
+        });
+    }
+    if v.len() > MAX_IDENTITY_FIELD_BYTES {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: format!("exceeds {MAX_IDENTITY_FIELD_BYTES} bytes"),
+        });
+    }
+    if v.trim() != v || v.chars().any(|c| c.is_control() || c == '\0') {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: "must not contain leading/trailing whitespace or control characters".to_owned(),
+        });
+    }
+    Ok(())
 }

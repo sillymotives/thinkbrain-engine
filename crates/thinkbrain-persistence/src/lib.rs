@@ -100,4 +100,42 @@ mod tests {
         assert!(SaveStatus::TemporarilyUnavailable.is_protected());
         assert!(SaveStatus::AuthenticationFailure.is_protected());
     }
+
+    #[test]
+    fn gameplay_compatibility_lineage_and_strict_validation_enforce_isolation() {
+        let compat_v1 = CompatibilityExpectation {
+            expected_world_id: Some("lantern_watch".to_owned()),
+            expected_world_digest: Some("a".repeat(64)),
+            expected_execution_profile_id: Some("tb-profile-v1".to_owned()),
+        };
+        let compat_v2 = CompatibilityExpectation {
+            expected_world_id: Some("lantern_watch".to_owned()),
+            expected_world_digest: Some("b".repeat(64)),
+            expected_execution_profile_id: Some("tb-profile-v1".to_owned()),
+        };
+        let c1 = compat_v1.gameplay_compatibility_id().unwrap();
+        let c2 = compat_v2.gameplay_compatibility_id().unwrap();
+        assert_ne!(c1, c2);
+        assert!(c1.starts_with("g1-"));
+
+        let id_v1 = SaveIdentity::new("default", "signed:sm", "lantern-watch", c1).unwrap();
+        let id_v2 = id_v1.with_compatibility_id(c2).unwrap();
+        assert_eq!(id_v1.adventure_family_hash(), id_v2.adventure_family_hash());
+        assert_ne!(id_v1.namespace_hash(), id_v2.namespace_hash());
+
+        // Missing or malformed required compatibility expectations must fail explicitly.
+        assert!(matches!(
+            CompatibilityExpectation::default().validate_strict(),
+            Err(PersistenceError::InvalidCompatibility { .. })
+        ));
+        let bad_pad = CompatibilityExpectation {
+            expected_world_id: Some(" lantern_watch ".to_owned()),
+            expected_world_digest: Some("a".repeat(64)),
+            expected_execution_profile_id: Some("tb-profile-v1".to_owned()),
+        };
+        assert!(matches!(
+            bad_pad.validate_strict(),
+            Err(PersistenceError::InvalidCompatibility { .. })
+        ));
+    }
 }

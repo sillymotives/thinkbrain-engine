@@ -14,6 +14,8 @@ pub const DEFAULT_COMPATIBILITY_ID: &str = "1";
 pub const MAX_IDENTITY_FIELD_BYTES: usize = 128;
 
 const NAMESPACE_DOMAIN_TAG: &str = "thinkbrain-save-namespace-v1";
+const FAMILY_DOMAIN_TAG: &str = "thinkbrain-save-family-v1";
+const COMPATIBILITY_DOMAIN_TAG: &str = "thinkbrain-save-compat-v1";
 
 /// Stable, platform-independent save namespace identity.
 ///
@@ -61,6 +63,56 @@ impl SaveIdentity {
         validate_field("adventure_id", &self.adventure_id)?;
         validate_field("compatibility_id", &self.compatibility_id)?;
         Ok(())
+    }
+
+    /// Derive a deterministic gameplay compatibility lineage identifier strictly from
+    /// Core's authoritative `world_digest` and `execution_profile_id`.
+    ///
+    /// Cosmetic-only updates (artwork, cover, manifest metadata, release sequence) preserve
+    /// the exact same `world_digest` and `execution_profile_id`, so they resolve to the same
+    /// compatibility lineage and seamlessly continue existing saves. Incompatible gameplay
+    /// updates produce a distinct lineage ID, keeping historical saves completely untouched
+    /// in their own namespace even after the player explicitly starts a fresh playthrough.
+    pub fn gameplay_compatibility_id(
+        world_digest: &str,
+        execution_profile_id: &str,
+    ) -> Result<String, PersistenceError> {
+        validate_compat_component("expected_world_digest", world_digest)?;
+        validate_compat_component("expected_execution_profile_id", execution_profile_id)?;
+        let mut hasher = Sha256::new();
+        hash_part(&mut hasher, COMPATIBILITY_DOMAIN_TAG);
+        hash_part(&mut hasher, world_digest);
+        hash_part(&mut hasher, execution_profile_id);
+        let full_hex = hex_lower(&hasher.finalize());
+        Ok(format!("g1-{}", &full_hex[..24]))
+    }
+
+    /// Return a copy of this identity targeting a different compatibility lineage.
+    pub fn with_compatibility_id(
+        &self,
+        compatibility_id: impl Into<String>,
+    ) -> Result<Self, PersistenceError> {
+        Self::new(
+            self.profile_id.clone(),
+            self.publisher.clone(),
+            self.adventure_id.clone(),
+            compatibility_id,
+        )
+    }
+
+    /// Deterministic lowercase hex SHA-256 hash identifying the adventure family
+    /// `(profile_id, publisher, adventure_id)` independently of `compatibility_id`.
+    ///
+    /// Hosts use this hash to index historical compatibility lineages belonging to the
+    /// same adventure so incompatible updates can detect and preserve prior-lineage saves
+    /// without mixing namespaces across publishers or profiles.
+    pub fn adventure_family_hash(&self) -> String {
+        let mut hasher = Sha256::new();
+        hash_part(&mut hasher, FAMILY_DOMAIN_TAG);
+        hash_part(&mut hasher, &self.profile_id);
+        hash_part(&mut hasher, &self.publisher);
+        hash_part(&mut hasher, &self.adventure_id);
+        hex_lower(&hasher.finalize())
     }
 
     /// Deterministic lowercase hex SHA-256 hash uniquely identifying this save namespace.
@@ -111,6 +163,28 @@ fn validate_field(field: &str, value: &str) -> Result<(), PersistenceError> {
         return Err(PersistenceError::InvalidIdentity {
             field: field.to_owned(),
             reason: "contains forbidden control or path-traversal characters".to_owned(),
+        });
+    }
+    Ok(())
+}
+
+fn validate_compat_component(field: &str, value: &str) -> Result<(), PersistenceError> {
+    if value.is_empty() {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: "must not be empty".to_owned(),
+        });
+    }
+    if value.len() > MAX_IDENTITY_FIELD_BYTES {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: format!("exceeds {MAX_IDENTITY_FIELD_BYTES} bytes"),
+        });
+    }
+    if value.trim() != value || value.chars().any(|c| c.is_control() || c == '\0') {
+        return Err(PersistenceError::InvalidCompatibility {
+            field: field.to_owned(),
+            reason: "must not contain leading/trailing whitespace or control characters".to_owned(),
         });
     }
     Ok(())
