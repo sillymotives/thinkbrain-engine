@@ -3,12 +3,15 @@
 //! Proves the core invariant: a failed save operation NEVER destroys an existing
 //! recoverable save across every storage lifecycle boundary.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use thinkbrain_core::{Event, Session, compile_world_bytes};
 use thinkbrain_persistence::{
     AutosaveRequest, CommitOutcome, CompatibilityExpectation, InMemorySaveStore, ManualSaveRequest,
     PersistenceEngine, PersistenceError, PhysicalSlot, PlanOutcome, RecoveryPlan, SaveEnvelope,
-    SaveIdentity, SaveKey, SaveManager, SavePolicy, SaveSlot, SaveStatus, StoreError, WriteFault,
+    SaveIdentity, SaveKey, SaveManager, SavePolicy, SaveSlot, SaveStatus, SaveStore, StoreError,
+    WriteFault,
 };
 
 const STATION_DRILL_WORLD: &[u8] = include_bytes!("../../../fixtures/synthetic/station_drill.json");
@@ -519,4 +522,512 @@ fn adversarial_inputs_truncation_cross_publisher_oversized_auth_loss_and_adventu
         mgr.inspect(&id_other, &compat).unwrap().autosave.status,
         SaveStatus::Empty
     );
+}
+
+#[derive(Clone)]
+struct SharedMemoryStore {
+    inner: Rc<RefCell<InMemorySaveStore>>,
+    fail_on_remove_index: Rc<RefCell<Option<usize>>>,
+    remove_count: Rc<RefCell<usize>>,
+}
+
+impl SharedMemoryStore {
+    fn new() -> Self {
+        Self {
+            inner: Rc::new(RefCell::new(InMemorySaveStore::new())),
+            fail_on_remove_index: Rc::new(RefCell::new(None)),
+            remove_count: Rc::new(RefCell::new(0)),
+        }
+    }
+}
+
+impl SaveStore for SharedMemoryStore {
+    fn read(&self, key: &SaveKey) -> Result<Option<Vec<u8>>, StoreError> {
+        self.inner.borrow().read(key)
+    }
+
+    fn write_atomic(&mut self, key: &SaveKey, data: &[u8]) -> Result<(), StoreError> {
+        self.inner.borrow_mut().write_atomic(key, data)
+    }
+
+    fn remove(&mut self, key: &SaveKey) -> Result<(), StoreError> {
+        let mut count = self.remove_count.borrow_mut();
+        *count += 1;
+        if self.fail_on_remove_index.borrow().as_ref() == Some(&*count) {
+            return Err(StoreError::Io(format!(
+                "simulated failure on remove operation #{}",
+                *count
+            )));
+        }
+        self.inner.borrow_mut().remove(key)
+    }
+}
+
+#[test]
+fn save_r05_dual_adapter_stale_plan_and_stale_overwrite_rejected_fail_closed() {
+    let world = compile_world_bytes(STATION_DRILL_WORLD).unwrap();
+    let compat = CompatibilityExpectation::from_compiled_world(&world);
+    let id = SaveIdentity::new(
+        "default",
+        "bundled",
+        "station_drill",
+        compat.gameplay_compatibility_id().unwrap(),
+    )
+    .unwrap();
+
+    let shared = SharedMemoryStore::new();
+    let mut adapter_a = SaveManager::new(shared.clone(), SavePolicy::default()).unwrap();
+    let mut adapter_b = SaveManager::new(shared, SavePolicy::default()).unwrap();
+
+    let (_, snap1) = make_real_snapshot(1);
+    let (_, snap2) = make_real_snapshot(2);
+    let (_, snap3) = make_real_snapshot(3);
+
+    // Commit Gen 1 via Adapter A
+    let PlanOutcome::Execute(tx1) = adapter_a
+        .engine()
+        .plan_autosave(
+            AutosaveRequest {
+                identity: id.clone(),
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Deck 1".to_owned(),
+                saved_at_ms: 1000,
+                write_seq: 1,
+                transcript_count: 0,
+                core_snapshot_bytes: snap1.clone(),
+                extensions: BTreeMap::new(),
+                allow_replace_protected_autosave: false,
+            },
+            &adapter_a.collect_snapshot(&id).unwrap(),
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for gen 1");
+    };
+    assert!(matches!(
+        adapter_a.execute_transaction(&tx1),
+        CommitOutcome::Committed { generation: 1, .. }
+    ));
+
+    // Adapter A plans Gen 2 against Gen 1 storage snapshot...
+    let stale_storage_snap = adapter_a.collect_snapshot(&id).unwrap();
+    let PlanOutcome::Execute(tx_a_stale) = adapter_a
+        .engine()
+        .plan_autosave(
+            AutosaveRequest {
+                identity: id.clone(),
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Stale Adapter A".to_owned(),
+                saved_at_ms: 2000,
+                write_seq: 2,
+                transcript_count: 0,
+                core_snapshot_bytes: snap2.clone(),
+                extensions: BTreeMap::new(),
+                allow_replace_protected_autosave: false,
+            },
+            &stale_storage_snap,
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for adapter A plan");
+    };
+
+    // ...meanwhile Adapter B commits Gen 2 AND Gen 3!
+    let PlanOutcome::Execute(tx_b2) = adapter_b
+        .engine()
+        .plan_autosave(
+            AutosaveRequest {
+                identity: id.clone(),
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Adapter B Gen 2".to_owned(),
+                saved_at_ms: 2100,
+                write_seq: 2,
+                transcript_count: 0,
+                core_snapshot_bytes: snap2.clone(),
+                extensions: BTreeMap::new(),
+                allow_replace_protected_autosave: false,
+            },
+            &adapter_b.collect_snapshot(&id).unwrap(),
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for adapter B gen 2");
+    };
+    assert!(matches!(
+        adapter_b.execute_transaction(&tx_b2),
+        CommitOutcome::Committed { generation: 2, .. }
+    ));
+
+    // Now Adapter A tries to execute its stale plan targeting autosave_b (which Adapter B populated!)
+    let stale_outcome = adapter_a.execute_transaction(&tx_a_stale);
+    assert!(
+        matches!(
+            stale_outcome,
+            CommitOutcome::PreservedOnFailure {
+                error: PersistenceError::PreconditionFailed { .. },
+                previous_preserved: true,
+            }
+        ),
+        "expected PreconditionFailed for dual-adapter stale write, got {stale_outcome:?}"
+    );
+    // Adapter B's Gen 2 remains intact!
+    assert_eq!(
+        adapter_b
+            .inspect(&id, &compat)
+            .unwrap()
+            .autosave
+            .metadata
+            .unwrap()
+            .location_label,
+        "Adapter B Gen 2"
+    );
+
+    // Manual overwrite confirmation becoming stale before execution:
+    let PlanOutcome::Execute(tx_m1) = adapter_a
+        .engine()
+        .plan_manual_save(
+            ManualSaveRequest {
+                identity: id.clone(),
+                slot: 1,
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Manual Orig".to_owned(),
+                saved_at_ms: 3000,
+                write_seq: 3,
+                transcript_count: 0,
+                core_snapshot_bytes: snap1,
+                extensions: BTreeMap::new(),
+                expected_existing_digest: None,
+                overwrite_confirmed: false,
+            },
+            &adapter_a.collect_snapshot(&id).unwrap(),
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for manual 1");
+    };
+    let CommitOutcome::Committed {
+        content_sha256: orig_sha,
+        ..
+    } = adapter_a.execute_transaction(&tx_m1)
+    else {
+        panic!("expected Committed");
+    };
+
+    // Adapter A plans confirmed overwrite against orig_sha...
+    let PlanOutcome::Execute(tx_ow_stale) = adapter_a
+        .engine()
+        .plan_manual_save(
+            ManualSaveRequest {
+                identity: id.clone(),
+                slot: 1,
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Stale Overwrite".to_owned(),
+                saved_at_ms: 3500,
+                write_seq: 4,
+                transcript_count: 0,
+                core_snapshot_bytes: snap2,
+                extensions: BTreeMap::new(),
+                expected_existing_digest: Some(orig_sha.clone()),
+                overwrite_confirmed: true,
+            },
+            &adapter_a.collect_snapshot(&id).unwrap(),
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for planned overwrite");
+    };
+
+    // ...Adapter B overwrites Slot 1 first with snap3!
+    let PlanOutcome::Execute(tx_b_ow) = adapter_b
+        .engine()
+        .plan_manual_save(
+            ManualSaveRequest {
+                identity: id.clone(),
+                slot: 1,
+                adventure_title: "Station Drill".to_owned(),
+                location_label: "Fresh Adapter B".to_owned(),
+                saved_at_ms: 3600,
+                write_seq: 5,
+                transcript_count: 0,
+                core_snapshot_bytes: snap3,
+                extensions: BTreeMap::new(),
+                expected_existing_digest: Some(orig_sha),
+                overwrite_confirmed: true,
+            },
+            &adapter_b.collect_snapshot(&id).unwrap(),
+            &compat,
+        )
+        .unwrap()
+    else {
+        panic!("expected Execute for adapter B overwrite");
+    };
+    let CommitOutcome::Committed {
+        content_sha256: fresh_b_sha,
+        ..
+    } = adapter_b.execute_transaction(&tx_b_ow)
+    else {
+        panic!("expected Committed");
+    };
+
+    // Adapter A's stale overwrite plan MUST fail closed with PreconditionFailed!
+    let stale_ow_outcome = adapter_a.execute_transaction(&tx_ow_stale);
+    assert!(matches!(
+        stale_ow_outcome,
+        CommitOutcome::PreservedOnFailure {
+            error: PersistenceError::PreconditionFailed { .. },
+            ..
+        }
+    ));
+    let slot1 = adapter_b.inspect(&id, &compat).unwrap().manual_slots[0].clone();
+    assert_eq!(slot1.content_sha256.as_deref(), Some(fresh_b_sha.as_str()));
+    assert_eq!(slot1.metadata.unwrap().location_label, "Fresh Adapter B");
+}
+
+#[test]
+fn save_r05_partial_deletion_reports_partial_failure_and_retries_idempotently() {
+    let world = compile_world_bytes(STATION_DRILL_WORLD).unwrap();
+    let compat = CompatibilityExpectation::from_compiled_world(&world);
+    let id = SaveIdentity::new(
+        "default",
+        "bundled",
+        "station_drill",
+        compat.gameplay_compatibility_id().unwrap(),
+    )
+    .unwrap();
+    let shared = SharedMemoryStore::new();
+    let mut mgr = SaveManager::new(shared.clone(), SavePolicy::default()).unwrap();
+
+    // Populate both autosaves and all 3 manual slots
+    let (_, snap1) = make_real_snapshot(1);
+    let (_, snap2) = make_real_snapshot(2);
+    for (seq, snap) in [(1u64, &snap1), (2u64, &snap2)] {
+        let PlanOutcome::Execute(tx) = mgr
+            .engine()
+            .plan_autosave(
+                AutosaveRequest {
+                    identity: id.clone(),
+                    adventure_title: "Station Drill".to_owned(),
+                    location_label: format!("Deck {seq}"),
+                    saved_at_ms: seq * 1000,
+                    write_seq: seq,
+                    transcript_count: 0,
+                    core_snapshot_bytes: snap.clone(),
+                    extensions: BTreeMap::new(),
+                    allow_replace_protected_autosave: false,
+                },
+                &mgr.collect_snapshot(&id).unwrap(),
+                &compat,
+            )
+            .unwrap()
+        else {
+            panic!("expected Execute");
+        };
+        assert!(matches!(
+            mgr.execute_transaction(&tx),
+            CommitOutcome::Committed { .. }
+        ));
+    }
+    for slot_idx in 1..=3u16 {
+        let PlanOutcome::Execute(tx) = mgr
+            .engine()
+            .plan_manual_save(
+                ManualSaveRequest {
+                    identity: id.clone(),
+                    slot: slot_idx,
+                    adventure_title: "Station Drill".to_owned(),
+                    location_label: format!("Manual {slot_idx}"),
+                    saved_at_ms: 5000 + u64::from(slot_idx),
+                    write_seq: 10 + u64::from(slot_idx),
+                    transcript_count: 0,
+                    core_snapshot_bytes: snap2.clone(),
+                    extensions: BTreeMap::new(),
+                    expected_existing_digest: None,
+                    overwrite_confirmed: false,
+                },
+                &mgr.collect_snapshot(&id).unwrap(),
+                &compat,
+            )
+            .unwrap()
+        else {
+            panic!("expected Execute");
+        };
+        assert!(matches!(
+            mgr.execute_transaction(&tx),
+            CommitOutcome::Committed { .. }
+        ));
+    }
+
+    // Inject failure on remove #3 (after 2 keys already removed!)
+    *shared.fail_on_remove_index.borrow_mut() = Some(3);
+    let PlanOutcome::Execute(del_tx) = mgr.engine().plan_delete_namespace(&id, true).unwrap()
+    else {
+        panic!("expected Execute");
+    };
+    let first_attempt = mgr.execute_transaction(&del_tx);
+    assert!(
+        matches!(
+            first_attempt,
+            CommitOutcome::PartialFailure {
+                completed_operations: 2,
+                total_operations: 5,
+                error: PersistenceError::StorageFailure { .. },
+                ..
+            }
+        ),
+        "expected PartialFailure(2/5), got {first_attempt:?}"
+    );
+    assert!(mgr.inspect(&id, &compat).unwrap().has_any_save_data());
+
+    // Clear fault and retry -> succeeds idempotently and removes remaining keys!
+    *shared.fail_on_remove_index.borrow_mut() = None;
+    let retry_attempt = mgr.execute_transaction(&del_tx);
+    assert!(matches!(
+        retry_attempt,
+        CommitOutcome::Deleted { keys_removed: 5 }
+    ));
+    assert!(!mgr.inspect(&id, &compat).unwrap().has_any_save_data());
+}
+
+#[test]
+fn save_r05_u64_max_generation_and_write_seq_overflow_fail_closed() {
+    let world = compile_world_bytes(STATION_DRILL_WORLD).unwrap();
+    let compat = CompatibilityExpectation::from_compiled_world(&world);
+    let id = SaveIdentity::new(
+        "default",
+        "bundled",
+        "station_drill",
+        compat.gameplay_compatibility_id().unwrap(),
+    )
+    .unwrap();
+    let (_, snap1) = make_real_snapshot(1);
+
+    // 1. Autosave generation == u64::MAX -> SequenceOverflow!
+    let mut mgr = SaveManager::new(InMemorySaveStore::new(), SavePolicy::default()).unwrap();
+    let env_max_gen = SaveEnvelope::build_v1(
+        id.clone(),
+        "Station Drill",
+        "MaxGen",
+        1000,
+        u64::MAX,
+        10,
+        0,
+        &snap1,
+        BTreeMap::new(),
+        mgr.engine().policy(),
+    )
+    .unwrap()
+    .to_canonical_bytes(mgr.engine().policy())
+    .unwrap();
+    let ka = SaveKey::for_physical(&id, PhysicalSlot::AutosaveA);
+    mgr.store_mut().put_raw(ka.clone(), env_max_gen);
+    let gen_err = mgr.engine().plan_autosave(
+        AutosaveRequest {
+            identity: id.clone(),
+            adventure_title: "Station Drill".to_owned(),
+            location_label: "Next".to_owned(),
+            saved_at_ms: 2000,
+            write_seq: 11,
+            transcript_count: 0,
+            core_snapshot_bytes: snap1.clone(),
+            extensions: BTreeMap::new(),
+            allow_replace_protected_autosave: false,
+        },
+        &mgr.collect_snapshot(&id).unwrap(),
+        &compat,
+    );
+    assert!(matches!(
+        gen_err,
+        Err(PersistenceError::SequenceOverflow {
+            ref field,
+            current: u64::MAX
+        }) if field == "generation"
+    ));
+
+    // 2. Autosave write_seq == u64::MAX -> SequenceOverflow!
+    let env_max_seq = SaveEnvelope::build_v1(
+        id.clone(),
+        "Station Drill",
+        "MaxSeq",
+        1000,
+        5,
+        u64::MAX,
+        0,
+        &snap1,
+        BTreeMap::new(),
+        mgr.engine().policy(),
+    )
+    .unwrap()
+    .to_canonical_bytes(mgr.engine().policy())
+    .unwrap();
+    mgr.store_mut().put_raw(ka, env_max_seq);
+    let seq_err = mgr.engine().plan_autosave(
+        AutosaveRequest {
+            identity: id.clone(),
+            adventure_title: "Station Drill".to_owned(),
+            location_label: "Next".to_owned(),
+            saved_at_ms: 2000,
+            write_seq: u64::MAX,
+            transcript_count: 0,
+            core_snapshot_bytes: snap1.clone(),
+            extensions: BTreeMap::new(),
+            allow_replace_protected_autosave: false,
+        },
+        &mgr.collect_snapshot(&id).unwrap(),
+        &compat,
+    );
+    assert!(matches!(
+        seq_err,
+        Err(PersistenceError::SequenceOverflow {
+            ref field,
+            current: u64::MAX
+        }) if field == "write_seq"
+    ));
+
+    // 3. Manual slot generation == u64::MAX -> SequenceOverflow!
+    let km1 = SaveKey::for_physical(&id, PhysicalSlot::Manual(1));
+    let env_max_m = SaveEnvelope::build_v1(
+        id.clone(),
+        "Station Drill",
+        "MaxManual",
+        1000,
+        u64::MAX,
+        1,
+        0,
+        &snap1,
+        BTreeMap::new(),
+        mgr.engine().policy(),
+    )
+    .unwrap()
+    .to_canonical_bytes(mgr.engine().policy())
+    .unwrap();
+    mgr.store_mut().put_raw(km1, env_max_m);
+    let m_err = mgr.engine().plan_manual_save(
+        ManualSaveRequest {
+            identity: id.clone(),
+            slot: 1,
+            adventure_title: "Station Drill".to_owned(),
+            location_label: "Overwrite".to_owned(),
+            saved_at_ms: 2000,
+            write_seq: 2,
+            transcript_count: 0,
+            core_snapshot_bytes: snap1,
+            extensions: BTreeMap::new(),
+            expected_existing_digest: None,
+            overwrite_confirmed: true,
+        },
+        &mgr.collect_snapshot(&id).unwrap(),
+        &compat,
+    );
+    assert!(matches!(
+        m_err,
+        Err(PersistenceError::SequenceOverflow {
+            ref field,
+            current: u64::MAX
+        }) if field == "generation"
+    ));
 }
