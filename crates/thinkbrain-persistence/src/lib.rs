@@ -11,6 +11,7 @@ pub mod envelope;
 pub mod error;
 pub mod extensions;
 pub mod identity;
+pub mod memory_store;
 pub mod policy;
 pub mod protocol;
 pub mod recovery;
@@ -31,6 +32,7 @@ pub use identity::{
     DEFAULT_COMPATIBILITY_ID, DEFAULT_PROFILE_ID, MAX_IDENTITY_FIELD_BYTES, SaveIdentity,
     sha256_hex,
 };
+pub use memory_store::{InMemorySaveStore, WriteFault};
 pub use policy::{
     DEFAULT_MANUAL_SLOT_COUNT, DEFAULT_MAX_ENVELOPE_BYTES, DEFAULT_MAX_EXTENSIONS_BYTES,
     DEFAULT_MAX_JSON_DEPTH, DEFAULT_MAX_SNAPSHOT_BYTES, DEFAULT_MAX_TRANSCRIPT_ENTRIES,
