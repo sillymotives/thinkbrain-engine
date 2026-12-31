@@ -805,3 +805,75 @@ dialog [data-pic][aria-pressed="true"] {
   margin: 4px 0 8px;
   padding-left: 16px;
 }
+
+#flowToggle[hidden], .flow #add, .flow .hint { display: none; }
+#flowToggle { margin-left: auto; color: var(--hi); }
+#flowNote {
+  position: absolute;
+  top: 61px;
+  left: 16px;
+  right: 12px;
+  color: #b6cbd8;
+  font-size: 12px;
+  pointer-events: none;
+}
+.flowLinks > path { fill: none; stroke: #648e9b; stroke-width: 1.7; }
+.flowLinks > path.hot { stroke: var(--hi); stroke-width: 2.5; }
+.flowCard, .flowStart {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: #192c39;
+  border: 1px solid #487488;
+  box-shadow: 0 5px 12px #0003;
+}
+.flowStart {
+  width: 100px;
+  padding: 9px;
+  border-radius: 28px;
+  background: #143831;
+  color: var(--hi);
+  border-color: #448f7c;
+  text-align: center;
+}
+.flowCard {
+  pointer-events: auto;
+  width: 184px;
+  height: 78px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flowCard small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: #96cfea;
+}
+.flowCard span {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.flowCard.Ending { background: #342939; border-color: #926b90; }
+.flowCard.Ending small { color: #ffc8ec; }
+.flowCard[aria-pressed=true] { outline: 2px solid var(--hi); outline-offset: 3px; }
+.flowRelated { display: grid; gap: 5px; margin: 12px 0; }
+.flowRelated button {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  gap: 2px;
+}
+.flowRelated small { color: var(--hi); }
+@media (max-width: 520px) {
+  .tools #maplabel { display: none; }
+  .flow #maplabel { display: flex; }
+}

@@ -145,6 +145,9 @@ function parse(raw) {
       throw Error("This version only supports safe integer values.");
   }
   let w = JSON.parse(raw);
+  // Core defaults an omitted list to empty. Explicit null is still invalid.
+  if (w && typeof w === "object" && !Object.hasOwn(w, "initial_relations"))
+    w.initial_relations = [];
   if (
     w?.schema_version !== "thinkbrain-core-exp-1" ||
     typeof w.world_id !== "string" ||
@@ -191,6 +194,7 @@ function load(raw, meta, g, changed = false, presentation = null) {
     grammar = g;
     baseline = changed ? "" : snapshot();
     W = w;
+    flowMode = !W.entities.some(e => group(e) === "Rooms");
     $("tree").replaceChildren();
     source = raw;
     original = JSON.stringify(w);
@@ -336,7 +340,6 @@ function select(k) {
   if (x?.g === "Rooms") focusRoom = x.e.id;
   $("add").title = "Add a room from " + name(ent(focusRoom));
   tree();
-  draw();
   inspect();
   if (innerWidth <= 880) tab("right");
 }
@@ -365,6 +368,15 @@ function layout() {
   });
 }
 function draw() {
+  $("map").classList.toggle("flow", flowMode);
+  $("map").setAttribute("aria-label", flowMode ? "Story flow" : "World map");
+  $("maplabel").lastChild.textContent = flowMode ? "Story flow" : "World map";
+  $("flowToggle").textContent = flowMode ? "World map" : "Story flow";
+  $("flowToggle").disabled = !rooms.length;
+  $("flowToggle").hidden = !rooms.length;
+  $("flowNote").hidden = !flowMode;
+  if (flowMode) return drawFlow();
+  flowBounds = null;
   let paths = "",
     seen = new Set(),
     start = W.initial_relations.find(
@@ -440,6 +452,7 @@ function transform() {
 function fit() {
   let m = $("map");
   if (!m.clientWidth) return;
+  if (flowMode) return fitFlow(m);
   let xs = points.map((p) => p.x),
     ys = points.map((p) => p.y);
   if (!xs.length) return;
@@ -524,6 +537,7 @@ function field(obj, k, label, limit, choices) {
   );
 }
 function inspect() {
+  draw();
   bindings = [];
   let x = entries.find((x) => x.k === selected);
   $("right").scrollTop = 0;
@@ -605,6 +619,16 @@ function inspect() {
       h += authoringEntitySection(e, g);
     }
   } else {
+    if (flowMode && flowBounds) {
+      const related = flowBounds.links.filter(l => l.from.k === x.k || l.to.k === x.k);
+      if (related.length) h += '<div class="flowRelated">' + related.map(l => {
+        const incoming = l.to.k === x.k, other = incoming ? l.from : l.to;
+        if (!other.index) return "<small>Matches the initial state</small>";
+        return '<button data-key="' + esc(other.k) + '">' +
+          (incoming ? "From " : "To ") + esc(other.label) +
+          '<small>' + esc(l.reason) + '</small></button>';
+      }).join("") + "</div>";
+    }
     if (typeof e.label === "string") h += field(e, "label", "Action label");
     if (typeof e.text === "string") h += field(e, "text", "Ending text");
     let n = 0;
@@ -693,7 +717,6 @@ function status() {
 function refresh(reflow = false) {
   index();
   if (reflow) layout();
-  draw();
   tree();
   inspect();
   status();

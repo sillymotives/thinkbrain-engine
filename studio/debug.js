@@ -273,6 +273,29 @@ function buildStoryScriptMarkdown() {
   return out.join("\n");
 }
 
+// Run only from package verification or the offline compatibility suite.
+// Each choice starts from the same Rust snapshot, independent of UI history.
+function probeOpening(render = false) {
+  const initial = pack("play");
+  try {
+    if (render) renderPlay(initial);
+    const choices = initial.view.ended ? [] : initial.view.affordances;
+    const turns = [], refused = [];
+    const snapshot = choices.length ? enc.encode(engine({ op: "play_checkpoint" }).snapshot) : null;
+    for (const [index, choice] of choices.entries()) {
+      if (index) engine({ op: "play_restore" }, snapshot);
+      const after = engine({ op: "turn", index });
+      if (Number(after.view.step) <= Number(initial.view.step))
+        refused.push(choice.label || choice.action_id);
+      if (render) turns.push(after);
+    }
+    return { initial, turns, refused, count: choices.length,
+      advanced: choices.length - refused.length };
+  } finally {
+    engine({ op: "close" });
+  }
+}
+
 function renderCheckReportModal(r) {
   const lint = runStoryLinter(r);
   const tierLimit = book.tier === "workshop-large" ? 2 * 1024 * 1024 : 256 * 1024;
@@ -304,6 +327,8 @@ function renderCheckReportModal(r) {
       " / 24.00 MiB</strong> (" +
       audioPct +
       "%)</div></div>" +
+      '<button type="button" id="probeOpening">Test opening choices</button>' +
+      '<p id="openingReport" role="status"></p>' +
       (allWarnings.length
         ? "<h3>Warnings (" +
           allWarnings.length +
@@ -318,6 +343,20 @@ function renderCheckReportModal(r) {
         : "") +
       '<div class="row" style="margin-top:12px"><button type="button" id="exportScriptBtn">⬇ Export proofreading &amp; voice script (.md)</button></div>',
   );
+  $("probeOpening").onclick = () => {
+    const report = $("openingReport");
+    try {
+      const { initial, count, advanced, refused } = probeOpening();
+      report.className = advanced || initial.view.ended ? "" : "warn";
+      report.textContent = initial.view.ended ? "The adventure opens at an ending." :
+        !count ? "No opening choices. Check text commands in Playtest." :
+        advanced + " of " + count + " opening choices advanced a turn." +
+        (refused.length ? " No turn taken for " + refused.join(", ") + "." : "");
+    } catch (error) {
+      report.className = "warn";
+      report.textContent = "Opening test failed. " + error.message;
+    }
+  };
   if ($("exportScriptBtn")) {
     $("exportScriptBtn").onclick = () => {
       download((book.id || "adventure") + "-script.md", enc.encode(buildStoryScriptMarkdown()));

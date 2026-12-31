@@ -25,9 +25,11 @@ def encode(data):
 def source_zip(metadata):
     # Keep the source button offline. Only bundle public build inputs.
     files = set(INPUTS.values()) | {"Cargo.toml", "Cargo.lock"}
+    from compatibility import FIXTURES
+    files.update("fixtures/" + name for name in FIXTURES)
     files.update("studio/" + name for name in (
-        "index.html", "style.css", "editor.js", "audio.js", "authoring.js", "debug.js", "package.js", "rooms.js",
-        "rooms.png", "build.py", "README.md", "smoke.py",
+        "index.html", "style.css", "editor.js", "flow.js", "audio.js", "authoring.js", "debug.js", "package.js", "rooms.js",
+        "rooms.png", "build.py", "README.md", "smoke.py", "compatibility.py",
     ))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
@@ -59,7 +61,7 @@ def build():
     css = (UI / "style.css").read_text(encoding="utf-8").replace(
         "__SHEET__", encode((UI / "rooms.png").read_bytes()))
     js = "\n".join((UI / name).read_text(encoding="utf-8")
-                   for name in ("editor.js", "rooms.js", "audio.js", "authoring.js", "debug.js", "package.js"))
+                   for name in ("editor.js", "flow.js", "rooms.js", "audio.js", "authoring.js", "debug.js", "package.js"))
     for key, name in INPUTS.items():
         value = json.dumps((ROOT / name).read_bytes().decode("utf-8")).replace("<", "\\u003c")
         js = js.replace(f"__{key}__", value)
