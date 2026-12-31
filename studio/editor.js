@@ -601,6 +601,9 @@ function inspect() {
             )
             .join("");
     }
+    if (typeof authoringEntitySection === "function") {
+      h += authoringEntitySection(e, g);
+    }
   } else {
     if (typeof e.label === "string") h += field(e, "label", "Action label");
     if (typeof e.text === "string") h += field(e, "text", "Ending text");
@@ -612,6 +615,12 @@ function inspect() {
       Object.values(v).forEach(walk);
     }
     walk(e.rules);
+    if (x.k.startsWith("a:") && typeof authoringActionSection === "function") {
+      h += authoringActionSection(e);
+    }
+    if (x.k.startsWith("z:") && typeof authoringEndingSection === "function") {
+      h += authoringEndingSection(e);
+    }
     if (x.k.startsWith("a:") && typeof audioCuesSection === "function") {
       h += audioCuesSection(e);
     }
@@ -624,6 +633,7 @@ function inspect() {
   $("fields").innerHTML = h;
   if ($("chooseArt")) $("chooseArt").onclick = () => pickArt(e);
   if ($("link")) $("link").onclick = () => addRoom(true);
+  if (typeof wireAuthoringInspector === "function") wireAuthoringInspector(x);
   if (x.k.startsWith("a:") && typeof wireAudioCues === "function") wireAudioCues(e);
 }
 $("fields").oninput = (ev) => {
