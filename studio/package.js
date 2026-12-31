@@ -125,6 +125,7 @@ $("words").onclick = () =>
             ? $("grammar").value
             : null;
       pack("check", book, g);
+      record();
       grammar = g;
       status();
     },
@@ -171,6 +172,7 @@ $("words").onclick = () => {
     if (changed) {
       let next = JSON.stringify(g, null, 2);
       pack("check", book, next);
+      record();
       grammar = next;
       status();
     }

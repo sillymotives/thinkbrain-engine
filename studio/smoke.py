@@ -55,6 +55,32 @@ with sync_playwright() as playwright:
         if not auto:
             expected["art"] = "preset:future_hall"
         assert scene == expected, scene
+    # One undo unit covers the NPC, its Talk arm, starting room and lexicon.
+    original = page.evaluate("JSON.stringify([W, grammar])")
+    page.click("#characters")
+    page.click("#newCast")
+    page.fill("#castName", "Corvin")
+    page.fill("#castAliases", "corvin\nprofessor")
+    page.select_option("dialog select", "vault_hall")
+    page.fill("#castReply", "Perfectly ordinary Wednesday.")
+    page.click("dialog button.primary")
+    expect(page.locator("dialog")).not_to_be_visible()
+    page.click("#undo")
+    assert page.evaluate("JSON.stringify([W, grammar])") == original
+    page.click("#redo")
+    with page.expect_download() as saved:
+        page.click("#save")
+    page.reload()
+    page.set_input_files("#file", {"name": "cast.tbp", "mimeType": "application/octet-stream",
+                                   "buffer": saved.value.path().read_bytes()})
+    expect(page.locator('[data-key="e:corvin"]').first).to_be_attached()
+    page.click("#play")
+    for command, reply in (("talk to professor", "Perfectly ordinary Wednesday."),
+                           ("talk to ines", "Ines looks up from her clipboard")):
+        page.fill("#cmd", command)
+        page.press("#cmd", "Enter")
+        expect(page.locator("#scene .lines")).to_contain_text(reply)
+    page.click("#cancel")
     page.click("#examples")
     page.select_option("#template", index=1)
     page.click("dialog button.primary")

@@ -664,3 +664,27 @@ dialog [data-pic][aria-pressed="true"] {
     font-size: 11px !important;
   }
 }
+
+#characters {
+  width: 100%;
+  margin-bottom: 9px;
+  color: var(--accent, #72ddc0);
+}
+#modal:has(#castList) {
+  width: min(620px, 95vw);
+}
+#castList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+#castList [aria-pressed="true"] {
+  border-color: #72ddc0;
+  color: #72ddc0;
+}
+#modal .castSection {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+}

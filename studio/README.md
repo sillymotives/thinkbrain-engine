@@ -49,3 +49,25 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked -p thinkbrain-studio --target wasm32-unknown-unknown -- -D warnings
 python3 studio/smoke.py <built-studio-html>
 ```
+
+## STUDIO-006 · The Dramatis Personae
+
+Open **Characters** in the outline. Select a cast member to edit declared text
+and boolean properties (including defaults), existing room links and simple
+command names when a text lexicon is present. Apply checks the whole draft
+with the Rust bridge. Undo and Redo include grammar changes.
+
+Try **Add NPC** in Seed Vault. Give Corvin a name, a starting room, a command
+name such as “professor” and a personal reply. In the same room, try
+“talk to professor” and “talk to ines”. A new speaker gets a leading identity
+check in the shared Talk action. Only that speaker takes the new branch.
+Existing branches, including Ines’s knowledge changes, retain their order.
+
+Creation needs Character.name and a many-to-one character_at relation to a
+room. Studio supports no shared Character actions or a single compatible
+Talk first_match. It blocks other shared action shapes for review. Authors
+should still check world triggers and views that apply to the entire kind.
+
+This first increment preserves complex dialogue. It does not edit conditional
+branches, schedules, portraits, relationships or selectable player backgrounds.
+It introduces no new schema, Reader dependency or language model.
