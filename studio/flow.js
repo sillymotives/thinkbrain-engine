@@ -118,6 +118,7 @@ function drawFlow() {
   if (resize) fit();
   $("flowNote").textContent = graph.limited ? "Link limit reached · partial chart" :
     graph.nodes.length === 1 ? "Add an action or ending to begin" :
+    !graph.links.length ? "No direct property links inferred · Use Playtest to explore" :
     "Arrows show possible condition matches · Playtest to verify";
   const paths = graph.links.map(({ from, to, reason }) => {
     const active = from.k === selected || to.k === selected;

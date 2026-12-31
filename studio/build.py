@@ -25,9 +25,11 @@ def encode(data):
 def source_zip(metadata):
     # Keep the source button offline. Only bundle public build inputs.
     files = set(INPUTS.values()) | {"Cargo.toml", "Cargo.lock"}
+    from compatibility import FIXTURES
+    files.update("fixtures/" + name for name in FIXTURES)
     files.update("studio/" + name for name in (
         "index.html", "style.css", "editor.js", "flow.js", "audio.js", "authoring.js", "debug.js", "package.js", "rooms.js",
-        "rooms.png", "build.py", "README.md", "smoke.py",
+        "rooms.png", "build.py", "README.md", "smoke.py", "compatibility.py",
     ))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:

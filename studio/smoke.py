@@ -93,6 +93,10 @@ with sync_playwright() as playwright:
         readBook(pack("save"));
     }""")
     expect(page.locator("#modal")).not_to_be_visible()
+    page.click("#check")
+    page.click("#probeOpening")
+    expect(page.locator("#openingReport")).to_contain_text("1 of 1 opening choices advanced")
+    page.click("#cancel")
     expect(page.locator("#stage .flowCard")).to_have_count(2)
     expect(page.locator(".flowLinks > path")).to_have_count(2)
     page.click('#stage [data-key="a:send"]')

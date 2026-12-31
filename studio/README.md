@@ -69,3 +69,28 @@ when link or comparison limits are reached.
 Core permits initial_relations to be absent. Studio uses an empty list in
 memory in that case and retains the original source until a world edit.
 Explicit null, non-arrays and malformed relation entries are still rejected.
+
+### Adventure compatibility check
+
+In Studio, choose **Check package → Test opening choices** to probe each
+choice from the same starting snapshot. A refusal may be intentional.
+
+For batch checks, run from the repository root after building, with Playwright and Chromium.
+Append any number of raw Core worlds or TBP files. For signed books pass
+`--registry /path/to/trusted_keys.json` with independently trusted public keys.
+
+```sh
+python3 studio/compatibility.py target/ThinkBrain-Studio-0.5.html
+```
+
+The runner always includes seven public worlds. It uses a fresh browser
+context per case, imports through the file picker, checks the package,
+renders Playtest and probes every opening choice from seed 42. A nonterminal
+world needs a committed first turn to pass. It downloads an unsigned working
+copy, reopens it in a fresh page and compares the world digest, initial view,
+first-turn results and card count. Counts distinguish refusals from turns.
+Failure returns a nonzero exit code. Keep reports private for private inputs.
+
+This checks entry into play and round-trip behaviour. It does not prove every
+branch, ending, free-text command or media asset. Use adventure-specific
+playthroughs for those. Raw worlds use Studio's default conservative tier.
