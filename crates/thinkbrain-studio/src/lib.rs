@@ -7,10 +7,12 @@
 
 use serde_json::{Value, json};
 use std::cell::RefCell;
-use thinkbrain_core::{Event, Session, StepOutcome};
+use std::collections::BTreeMap;
+use thinkbrain_core::{Event, MediaCue, Session, StepOutcome};
 use thinkbrain_package::{
-    LoadPolicy, PackSpec, PackageAdmissionTier, PackageTrust, TrustedKeyRegistry, load_package,
-    pack_unsigned,
+    AudioAssetSpec, AudioFormat, LoadPolicy, MAX_AUDIO_ASSETS, MAX_TOTAL_AUDIO_BYTES, PackSpec,
+    PackageAdmissionTier, PackageTrust, TrustedKeyRegistry, is_valid_audio_asset_id, load_package,
+    pack_unsigned, validate_audio_bytes,
 };
 use thinkbrain_text::Adapter;
 
@@ -19,9 +21,78 @@ const STATUS_ERR: u8 = 0x01;
 
 type Game = (Session, Option<Adapter>);
 
+#[derive(Clone)]
+struct StoredAudio {
+    asset_id: String,
+    display_name: String,
+    media_type: String,
+    bytes: Vec<u8>,
+    duration_ms: u64,
+    sample_rate: u32,
+    channels: u16,
+}
+
+impl StoredAudio {
+    fn to_json(&self) -> Value {
+        json!({
+            "asset_id": self.asset_id,
+            "name": self.display_name,
+            "media_type": self.media_type,
+            "size_bytes": self.bytes.len(),
+            "duration_ms": self.duration_ms,
+            "sample_rate": self.sample_rate,
+            "channels": self.channels,
+        })
+    }
+}
+
 thread_local! {
     static BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static GAME: RefCell<Option<Game>> = const { RefCell::new(None) };
+    static AUDIO_STORE: RefCell<BTreeMap<String, StoredAudio>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+fn audio_catalog_json() -> Value {
+    AUDIO_STORE.with_borrow(|store| {
+        let assets: Vec<Value> = store.values().map(StoredAudio::to_json).collect();
+        let used_bytes: usize = store.values().map(|a| a.bytes.len()).sum();
+        json!({
+            "audio_assets": assets,
+            "audio_budget": {
+                "used_bytes": used_bytes,
+                "max_bytes": MAX_TOTAL_AUDIO_BYTES,
+                "count": store.len(),
+                "max_count": MAX_AUDIO_ASSETS,
+            }
+        })
+    })
+}
+
+fn media_cues_json(cues: &[MediaCue]) -> Vec<Value> {
+    cues.iter()
+        .map(|c| {
+            json!({
+                "order": c.order,
+                "asset_id": c.asset_id,
+                "channel": c.channel.as_str(),
+                "alt_text": c.alt_text,
+            })
+        })
+        .collect()
+}
+
+fn humanize_asset_id(id: &str) -> String {
+    id.split(['_', '-'])
+        .filter(|s| !s.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 // Export a distinct symbol to this isolated, single-module WebAssembly host.
@@ -78,15 +149,105 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
         GAME.set(None);
         return Ok(b"{}".to_vec());
     }
+    if op == "audio_clear" {
+        AUDIO_STORE.with_borrow_mut(|store| store.clear());
+        return Ok(serde_json::to_vec(&audio_catalog_json())?);
+    }
+    if op == "audio_list" {
+        return Ok(serde_json::to_vec(&audio_catalog_json())?);
+    }
+    if op == "audio_bytes" {
+        let id = get("id");
+        return AUDIO_STORE.with_borrow(|store| {
+            store
+                .get(id)
+                .map(|a| a.bytes.clone())
+                .ok_or_else(|| format!("Audio asset '{id}' not found").into())
+        });
+    }
+    if op == "audio_rename" {
+        let id = get("id");
+        let name = get("name").trim();
+        if name.is_empty() || name.len() > 80 {
+            return Err("Recording name must be between 1 and 80 characters.".into());
+        }
+        AUDIO_STORE.with_borrow_mut(|store| -> Result<(), Box<dyn std::error::Error>> {
+            let entry = store
+                .get_mut(id)
+                .ok_or_else(|| format!("Audio asset '{id}' not found"))?;
+            entry.display_name = name.to_string();
+            Ok(())
+        })?;
+        return Ok(serde_json::to_vec(&audio_catalog_json())?);
+    }
+    if op == "audio_delete" {
+        let id = get("id");
+        AUDIO_STORE.with_borrow_mut(|store| {
+            store.remove(id);
+        });
+        return Ok(serde_json::to_vec(&audio_catalog_json())?);
+    }
+    if op == "audio_put" {
+        let id = get("id").trim();
+        if !is_valid_audio_asset_id(id) {
+            return Err("Invalid asset_id (use lowercase letters, digits, _ or -; max 64 chars).".into());
+        }
+        let media_type = get("media_type");
+        let format = AudioFormat::from_media_type(media_type)?;
+        let path = format!("audio/{id}.{}", format.extension());
+        let info = validate_audio_bytes(format, raw, &path)?;
+        let display_name = {
+            let raw_name = get("name").trim();
+            if raw_name.is_empty() {
+                humanize_asset_id(id)
+            } else {
+                raw_name.chars().take(80).collect()
+            }
+        };
+        AUDIO_STORE.with_borrow_mut(|store| -> Result<(), Box<dyn std::error::Error>> {
+            let replacing = store.contains_key(id);
+            if !replacing && store.len() >= MAX_AUDIO_ASSETS {
+                return Err(format!("Audio library exceeds {MAX_AUDIO_ASSETS} assets.").into());
+            }
+            let existing_other_bytes: usize = store
+                .iter()
+                .filter(|(k, _)| k.as_str() != id)
+                .map(|(_, v)| v.bytes.len())
+                .sum();
+            let next_total = existing_other_bytes
+                .checked_add(raw.len())
+                .ok_or("Audio budget overflow")?;
+            if next_total > MAX_TOTAL_AUDIO_BYTES {
+                return Err(format!(
+                    "Aggregate audio size ({next_total} B) exceeds package budget ({MAX_TOTAL_AUDIO_BYTES} B)."
+                )
+                .into());
+            }
+            store.insert(
+                id.to_string(),
+                StoredAudio {
+                    asset_id: id.to_string(),
+                    display_name,
+                    media_type: media_type.to_string(),
+                    bytes: raw.to_vec(),
+                    duration_ms: info.duration_ms,
+                    sample_rate: info.sample_rate,
+                    channels: info.channels,
+                },
+            );
+            Ok(())
+        })?;
+        return Ok(serde_json::to_vec(&audio_catalog_json())?);
+    }
     if op == "turn" {
         return GAME.with_borrow_mut(|game| {
             let (session, adapter) = game.as_mut().ok_or("Start the playtest again.")?;
-            let lines = if let Some(cmd) = req["input"].as_str() {
-                adapter
+            let (lines, cues) = if let Some(cmd) = req["input"].as_str() {
+                let turn = adapter
                     .as_ref()
                     .ok_or("No grammar")?
-                    .execute_turn(session, cmd)
-                    .lines
+                    .execute_turn(session, cmd);
+                (turn.lines, turn.media_cues)
             } else {
                 let obs = session.observe()?;
                 let act = obs
@@ -97,14 +258,20 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
                     action_id: act.action_id.clone(),
                     bindings: act.bindings.clone(),
                 }) {
-                    StepOutcome::Committed { narrative, .. } => narrative,
-                    StepOutcome::Refused(r) => vec![r.message],
-                    StepOutcome::BudgetExceeded { message } => vec![message],
+                    StepOutcome::Committed {
+                        narrative,
+                        media_cues,
+                        ..
+                    } => (narrative, media_cues),
+                    StepOutcome::Refused(r) => (vec![r.message], Vec::new()),
+                    StepOutcome::BudgetExceeded { message } => (vec![message], Vec::new()),
                 }
             };
-            Ok(serde_json::to_vec(
-                &json!({"lines": lines, "view": session.observe()?}),
-            )?)
+            Ok(serde_json::to_vec(&json!({
+                "lines": lines,
+                "media_cues": media_cues_json(&cues),
+                "view": session.observe()?,
+            }))?)
         });
     }
 
@@ -123,6 +290,26 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
             PackageTrust::SignedPublisher { key_id, .. } => Some(key_id.as_str()),
             PackageTrust::UnsignedLocal { .. } => None,
         };
+        let mut loaded_audio = BTreeMap::new();
+        for meta in pkg.audio_assets() {
+            let bytes = pkg
+                .read_audio_asset(&meta.asset_id)?
+                .ok_or_else(|| format!("Missing verified audio asset '{}'", meta.asset_id))?;
+            loaded_audio.insert(
+                meta.asset_id.clone(),
+                StoredAudio {
+                    display_name: humanize_asset_id(&meta.asset_id),
+                    asset_id: meta.asset_id.clone(),
+                    media_type: meta.media_type.clone(),
+                    bytes,
+                    duration_ms: meta.duration_ms,
+                    sample_rate: meta.sample_rate,
+                    channels: meta.channels,
+                },
+            );
+        }
+        AUDIO_STORE.set(loaded_audio);
+        let audio_state = audio_catalog_json();
         return Ok(serde_json::to_vec(&json!({
             "presentation": pkg.presentation_bytes.as_deref().map(std::str::from_utf8).transpose()?,
             "manifest": pkg.manifest,
@@ -130,9 +317,20 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
             "verified_key_id": verified_key_id,
             "world": std::str::from_utf8(&pkg.world_bytes)?,
             "grammar": pkg.grammar_bytes.as_deref().map(std::str::from_utf8).transpose()?,
+            "audio_assets": audio_state["audio_assets"],
+            "audio_budget": audio_state["audio_budget"],
         }))?);
     }
 
+    let stored_audio: Vec<StoredAudio> = AUDIO_STORE.with_borrow(|store| store.values().cloned().collect());
+    let audio_specs: Vec<AudioAssetSpec<'_>> = stored_audio
+        .iter()
+        .map(|a| AudioAssetSpec {
+            asset_id: &a.asset_id,
+            media_type: &a.media_type,
+            bytes: &a.bytes,
+        })
+        .collect();
     let bytes = pack_unsigned(&PackSpec {
         adventure_id: get("id"),
         release_version: get("version"),
@@ -146,7 +344,7 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
         world_bytes: raw,
         grammar_bytes: req["grammar"].as_str().map(str::as_bytes),
         presentation_bytes: req["presentation"].as_str().map(str::as_bytes),
-        audio_assets: &[],
+        audio_assets: &audio_specs,
     })?;
     let pkg = load_package(&bytes, &policy)?;
     let compiled = pkg.compile()?;
@@ -233,5 +431,110 @@ mod tests {
                 .unwrap()
                 .contains("InvalidPresentation")
         );
+    }
+
+    #[test]
+    fn audio_assets_round_trip_byte_for_byte_with_replace_delete_and_validation() {
+        fn make_wav(samples: &[i16]) -> Vec<u8> {
+            let data_len = (samples.len() * 2) as u32;
+            let mut out = Vec::with_capacity(44 + data_len as usize);
+            out.extend_from_slice(b"RIFF");
+            out.extend_from_slice(&(36 + data_len).to_le_bytes());
+            out.extend_from_slice(b"WAVE");
+            out.extend_from_slice(b"fmt ");
+            out.extend_from_slice(&16u32.to_le_bytes());
+            out.extend_from_slice(&1u16.to_le_bytes());
+            out.extend_from_slice(&1u16.to_le_bytes());
+            out.extend_from_slice(&16_000u32.to_le_bytes());
+            out.extend_from_slice(&32_000u32.to_le_bytes());
+            out.extend_from_slice(&2u16.to_le_bytes());
+            out.extend_from_slice(&16u16.to_le_bytes());
+            out.extend_from_slice(b"data");
+            out.extend_from_slice(&data_len.to_le_bytes());
+            for &s in samples {
+                out.extend_from_slice(&s.to_le_bytes());
+            }
+            out
+        }
+
+        let wav_a = make_wav(&vec![1234i16; 1600]);
+        let wav_b = make_wav(&vec![-2345i16; 3200]);
+
+        let clear_hdr = serde_json::to_vec(&json!({"op": "audio_clear"})).unwrap();
+        assert_eq!(frame_response(run(&clear_hdr, &[]))[0], STATUS_OK);
+
+        // Reject malformed audio bytes cleanly.
+        let bad_put = serde_json::to_vec(&json!({
+            "op": "audio_put",
+            "id": "bad_clip",
+            "media_type": "audio/wav",
+            "name": "Bad Clip"
+        }))
+        .unwrap();
+        assert_eq!(frame_response(run(&bad_put, b"not a wav file"))[0], STATUS_ERR);
+
+        // Import valid WAV asset and save .tbp.
+        let put_hdr = serde_json::to_vec(&json!({
+            "op": "audio_put",
+            "id": "wednesday_tape",
+            "media_type": "audio/wav",
+            "name": "Wednesday Tape"
+        }))
+        .unwrap();
+        let put_res = frame_response(run(&put_hdr, &wav_a));
+        assert_eq!(put_res[0], STATUS_OK);
+        let put_json: Value = serde_json::from_slice(&put_res[1..]).unwrap();
+        assert_eq!(put_json["audio_assets"].as_array().unwrap().len(), 1);
+        assert_eq!(put_json["audio_budget"]["used_bytes"], wav_a.len());
+
+        let save_hdr = serde_json::to_vec(&json!({
+            "op": "save",
+            "now": 1_797_500_000i64,
+            "id": "locked-door",
+            "version": "0.1.0",
+            "seq": 1,
+            "tier": "conservative",
+            "title": "Locked Door Audio",
+            "publisher": "Local author",
+            "genre": "Puzzle",
+            "summary": "Audio round-trip test.",
+            "cover": "LOCAL_IMPORT",
+        }))
+        .unwrap();
+        let saved = frame_response(run(&save_hdr, LOCKED_DOOR));
+        assert_eq!(saved[0], STATUS_OK);
+        let tbp_v1 = saved[1..].to_vec();
+
+        // Clear store, reopen .tbp, verify exact byte-for-byte restoration, then re-save.
+        assert_eq!(frame_response(run(&clear_hdr, &[]))[0], STATUS_OK);
+        let open_hdr = serde_json::to_vec(&json!({
+            "op": "open",
+            "now": 1_797_500_000i64,
+            "registry": "",
+        }))
+        .unwrap();
+        let opened = frame_response(run(&open_hdr, &tbp_v1));
+        assert_eq!(opened[0], STATUS_OK);
+        let opened_json: Value = serde_json::from_slice(&opened[1..]).unwrap();
+        assert_eq!(opened_json["audio_assets"].as_array().unwrap().len(), 1);
+        assert_eq!(opened_json["audio_assets"][0]["asset_id"], "wednesday_tape");
+
+        let bytes_hdr = serde_json::to_vec(&json!({"op": "audio_bytes", "id": "wednesday_tape"})).unwrap();
+        let fetched = frame_response(run(&bytes_hdr, &[]));
+        assert_eq!(fetched[0], STATUS_OK);
+        assert_eq!(&fetched[1..], wav_a.as_slice());
+
+        // Replace in-place preserving asset_id, then delete cleanly.
+        let replaced = frame_response(run(&put_hdr, &wav_b));
+        assert_eq!(replaced[0], STATUS_OK);
+        let fetched_b = frame_response(run(&bytes_hdr, &[]));
+        assert_eq!(&fetched_b[1..], wav_b.as_slice());
+
+        let del_hdr = serde_json::to_vec(&json!({"op": "audio_delete", "id": "wednesday_tape"})).unwrap();
+        let del_res = frame_response(run(&del_hdr, &[]));
+        assert_eq!(del_res[0], STATUS_OK);
+        let del_json: Value = serde_json::from_slice(&del_res[1..]).unwrap();
+        assert_eq!(del_json["audio_assets"].as_array().unwrap().len(), 0);
+        assert_eq!(del_json["audio_budget"]["used_bytes"], 0);
     }
 }

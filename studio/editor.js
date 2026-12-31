@@ -612,6 +612,9 @@ function inspect() {
       Object.values(v).forEach(walk);
     }
     walk(e.rules);
+    if (x.k.startsWith("a:") && typeof audioCuesSection === "function") {
+      h += audioCuesSection(e);
+    }
     h += '<p class="muted">Keep the original {placeholders} in story text.</p>';
   }
   h +=
@@ -621,6 +624,7 @@ function inspect() {
   $("fields").innerHTML = h;
   if ($("chooseArt")) $("chooseArt").onclick = () => pickArt(e);
   if ($("link")) $("link").onclick = () => addRoom(true);
+  if (x.k.startsWith("a:") && typeof wireAudioCues === "function") wireAudioCues(e);
 }
 $("fields").oninput = (ev) => {
   let el = ev.target;
