@@ -63,5 +63,43 @@ with sync_playwright() as playwright:
         page.fill("#cmd", command)
         page.press("#cmd", "Enter")
     expect(page.locator("dialog")).to_contain_text("entered_vault")
+    page.click("#cancel")
+    # Synthetic roomless world. Omitted relations must survive the package path.
+    page.click("#flowToggle")
+    expect(page.locator(".flowCard").first).to_be_visible()
+    page.click("#flowToggle")
+    expect(page.locator("#stage .node").first).to_be_visible()
+    page.evaluate("""() => {
+        const flag = {op: "prop_eq", entity: "plot", prop: "done", value: true};
+        const story = {
+          schema_version: "thinkbrain-core-exp-1", world_id: "signal",
+          kinds: {Story: {properties: {done: {type: "bool", default: false}}}},
+          entities: [{id: "plot", kind: "Story"}],
+          actions: [{id: "send", label: "Send signal", allow_when: {op: "true"},
+            discover_when: {op: "true"}, rules: [{effects: [
+              {op: "set_prop", entity: "plot", prop: "done", value: true}]}]}],
+          views: [{id: "watch", title: "Watch", sections: [
+            {kind: "text", variants: [{when: {op: "true"}, text: "On watch."}]}]}],
+          endings: [{id: "sent", when: flag, text: "Received."}]
+        };
+        for (const bad of [null, false, {}, [{}]]) {
+          let rejected = false;
+          try { parse(JSON.stringify({...story, initial_relations: bad})); }
+          catch { rejected = true; }
+          if (!rejected) throw Error("Invalid initial_relations accepted");
+        }
+        load(JSON.stringify(story), defaults("Signal"), null);
+        if (dirty() || "initial_relations" in JSON.parse(source)) throw Error("Changed source");
+        readBook(pack("save"));
+    }""")
+    expect(page.locator("#modal")).not_to_be_visible()
+    expect(page.locator("#stage .flowCard")).to_have_count(2)
+    expect(page.locator(".flowLinks > path")).to_have_count(2)
+    page.click('#stage [data-key="a:send"]')
+    page.click('#fields .flowRelated [data-key="z:sent"]')
+    expect(page.locator("#heading")).to_have_text("Sent")
+    page.locator("#fields textarea[data-i]").first.fill("Signal received.")
+    page.click("#undo")
+    expect(page.locator("#fields textarea[data-i]").first).to_have_value("Received.")
     assert not errors, errors
     browser.close()

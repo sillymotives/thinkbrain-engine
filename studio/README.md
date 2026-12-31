@@ -49,3 +49,23 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked -p thinkbrain-studio --target wasm32-unknown-unknown -- -D warnings
 python3 studio/smoke.py <built-studio-html>
 ```
+
+## Story flow
+
+Worlds without Room or Location entities open on Story flow. For a spatial
+world, switch between World map and Story flow in the map toolbar. Pick an
+action or ending to edit it in the inspector. Follow the inspector links
+to see which property connects two cards. Pan, zoom and Fit work in both views.
+
+Start shows matching initial availability or ending conditions for entries
+without parameters. Other arrows match literal set_prop effects (including
+first_match alternatives) to property tests in allow_when or ending conditions.
+The chart recognises direct equality and integer comparisons under AND/OR.
+A single matching term can draw a link. Other terms, rule guards, visibility,
+triggers and runtime effects can change the outcome. Untraced cards remain
+editable. Use Playtest to verify paths. Dense graphs report partial coverage
+when link or comparison limits are reached.
+
+Core permits initial_relations to be absent. Studio uses an empty list in
+memory in that case and retains the original source until a world edit.
+Explicit null, non-arrays and malformed relation entries are still rejected.
