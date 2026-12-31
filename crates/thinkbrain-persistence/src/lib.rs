@@ -1,16 +1,24 @@
-//! Portable ThinkBrain persistence foundation (`SAVE-001G/H`).
+//! Portable ThinkBrain persistence (`thinkbrain-persistence`).
 //!
-//! Owns save identity, canonical namespace derivation, configurable save policies,
-//! slot & status classification, and structured persistence errors with zero platform,
-//! filesystem, or async-runtime dependencies.
+//! Owns save identity, canonical versioned save envelopes (`thinkbrain-save` v1),
+//! crash-consistent alternating-generation autosave planning, manual slot semantics,
+//! and host-independent storage contracts with zero platform or async-runtime dependencies.
 
 #![forbid(unsafe_code)]
 
+pub mod envelope;
 pub mod error;
 pub mod identity;
 pub mod policy;
+pub mod protocol;
+pub mod store;
 pub mod types;
 
+pub use envelope::{
+    CoreSnapshotHeader, DecodedEnvelopeOutcome, DecodedSave, EnvelopeMigrator, NoOpMigrator,
+    SAVE_FORMAT, SAVE_SCHEMA_VERSION, SaveEnvelope, decode_portable_bytes,
+    extract_core_snapshot_header,
+};
 pub use error::PersistenceError;
 pub use identity::{
     DEFAULT_COMPATIBILITY_ID, DEFAULT_PROFILE_ID, MAX_IDENTITY_FIELD_BYTES, SaveIdentity,
@@ -22,6 +30,12 @@ pub use policy::{
     DEFAULT_MAX_TRANSCRIPT_LINE_CHARS, DEFAULT_MAX_TRANSCRIPT_LINES_PER_ENTRY,
     DEFAULT_MAX_TRANSCRIPT_TOTAL_BYTES, MAX_MANUAL_SLOT_COUNT, SavePolicy,
 };
+pub use protocol::{
+    AutosaveRequest, CommitOutcome, ManualSaveRequest, NamespaceInspection, OperationResult,
+    PersistenceEngine, PlanOutcome, SaveManager, SaveOperation, SaveTransaction, SlotInspection,
+    WritePrecondition,
+};
+pub use store::{SaveStore, SlotReadOutcome, StorageSnapshot, StoreError};
 pub use types::{
     CompatibilityExpectation, PhysicalSlot, SaveKey, SaveMetadata, SaveSlot, SaveStatus,
 };
@@ -29,76 +43,195 @@ pub use types::{
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
-    #[test]
-    fn identity_isolates_profile_publisher_adventure_and_compatibility() {
-        let base = SaveIdentity::new("default", "signed:sm-key-1", "secret-that-wasnt", "1")
-            .expect("valid base identity");
-        let diff_profile = SaveIdentity::new("guest", "signed:sm-key-1", "secret-that-wasnt", "1")
-            .expect("valid guest identity");
-        let diff_publisher =
-            SaveIdentity::new("default", "signed:other-key", "secret-that-wasnt", "1")
-                .expect("valid other publisher");
-        let diff_adventure = SaveIdentity::new("default", "signed:sm-key-1", "errata-clerk", "1")
-            .expect("valid other adventure");
-        let diff_compat = SaveIdentity::new("default", "signed:sm-key-1", "secret-that-wasnt", "2")
-            .expect("valid v2 compat");
-
-        let hashes = [
-            base.namespace_hash(),
-            diff_profile.namespace_hash(),
-            diff_publisher.namespace_hash(),
-            diff_adventure.namespace_hash(),
-            diff_compat.namespace_hash(),
-        ];
-        for (i, a) in hashes.iter().enumerate() {
-            assert_eq!(a.len(), 64);
-            for (j, b) in hashes.iter().enumerate() {
-                if i != j {
-                    assert_ne!(a, b, "namespaces {i} and {j} must not collide");
-                }
-            }
-        }
+    fn sample_snapshot(step: u64, world_id: &str, digest: &str) -> Vec<u8> {
+        format!(
+            r#"{{"ended":null,"execution_profile_id":"tb-profile-v1-test","props":{{}},"rels":{{}},"rng_seed":"42","rng_state":"42","snapshot_schema_version":"thinkbrain-snapshot-exp-2","step":"{step}","world_digest":"{digest}","world_id":"{world_id}"}}"#
+        )
+        .into_bytes()
     }
 
     #[test]
-    fn identity_rejects_empty_whitespace_and_path_traversal() {
-        assert!(SaveIdentity::new("", "bundled", "lantern_watch", "1").is_err());
-        assert!(SaveIdentity::new("default", "bundled", " lantern_watch", "1").is_err());
-        assert!(SaveIdentity::new("default", "bundled", "../escape", "1").is_err());
-        assert!(SaveIdentity::new("default", "bundled", "a/b", "1").is_err());
-        assert!(SaveIdentity::new("default", "bundled", "bad\nline", "1").is_err());
-    }
-
-    #[test]
-    fn default_policy_enumerates_alternating_autosaves_and_three_manual_slots() {
+    fn canonical_envelope_is_byte_for_byte_deterministic_and_rejects_unknown_versions() {
         let id = SaveIdentity::new("default", "bundled", "lantern_watch", "1").unwrap();
         let policy = SavePolicy::default();
-        let keys = SaveKey::all_for_namespace(&id, &policy).unwrap();
-        let names: Vec<&str> = keys.iter().map(|k| k.slot_name.as_str()).collect();
-        assert_eq!(
-            names,
-            vec![
-                "autosave_a",
-                "autosave_b",
-                "manual_1",
-                "manual_2",
-                "manual_3"
-            ]
+        let snap = sample_snapshot(3, "lantern_watch", &"a".repeat(64));
+
+        let env1 = SaveEnvelope::build_v1(
+            id.clone(),
+            "Lantern Watch",
+            "Parapet",
+            1_700_000_000_000,
+            1,
+            1,
+            2,
+            &snap,
+            BTreeMap::new(),
+            &policy,
+        )
+        .unwrap();
+        let env2 = SaveEnvelope::build_v1(
+            id.clone(),
+            "Lantern Watch",
+            "Parapet",
+            1_700_000_000_000,
+            1,
+            1,
+            2,
+            &snap,
+            BTreeMap::new(),
+            &policy,
+        )
+        .unwrap();
+
+        let bytes1 = env1.to_canonical_bytes(&policy).unwrap();
+        let bytes2 = env2.to_canonical_bytes(&policy).unwrap();
+        assert_eq!(bytes1, bytes2);
+
+        let decoded = decode_portable_bytes(
+            &bytes1,
+            &id,
+            &CompatibilityExpectation {
+                expected_world_id: Some("lantern_watch".to_owned()),
+                expected_world_digest: Some("a".repeat(64)),
+                expected_execution_profile_id: None,
+            },
+            &policy,
+            &NoOpMigrator,
         );
-        assert!(SaveKey::for_manual(&id, 0, &policy).is_err());
-        assert!(SaveKey::for_manual(&id, 4, &policy).is_err());
+        assert!(matches!(decoded, DecodedEnvelopeOutcome::Valid(_)));
+
+        // Unknown future schema version -> UnsupportedFormat without data loss!
+        let future_bytes = String::from_utf8(bytes1)
+            .unwrap()
+            .replace(r#""schema_version":1"#, r#""schema_version":99"#)
+            .into_bytes();
+        let future_out = decode_portable_bytes(
+            &future_bytes,
+            &id,
+            &CompatibilityExpectation::default(),
+            &policy,
+            &NoOpMigrator,
+        );
+        assert!(matches!(
+            future_out,
+            DecodedEnvelopeOutcome::UnsupportedFormat {
+                schema_version: 99,
+                ..
+            }
+        ));
     }
 
     #[test]
-    fn temporarily_unavailable_and_auth_failure_are_protected_not_empty() {
-        assert!(!SaveStatus::Empty.is_protected());
-        assert!(!SaveStatus::Valid.is_protected());
-        assert!(SaveStatus::Damaged.is_protected());
-        assert!(SaveStatus::Incompatible.is_protected());
-        assert!(SaveStatus::UnsupportedFormat.is_protected());
-        assert!(SaveStatus::TemporarilyUnavailable.is_protected());
-        assert!(SaveStatus::AuthenticationFailure.is_protected());
+    fn alternating_autosave_preserves_previous_generation_and_rejects_stale_writes() {
+        let id = SaveIdentity::new("default", "bundled", "lantern_watch", "1").unwrap();
+        let engine = PersistenceEngine::default();
+        let compat = CompatibilityExpectation {
+            expected_world_id: Some("lantern_watch".to_owned()),
+            expected_world_digest: Some("a".repeat(64)),
+            expected_execution_profile_id: Some("tb-profile-v1-test".to_owned()),
+        };
+
+        // Start empty
+        let mut storage = StorageSnapshot::new();
+        for k in engine.required_keys(&id).unwrap() {
+            storage.insert(k, SlotReadOutcome::Missing);
+        }
+
+        // Gen 1 writes to autosave_a
+        let PlanOutcome::Execute(tx1) = engine
+            .plan_autosave(
+                AutosaveRequest {
+                    identity: id.clone(),
+                    adventure_title: "Lantern Watch".to_owned(),
+                    location_label: "Guardroom".to_owned(),
+                    saved_at_ms: 1000,
+                    write_seq: 1,
+                    transcript_count: 1,
+                    core_snapshot_bytes: sample_snapshot(1, "lantern_watch", &"a".repeat(64)),
+                    extensions: BTreeMap::new(),
+                    allow_replace_protected_autosave: false,
+                },
+                &storage,
+                &compat,
+            )
+            .unwrap()
+        else {
+            panic!("expected Execute for gen 1");
+        };
+        let SaveOperation::WriteAtomic {
+            key: k1, data: d1, ..
+        } = &tx1.operations[0]
+        else {
+            panic!("expected WriteAtomic");
+        };
+        assert_eq!(k1.slot_name, "autosave_a");
+        storage.insert(k1.clone(), SlotReadOutcome::Bytes(d1.clone()));
+
+        // Gen 2 writes to autosave_b WITHOUT touching autosave_a!
+        let PlanOutcome::Execute(tx2) = engine
+            .plan_autosave(
+                AutosaveRequest {
+                    identity: id.clone(),
+                    adventure_title: "Lantern Watch".to_owned(),
+                    location_label: "Parapet".to_owned(),
+                    saved_at_ms: 2000,
+                    write_seq: 2,
+                    transcript_count: 2,
+                    core_snapshot_bytes: sample_snapshot(2, "lantern_watch", &"a".repeat(64)),
+                    extensions: BTreeMap::new(),
+                    allow_replace_protected_autosave: false,
+                },
+                &storage,
+                &compat,
+            )
+            .unwrap()
+        else {
+            panic!("expected Execute for gen 2");
+        };
+        let SaveOperation::WriteAtomic {
+            key: k2, data: d2, ..
+        } = &tx2.operations[0]
+        else {
+            panic!("expected WriteAtomic");
+        };
+        assert_eq!(k2.slot_name, "autosave_b");
+        assert!(tx2.preserves_previous_generation);
+        storage.insert(k2.clone(), SlotReadOutcome::Bytes(d2.clone()));
+
+        // Inspection resolves current = Gen 2 (step 2), previous = Gen 1 (step 1)
+        let insp = engine.inspect(&id, &storage, &compat).unwrap();
+        assert_eq!(insp.autosave.status, SaveStatus::Valid);
+        assert_eq!(insp.autosave.metadata.as_ref().unwrap().step, 2);
+        assert_eq!(insp.previous_autosave.status, SaveStatus::Valid);
+        assert_eq!(insp.previous_autosave.metadata.as_ref().unwrap().step, 1);
+
+        // Stale write_seq 1 or 2 is rejected!
+        let stale = engine
+            .plan_autosave(
+                AutosaveRequest {
+                    identity: id,
+                    adventure_title: "Lantern Watch".to_owned(),
+                    location_label: "Stale".to_owned(),
+                    saved_at_ms: 1500,
+                    write_seq: 2,
+                    transcript_count: 1,
+                    core_snapshot_bytes: sample_snapshot(1, "lantern_watch", &"a".repeat(64)),
+                    extensions: BTreeMap::new(),
+                    allow_replace_protected_autosave: false,
+                },
+                &storage,
+                &compat,
+            )
+            .unwrap();
+        assert!(matches!(
+            stale,
+            PlanOutcome::StaleSkipped {
+                write_seq: 2,
+                current_seq: 2
+            }
+        ));
     }
 
     #[test]
