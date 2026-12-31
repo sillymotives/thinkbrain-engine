@@ -211,7 +211,7 @@ function dirty() {
 }
 function record(key = "") {
   if (!key || key !== last) {
-    undo.push([clone(W), selected, focusRoom, roomArt]);
+    undo.push([clone(W), selected, focusRoom, roomArt, grammar]);
     if (undo.length > 40) undo.shift();
   }
   last = key;
@@ -219,8 +219,8 @@ function record(key = "") {
 }
 function historyStep(from, to) {
   if (!from.length) return;
-  to.push([W, selected, focusRoom, roomArt]);
-  [W, selected, focusRoom, roomArt] = from.pop();
+  to.push([W, selected, focusRoom, roomArt, grammar]);
+  [W, selected, focusRoom, roomArt, grammar] = from.pop();
   last = "";
   refresh(true);
 }
