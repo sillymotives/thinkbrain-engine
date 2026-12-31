@@ -664,3 +664,76 @@ dialog [data-pic][aria-pressed="true"] {
     font-size: 11px !important;
   }
 }
+.audio-budget {
+  background: #14202b;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.audio-bar {
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #0b141c;
+  overflow: hidden;
+}
+.audio-bar > div {
+  height: 100%;
+  background: var(--hi);
+}
+.audio-list {
+  display: grid;
+  gap: 10px;
+  max-height: 44vh;
+  overflow: auto;
+}
+.audio-card {
+  background: #14202b;
+  border: 1px solid #304452;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.audio-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.audio-meta {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 4px 0 8px;
+}
+.audio-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.audio-pill {
+  font: 11px monospace;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+.audio-pill.used {
+  background: #193832;
+  color: var(--hi);
+}
+.audio-pill.unused {
+  background: #35291c;
+  color: #ffbc83;
+}
+.audio-cue-row {
+  background: #14202b;
+  border: 1px solid #2c3d4a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+.audio-play-cues {
+  background: #14252c;
+  border: 1px solid #2e5554;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0;
+  font-size: 12px;
+}

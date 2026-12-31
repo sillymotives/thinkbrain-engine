@@ -1,5 +1,5 @@
 let book, grammar, baseline;
-const snapshot = () => JSON.stringify([book, grammar, present(roomArt)]),
+const snapshot = () => JSON.stringify([book, grammar, present(roomArt), typeof audioRevision === "number" ? audioRevision : 0]),
   enc = new TextEncoder(),
   decode64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const wasm = new WebAssembly.Instance(
@@ -24,7 +24,7 @@ function engine(req, raw = new Uint8Array()) {
     throw Error(errObj.error || "Engine request failed");
   }
   if (status !== 0) throw Error("Unexpected engine framing status: " + status);
-  if (req.op === "save") return payload;
+  if (req.op === "save" || req.op === "audio_bytes") return payload;
   return JSON.parse(new TextDecoder().decode(payload));
 }
 function pack(op, b = book, g = grammar, map = roomArt) {
@@ -53,6 +53,7 @@ function defaults(t) {
   };
 }
 function start(d, t, changed = true) {
+  if (typeof clearAudioStore === "function") clearAudioStore();
   load(d ? door : seed, defaults(t), d ? __DG__ : __SG__, changed);
 }
 function bookField(k, label, val) {
@@ -246,6 +247,7 @@ function readBook(raw, registry = "") {
       version: m.release_version,
       seq: m.release_sequence,
     };
+    if (typeof syncAudioState === "function") syncAudioState(r, false);
     if (r.signed) {
       const signerId = r.verified_key_id || m.key_id;
       if (
@@ -306,6 +308,7 @@ $("file").onchange = async (e) => {
     if (f.size > 32000000) throw Error("File exceeds 32 MB");
     let raw = new Uint8Array(await f.arrayBuffer());
     if (/\.json$/i.test(f.name)) {
+      if (typeof clearAudioStore === "function") clearAudioStore();
       let s = new TextDecoder("utf-8", { fatal: true }).decode(raw);
       load(s, defaults(title(parse(s).world_id)), null, true);
     } else readBook(raw);
@@ -336,6 +339,9 @@ function renderPlay(r) {
     '<div id="scene"><p class="lines">' +
       esc(r.lines.join("\n")) +
       "</p>" +
+      (typeof renderPlayAudioCuesHtml === "function"
+        ? renderPlayAudioCuesHtml(r.media_cues)
+        : "") +
       v.views
         .map(
           (x) =>
@@ -400,11 +406,17 @@ function renderPlay(r) {
   $("modal")
     .querySelectorAll("[data-act]")
     .forEach((el) => (el.onclick = () => turn({ index: +el.dataset.act })));
+  $("modal")
+    .querySelectorAll("[data-play-cue]")
+    .forEach((el) => (el.onclick = () => previewAudioAsset(el.dataset.playCue)));
   $("restart").onclick = $("play").onclick;
   $("cancel").textContent = "Close";
   $("cmd")?.focus();
 }
-$("modal").addEventListener("close", () => engine({ op: "close" }));
+$("modal").addEventListener("close", () => {
+  if (typeof stopAudioPreview === "function") stopAudioPreview();
+  engine({ op: "close" });
+});
 
 window.onbeforeunload = (e) => {
   if (dirty()) {

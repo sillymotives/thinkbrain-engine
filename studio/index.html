@@ -6,7 +6,7 @@
   />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; media-src blob:"
   />
   <title>ThinkBrain Studio · World editor</title>
   <style>
@@ -100,6 +100,7 @@
     ><span class="push extra">Studio 0.5 · Unsigned draft</span
     ><button class="plain" id="details">Book</button
     ><button class="plain" id="words">Commands</button
+    ><button class="plain" id="audioLib">Audio</button
     ><button class="plain" id="guide">Guide</button>
   </footer>
   <dialog id="modal"></dialog>
