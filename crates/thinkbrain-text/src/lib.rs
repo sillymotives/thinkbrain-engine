@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use thinkbrain_core::{
-    Event, JsonVal, Observation, Session, StepOutcome, StepOutput, parse_strict_json,
+    Event, JsonVal, MediaCue, Observation, Session, StepOutcome, StepOutput, parse_strict_json,
 };
 
 mod grammar;
@@ -746,6 +746,7 @@ pub enum TextTurnOutcome {
 pub struct TextTurn {
     pub outcome: TextTurnOutcome,
     pub lines: Vec<String>,
+    pub media_cues: Vec<MediaCue>,
     pub observation: Option<Observation>,
 }
 
@@ -782,6 +783,7 @@ impl Adapter {
             return TextTurn {
                 outcome: TextTurnOutcome::InputTooLong,
                 lines: vec!["Command too long.".to_string()],
+                media_cues: Vec::new(),
                 observation: None,
             };
         }
@@ -789,6 +791,7 @@ impl Adapter {
             return TextTurn {
                 outcome: TextTurnOutcome::ObservationError,
                 lines: vec!["Observation could not be displayed.".to_string()],
+                media_cues: Vec::new(),
                 observation: None,
             };
         };
@@ -802,6 +805,7 @@ impl Adapter {
             return TextTurn {
                 outcome: TextTurnOutcome::PostEndingDisplay,
                 lines,
+                media_cues: Vec::new(),
                 observation: Some(obs),
             };
         }
@@ -809,32 +813,38 @@ impl Adapter {
             Resolution::Unknown => TextTurn {
                 outcome: TextTurnOutcome::Unknown,
                 lines: vec![plain(self.unknown_message())],
+                media_cues: Vec::new(),
                 observation: Some(obs),
             },
             Resolution::Ambiguous => TextTurn {
                 outcome: TextTurnOutcome::Ambiguous,
                 lines: vec![plain(self.ambiguous_message())],
+                media_cues: Vec::new(),
                 observation: Some(obs),
             },
             Resolution::Display(lines) => TextTurn {
                 outcome: TextTurnOutcome::ReadOnlyDisplay,
                 lines: lines.into_iter().map(|l| plain(&l)).collect(),
+                media_cues: Vec::new(),
                 observation: Some(obs),
             },
             Resolution::Event(event) => {
                 let result = session.step(event);
-                let (outcome, lines) = match &result {
-                    StepOutcome::Committed { .. } => (
-                        TextTurnOutcome::Committed,
-                        result
-                            .ordered_outputs()
-                            .into_iter()
-                            .map(|item| match item {
-                                StepOutput::Narrative { text } => plain(&text),
-                                StepOutput::MediaCue(cue) => plain(&cue.alt_text),
-                            })
-                            .collect(),
-                    ),
+                let (outcome, lines, media_cues) = match &result {
+                    StepOutcome::Committed { .. } => {
+                        let mut lines = Vec::new();
+                        let mut media_cues = Vec::new();
+                        for item in result.ordered_outputs() {
+                            match item {
+                                StepOutput::Narrative { text } => lines.push(plain(&text)),
+                                StepOutput::MediaCue(cue) => {
+                                    lines.push(plain(&cue.alt_text));
+                                    media_cues.push(cue);
+                                }
+                            }
+                        }
+                        (TextTurnOutcome::Committed, lines, media_cues)
+                    }
                     StepOutcome::Refused(refusal) => {
                         let prefix = self.refusal_prefix();
                         let line = if prefix.is_empty() {
@@ -842,21 +852,23 @@ impl Adapter {
                         } else {
                             format!("{}{}", plain(prefix), plain(&refusal.message))
                         };
-                        (TextTurnOutcome::Refused, vec![line])
+                        (TextTurnOutcome::Refused, vec![line], Vec::new())
                     }
                     StepOutcome::BudgetExceeded { message } => {
-                        (TextTurnOutcome::BudgetExceeded, vec![plain(message)])
+                        (TextTurnOutcome::BudgetExceeded, vec![plain(message)], Vec::new())
                     }
                 };
                 match session.observe() {
                     Ok(next_obs) => TextTurn {
                         outcome,
                         lines,
+                        media_cues,
                         observation: Some(next_obs),
                     },
                     Err(_) => TextTurn {
                         outcome: TextTurnOutcome::ObservationError,
                         lines: vec!["Observation could not be displayed.".to_string()],
+                        media_cues: Vec::new(),
                         observation: None,
                     },
                 }

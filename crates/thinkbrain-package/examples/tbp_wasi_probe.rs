@@ -72,6 +72,7 @@ fn main() {
         world_bytes: LOCKED_DOOR,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
         presentation_bytes: Some(pres_a),
+        audio_assets: &[],
     };
     let spec_cosmetic_v2 = PackSpec {
         release_version: "1.0.1",

@@ -17,6 +17,7 @@
 //! - A failed signed package — or a signed package whose `manifest.json.sig`
 //!   has been stripped — is **never** silently downgraded to unsigned.
 
+mod audio;
 mod presentation;
 mod time;
 mod trust;
@@ -30,6 +31,13 @@ use std::fmt;
 use thinkbrain_core::{CompiledWorld, JsonObj, compile_world_bytes_with_limits, parse_strict_json};
 use thinkbrain_text::{Adapter, MAX_ALIAS_BYTES, TextBudgetReport};
 
+pub use audio::{
+    AUDIO_OGG_MEDIA_TYPE, AUDIO_OPUS_MEDIA_TYPE, AUDIO_WAV_MEDIA_TYPE, AudioAssetMeta,
+    AudioAssetSpec, AudioFormat, MAX_AUDIO_ASSETS, MAX_AUDIO_CHANNELS, MAX_AUDIO_DURATION_MS,
+    MAX_AUDIO_DURATION_SECONDS, MAX_AUDIO_SAMPLE_RATE, MAX_SINGLE_AUDIO_BYTES,
+    MAX_TOTAL_AUDIO_BYTES, MIN_AUDIO_SAMPLE_RATE, ValidatedAudioInfo, canonical_audio_path,
+    is_valid_audio_asset_id, parse_audio_inventory_path, validate_audio_bytes,
+};
 pub use presentation::{
     MAX_PRESENTATION_ALT_TEXT_BYTES, MAX_PRESENTATION_BYTES, MAX_PRESENTATION_DEPTH,
     MAX_PRESENTATION_NODES, MAX_PRESENTATION_SCENE_ID_BYTES, MAX_PRESENTATION_SCENES,
@@ -45,7 +53,11 @@ pub const MANIFEST_SCHEMA_VERSION: i64 = 2;
 pub const CATALOG_FORMAT: &str = "thinkbrain-catalog-v1";
 pub const CATALOG_SCHEMA_VERSION: i64 = 1;
 
-pub const MAX_ENVELOPE_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum `.tbp` v2 envelope size for text-only packages (4 MiB, unchanged).
+pub const MAX_TEXT_ENVELOPE_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum `.tbp` v2 envelope size when bounded audio assets are included
+/// (`4 MiB` core text envelope + `24 MiB` aggregate audio budget = `28 MiB`).
+pub const MAX_ENVELOPE_BYTES: usize = MAX_TEXT_ENVELOPE_BYTES + MAX_TOTAL_AUDIO_BYTES;
 pub const MAX_MANIFEST_BYTES: usize = 64 * 1024;
 pub const MAX_MANIFEST_NODES: usize = 4_096;
 pub const MAX_CATALOG_BYTES: usize = 128 * 1024;
@@ -54,7 +66,7 @@ pub const MAX_GRAMMAR_BYTES: usize = MAX_ALIAS_BYTES;
 pub const SIGNATURE_BYTES: usize = 64;
 pub const CLOCK_SKEW_SECONDS: i64 = 300;
 const MAX_OUTER_ENTRIES: usize = 3;
-const MAX_INNER_ENTRIES: usize = 16;
+const MAX_INNER_ENTRIES: usize = 3 + MAX_AUDIO_ASSETS;
 
 const ALLOWED_COVER_IDS: &[&str] = &[
     "LANTERN_WATCH",
@@ -124,6 +136,8 @@ pub enum PackageErrorCode {
     InvalidPayloadSpec,
     InvalidInventory,
     InvalidPresentation,
+    InvalidAudio,
+    DuplicateAssetId,
     NonCanonicalInventory,
     ForbiddenFileType,
     UnsupportedMediaType,
@@ -158,16 +172,17 @@ impl fmt::Display for PackageError {
 
 impl std::error::Error for PackageError {}
 
-/// Declarative inventory roles currently admitted by `.tbp` v2.
+/// Declarative inventory roles admitted by `.tbp` v2.
 ///
-/// Reserved future binary/localisation roles (`artwork`, `audio`, `localisation`)
-/// remain rejected fail-closed until bounded decoders and lazy asset budgets are specified.
+/// Reserved future roles (`artwork`, `localisation`) remain rejected fail-closed
+/// until bounded decoders and lazy asset budgets are specified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InventoryRole {
     World,
     Grammar,
     Presentation,
+    Audio,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -201,6 +216,16 @@ pub struct PackageManifest {
     pub inventory: Vec<InventoryEntry>,
 }
 
+/// Cross-reference summary between `emit_cue` audio asset IDs in `world.json`
+/// and bundled `audio/*` inventory entries.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct AudioCueAudit {
+    pub referenced_ids: Vec<String>,
+    pub bundled_ids: Vec<String>,
+    pub missing_ids: Vec<String>,
+    pub unused_ids: Vec<String>,
+}
+
 /// Verified `.tbp` v2 package loaded purely from bytes.
 #[derive(Debug, Clone)]
 pub struct LoadedPackage {
@@ -210,6 +235,8 @@ pub struct LoadedPackage {
     pub grammar_bytes: Option<Vec<u8>>,
     pub presentation_bytes: Option<Vec<u8>>,
     pub presentation: Option<PresentationDocument>,
+    pub audio_assets: Vec<AudioAssetMeta>,
+    verified_payload_zip: Vec<u8>,
 }
 
 /// Compiled Core world plus optional `thinkbrain-text` adapter resolved from a `.tbp`.
@@ -219,6 +246,7 @@ pub struct CompiledPackage {
     pub world: CompiledWorld,
     pub adapter: Option<Adapter>,
     pub presentation: Option<PresentationDocument>,
+    pub audio_assets: Vec<AudioAssetMeta>,
 }
 
 /// Structured report returned by [`LoadedPackage::check_with_report`].
@@ -235,6 +263,11 @@ pub struct PackageCheckReport {
     pub presentation_bytes: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presentation_scenes: Option<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub audio_assets: Vec<AudioAssetMeta>,
+    pub audio_bytes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio_cue_audit: Option<AudioCueAudit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_report: Option<TextBudgetReport>,
 }
@@ -242,6 +275,69 @@ pub struct PackageCheckReport {
 impl LoadedPackage {
     pub fn free_text_enabled(&self) -> bool {
         self.grammar_bytes.is_some()
+    }
+
+    pub fn audio_assets(&self) -> &[AudioAssetMeta] {
+        &self.audio_assets
+    }
+
+    pub fn audio_asset_meta(&self, asset_id: &str) -> Option<&AudioAssetMeta> {
+        self.audio_assets.iter().find(|a| a.asset_id == asset_id)
+    }
+
+    pub fn total_audio_bytes(&self) -> usize {
+        self.audio_assets.iter().map(|a| a.size_bytes).sum()
+    }
+
+    /// Extract one verified audio asset on demand from the authenticated inner `payload.zip`.
+    pub fn read_audio_asset(&self, asset_id: &str) -> Result<Option<Vec<u8>>, PackageError> {
+        let Some(meta) = self.audio_asset_meta(asset_id) else {
+            return Ok(None);
+        };
+        let inner = zip_strict::StrictZip::parse(
+            &self.verified_payload_zip,
+            self.manifest.inventory.len(),
+            PackageErrorCode::MalformedPayload,
+        )?;
+        let bytes = inner.read_entry(
+            &meta.path,
+            meta.size_bytes,
+            PackageErrorCode::MalformedPayload,
+        )?;
+        if bytes.len() != meta.size_bytes {
+            return Err(PackageError::new(
+                PackageErrorCode::ContentSizeMismatch,
+                format!("audio asset {:?} size mismatch on extraction", meta.path),
+            ));
+        }
+        if sha256_hex(&bytes) != meta.sha256 {
+            return Err(PackageError::new(
+                PackageErrorCode::ContentHashMismatch,
+                format!("audio asset {:?} SHA-256 mismatch on extraction", meta.path),
+            ));
+        }
+        Ok(Some(bytes))
+    }
+
+    /// Audit audio `emit_cue` references in `world.json` against bundled audio inventory entries.
+    pub fn audio_cue_audit(&self) -> AudioCueAudit {
+        let mut referenced = BTreeSet::new();
+        if let Ok(val) = serde_json::from_slice::<serde_json::Value>(&self.world_bytes) {
+            collect_audio_cue_ids(&val, &mut referenced);
+        }
+        let bundled: BTreeSet<String> = self
+            .audio_assets
+            .iter()
+            .map(|a| a.asset_id.clone())
+            .collect();
+        let missing_ids: Vec<String> = referenced.difference(&bundled).cloned().collect();
+        let unused_ids: Vec<String> = bundled.difference(&referenced).cloned().collect();
+        AudioCueAudit {
+            referenced_ids: referenced.into_iter().collect(),
+            bundled_ids: bundled.into_iter().collect(),
+            missing_ids,
+            unused_ids,
+        }
     }
 
     /// Compile the contained Core world and optional text-adapter grammar using
@@ -280,6 +376,7 @@ impl LoadedPackage {
             world,
             adapter,
             presentation: self.presentation.clone(),
+            audio_assets: self.audio_assets.clone(),
         })
     }
 
@@ -321,6 +418,9 @@ impl LoadedPackage {
                 format!("initial world observation failed: {err}"),
             )
         })?;
+        let cue_audit = self.audio_cue_audit();
+        let has_audio_activity =
+            !self.audio_assets.is_empty() || !cue_audit.referenced_ids.is_empty();
         Ok(PackageCheckReport {
             valid: true,
             world_id: obs.world_id,
@@ -331,8 +431,36 @@ impl LoadedPackage {
             grammar_bytes: self.grammar_bytes.as_ref().map(Vec::len),
             presentation_bytes: self.presentation_bytes.as_ref().map(Vec::len),
             presentation_scenes: self.presentation.as_ref().map(|p| p.scenes.len()),
+            audio_assets: self.audio_assets.clone(),
+            audio_bytes: self.total_audio_bytes(),
+            audio_cue_audit: has_audio_activity.then_some(cue_audit),
             text_report,
         })
+    }
+}
+
+fn collect_audio_cue_ids(val: &serde_json::Value, out: &mut BTreeSet<String>) {
+    match val {
+        serde_json::Value::Object(map) => {
+            if map.get("op").and_then(|v| v.as_str()) == Some("emit_cue")
+                && matches!(
+                    map.get("channel").and_then(|v| v.as_str()),
+                    Some("voice" | "sfx" | "ambience" | "music")
+                )
+                && let Some(id) = map.get("asset_id").and_then(|v| v.as_str())
+            {
+                out.insert(id.to_owned());
+            }
+            for child in map.values() {
+                collect_audio_cue_ids(child, out);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_audio_cue_ids(item, out);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -381,6 +509,7 @@ pub struct PackSpec<'a> {
     pub world_bytes: &'a [u8],
     pub grammar_bytes: Option<&'a [u8]>,
     pub presentation_bytes: Option<&'a [u8]>,
+    pub audio_assets: &'a [AudioAssetSpec<'a>],
 }
 
 /// Load and verify a `.tbp` v2 package purely from in-memory bytes.
@@ -689,9 +818,13 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         ));
     }
 
+    type InventoryEntryPlan = (usize, String, InventoryRole, Option<(String, AudioFormat)>);
     let max_world_bytes = admission_tier.max_world_bytes();
     let mut inventory = Vec::with_capacity(inv_arr.len());
-    let mut inv_by_path: BTreeMap<String, (usize, String, InventoryRole)> = BTreeMap::new();
+    let mut inv_by_path: BTreeMap<String, InventoryEntryPlan> = BTreeMap::new();
+    let mut seen_audio_ids: BTreeSet<String> = BTreeSet::new();
+    let mut audio_asset_count: usize = 0;
+    let mut total_audio_bytes: usize = 0;
     let mut prev_path: Option<&str> = None;
 
     for entry in inv_arr {
@@ -738,6 +871,7 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
             ));
         }
 
+        let mut audio_meta: Option<(String, AudioFormat)> = None;
         let role = match (path, role_str, media_type) {
             ("world.json", "world", "application/vnd.thinkbrain.world+json") => {
                 if size_bytes > max_world_bytes {
@@ -771,7 +905,47 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
                 }
                 InventoryRole::Presentation
             }
-            (_, "artwork" | "audio" | "localisation", _) => {
+            (_, "audio", _) => {
+                let (asset_id, format) = parse_audio_inventory_path(path, media_type)?;
+                audio_asset_count += 1;
+                if audio_asset_count > MAX_AUDIO_ASSETS {
+                    return Err(PackageError::new(
+                        PackageErrorCode::EntryCountExceeded,
+                        format!("audio asset count exceeds limit {MAX_AUDIO_ASSETS}"),
+                    ));
+                }
+                if size_bytes > MAX_SINGLE_AUDIO_BYTES {
+                    return Err(PackageError::new(
+                        PackageErrorCode::SizeLimitExceeded,
+                        format!(
+                            "audio asset {path:?} size {size_bytes} exceeds single-asset limit {MAX_SINGLE_AUDIO_BYTES}"
+                        ),
+                    ));
+                }
+                total_audio_bytes = total_audio_bytes.checked_add(size_bytes).ok_or_else(|| {
+                    PackageError::new(
+                        PackageErrorCode::SizeLimitExceeded,
+                        "aggregate audio size overflow",
+                    )
+                })?;
+                if total_audio_bytes > MAX_TOTAL_AUDIO_BYTES {
+                    return Err(PackageError::new(
+                        PackageErrorCode::SizeLimitExceeded,
+                        format!(
+                            "aggregate audio size {total_audio_bytes} exceeds limit {MAX_TOTAL_AUDIO_BYTES}"
+                        ),
+                    ));
+                }
+                if !seen_audio_ids.insert(asset_id.clone()) {
+                    return Err(PackageError::new(
+                        PackageErrorCode::DuplicateAssetId,
+                        format!("duplicate audio asset_id {asset_id:?}"),
+                    ));
+                }
+                audio_meta = Some((asset_id, format));
+                InventoryRole::Audio
+            }
+            (_, "artwork" | "localisation", _) => {
                 return Err(PackageError::new(
                     PackageErrorCode::UnsupportedMediaType,
                     format!(
@@ -795,7 +969,10 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
             }
         };
 
-        inv_by_path.insert(path.to_owned(), (size_bytes, sha.to_owned(), role));
+        inv_by_path.insert(
+            path.to_owned(),
+            (size_bytes, sha.to_owned(), role, audio_meta),
+        );
         inventory.push(InventoryEntry {
             path: path.to_owned(),
             role,
@@ -808,6 +985,16 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         return Err(PackageError::new(
             PackageErrorCode::InvalidInventory,
             "inventory must include world.json",
+        ));
+    }
+    // Preserve the original 4 MiB ceiling for text-only packages.
+    if audio_asset_count == 0 && raw_bytes.len() > MAX_TEXT_ENVELOPE_BYTES {
+        return Err(PackageError::new(
+            PackageErrorCode::SizeLimitExceeded,
+            format!(
+                "text-only .tbp size {} exceeds {MAX_TEXT_ENVELOPE_BYTES} byte limit",
+                raw_bytes.len()
+            ),
         ));
     }
 
@@ -852,7 +1039,8 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
     let mut grammar_bytes: Option<Vec<u8>> = None;
     let mut presentation_bytes: Option<Vec<u8>> = None;
     let mut presentation: Option<PresentationDocument> = None;
-    for (path, (declared_size, declared_sha, role)) in &inv_by_path {
+    let mut audio_assets: Vec<AudioAssetMeta> = Vec::with_capacity(audio_asset_count);
+    for (path, (declared_size, declared_sha, role, audio_info)) in &inv_by_path {
         let content = inner.read_entry(path, *declared_size, PackageErrorCode::MalformedPayload)?;
         if content.len() != *declared_size {
             return Err(PackageError::new(
@@ -866,14 +1054,37 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
                 format!("content SHA-256 mismatch for {path:?}"),
             ));
         }
-        check_text_payload_safety(&content, path)?;
         match role {
-            InventoryRole::World => world_bytes = Some(content),
-            InventoryRole::Grammar => grammar_bytes = Some(content),
+            InventoryRole::World => {
+                check_text_payload_safety(&content, path)?;
+                world_bytes = Some(content);
+            }
+            InventoryRole::Grammar => {
+                check_text_payload_safety(&content, path)?;
+                grammar_bytes = Some(content);
+            }
             InventoryRole::Presentation => {
+                check_text_payload_safety(&content, path)?;
                 let parsed = parse_presentation_bytes(&content)?;
                 presentation = Some(parsed);
                 presentation_bytes = Some(content);
+            }
+            InventoryRole::Audio => {
+                let (asset_id, format) = audio_info
+                    .as_ref()
+                    .expect("audio role always carries parsed asset_id and format");
+                let validated = validate_audio_bytes(*format, &content, path)?;
+                audio_assets.push(AudioAssetMeta {
+                    asset_id: asset_id.clone(),
+                    path: path.clone(),
+                    media_type: format.media_type().to_owned(),
+                    size_bytes: content.len(),
+                    sha256: declared_sha.clone(),
+                    duration_ms: validated.duration_ms,
+                    sample_rate: validated.sample_rate,
+                    channels: validated.channels,
+                });
+                // Drop `content` immediately; audio bytes are extracted on demand from `verified_payload_zip`.
             }
         }
     }
@@ -908,6 +1119,8 @@ pub fn load_package(raw_bytes: &[u8], policy: &LoadPolicy) -> Result<LoadedPacka
         grammar_bytes,
         presentation_bytes,
         presentation,
+        audio_assets,
+        verified_payload_zip: payload_bytes,
     })
 }
 
@@ -1175,10 +1388,12 @@ pub fn pack_signed(
         ],
         false,
     )?;
-    if outer.len() > MAX_ENVELOPE_BYTES {
+    if outer.len() > MAX_ENVELOPE_BYTES
+        || (spec.audio_assets.is_empty() && outer.len() > MAX_TEXT_ENVELOPE_BYTES)
+    {
         return Err(PackageError::new(
             PackageErrorCode::SizeLimitExceeded,
-            "packed .tbp exceeds 4 MiB envelope limit",
+            "packed .tbp exceeds envelope limit",
         ));
     }
     Ok(outer)
@@ -1224,10 +1439,12 @@ pub fn pack_unsigned(spec: &PackSpec<'_>) -> Result<Vec<u8>, PackageError> {
         ],
         false,
     )?;
-    if outer.len() > MAX_ENVELOPE_BYTES {
+    if outer.len() > MAX_ENVELOPE_BYTES
+        || (spec.audio_assets.is_empty() && outer.len() > MAX_TEXT_ENVELOPE_BYTES)
+    {
         return Err(PackageError::new(
             PackageErrorCode::SizeLimitExceeded,
-            "packed .tbp exceeds 4 MiB envelope limit",
+            "packed .tbp exceeds envelope limit",
         ));
     }
     Ok(outer)
@@ -1276,8 +1493,56 @@ fn prepare_pack_payload(
     }
     check_text_payload_safety(spec.world_bytes, "world.json")?;
 
-    let mut inner_entries: Vec<(&str, &[u8])> = Vec::new();
-    let mut inv_json: Vec<serde_json::Value> = Vec::new();
+    if spec.audio_assets.len() > MAX_AUDIO_ASSETS {
+        return Err(PackageError::new(
+            PackageErrorCode::EntryCountExceeded,
+            format!(
+                "audio asset count {} exceeds limit {MAX_AUDIO_ASSETS}",
+                spec.audio_assets.len()
+            ),
+        ));
+    }
+
+    // Collect `(path, bytes, deflate, inventory_json)` then sort strictly by path.
+    let mut entries: Vec<(String, &[u8], bool, serde_json::Value)> = Vec::new();
+    let mut seen_audio_ids: BTreeSet<String> = BTreeSet::new();
+    let mut total_audio_bytes: usize = 0;
+
+    for asset in spec.audio_assets {
+        let format = AudioFormat::from_media_type(asset.media_type)?;
+        let path = canonical_audio_path(asset.asset_id, format)?;
+        if !seen_audio_ids.insert(asset.asset_id.to_owned()) {
+            return Err(PackageError::new(
+                PackageErrorCode::DuplicateAssetId,
+                format!("duplicate audio asset_id {:?}", asset.asset_id),
+            ));
+        }
+        validate_audio_bytes(format, asset.bytes, &path)?;
+        total_audio_bytes = total_audio_bytes
+            .checked_add(asset.bytes.len())
+            .ok_or_else(|| {
+                PackageError::new(
+                    PackageErrorCode::SizeLimitExceeded,
+                    "aggregate audio size overflow",
+                )
+            })?;
+        if total_audio_bytes > MAX_TOTAL_AUDIO_BYTES {
+            return Err(PackageError::new(
+                PackageErrorCode::SizeLimitExceeded,
+                format!(
+                    "aggregate audio size {total_audio_bytes} exceeds limit {MAX_TOTAL_AUDIO_BYTES}"
+                ),
+            ));
+        }
+        let inv = serde_json::json!({
+            "media_type": format.media_type(),
+            "path": path,
+            "role": "audio",
+            "sha256": sha256_hex(asset.bytes),
+            "size_bytes": asset.bytes.len(),
+        });
+        entries.push((path, asset.bytes, false, inv));
+    }
 
     if let Some(grammar) = spec.grammar_bytes {
         if grammar.is_empty() || grammar.len() > MAX_GRAMMAR_BYTES {
@@ -1290,38 +1555,56 @@ fn prepare_pack_payload(
             ));
         }
         check_text_payload_safety(grammar, "grammar.json")?;
-        inner_entries.push(("grammar.json", grammar));
-        inv_json.push(serde_json::json!({
-            "media_type": "application/vnd.thinkbrain.grammar+json",
-            "path": "grammar.json",
-            "role": "grammar",
-            "sha256": sha256_hex(grammar),
-            "size_bytes": grammar.len(),
-        }));
+        entries.push((
+            "grammar.json".to_owned(),
+            grammar,
+            true,
+            serde_json::json!({
+                "media_type": "application/vnd.thinkbrain.grammar+json",
+                "path": "grammar.json",
+                "role": "grammar",
+                "sha256": sha256_hex(grammar),
+                "size_bytes": grammar.len(),
+            }),
+        ));
     }
 
     if let Some(pres) = spec.presentation_bytes {
         parse_presentation_bytes(pres)?;
-        inner_entries.push(("presentation.json", pres));
-        inv_json.push(serde_json::json!({
-            "media_type": PRESENTATION_MEDIA_TYPE,
-            "path": "presentation.json",
-            "role": "presentation",
-            "sha256": sha256_hex(pres),
-            "size_bytes": pres.len(),
-        }));
+        entries.push((
+            "presentation.json".to_owned(),
+            pres,
+            true,
+            serde_json::json!({
+                "media_type": PRESENTATION_MEDIA_TYPE,
+                "path": "presentation.json",
+                "role": "presentation",
+                "sha256": sha256_hex(pres),
+                "size_bytes": pres.len(),
+            }),
+        ));
     }
 
-    inner_entries.push(("world.json", spec.world_bytes));
-    inv_json.push(serde_json::json!({
-        "media_type": "application/vnd.thinkbrain.world+json",
-        "path": "world.json",
-        "role": "world",
-        "sha256": sha256_hex(spec.world_bytes),
-        "size_bytes": spec.world_bytes.len(),
-    }));
+    entries.push((
+        "world.json".to_owned(),
+        spec.world_bytes,
+        true,
+        serde_json::json!({
+            "media_type": "application/vnd.thinkbrain.world+json",
+            "path": "world.json",
+            "role": "world",
+            "sha256": sha256_hex(spec.world_bytes),
+            "size_bytes": spec.world_bytes.len(),
+        }),
+    ));
 
-    let payload_zip = zip_strict::write_deterministic_zip(&inner_entries, true)?;
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    let zip_entries: Vec<(&str, &[u8], bool)> = entries
+        .iter()
+        .map(|(p, b, deflate, _)| (p.as_str(), *b, *deflate))
+        .collect();
+    let payload_zip = zip_strict::write_deterministic_zip_with_modes(&zip_entries)?;
+    let inv_json: Vec<serde_json::Value> = entries.into_iter().map(|(_, _, _, j)| j).collect();
     Ok((payload_zip, inv_json))
 }
 
@@ -1601,6 +1884,7 @@ mod tests {
             world_bytes: LOCKED_DOOR,
             grammar_bytes: grammar,
             presentation_bytes: None,
+            audio_assets: &[],
         }
     }
 
@@ -2163,5 +2447,293 @@ mod tests {
             pack_unsigned(&asset_spec).unwrap_err().code,
             PackageErrorCode::UnsupportedMediaType
         );
+    }
+
+    fn make_valid_pcm_wav(sample_rate: u32, channels: u16, num_frames: u32) -> Vec<u8> {
+        let bits_per_sample: u16 = 16;
+        let block_align = channels * (bits_per_sample / 8);
+        let byte_rate = sample_rate * u32::from(block_align);
+        let data_bytes = num_frames * u32::from(block_align);
+        let riff_size = 36 + data_bytes;
+        let mut out = Vec::with_capacity((riff_size + 8) as usize);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&riff_size.to_le_bytes());
+        out.extend_from_slice(b"WAVE");
+        out.extend_from_slice(b"fmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        out.extend_from_slice(&channels.to_le_bytes());
+        out.extend_from_slice(&sample_rate.to_le_bytes());
+        out.extend_from_slice(&byte_rate.to_le_bytes());
+        out.extend_from_slice(&block_align.to_le_bytes());
+        out.extend_from_slice(&bits_per_sample.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_bytes.to_le_bytes());
+        out.resize(out.len() + data_bytes as usize, 0);
+        out
+    }
+
+    fn make_ogg_page(header_type: u8, granule: u64, serial: u32, seq: u32, body: &[u8]) -> Vec<u8> {
+        assert!(body.len() <= 255);
+        let mut out = Vec::with_capacity(28 + body.len());
+        out.extend_from_slice(b"OggS");
+        out.push(0); // version
+        out.push(header_type);
+        out.extend_from_slice(&granule.to_le_bytes());
+        out.extend_from_slice(&serial.to_le_bytes());
+        out.extend_from_slice(&seq.to_le_bytes());
+        out.extend_from_slice(&0u32.to_le_bytes()); // crc placeholder
+        out.push(1); // 1 segment
+        out.push(body.len() as u8);
+        out.extend_from_slice(body);
+        out
+    }
+
+    fn make_valid_ogg_vorbis(sample_rate: u32, channels: u8, total_samples: u64) -> Vec<u8> {
+        let mut id_hdr = Vec::with_capacity(30);
+        id_hdr.extend_from_slice(b"\x01vorbis");
+        id_hdr.extend_from_slice(&0u32.to_le_bytes()); // version 0
+        id_hdr.push(channels);
+        id_hdr.extend_from_slice(&sample_rate.to_le_bytes());
+        id_hdr.extend_from_slice(&0i32.to_le_bytes());
+        id_hdr.extend_from_slice(&64000i32.to_le_bytes());
+        id_hdr.extend_from_slice(&0i32.to_le_bytes());
+        id_hdr.push(0x88); // blocksize
+        id_hdr.push(0x01); // framing bit
+        let mut out = make_ogg_page(0x02, 0, 0x11223344, 0, &id_hdr);
+        out.extend_from_slice(&make_ogg_page(0x04, total_samples, 0x11223344, 1, b"audio-data"));
+        out
+    }
+
+    fn make_valid_ogg_opus(channels: u8, total_48k_samples: u64) -> Vec<u8> {
+        let mut opus_hdr = Vec::with_capacity(19);
+        opus_hdr.extend_from_slice(b"OpusHead");
+        opus_hdr.push(1); // version 1
+        opus_hdr.push(channels);
+        opus_hdr.extend_from_slice(&312u16.to_le_bytes()); // pre_skip
+        opus_hdr.extend_from_slice(&16_000u32.to_le_bytes()); // input rate
+        opus_hdr.extend_from_slice(&0i16.to_le_bytes()); // gain
+        opus_hdr.push(0); // mapping family
+        let mut out = make_ogg_page(0x02, 0, 0x55667788, 0, &opus_hdr);
+        out.extend_from_slice(&make_ogg_page(
+            0x04,
+            total_48k_samples + 312,
+            0x55667788,
+            1,
+            b"opus-frame",
+        ));
+        out
+    }
+
+    #[test]
+    fn audio_v2_supports_wav_vorbis_opus_on_demand_and_preserves_world_digest() {
+        let sk = test_signing_key();
+        let reg = test_registry(&sk, false);
+        let wav = make_valid_pcm_wav(16_000, 1, 16_000); // 1.0s
+        let ogg = make_valid_ogg_vorbis(22_050, 1, 44_100); // 2.0s
+        let opus = make_valid_ogg_opus(2, 144_000); // 3.0s
+
+        let assets = [
+            AudioAssetSpec {
+                asset_id: "wednesday_tape",
+                media_type: AUDIO_WAV_MEDIA_TYPE,
+                bytes: &wav,
+            },
+            AudioAssetSpec {
+                asset_id: "station_hum",
+                media_type: AUDIO_OGG_MEDIA_TYPE,
+                bytes: &ogg,
+            },
+            AudioAssetSpec {
+                asset_id: "closing_theme",
+                media_type: AUDIO_OPUS_MEDIA_TYPE,
+                bytes: &opus,
+            },
+        ];
+
+        let spec_v1 = PackSpec {
+            audio_assets: &assets,
+            ..sample_spec(Some(locked_door_grammar()), PackageAdmissionTier::Conservative)
+        };
+        let signed_v1 = pack_signed(
+            &spec_v1,
+            &sk,
+            "pub-2026-test",
+            "2026-06-01T00:00:00Z",
+            "2027-06-01T00:00:00Z",
+        )
+        .expect("pack signed audio package");
+        // Deterministic packing: identical inputs produce identical bytes.
+        let signed_v1_repeat = pack_signed(
+            &spec_v1,
+            &sk,
+            "pub-2026-test",
+            "2026-06-01T00:00:00Z",
+            "2027-06-01T00:00:00Z",
+        )
+        .unwrap();
+        assert_eq!(signed_v1, signed_v1_repeat);
+
+        let policy = LoadPolicy::signed_only(reg.clone()).with_now_epoch_seconds(Some(1_781_000_000));
+        let loaded_v1 = load_package(&signed_v1, &policy).expect("load audio package");
+        assert_eq!(loaded_v1.audio_assets().len(), 3);
+        assert_eq!(loaded_v1.audio_asset_meta("wednesday_tape").unwrap().duration_ms, 1000);
+        assert_eq!(loaded_v1.audio_asset_meta("station_hum").unwrap().duration_ms, 2000);
+        assert_eq!(loaded_v1.audio_asset_meta("closing_theme").unwrap().duration_ms, 3000);
+        // On-demand extraction matches exact original bytes.
+        assert_eq!(loaded_v1.read_audio_asset("wednesday_tape").unwrap().as_deref(), Some(wav.as_slice()));
+        assert_eq!(loaded_v1.read_audio_asset("station_hum").unwrap().as_deref(), Some(ogg.as_slice()));
+        assert_eq!(loaded_v1.read_audio_asset("closing_theme").unwrap().as_deref(), Some(opus.as_slice()));
+        assert_eq!(loaded_v1.read_audio_asset("nonexistent").unwrap(), None);
+
+        // Audio-only mastering / codec update (WAV -> Ogg Vorbis) preserves exact Core world_digest!
+        let remastered = [AudioAssetSpec {
+            asset_id: "wednesday_tape",
+            media_type: AUDIO_OGG_MEDIA_TYPE,
+            bytes: &ogg,
+        }];
+        let spec_v2 = PackSpec {
+            release_version: "1.0.1",
+            release_sequence: 2,
+            audio_assets: &remastered,
+            ..sample_spec(Some(locked_door_grammar()), PackageAdmissionTier::Conservative)
+        };
+        let signed_v2 = pack_signed(
+            &spec_v2,
+            &sk,
+            "pub-2026-test",
+            "2026-06-01T00:00:00Z",
+            "2027-06-01T00:00:00Z",
+        )
+        .unwrap();
+        let loaded_v2 = load_package(&signed_v2, &policy).unwrap();
+        assert_eq!(
+            loaded_v1.compile().unwrap().world.world_digest(),
+            loaded_v2.compile().unwrap().world.world_digest()
+        );
+    }
+
+    #[test]
+    fn audio_v2_rejects_malformed_duplicate_unsupported_and_attack_inputs() {
+        let wav = make_valid_pcm_wav(16_000, 1, 8_000);
+        let ogg = make_valid_ogg_vorbis(16_000, 1, 8_000);
+
+        // 1. Duplicate asset_id across different extensions rejected fail-closed.
+        let dup_assets = [
+            AudioAssetSpec {
+                asset_id: "same_id",
+                media_type: AUDIO_WAV_MEDIA_TYPE,
+                bytes: &wav,
+            },
+            AudioAssetSpec {
+                asset_id: "same_id",
+                media_type: AUDIO_OGG_MEDIA_TYPE,
+                bytes: &ogg,
+            },
+        ];
+        assert_eq!(
+            pack_unsigned(&PackSpec {
+                audio_assets: &dup_assets,
+                ..sample_spec(None, PackageAdmissionTier::Conservative)
+            })
+            .unwrap_err()
+            .code,
+            PackageErrorCode::DuplicateAssetId
+        );
+
+        // 2. Unsupported media type (MP3) rejected.
+        let mp3_assets = [AudioAssetSpec {
+            asset_id: "clip",
+            media_type: "audio/mpeg",
+            bytes: &wav,
+        }];
+        assert_eq!(
+            pack_unsigned(&PackSpec {
+                audio_assets: &mp3_assets,
+                ..sample_spec(None, PackageAdmissionTier::Conservative)
+            })
+            .unwrap_err()
+            .code,
+            PackageErrorCode::UnsupportedMediaType
+        );
+
+        // 3. Executable magic disguised as audio/wav rejected.
+        let elf = b"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+        assert_eq!(
+            validate_audio_bytes(AudioFormat::Wav, elf, "audio/bad.wav")
+                .unwrap_err()
+                .code,
+            PackageErrorCode::ForbiddenBinaryContent
+        );
+
+        // 4. Truncated WAV and trailing polyglot bytes rejected.
+        assert_eq!(
+            validate_audio_bytes(AudioFormat::Wav, &wav[..wav.len() - 4], "audio/trunc.wav")
+                .unwrap_err()
+                .code,
+            PackageErrorCode::InvalidAudio
+        );
+        let mut polyglot = wav.clone();
+        polyglot.extend_from_slice(b"PK\x03\x04extra");
+        assert_eq!(
+            validate_audio_bytes(AudioFormat::Wav, &polyglot, "audio/poly.wav")
+                .unwrap_err()
+                .code,
+            PackageErrorCode::InvalidAudio
+        );
+
+        // 5. Ogg duration bomb (> 600s) rejected.
+        let bomb_ogg = make_valid_ogg_vorbis(16_000, 1, 16_000 * 601);
+        assert_eq!(
+            validate_audio_bytes(AudioFormat::OggVorbis, &bomb_ogg, "audio/bomb.ogg")
+                .unwrap_err()
+                .code,
+            PackageErrorCode::SizeLimitExceeded
+        );
+
+        // 6. Escaping paths and mismatched extension rejected.
+        assert_eq!(
+            parse_audio_inventory_path("../evil.wav", AUDIO_WAV_MEDIA_TYPE)
+                .unwrap_err()
+                .code,
+            PackageErrorCode::PathEscape
+        );
+        assert_eq!(
+            parse_audio_inventory_path("audio/sub/clip.wav", AUDIO_WAV_MEDIA_TYPE)
+                .unwrap_err()
+                .code,
+            PackageErrorCode::PathEscape
+        );
+        assert_eq!(
+            parse_audio_inventory_path("audio/clip.ogg", AUDIO_WAV_MEDIA_TYPE)
+                .unwrap_err()
+                .code,
+            PackageErrorCode::InvalidAudio
+        );
+
+        // 7. Tampered audio payload hash inside signed package fails verification.
+        let sk = test_signing_key();
+        let reg = test_registry(&sk, false);
+        let valid_pkg = pack_signed(
+            &PackSpec {
+                audio_assets: &[AudioAssetSpec {
+                    asset_id: "clip",
+                    media_type: AUDIO_WAV_MEDIA_TYPE,
+                    bytes: &wav,
+                }],
+                ..sample_spec(None, PackageAdmissionTier::Conservative)
+            },
+            &sk,
+            "pub-2026-test",
+            "2026-06-01T00:00:00Z",
+            "2027-06-01T00:00:00Z",
+        )
+        .unwrap();
+        let mut tampered = valid_pkg.clone();
+        // Flip a byte inside the stored audio payload inside payload.zip.
+        let idx = tampered.len() - 120;
+        tampered[idx] ^= 0xFF;
+        let policy = LoadPolicy::signed_only(reg).with_now_epoch_seconds(Some(1_781_000_000));
+        assert!(load_package(&tampered, &policy).is_err());
     }
 }
