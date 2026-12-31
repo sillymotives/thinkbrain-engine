@@ -149,6 +149,35 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
         GAME.set(None);
         return Ok(b"{}".to_vec());
     }
+    if op == "play_debug" {
+        return GAME.with_borrow(|game| {
+            let (session, _) = game.as_ref().ok_or("Start the playtest again.")?;
+            Ok(serde_json::to_vec(&session.inspect_debug())?)
+        });
+    }
+    if op == "play_checkpoint" {
+        return GAME.with_borrow(|game| {
+            let (session, _) = game.as_ref().ok_or("Start the playtest again.")?;
+            let snapshot = session.export_snapshot_json()?;
+            Ok(serde_json::to_vec(&json!({
+                "step": session.step_count().to_string(),
+                "snapshot": snapshot,
+            }))?)
+        });
+    }
+    if op == "play_restore" {
+        return GAME.with_borrow_mut(|game| {
+            let (session, _) = game.as_mut().ok_or("Start the playtest again.")?;
+            session
+                .restore_snapshot_bytes(raw)
+                .map_err(|e| format!("Could not restore checkpoint: {e}"))?;
+            Ok(serde_json::to_vec(&json!({
+                "lines": [format!("Restored test checkpoint (Turn {}).", session.step_count())],
+                "media_cues": [],
+                "view": session.observe()?,
+            }))?)
+        });
+    }
     if op == "audio_clear" {
         AUDIO_STORE.with_borrow_mut(|store| store.clear());
         return Ok(serde_json::to_vec(&audio_catalog_json())?);
@@ -375,9 +404,23 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
             "step": session.step_count().to_string(),
         }))?);
     }
-    Ok(serde_json::to_vec(
-        &json!({"bytes": bytes.len(), "manifest": pkg.manifest}),
-    )?)
+    let audio_audit = pkg.audio_cue_audit();
+    let audio_bytes: usize = pkg.audio_assets().iter().map(|a| a.size_bytes).sum();
+    let world_digest = Session::new(compiled.world, 42).inspect_debug().world_digest;
+    Ok(serde_json::to_vec(&json!({
+        "bytes": bytes.len(),
+        "manifest": pkg.manifest,
+        "world_digest": world_digest,
+        "world_bytes": pkg.world_bytes.len(),
+        "grammar_bytes": pkg.grammar_bytes.as_ref().map(Vec::len),
+        "audio_bytes": audio_bytes,
+        "audio_cue_audit": {
+            "referenced_ids": audio_audit.referenced_ids,
+            "bundled_ids": audio_audit.bundled_ids,
+            "missing_ids": audio_audit.missing_ids,
+            "unused_ids": audio_audit.unused_ids,
+        },
+    }))?)
 }
 
 #[cfg(test)]
@@ -602,5 +645,70 @@ mod tests {
         let unknown_json: Value = serde_json::from_slice(&unknown[1..]).unwrap();
         assert_eq!(unknown_json["outcome"], "Unknown");
         assert_eq!(unknown_json["step"], "0");
+    }
+
+    #[test]
+    fn playtest_debug_inspect_checkpoint_restore_and_check_audit() {
+        let clear_hdr = serde_json::to_vec(&json!({"op": "audio_clear"})).unwrap();
+        assert_eq!(frame_response(run(&clear_hdr, &[]))[0], STATUS_OK);
+
+        let base_req = |op: &str| {
+            serde_json::to_vec(&json!({
+                "op": op,
+                "now": 1_797_500_000i64,
+                "id": "locked-door",
+                "version": "0.1.0",
+                "seq": 1,
+                "tier": "conservative",
+                "title": "Locked Door",
+                "publisher": "Local author",
+                "genre": "Puzzle",
+                "summary": "Debug & checkpoint test.",
+                "cover": "LOCAL_IMPORT",
+            }))
+            .unwrap()
+        };
+
+        // Check returns world_digest and audio_cue_audit
+        let chk = frame_response(run(&base_req("check"), LOCKED_DOOR));
+        assert_eq!(chk[0], STATUS_OK);
+        let chk_json: Value = serde_json::from_slice(&chk[1..]).unwrap();
+        assert_eq!(chk_json["world_digest"].as_str().unwrap().len(), 64);
+        assert!(chk_json["audio_cue_audit"]["missing_ids"].is_array());
+
+        // Play -> turn 1 -> save checkpoint -> turn 2 -> restore checkpoint -> back to turn 1!
+        let play = frame_response(run(&base_req("play"), LOCKED_DOOR));
+        assert_eq!(play[0], STATUS_OK);
+        let turn1 = frame_response(run(&serde_json::to_vec(&json!({"op": "turn", "index": 0})).unwrap(), &[]));
+        assert_eq!(turn1[0], STATUS_OK);
+
+        let dbg1 = frame_response(run(&serde_json::to_vec(&json!({"op": "play_debug"})).unwrap(), &[]));
+        assert_eq!(dbg1[0], STATUS_OK);
+        let dbg1_json: Value = serde_json::from_slice(&dbg1[1..]).unwrap();
+        assert_eq!(dbg1_json["step"], "1");
+
+        let cp = frame_response(run(&serde_json::to_vec(&json!({"op": "play_checkpoint"})).unwrap(), &[]));
+        assert_eq!(cp[0], STATUS_OK);
+        let cp_json: Value = serde_json::from_slice(&cp[1..]).unwrap();
+        let snap_str = cp_json["snapshot"].as_str().unwrap();
+
+        let turn2 = frame_response(run(&serde_json::to_vec(&json!({"op": "turn", "index": 0})).unwrap(), &[]));
+        assert_eq!(turn2[0], STATUS_OK);
+        let dbg2_json: Value = serde_json::from_slice(
+            &frame_response(run(&serde_json::to_vec(&json!({"op": "play_debug"})).unwrap(), &[]))[1..],
+        )
+        .unwrap();
+        assert_eq!(dbg2_json["step"], "2");
+
+        let restored = frame_response(run(
+            &serde_json::to_vec(&json!({"op": "play_restore"})).unwrap(),
+            snap_str.as_bytes(),
+        ));
+        assert_eq!(restored[0], STATUS_OK);
+        let dbg_after: Value = serde_json::from_slice(
+            &frame_response(run(&serde_json::to_vec(&json!({"op": "play_debug"})).unwrap(), &[]))[1..],
+        )
+        .unwrap();
+        assert_eq!(dbg_after["step"], "1");
     }
 }

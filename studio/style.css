@@ -781,3 +781,27 @@ dialog [data-pic][aria-pressed="true"] {
   padding: 9px 10px;
   margin-top: 10px;
 }
+.debug-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.debug-pane {
+  background: #0f1a24;
+  border: 1px solid #2d4654;
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  max-height: 26vh;
+  overflow: auto;
+  font-size: 12px;
+}
+.debug-meta {
+  color: var(--hi);
+  margin-bottom: 6px;
+}
+.debug-col ul {
+  margin: 4px 0 8px;
+  padding-left: 16px;
+}

@@ -199,6 +199,10 @@ function fail(e) {
 $("check").onclick = () => {
   try {
     let r = pack("check");
+    if (typeof renderCheckReportModal === "function") {
+      renderCheckReportModal(r);
+      return;
+    }
     modal(
       "Package verified",
       "<p>Unsigned draft · " +
@@ -327,6 +331,7 @@ $("guide").onclick = $("about").onclick = () => {
 };
 $("play").onclick = () => {
   try {
+    if (typeof resetPlayDebugState === "function") resetPlayDebugState();
     renderPlay(pack("play"));
   } catch (e) {
     fail(e);
@@ -336,7 +341,8 @@ function renderPlay(r) {
   const v = r.view;
   modal(
     "Playtest · " + book.title,
-    '<div id="scene"><p class="lines">' +
+    (typeof renderPlayDebugToolbarHtml === "function" ? renderPlayDebugToolbarHtml() : "") +
+      '<div id="scene"><p class="lines">' +
       esc(r.lines.join("\n")) +
       "</p>" +
       (typeof renderPlayAudioCuesHtml === "function"
@@ -409,12 +415,14 @@ function renderPlay(r) {
   $("modal")
     .querySelectorAll("[data-play-cue]")
     .forEach((el) => (el.onclick = () => previewAudioAsset(el.dataset.playCue)));
+  if (typeof wirePlayDebug === "function") wirePlayDebug(renderPlay);
   $("restart").onclick = $("play").onclick;
   $("cancel").textContent = "Close";
   $("cmd")?.focus();
 }
 $("modal").addEventListener("close", () => {
   if (typeof stopAudioPreview === "function") stopAudioPreview();
+  if (typeof resetPlayDebugState === "function") resetPlayDebugState();
   engine({ op: "close" });
 });
 
