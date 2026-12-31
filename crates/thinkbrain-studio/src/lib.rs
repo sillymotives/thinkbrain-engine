@@ -360,6 +360,21 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
         GAME.set(Some((session, compiled.adapter)));
         return Ok(response);
     }
+    if op == "test_phrase" {
+        let phrase = get("input");
+        let mut session = Session::new(compiled.world, 42);
+        let adapter = compiled
+            .adapter
+            .as_ref()
+            .ok_or("No text grammar is enabled for this adventure.")?;
+        let turn = adapter.execute_turn(&mut session, phrase);
+        return Ok(serde_json::to_vec(&json!({
+            "outcome": format!("{:?}", turn.outcome),
+            "lines": turn.lines,
+            "media_cues": media_cues_json(&turn.media_cues),
+            "step": session.step_count().to_string(),
+        }))?);
+    }
     Ok(serde_json::to_vec(
         &json!({"bytes": bytes.len(), "manifest": pkg.manifest}),
     )?)
@@ -536,5 +551,56 @@ mod tests {
         let del_json: Value = serde_json::from_slice(&del_res[1..]).unwrap();
         assert_eq!(del_json["audio_assets"].as_array().unwrap().len(), 0);
         assert_eq!(del_json["audio_budget"]["used_bytes"], 0);
+    }
+
+    #[test]
+    fn test_phrase_evaluates_live_grammar_without_mutating_game() {
+        let locked_grammar = include_str!("../../../studio/locked_door.grammar.json");
+        let clear_hdr = serde_json::to_vec(&json!({"op": "audio_clear"})).unwrap();
+        assert_eq!(frame_response(run(&clear_hdr, &[]))[0], STATUS_OK);
+
+        let hdr = serde_json::to_vec(&json!({
+            "op": "test_phrase",
+            "now": 1_797_500_000i64,
+            "id": "locked-door",
+            "version": "0.1.0",
+            "seq": 1,
+            "tier": "conservative",
+            "title": "Locked Door",
+            "publisher": "Local author",
+            "genre": "Puzzle",
+            "summary": "Parser test.",
+            "cover": "LOCAL_IMPORT",
+            "grammar": locked_grammar,
+            "input": "take key",
+        }))
+        .unwrap();
+        let res = frame_response(run(&hdr, LOCKED_DOOR));
+        assert_eq!(res[0], STATUS_OK);
+        let parsed: Value = serde_json::from_slice(&res[1..]).unwrap();
+        assert_eq!(parsed["outcome"], "Committed");
+        assert_eq!(parsed["step"], "1");
+
+        let unknown_hdr = serde_json::to_vec(&json!({
+            "op": "test_phrase",
+            "now": 1_797_500_000i64,
+            "id": "locked-door",
+            "version": "0.1.0",
+            "seq": 1,
+            "tier": "conservative",
+            "title": "Locked Door",
+            "publisher": "Local author",
+            "genre": "Puzzle",
+            "summary": "Parser test.",
+            "cover": "LOCAL_IMPORT",
+            "grammar": locked_grammar,
+            "input": "dance wildly",
+        }))
+        .unwrap();
+        let unknown = frame_response(run(&unknown_hdr, LOCKED_DOOR));
+        assert_eq!(unknown[0], STATUS_OK);
+        let unknown_json: Value = serde_json::from_slice(&unknown[1..]).unwrap();
+        assert_eq!(unknown_json["outcome"], "Unknown");
+        assert_eq!(unknown_json["step"], "0");
     }
 }
