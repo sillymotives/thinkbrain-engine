@@ -138,6 +138,7 @@ fn check_and_inspect_enforce_trust_admission_and_report_metadata() {
         world_bytes: LOCKED_DOOR_BYTES,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
         presentation_bytes: None,
+        audio_assets: &[],
     };
     let signed_bytes = pack_signed(
         &spec,
@@ -303,6 +304,7 @@ fn play_package_matches_loose_files_byte_for_byte_in_freetext_and_choice_modes()
         world_bytes: LOCKED_DOOR_BYTES,
         grammar_bytes: Some(LOCKED_DOOR_GRAMMAR),
         presentation_bytes: None,
+        audio_assets: &[],
     };
     let ft_pkg = pack_signed(
         &ft_spec,

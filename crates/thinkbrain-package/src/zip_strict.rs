@@ -394,10 +394,22 @@ pub(crate) fn write_deterministic_zip(
     entries: &[(&str, &[u8])],
     deflate: bool,
 ) -> Result<Vec<u8>, PackageError> {
+    let with_modes: Vec<(&str, &[u8], bool)> = entries
+        .iter()
+        .map(|&(name, data)| (name, data, deflate))
+        .collect();
+    write_deterministic_zip_with_modes(&with_modes)
+}
+
+/// Write a deterministic ZIP archive with per-entry compression selection
+/// (`deflate = true` for text payloads, `deflate = false` for stored binary audio).
+pub(crate) fn write_deterministic_zip_with_modes(
+    entries: &[(&str, &[u8], bool)],
+) -> Result<Vec<u8>, PackageError> {
     let mut out = Vec::new();
     let mut central = Vec::new();
 
-    for &(name, data) in entries {
+    for &(name, data, deflate) in entries {
         let name_bytes = name.as_bytes();
         if name_bytes.len() > u16::MAX as usize {
             return Err(PackageError::new(

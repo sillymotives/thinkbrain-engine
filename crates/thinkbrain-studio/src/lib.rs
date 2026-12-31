@@ -146,6 +146,7 @@ fn run(header: &[u8], raw: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>>
         world_bytes: raw,
         grammar_bytes: req["grammar"].as_str().map(str::as_bytes),
         presentation_bytes: req["presentation"].as_str().map(str::as_bytes),
+        audio_assets: &[],
     })?;
     let pkg = load_package(&bytes, &policy)?;
     let compiled = pkg.compile()?;

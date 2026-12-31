@@ -8,9 +8,9 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thinkbrain_core::Session;
 use thinkbrain_package::{
-    InventoryEntry, LoadPolicy, LoadedPackage, MAX_ENVELOPE_BYTES, PackageAdmissionTier,
-    PackageError, PackageErrorCode, PackageManifest, PackageTrust, TrustedKeyRegistry,
-    load_package,
+    AudioAssetMeta, AudioCueAudit, InventoryEntry, LoadPolicy, LoadedPackage, MAX_ENVELOPE_BYTES,
+    PackageAdmissionTier, PackageError, PackageErrorCode, PackageManifest, PackageTrust,
+    TrustedKeyRegistry, load_package,
 };
 
 const MAX_KEY_REGISTRY_FILE_BYTES: usize = 64 * 1024;
@@ -36,6 +36,11 @@ struct InspectOutput {
     presentation_bytes: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     presentation_scenes: Option<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    audio_assets: Vec<AudioAssetMeta>,
+    audio_bytes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    audio_cue_audit: Option<AudioCueAudit>,
     inventory: Vec<InventoryEntry>,
 }
 
@@ -259,7 +264,7 @@ pub fn cmd_check(args: &[String], admission_tier: &str) -> ExitCode {
             }
         );
         println!(
-            "  payload:    {} bytes (world={} bytes{}{})",
+            "  payload:    {} bytes (world={} bytes{}{}{})",
             raw.len(),
             report.world_bytes,
             report
@@ -273,7 +278,25 @@ pub fn cmd_check(args: &[String], admission_tier: &str) -> ExitCode {
                     report.presentation_scenes.unwrap_or(0)
                 ))
                 .unwrap_or_default(),
+            if report.audio_assets.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    ", audio={} bytes/{} asset(s)",
+                    report.audio_bytes,
+                    report.audio_assets.len()
+                )
+            },
         );
+        if let Some(audit) = &report.audio_cue_audit {
+            println!(
+                "  audio_cues: referenced={}, bundled={}, missing={}, unused={}",
+                audit.referenced_ids.len(),
+                audit.bundled_ids.len(),
+                audit.missing_ids.len(),
+                audit.unused_ids.len(),
+            );
+        }
         if let Some(tr) = &report.text_report {
             println!(
                 "  grammar:    schema={}, exact_routes={}/{}, patterns={}/{}, reads={}/{}, diagnostics={}/{}",
@@ -320,6 +343,9 @@ pub fn cmd_inspect(args: &[String], admission_tier: &str) -> ExitCode {
     };
 
     if flags.as_json {
+        let audit = loaded.audio_cue_audit();
+        let has_audio_activity =
+            !loaded.audio_assets.is_empty() || !audit.referenced_ids.is_empty();
         let out = InspectOutput {
             valid: true,
             package_bytes: raw.len(),
@@ -328,6 +354,9 @@ pub fn cmd_inspect(args: &[String], admission_tier: &str) -> ExitCode {
             grammar_bytes: loaded.grammar_bytes.as_ref().map(Vec::len),
             presentation_bytes: loaded.presentation_bytes.as_ref().map(Vec::len),
             presentation_scenes: loaded.presentation.as_ref().map(|p| p.scenes.len()),
+            audio_bytes: loaded.total_audio_bytes(),
+            audio_assets: loaded.audio_assets.clone(),
+            audio_cue_audit: has_audio_activity.then_some(audit),
             inventory: loaded.manifest.inventory.clone(),
             trust: loaded.trust,
             manifest: loaded.manifest,
