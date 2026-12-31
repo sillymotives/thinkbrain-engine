@@ -1,0 +1,13 @@
+[package]
+name = "thinkbrain-persistence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Portable save management, canonical save envelopes, crash-consistent transaction planning, and recovery semantics for ThinkBrain hosts."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thinkbrain-core = { path = "../thinkbrain-core" }
